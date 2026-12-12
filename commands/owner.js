@@ -1,0 +1,354 @@
+'use strict';
+/* ================= OWNER MENU ================= */
+const fs = require('fs');
+const path = require('path');
+const cfg = require('../config');
+const db = require('../lib/database');
+const { num, runtime, toUserJid, tanggal } = require('../lib/utils');
+
+module.exports = {
+  category: 'owner',
+  commands: {
+    mode: {
+      name: 'mode', desc: 'Ganti mode bot public/self', usage: 'mode public/self', owner: true,
+      async run({ m, args }) {
+        const s = db.settings();
+        const on = /public/i.test(args[0] || '');
+        s.public = on;
+        db.save();
+        await m.reply(`✅ Mode bot sekarang: *${on ? 'PUBLIC' : 'SELF'}*`);
+      }
+    },
+
+    setnamebot: {
+      name: 'setnamebot', desc: 'Ganti nama bot (session)', usage: 'setnamebot <nama>', owner: true,
+      async run({ m, args }) {
+        if (!args[0]) return m.reply('Masukkan nama baru!');
+        db.settings().botName = args.join(' ');
+        db.save();
+        await m.reply(`✅ Nama bot diubah ke: *${args.join(' ')}*`);
+      }
+    },
+
+    backup: {
+      name: 'backup', desc: 'Backup database bot', usage: 'backup', owner: true,
+      alias: ['backupdb'],
+      async run({ sock, m }) {
+        db.saveNow();
+        const data = fs.readFileSync(cfg.paths.db);
+        await sock.sendMessage(m.chat, {
+          document: data,
+          fileName: `eyanvers-backup-${new Date().toISOString().slice(0, 10)}.json`,
+          mimetype: 'application/json',
+          caption: `💾 *BACKUP DATABASE BERHASIL*\n📊 Ukuran: ${(data.length / 1024).toFixed(1)} KB\n\nSimpan file ini baik-baik!`
+        }, { quoted: m.raw });
+      }
+    },
+
+    restore: {
+      name: 'restore', desc: 'Restore database dari file backup', usage: 'restore (reply file json)', owner: true,
+      async run({ sock, m }) {
+        const target = m.quoted || m;
+        const type = m.quoted ? m.quoted.type : m.type;
+        if (!/document/.test(type)) return m.reply('Reply file backup .json dengan *.restore*');
+        try {
+          const buf = m.quoted ? await m.quoted.download() : await m.download();
+          JSON.parse(buf.toString('utf8')); // validasi
+          fs.writeFileSync(cfg.paths.db, buf);
+          await m.reply('✅ *DATABASE BERHASIL DI-RESTORE!*\nBot akan menggunakan data baru.');
+          setTimeout(() => process.exit(0), 2000); // restart sederhana
+        } catch (e) {
+          await m.reply('File backup tidak valid 😵 ' + e.message);
+        }
+      }
+    },
+
+    broadcast: {
+      name: 'broadcast', desc: 'Broadcast ke semua grup', usage: 'broadcast <pesan>', owner: true,
+      alias: ['bc', 'siaga'],
+      async run({ sock, m, arg }) {
+        if (!arg) return m.reply('Masukkan pesan broadcast!');
+        const groups = Object.keys(db.load().groups);
+        await m.reply(`📣 Memulai broadcast ke ${groups.length} grup...`);
+        let ok = 0;
+        for (const g of groups) {
+          try {
+            await sock.sendMessage(g, {
+              text: `📣 *BROADCAST ${cfg.botName}*\n\n${arg}\n\n_${cfg.ownerName} • ${tanggal()}*`
+            });
+            ok++;
+            await new Promise(r => setTimeout(r, 1500));
+          } catch (_) {}
+        }
+        await m.reply(`✅ Broadcast selesai! Terkirim: ${ok}/${groups.length} grup.`);
+      }
+    },
+
+    addpremium: {
+      name: 'addpremium', desc: 'Tambah user premium', usage: 'addpremium @user [hari]', owner: true,
+      async run({ m, args, db: database }) {
+        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        if (!target) return m.reply('Tag orangnya!');
+        const days = parseInt(args.find(a => /^\d+$/.test(a)), 10) || 30;
+        const u = database.user(target);
+        u.premium = true;
+        u.premiumUntil = Date.now() + days * 864e5;
+        database.save();
+        await m.reply(`👑 @${target.split('@')[0]} jadi premium ${days} hari!`, { mentions: [target] });
+      }
+    },
+
+    listpremium: {
+      name: 'listpremium', desc: 'Daftar user premium', usage: 'listpremium', owner: true,
+      async run({ m, db: database }) {
+        const d = database.load();
+        const prem = Object.entries(d.users).filter(([, u]) => u.premium);
+        if (!prem.length) return m.reply('Belum ada user premium.');
+        await m.reply(`👑 *USER PREMIUM*\n\n` + prem.map(([j, u], i) =>
+          `${i + 1}. @${j.split('@')[0]} — sisa ${Math.max(0, Math.ceil((u.premiumUntil - Date.now()) / 864e5))} hari`
+        ).join('\n'), { mentions: prem.map(([j]) => j) });
+      }
+    },
+
+    clearchat: {
+      name: 'clearchat', desc: 'Bersihkan session & cache bot', usage: 'clearchat', owner: true,
+      async run({ m }) {
+        const tmp = cfg.paths.tmp;
+        if (fs.existsSync(tmp)) {
+          for (const f of fs.readdirSync(tmp)) {
+            try { fs.unlinkSync(path.join(tmp, f)); } catch (_) {}
+          }
+        }
+        await m.reply('✅ Cache dibersihkan!');
+      }
+    },
+
+    restart: {
+      name: 'restart', desc: 'Restart bot', usage: 'restart', owner: true,
+      async run({ m }) {
+        await m.reply('🔄 Restarting bot...');
+        db.saveNow();
+        setTimeout(() => process.exit(0), 1500);
+      }
+    },
+
+    getsesi: {
+      name: 'getsesi', desc: 'Info status session bot', usage: 'getsesi', owner: true,
+      async run({ sock, m }) {
+        const sesFiles = fs.existsSync(cfg.sessionDir) ? fs.readdirSync(cfg.sessionDir) : [];
+        await m.reply(`🔐 *SESSION INFO*\n\n📂 Folder: ${cfg.sessionDir}\n📄 Files: ${sesFiles.length}\n📱 Nomor: ${sock.user?.id || 'N/A'}\n✅ Status: Terhubung`);
+      }
+    },
+
+    setppbot: {
+      name: 'setppbot', desc: 'Ganti foto profil bot', usage: 'setppbot (reply/kirim foto)', owner: true,
+      async run({ sock, m }) {
+        const target = m.quoted || m;
+        const type = m.quoted ? m.quoted.type : m.type;
+        if (!/image/.test(type)) return m.reply('Kirim/reply foto dengan caption *setppbot*');
+        try {
+          const buf = m.quoted ? await m.quoted.download() : await m.download();
+          await sock.updateProfilePicture(sock.user.id, buf);
+          await m.reply('✅ Foto profil bot berhasil diganti!');
+        } catch (e) {
+          await m.reply('Gagal ganti foto: ' + e.message);
+        }
+      }
+    },
+
+    setbio: {
+      name: 'setbio', desc: 'Ganti bio WhatsApp bot', usage: 'setbio <teks>', owner: true,
+      async run({ sock, m, arg }) {
+        if (!arg) return m.reply('Masukkan teks bio!');
+        await sock.updateProfileStatus(arg.slice(0, 139));
+        await m.reply('✅ Bio bot berhasil diganti!');
+      }
+    },
+
+    block: {
+      name: 'block', desc: 'Blokir user di WhatsApp', usage: 'block @user / <nomor>', owner: true,
+      async run({ sock, m, args }) {
+        const target = m.mentions[0] || (m.quoted && m.quoted.sender) ||
+          (args[0] ? require('../lib/utils').toUserJid(args[0]) : null);
+        if (!target) return m.reply('Tag/nomor orangnya: *block @user*');
+        await sock.updateBlockStatus(target, 'block');
+        await m.reply(`🚫 @${target.split('@')[0]} diblokir!`, { mentions: [target] });
+      }
+    },
+
+    unblock: {
+      name: 'unblock', desc: 'Buka blokir user', usage: 'unblock @user / <nomor>', owner: true,
+      async run({ sock, m, args }) {
+        const target = m.mentions[0] || (m.quoted && m.quoted.sender) ||
+          (args[0] ? require('../lib/utils').toUserJid(args[0]) : null);
+        if (!target) return m.reply('Tag/nomor orangnya!');
+        await sock.updateBlockStatus(target, 'unblock');
+        await m.reply(`✅ @${target.split('@')[0]} dibuka blokirnya!`, { mentions: [target] });
+      }
+    },
+
+    ban: {
+      name: 'ban', desc: 'Ban user (tidak bisa pakai bot)', usage: 'ban @user', owner: true,
+      async run({ m, db: database }) {
+        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        if (!target) return m.reply('Tag orangnya: *ban @user*');
+        const s = database.settings();
+        s.banned = s.banned || [];
+        if (!s.banned.includes(target)) s.banned.push(target);
+        database.saveNow();
+        await m.reply(`⛔ @${target.split('@')[0]} DI-BAN dari bot!`, { mentions: [target] });
+      }
+    },
+
+    unban: {
+      name: 'unban', desc: 'Unban user', usage: 'unban @user', owner: true,
+      async run({ m, db: database }) {
+        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        if (!target) return m.reply('Tag orangnya!');
+        const s = database.settings();
+        s.banned = (s.banned || []).filter(j => j !== target);
+        database.saveNow();
+        await m.reply(`✅ @${target.split('@')[0]} di-unban!`, { mentions: [target] });
+      }
+    },
+
+    listban: {
+      name: 'listban', desc: 'Daftar user yang di-ban', usage: 'listban', owner: true,
+      async run({ m, db: database }) {
+        const banned = database.settings().banned || [];
+        await m.reply(banned.length
+          ? `⛔ *USER DI-BAN (${banned.length})*\n\n` + banned.map((j, i) => `${i + 1}. @${j.split('@')[0]}`).join('\n')
+          : 'Tidak ada user yang di-ban.', { mentions: banned });
+      }
+    },
+
+    leave: {
+      name: 'leave', desc: 'Bot keluar dari grup ini', usage: 'leave', owner: true, group: true,
+      async run({ sock, m }) {
+        await m.reply('👋 Bye! Bot keluar dari grup.');
+        await sock.groupLeave(m.chat);
+      }
+    },
+
+    buatkode: {
+      name: 'buatkode', desc: '🎁 Buat kode hadiah untuk user (owner)', usage: 'buatkode <kode> <nilai> [maks_penukar]',
+      alias: ['kodehadiah'],
+      owner: true,
+      async run({ sock, m, args, db }) {
+        const kode = (args[0] || '').toUpperCase();
+        const nilai = parseInt(args[1], 10);
+        const maks = parseInt(args[2], 10) || 0;
+        if (!kode || !Number.isInteger(nilai) || nilai <= 0) return m.reply(`Contoh: *${cfg.prefix[0]}buatkode EYAN2026 5000 100*`);
+        const d = db.load();
+        d.redeemCodes = d.redeemCodes || {};
+        if (d.redeemCodes[kode]) return m.reply('Kode sudah ada! Pakai kode lain.');
+        d.redeemCodes[kode] = { value: nilai, used: [], max: maks, at: Date.now() };
+        db.save();
+        await m.reply(`✅ *KODE DIBUAT!*
+
+Kode: *${kode}*
+Nilai: $${nilai}${maks ? `
+Maks penukar: ${maks}` : ''}
+
+User menukar dengan: *${cfg.prefix[0]}redeem ${kode}*`);
+        sock.sendMessage(m.chat, {
+          text: `🎁 *KODE HADIAH BARU!*
+
+Kode: *${kode}*
+Nilai: *$${nilai}*
+Tukar sekarang: *${cfg.prefix[0]}redeem ${kode}*
+
+Siapa cepat dia dapat! 🏃💨`
+        }).catch(() => {});
+      }
+    },
+
+    pengumuman: {
+      name: 'pengumuman', desc: '📢 Pengumuman ke semua grup dengan tombol konfirmasi baca', usage: 'pengumuman <pesan>',
+      alias: ['announce', 'pengumumanresmi'],
+      async run({ sock, m, arg, args, db }) {
+        const panel = require('../lib/panel');
+        const d = db.load();
+        d.announcements = d.announcements || {};
+        const sub = (args[0] || '').toLowerCase();
+        const isOwner = String(m.sender).includes(cfg.ownerNumber);
+        if (sub === 'baca') {
+          const ann = d.announcements[args[1]];
+          if (!ann) return m.reply('Pengumuman tidak ditemukan.');
+          ann.acks = ann.acks || {};
+          if (ann.acks[m.sender]) return m.reply('Kamu sudah menandai sudah baca ✅');
+          ann.acks[m.sender] = Date.now();
+          db.save();
+          sock.sendMessage(cfg.ownerNumber + '@s.whatsapp.net', {
+            text: `✅ *KONFIRMASI BACA PENGUMUMAN ${args[1]}*
+Dari: @${m.sender.split('@')[0]} (${Object.keys(ann.acks).length} orang sudah baca)`,
+            mentions: [m.sender]
+          }).catch(() => {});
+          return m.reply('✅ Terima kasih sudah membaca pengumuman! 🙏');
+        }
+        if (!isOwner) return m.reply('👑 Perintah ini khusus owner!');
+        if (!arg) return m.reply(`Contoh: *${cfg.prefix[0]}pengumuman Maintenance malam ini jam 22.00*`);
+        const id = 'PG' + Date.now().toString(36).slice(-5).toUpperCase();
+        d.announcements[id] = { id, text: arg, acks: {}, at: Date.now() };
+        db.save();
+        let terkirim = 0;
+        try {
+          const groups = await sock.groupFetchAllParticipating();
+          for (const gid of Object.keys(groups)) {
+            await sock.sendMessage(gid, {
+              text: `📢 *PENGUMUMAN RESMI ${cfg.botName}*
+
+${arg}
+
+_${cfg.ownerName} • ${tanggal()}_`
+            }).catch(() => {});
+            await panel.sendInteractive(sock, gid, {
+              title: '📢 PENGUMUMAN',
+              text: 'Ketuk jika sudah membaca 👇',
+              buttons: [
+                { id: `${cfg.prefix[0]}pengumuman baca ${id}`, text: '✅ Sudah Membaca' },
+                { id: `${cfg.prefix[0]}menu`, text: '📋 Menu' }
+              ]
+            }).catch(() => {});
+            terkirim++;
+          }
+        } catch (e) { /* fallback diam */ }
+        await m.reply(`📢 *PENGUMUMAN TERKIRIM*
+ID: ${id}
+Grup: ${terkirim}
+
+Cek yang sudah baca: laporan otomatis dikirim ke owner.`);
+      }
+    },
+
+    panelowner: {
+      name: 'panelowner', desc: '⚙️ Panel kontrol owner (semua aksi bisa di-tap)', usage: 'panelowner', owner: true,
+      alias: ['opanel', 'ownermenu2'],
+      async run({ sock, m }) {
+        const panel = require('../lib/panel');
+        return panel.sendInteractive(sock, m.chat, {
+          title: '⚙️ PANEL OWNER',
+          text: 'Kontrol cepat bot — ketuk untuk pakai 👇',
+          buttons: [
+            {
+              type: 'select', title: '👑 Aksi Owner',
+              rows: [
+                { id: `${cfg.prefix[0]}statistik`, title: '📊 Statistik Bot', description: 'Statistik lengkap (owner)' },
+                { id: `${cfg.prefix[0]}getsesi`, title: '🔑 Status Sesi', description: 'Info session bot' },
+                { id: `${cfg.prefix[0]}backup`, title: '💾 Backup Database', description: 'Backup database bot' },
+                { id: `${cfg.prefix[0]}restore`, title: '♻️ Restore Database', description: 'Restore dari file backup' },
+                { id: `${cfg.prefix[0]}clearchat`, title: '🧹 Bersihkan Cache', description: 'Bersihkan session & cache' },
+                { id: `${cfg.prefix[0]}listban`, title: '🚫 Daftar Ban', description: 'Lihat user ter-ban' },
+                { id: `${cfg.prefix[0]}listpremium`, title: '💎 Daftar Premium', description: 'Lihat user premium' },
+                { id: `${cfg.prefix[0]}mode`, title: '🔁 Ganti Mode Bot', description: 'mode public/self' },
+                { id: `${cfg.prefix[0]}restart`, title: '🔄 Restart Bot', description: 'Restart proses bot' }
+              ]
+            },
+            { id: `${cfg.prefix[0]}menu owner`, text: '👑 Menu Owner' },
+            { id: `${cfg.prefix[0]}setppbot`, text: '🖼️ Set PP Bot' }
+          ]
+        }, m.raw);
+      }
+    }
+  }
+};

@@ -1,0 +1,397 @@
+'use strict';
+/* ============================================================
+   🌸 EYANVERS — WhatsApp Bot AI Interaktif
+   Fitur: Game Multiplayer (Werewolf, Siapa Spy), Sticker Video+Audio,
+   AI Multi-Model, Menu Interaktif + Banner Bergerak, Level XP,
+   Downloader, Adzan Otomatis, Anti-Spam, Angpao Digital, dll.
+   Login: PAIRING CODE (tanpa QR)
+   ============================================================ */
+const {
+  makeWASocket, useMultiFileAuthState, DisconnectReason,
+  fetchLatestBaileysVersion, makeCacheableSignalKeyStore, downloadMediaMessage
+} = require('@whiskeysockets/baileys');
+const pino = require('pino');
+const fs = require('fs');
+const path = require('path');
+const qrcode = require('qrcode-terminal');
+
+const cfg = require('./config');
+const db = require('./lib/database');
+const serialize = require('./lib/serialize');
+const games = require('./lib/games');
+const level = require('./lib/level');
+const reminder = require('./lib/reminder');
+const adzan = require('./lib/adzan');
+const antispam = require('./lib/antispam');
+const aiLib = require('./lib/ai');
+const tools = require('./lib/tools');
+const registry = require('./commands');
+const { sleep, isOwner, numberFromJid, tanggal } = require('./lib/utils');
+
+const logger = pino({ level: 'silent' });
+let sock = null;
+let restarting = false;
+
+/* ---------------- BANNER KONSOL ---------------- */
+function bannerConsole() {
+  console.log(`
+\x1b[35m╔══════════════════════════════════════════╗\x1b[0m
+\x1b[35m║\x1b[0m  🌸 \x1b[1;36mE Y A N V E R S   B O T\x1b[0m 🌸          \x1b[35m║\x1b[0m
+\x1b[35m║\x1b[0m  WhatsApp AI • Game • Sticker • Tools   \x1b[35m║\x1b[0m
+\x1b[35m║\x1b[0m  Edition: ${cfg.edition.padEnd(28)}\x1b[35m║\x1b[0m
+\x1b[35m╚══════════════════════════════════════════╝\x1b[0m
+`);
+}
+
+/* ---------------- KONEKSI ---------------- */
+async function startBot() {
+  bannerConsole();
+  const { state, saveCreds } = await useMultiFileAuthState(cfg.sessionDir);
+  const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: [2, 3000, 0] }));
+
+  sock = makeWASocket({
+    version,
+    logger,
+    printQRInTerminal: false,
+    auth: {
+      creds: state.creds,
+      keys: makeCacheableSignalKeyStore(state.keys, logger)
+    },
+    browser: ['EYANVERS', 'Safari', '1.0.0'],
+    markOnlineOnConnect: true,
+    generateHighQualityLinkPreview: true,
+    syncFullHistory: false,
+    retryRequestDelayMs: 500
+  });
+
+  /* ---- PAIRING CODE (tanpa QR) ---- */
+  if (!sock.authState.creds.registered) {
+    console.log(`\n\x1b[33m[PAIRING]\x1b[0m Belum terdaftar. Menyiapkan kode pairing untuk +${cfg.pairingNumber} ...`);
+    await sleep(4000);
+    try {
+      const code = await sock.requestPairingCode(cfg.pairingNumber);
+      const pretty = code.match(/.{1,4}/g)?.join('-') || code;
+      console.log(`
+\x1b[36m┌──────────────────────────────────────┐\x1b[0m
+\x1b[36m│\x1b[0m  📱 KODE PAIRING WHATSAPP:            \x1b[36m│\x1b[0m
+\x1b[36m│\x1b[0m                                      \x1b[36m│\x1b[0m
+\x1b[1;32m│      ${pretty}                     \x1b[0m\x1b[36m│\x1b[0m
+\x1b[36m│\x1b[0m                                      \x1b[36m│\x1b[0m
+\x1b[36m│\x1b[0m  Cara: WA > Perangkat Tertaut >       \x1b[36m│\x1b[0m
+\x1b[36m│\x1b[0m  Tautkan Perangkat > Masukkan kode    \x1b[36m│\x1b[0m
+\x1b[36m└──────────────────────────────────────┘\x1b[0m
+`);
+    } catch (e) {
+      console.error('[PAIRING] Gagal:', e.message);
+    }
+  }
+
+  sock.ev.on('creds.update', saveCreds);
+
+  /* ---- STATUS KONEKSI ---- */
+  sock.ev.on('connection.update', async (update) => {
+    const { connection, lastDisconnect, qr } = update;
+    if (qr) {
+      console.log('\n[QR] Scan QR ini (fallback):');
+      qrcode.generate(qr, { small: true });
+    }
+    if (connection === 'open') {
+      console.log('\x1b[32m[CONNECTED]\x1b[0m 🌸 EYANVERS terhubung ke WhatsApp!');
+      try {
+        await sock.sendPresenceUpdate('available');
+      } catch (_) {}
+      // restore reminder & adzan
+      reminder.restoreAll(sock);
+      adzan.restoreAll(sock);
+      require('./lib/updater').startScheduler(sock);
+    }
+    if (connection === 'close') {
+      const code = lastDisconnect?.error?.output?.statusCode;
+      console.log(`\x1b[31m[DISCONNECT]\x1b[0m Kode: ${code}`);
+      if (code !== DisconnectReason.loggedOut && !restarting) {
+        console.log('[RECONNECT] Menghubungkan ulang dalam 3 detik...');
+        await sleep(3000);
+        startBot();
+      } else {
+        console.log('[LOGGED OUT] Hapus folder sessions lalu jalankan ulang untuk pairing baru.');
+      }
+    }
+  });
+
+  /* ---- PARTISIPAN GRUP (welcome/left) ---- */
+  sock.ev.on('group-participants.update', async (update) => {
+    try {
+      const g = db.group(update.id);
+      if (!g.welcome && !g.left) return;
+      const meta = await sock.groupMetadata(update.id);
+      for (const p of update.participants) {
+        const tag = '@' + p.split('@')[0];
+        if (update.action === 'add' && g.welcome) {
+          await sock.sendMessage(update.id, {
+            image: fs.readFileSync(path.join(cfg.paths.banners, 'group.jpg')),
+            caption: `🌸 *SELAMAT DATANG!* 🌸\n\nHalo ${tag}! 👋\nSelamat datang di *${meta.subject}*!\n\n` +
+              `📜 Silakan baca deskripsi grup ya.\n🎮 Mau main? ketik *${cfg.prefix[0]}menu*\n\n` +
+              `Member ke-${meta.participants.length} 🎉`,
+            mentions: [p]
+          });
+        }
+        if (update.action === 'remove' && g.left) {
+          await sock.sendMessage(update.id, {
+            text: `👋 ${tag} keluar dari grup.\nSemoga cepat kembali! 🌸`,
+            mentions: [p]
+          });
+        }
+      }
+    } catch (e) { console.error('[GROUP EVENT]', e.message); }
+  });
+
+  /* ---- PESAN MASUK ---- */
+  sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    if (type !== 'notify') return;
+    for (const msg of messages) {
+      try {
+        await handleMessage(msg);
+      } catch (e) {
+        console.error('[HANDLER]', e);
+      }
+    }
+  });
+}
+
+/* ---------------- HANDLE PESAN ---------------- */
+async function handleMessage(msg) {
+  if (!msg.message || msg.key.fromMe) return;
+  if (msg.key.remoteJid === 'status@broadcast') return;
+
+  const m = serialize(sock, msg);
+  db.addStat('messages');
+  const g = m.isGroup ? db.group(m.chat) : null;
+  const settings = db.settings();
+  const ownerMode = isOwner(m.sender, cfg) || m.isOwner;
+
+  /* ban check */
+  if ((settings.banned || []).includes(m.sender) && !ownerMode) return;
+
+  /* ============ MODERASI ============ */
+  const mod = require('./lib/moderation');
+
+  // anti-delete: simpan pesan & teruskan yang dihapus / diedit
+  if (m.isGroup && g) {
+    mod.saveMessage(m);
+    const rev = mod.parseRevoke(msg);
+    if (rev && g.antidelete && rev.id) {
+      const info = mod.getDeleted(rev.chat, rev.id);
+      const revoker = String(msg.key.participant || '').split(':')[0];
+      if (info && info.text && revoker !== info.sender.split(':')[0]) {
+        await sock.sendMessage(rev.chat, {
+          text: `👁️ *ANTI-DELETE!*\n\nPesan dari @${info.sender.split('@')[0]} (${info.pushName || '-'}) dihapus oleh @${revoker.split('@')[0]}:\n\n"${info.text}"`,
+          mentions: [info.sender, revoker]
+        });
+      }
+    }
+    // anti edit pesan
+    const edit = mod.parseEdit(msg);
+    if (edit && g.antiedit && edit.id) {
+      const info = mod.getDeleted(edit.chat, edit.id);
+      if (info && info.text && info.text !== edit.newText) {
+        await sock.sendMessage(edit.chat, {
+          text: `✏️ *ANTI EDIT PESAN!*\n\n@${edit.editor.split('@')[0]} mengedit pesannya:\n\n` +
+            `📝 *Sebelum:* "${info.text}"\n\n✏️ *Sesudah:* "${edit.newText}"`,
+          mentions: [edit.editor]
+        });
+      }
+    }
+  }
+
+  // anti view-once
+  if (m.isGroup && g && g.antiviewonce) {
+    const inner = mod.unwrapViewOnce(msg.message || {});
+    if (inner) {
+      try {
+        const type = Object.keys(inner).find(k => k.endsWith('Message') && k !== 'messageContextInfo' && k !== 'messageContextInfo');
+        const content = inner[type];
+        if (content && content.url) {
+          const buf = await downloadMediaMessage({ message: inner }, 'buffer', {}, { logger: undefined, reuploadRequest: sock.updateMediaMessage });
+          const payload = {};
+          if (type === 'imageMessage') payload.image = buf;
+          else if (type === 'videoMessage') payload.video = buf;
+          else if (type === 'audioMessage') payload.audio = buf;
+          else if (type === 'stickerMessage') payload.sticker = buf;
+          if (Object.keys(payload).length) {
+            await sock.sendMessage(m.chat, {
+              ...payload,
+              caption: `📸 *ANTI VIEW-ONCE* — dari @${m.sender.split('@')[0]}`,
+              mentions: [m.sender]
+            }, { quoted: msg });
+          }
+        }
+      } catch (e) { console.error('[VIEWONCE]', e.message); }
+    }
+  }
+
+  // anti stiker desah
+  if (m.isGroup && g && g.antidesah && m.type === 'stickerMessage' && !ownerMode) {
+    try {
+      const meta = await sock.groupMetadata(m.chat).catch(() => null);
+      const isAdmin = !!meta?.participants.find(p => p.id === m.sender)?.admin;
+      if (isAdmin) {
+        // admin: hanya blokir yang hash-nya ada di blocklist
+      } else {
+        const buf = await m.download();
+        const chk = mod.checkSticker(buf);
+        if (chk.block || g.antidesahStrict) {
+          await sock.sendMessage(m.chat, { delete: m.key });
+          await m.reply(`🚫 *ANTI STIKER DESAH!*\nStiker dari @${m.sender.split('@')[0]} dihapus${chk.reason ? ` (${chk.reason})` : ''}!`,
+            { mentions: [m.sender] });
+          return;
+        }
+      }
+    } catch (e) { console.error('[ANTIDESAH]', e.message); }
+  }
+
+  /* anti-spam */
+  if (g && g.antispam) {
+    const check = antispam.check(m.sender);
+    if (check.muted) return; // diam sementara
+    if (check.flood && check.warned) {
+      await m.reply('🛡️ *ANTI-SPAM!* Kamu terlalu cepat! Diam 5 menit ya 😅');
+      return;
+    }
+  }
+
+  /* anti-link */
+  if (g && g.antilink && /chat\.whatsapp\.com/i.test(m.text || '')) {
+    try {
+      const meta = await sock.groupMetadata(m.chat);
+      const isAdmin = meta.participants.find(p => p.id === m.sender)?.admin;
+      if (!isAdmin && !m.isOwner) {
+        await sock.sendMessage(m.chat, { delete: m.key });
+        await m.reply('🔗 *ANTI-LINK!* Link grup lain terdeteksi, pesan dihapus.');
+        return;
+      }
+    } catch (_) {}
+  }
+
+  /* auto-translate grup */
+  if (g && g.autoTranslate && !m.prefix && m.text && m.text.length > 5 && !m.isBot) {
+    try {
+      const out = await aiLib.translate(m.text, g.autoTranslate);
+      if (out && !out.toLowerCase().startsWith(m.text.toLowerCase().slice(0, 15))) {
+        await sock.sendMessage(m.chat, {
+          text: `🌐 *AUTO-TRANSLATE (${g.autoTranslate.toUpperCase()})*\n@${m.sender.split('@')[0]}: ${out}`,
+          mentions: [m.sender]
+        });
+      }
+    } catch (_) {}
+  }
+
+  /* auto-sticker */
+  if (g && g.autoSticker && /image/.test(m.type) && !m.prefix) {
+    try {
+      const buf = await m.download();
+      const webp = await tools.imageToSticker(buf);
+      await sock.sendMessage(m.chat, { sticker: webp }, { quoted: msg });
+    } catch (_) {}
+  }
+
+  /* XP / Level */
+  if (cfg.flags.autoLevel && !m.prefix) {
+    const res = level.addChatXp(m.sender, m.pushName);
+    if (res?.levelUp) {
+      await sock.sendMessage(m.chat, {
+        text: `🎉 *LEVEL UP!* 🎉\n\n@${m.sender.split('@')[0]} naik ke *Level ${res.newLevel}!*\n🎁 Bonus: $${res.bonus}\n\nKetik *${cfg.prefix[0]}rank* untuk lihat kartumu! ✨`,
+        mentions: [m.sender]
+      });
+    }
+  }
+
+  /* mode public/self (ownerMode sudah dihitung di atas) */
+  if (!settings.public && !ownerMode && m.prefix) return;
+
+  /* mute grup */
+  if (g && g.mute && !ownerMode && m.prefix) return;
+
+  /* ---- intersepsi game tanpa prefix (interaktif!) ---- */
+  const session = games.get(m.chat);
+  if (!m.prefix && session && m.text) {
+    const first = m.text.trim().split(/\s+/)[0].toLowerCase();
+    const bareMap = {
+      join: 'join', mulai: 'mulai', hint: 'hint', hasilvote: 'hasilvote',
+      stopgame: 'stopgame', endgame: 'stopgame', vote: 'vote', ww: 'ww',
+      hasil: 'hasilvote'
+    };
+    if (bareMap[first]) {
+      m.command = bareMap[first];
+      m.prefix = '.';
+      m.args = m.text.trim().split(/\s+/).slice(1);
+      m.arg = m.args.join(' ');
+    } else if (session.type === 'ttt' && /^[1-9]$/.test(first)) {
+      m.command = 'ttt'; m.args = [first]; m.arg = first; m.prefix = '.';
+    } else if (session.type === 'suit' && ['batu', 'gunting', 'kertas'].includes(first)) {
+      m.command = 'suit'; m.args = [first]; m.arg = first; m.prefix = '.';
+    } else {
+      /* jawaban kuis */
+      const consumed = await games.checkAnswer(sock, m.chat, m.sender, m.text.trim());
+      if (consumed) return;
+    }
+  }
+
+  /* ---- balasan otomatis saat di-mention (setmention) ---- */
+  try {
+    const dLoad = db.load();
+    if (dLoad.mentionReply && m.mentions && m.mentions.some(x => x.includes(sock.user.id.split(':')[0]))) {
+      await sock.sendMessage(m.chat, { text: dLoad.mentionReply }, { quoted: m.raw });
+    }
+  } catch (_) {}
+
+  /* ---- dispatch command ---- */
+  if (m.prefix && m.command) {
+    const cmd = registry.get(m.command);
+    if (cmd) {
+      /* statistik pemakaian + riwayat (untuk menu .cepat) */
+      try {
+        db.addStat('cmd:' + cmd.name, 1);
+        const uu = db.user(m.sender);
+        uu.recent = [cmd.name, ...(uu.recent || [])].slice(0, 10);
+        uu.pins = uu.pins || [];
+      } catch (_) {}
+      if (cmd.owner && !ownerMode) return m.reply('👑 Perintah ini khusus owner!');
+      if (cmd.group && !m.isGroup) return m.reply('👥 Perintah ini hanya untuk grup!');
+      if (cmd.group && m.isGroup) {
+        const meta = await sock.groupMetadata(m.chat).catch(() => null);
+        const isAdmin = !!meta?.participants.find(p => p.id === m.sender)?.admin;
+        const adminOnly = ['promote', 'demote', 'kick', 'add', 'hidetag', 'tagall', 'open', 'close',
+          'setname', 'setdesc', 'warn', 'delwarn', 'welcome', 'antilink', 'antispam',
+          'autotr', 'autosticker', 'mutegrup', 'adzan', 'event'];
+        if (adminOnly.includes(cmd.name) && !isAdmin && !ownerMode) {
+          return m.reply('🛡️ Khusus admin grup!');
+        }
+      }
+      db.addStat('commands');
+      await m.react('⚡').catch(() => {});
+      try {
+        await cmd.run({ sock, m, args: m.args, arg: m.arg, db, registry, cfg, games, tools, ai: aiLib });
+      } catch (e) {
+        console.error(`[CMD:${m.command}]`, e);
+        await m.reply(`⚠️ Error: ${e.message}`).catch(() => {});
+      }
+      return;
+    }
+    // command tidak ditemukan → saran
+    if (m.command.length > 2) {
+      const close = [...new Set([...registry.values()].map(c => c.name))]
+        .find(n => n.startsWith(m.command.slice(0, 3)));
+      await m.reply(`❓ Perintah *${m.prefix}${m.command}* tidak ada.${close ? `\nMungkin maksudmu: *${m.prefix}${close}*` : ''}\nKetik *${cfg.prefix[0]}menu* untuk semua fitur! 🌸`);
+    }
+    return;
+  }
+}
+
+/* ---------------- JALANKAN ---------------- */
+startBot().catch(e => {
+  console.error('[FATAL]', e);
+  process.exit(1);
+});
+
+process.on('uncaughtException', (e) => console.error('[UNCAUGHT]', e.message));
+process.on('unhandledRejection', (e) => console.error('[UNHANDLED]', e?.message || e));

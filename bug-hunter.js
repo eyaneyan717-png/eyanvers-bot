@@ -1,0 +1,138 @@
+/* ===================== BUG HUNTER =====================
+   Lapisan A: referensi tombol/teks → perintah harus ada
+   Lapisan B: pemanggilan db.* / panel.* → metode harus ada
+   Lapisan C: require internal → file harus ada
+   Lapisan D: pola typo umum
+   Lapisan E: menu kategori → semua nama terdaftar
+======================================================= */
+const fs = require('fs');
+const path = require('path');
+const reg = require('./commands');
+const names = new Set([...reg.values()].map(c => c.name));
+const db = require('./lib/database');
+const panel = require('./lib/panel');
+const dbMethods = new Set([...Object.keys(db), ...Object.getOwnPropertyNames(Object.getPrototypeOf(db) || {})]);
+const panelMethods = new Set(Object.keys(panel));
+const PREFIX_TOKEN = /prefix\[\d\]\s*\+\s*['"]([a-zA-Z0-9]+)/g;
+
+let bugs = [];
+const scanDir = (dir) => fs.readdirSync(dir).filter(f => f.endsWith('.js')).map(f => path.join(dir, f));
+const files = [...scanDir('commands'), ...scanDir('lib'), 'index.js'].filter(f => fs.existsSync(f));
+
+for (const file of files) {
+  const s = fs.readFileSync(file, 'utf8');
+  /* A — referensi perintah via prefix */
+  let m2;
+  const re = new RegExp(PREFIX_TOKEN.source, 'g');
+  while ((m2 = re.exec(s)) !== null) {
+    const target = m2[1];
+    if (!names.has(target)) bugs.push(`A❌ ${file}: referensi perintah tak dikenal "${target}"`);
+  }
+  /* B — db.* & panel.* */
+  for (const mm of s.matchAll(/\bdb\.([a-zA-Z_]+)\s*\(/g)) {
+    if (!dbMethods.has(mm[1])) bugs.push(`B❌ ${file}: db.${mm[1]}() tidak ada`);
+  }
+  for (const mm of s.matchAll(/\bpanel\.([a-zA-Z_]+)\s*\(/g)) {
+    if (!panelMethods.has(mm[1])) bugs.push(`B❌ ${file}: panel.${mm[1]}() tidak ada`);
+  }
+  /* C — require internal */
+  for (const mm of s.matchAll(/require\(['"](\.[^'"]+)['"]\)/g)) {
+    const resolved = path.resolve(path.dirname(file), mm[1]);
+    const ok = fs.existsSync(resolved) || fs.existsSync(resolved + '.js') || (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory());
+    if (!ok) bugs.push(`C❌ ${file}: require "${mm[1]}" tidak ditemukan`);
+  }
+  /* D — typo umum */
+  for (const typo of ['lenght', 'subtring', 'toLoweCase', 'Inlcudes', 'inclueds', 'messsage', 'stirng', 'undefiend', 'retrun', 'fucntion', 'parsInt', 'toStrng']) {
+    if (s.includes(typo)) bugs.push(`D❌ ${file}: typo "${typo}"`);
+  }
+}
+/* E — registry: deskripsi & kategori kosong + target menu.js */
+for (const c of reg.values()) {
+  if (!c.desc) bugs.push(`E❌ ${c.name}: desc kosong`);
+  if (!c.category) bugs.push(`E❌ ${c.name}: category kosong`);
+}
+const menuSrc = fs.readFileSync('commands/menu.js', 'utf8');
+for (const mm of menuSrc.matchAll(PREFIX_TOKEN)) {
+  const target = mm[1];
+  if (!names.has(target)) bugs.push(`A❌ menu.js: referensi "${target}" tak dikenal`);
+}
+
+console.log('======================================');
+console.log('BUG HUNTER — total temuan:', bugs.length);
+bugs.forEach(b => console.log(' ', b));
+console.log('======================================');
+
+/* ======== FASE 2: pemburuan dalam ======== */
+const srcCache = {};
+const read = f => srcCache[f] ?? (srcCache[f] = fs.readFileSync(f, 'utf8'));
+let bugs2 = [];
+const uniqCmds = new Map();
+for (const c of reg.values()) uniqCmds.set(c.name, c);
+
+/* F — setiap kategori perintah harus punya entri CATEGORY_META di menu.js */
+{
+  const metaBlock = read('commands/menu.js').match(/CATEGORY_META\s*=\s*{([\s\S]*?)\n};/);
+  const metaKeys = metaBlock ? [...metaBlock[1].matchAll(/^\s{2}'?([^':]+?)'?:\s*\{/gm)].map(x => x[1].trim()) : [];
+  for (const [name, c] of uniqCmds) {
+    if (!metaKeys.includes(c.category)) bugs2.push(`F❌ ${name}: kategori "${c.category}" tak punya entri CATEGORY_META di menu.js`);
+  }
+}
+
+/* G — id panel berbentuk string polos atau var lain */
+for (const file of scanDir('commands')) {
+  const s = read(file);
+  const G_ALLOW = new Set(['pemula','juara','gamemaster','sultan','crazyrich','streak','kolektor','petlover','bintang','dermawan','premium','penjelajah','nasabah','umpan','potion','pedang','vip','pet']);
+  for (const mm of s.matchAll(/\bid:\s*'([a-zA-Z0-9]+)[\s']/g)) {
+    const t = mm[1];
+    if (!uniqCmds.has(t) && !G_ALLOW.has(t)) bugs2.push(`G❌ ${file}: id panel polos "${t}" tak dikenal`);
+  }
+  for (const mm of s.matchAll(/id:\s*(?!cfg)([a-zA-Z_$][\w$]*)\s*\+\s*['"]([a-zA-Z0-9]+)/g)) {
+    const t = mm[2];
+    if (!uniqCmds.has(t)) bugs2.push(`G❌ ${file}: id panel var "${mm[1]} + '${t}'" tak dikenal`);
+  }
+}
+
+/* J — properti hantu: baca properti yang tak pernah ditulis di file yang sama */
+for (const file of scanDir('commands')) {
+  const s = read(file);
+  const objVars = new Set();
+  for (const mm of s.matchAll(/\b(?:const|let|var)\s+([a-zA-Z_$][\w$]*)\s*=\s*[^;]*\bMap\(\)/g)) objVars.add(mm[1]);
+  for (const v of ['st', 'st2', 'stKamu', 'C', 'S', 'B']) objVars.add(v);
+  const writes = new Set(), reads = new Set();
+  for (const mm of s.matchAll(/\b([a-zA-Z_$][\w$]*)\.([a-zA-Z_$][\w$]*)\s*=(?!=)/g)) writes.add(mm[2]);
+  for (const mm of s.matchAll(/\b([a-zA-Z_$][\w$]*)\.([a-zA-Z_$][\w$]*)\s*[+\-*/]?=(?!=)/g)) writes.add(mm[2]);
+  for (const mm of s.matchAll(/([a-zA-Z_$][\w$]*)\s*:\s*[^,\n}]+/g)) writes.add(mm[1]);
+  for (const mm of s.matchAll(/(?<=[{,])\s*([a-zA-Z_$][\w$]*)\s*(?=[,}])/g)) writes.add(mm[1]);
+  for (const mm of s.matchAll(/\b([a-zA-Z_$][\w$]*)\.([a-zA-Z_$][\w$]*)\b(?!\s*[=(])/g)) {
+    if (objVars.has(mm[1])) reads.add(mm[2]);
+  }
+  for (const r of reads) {
+    if (!writes.has(r) && !['length', 'size', 'name', 'alias', 'desc', 'usage', 'category', 'run', 'raw', 'key', 'sender', 'chat', 'pushName', 'mentions', 'quoted', 'isGroup', 'money', 'level', 'exp'].includes(r)) {
+      bugs2.push(`J⚠ ${file}: properti ".${r}" dibaca tapi tak pernah ditulis`);
+    }
+  }
+}
+
+/* M — mutasi money tanpa saveNow di command yang sama */
+for (const [name, c] of uniqCmds) {
+  const file = Object.entries({}).length ? '' : (function() {
+    for (const f of scanDir('commands')) {
+      const s = read(f);
+      const re = new RegExp("name: '" + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "'");
+      if (re.test(s)) return f;
+    }
+    return '';
+  })();
+  if (!file) continue;
+  const s = read(file);
+  const re = new RegExp("name: '" + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "'[\\s\\S]*?(?=\n    \{|\n  \]\s*\}?)");
+  const blk = s.match(re);
+  if (blk && /\.money\s*[+\-]=/.test(blk[0]) && !/saveNow\(\)/.test(blk[0])) {
+    bugs2.push(`M❌ ${file} → ${name}: ubah money tanpa saveNow()`);
+  }
+}
+
+console.log('======= FASE 2 (dalam) =======');
+console.log('temuan:', bugs2.length);
+bugs2.forEach(b => console.log(' ', b));
+process.exit(bugs2.length ? 1 : 0);

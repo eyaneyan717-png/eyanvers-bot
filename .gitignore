@@ -1,0 +1,17 @@
+# ---- RAHASIA: JANGAN PERNAH DI-PUSH ----
+.env
+sessions/
+database/db.json
+*.log
+
+# ---- Dependensi & cache ----
+node_modules/
+npm-debug.log*
+.cache/
+.tmp/
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

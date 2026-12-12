@@ -1,0 +1,242 @@
+# 🌸 EYANVERS — WhatsApp Bot AI Interaktif (Edisi Desember 2026)
+
+Bot WhatsApp lengkap dengan **login kode pairing** (tanpa QR), **menu interaktif + banner anime bergerak**, **game multiplayer** (Werewolf, Siapa Spy, dll), **sticker video+audio**, **AI Eyan**, dan puluhan fitur modern lainnya.
+
+> 👑 Owner: **6285783678277** (Eyan)
+> 🎯 Nama bot: **EYANVERS**
+
+---
+
+## ✨ Fitur Unggulan
+
+| Kategori | Fitur |
+|---|---|
+| 🎮 **Game Multiplayer** | **♟️ Chess aturan normal** (castling, en passant, promosi, skakmat + **analisis Eyan Engine** di akhir game!), **🎲 Ludo + power-up**, **🐍🪜 Ular Tangga + power-up**, **🃏 UNO (klasik / 🔄 FLIP / 😈 NO MERCY)**, **🃏 Blackjack 21**, **🌐 Mini Web Games**, Siapa Spy, Werewolf, TicTacToe, Suit, **Susun Kata, Asah Otak, Teka-Teki, Siapakah Aku, Tebak Game, Tebak Kalimat**, Tebak Lagu/Kata/Karakter/Gambar/Bendera, Family 100, Cak Lontong, Slot, Judi, Tebak Skor |
+| 🎨 **Sticker Lab** | Stiker dari foto/video, ⭐ **Stiker Video + AUDIO** (`sva`), Stiker animasi, Quote sticker (`qc`), Meme sticker (`smeme`), Take/sticker saver |
+| 🤖 **AI Multi-Model** | Chat AI bernama **Eyan** (cepat & cerdas), **AI Roleplay karakter anime** (`rp`), Voice note/TTS, Translate otomatis, Ringkas teks, **Vision AI** (deskripsi foto), Upscale foto HD |
+| 📥 **Downloader** | TikTok tanpa watermark (+audio), Instagram (foto/video/album), YouTube MP3/MP4, Play lagu, Spotify live search + kartu, Pinterest |
+| 👥 **Grup Manager** | Welcome/left, Anti-link, Anti-spam/flood, **🚫 Anti Stiker Desah** (auto hapus + blocklist hash + mode strict), **👁️ Anti-Delete** (pesan dihapus dikirim ulang), **📸 Anti View-Once**, Warn system, Promote/Demote/Kick, Hidetag, Tagall, Open/Close, Auto-translate grup, Auto-sticker grup |
+| 💰 **Ekonomi & XP** | Uang, Bank (nabung/tarik), Daily/Monthly claim, Transfer, Shop, **Angpao digital** 🧧, Level XP lintas game, Rank card, Leaderboard mingguan/permanen |
+| ⏰ **Utilitas** | Reminder sekali & **berulang**, Kalender event grup, Cuaca, **Jadwal sholat + Adzan otomatis per grup**, Kalkulator, Al-Quran, Screenshot web |
+| 🎉 **Fun & Anime** | Waifu random, Anime quote, Pantun, Truth/Dare, Kerang ajaib, Apakah/Bisakah/Siapa, Rate, Fakta unik, Dilan mode |
+| 👑 **Owner** | Mode public/self, Backup/**Restore database**, Statistik, Broadcast, Premium user, **Ban/Unban user**, **Block/Unblock WA**, **Set foto profil & bio bot**, Join/Leave grup, Restart |
+| 🎀 **Menu** | Menu interaktif (list kategori), **Dashboard akses cepat**, **Cari fitur** (`cari`), **Polling native WA** (`poll`), **Trivia AI** (`trivia`), **Banner live bergerak** (GIF animasi), Banner waifu asli per kategori, Saran fitur random, Fuzzy command suggestion |
+
+---
+
+## 📦 Instalasi
+
+### Syarat
+- **Node.js ≥ 18** (disarankan 20 LTS)
+- Koneksi internet
+- Akun WhatsApp (nomor aktif untuk pairing)
+
+### Langkah
+
+```bash
+# 1. Masuk folder project
+cd eyanvers-bot
+
+# 2. Install dependency
+npm install
+
+# 3. (Opsional) edit .env — API key AI, nomor owner, dll
+nano .env
+
+# 4. Jalankan bot
+npm start
+```
+
+### 🔐 Login Kode Pairing (Tanpa QR)
+1. Jalankan `npm start`, konsol akan menampilkan **KODE PAIRING** seperti `ABCD-EFGH`.
+2. Di HP kamu: **WhatsApp → ⋮ → Perangkat Tertaut → Tautkan Perangkat → Tautkan dengan nomor telepon**.
+3. Masukkan kode pairing tadi. Selesai! Bot langsung terhubung. 🌸
+
+> Session tersimpan di folder `sessions/`. Hapus folder itu jika ingin ganti nomor / login ulang.
+
+---
+
+## ⚙️ Konfigurasi (.env)
+
+| Variabel | Keterangan |
+|---|---|
+| `BOT_NAME` | Nama bot (default EYANVERS) |
+| `OWNER_NUMBER` / `PAIRING_NUMBER` | Nomor owner & nomor yang dipakai pairing |
+| `PREFIX` | Awalan perintah, bisa banyak: `.,!,#,/` |
+| `GEMINI_API_KEY` | API key Google AI Studio (Gemini) |
+| `GROQ_API_KEY` | API key Groq (model Llama) |
+| `OPENROUTER_API_KEY` | API key OpenRouter (DeepSeek) |
+| `DANA_NUMBER` / `GOPAY_NUMBER` | Nomor donasi |
+| `PUBLIC_MODE` | `true` = semua orang bisa pakai |
+
+> ⚠️ **PENTING:** Jangan pernah membagikan API key ke publik/chat umum. Jika key sudah terlanjur tersebar, segera **regenerate/rotate** di dashboard masing-masing layanan.
+
+---
+
+## 🎮 Cara Main Game di Grup
+
+> 🌟 **Semua game kini punya PANEL LIVE + TOMBOL TAP!**
+> Papan game tampil di chat dan **ter-update otomatis** (di-edit live), lengkap dengan
+> tombol interaktif: **📋 Pilih Bidak** (chess), **🎲 Lempar Dadu**, **📋 Pilih Pion**,
+> **⚙️ Menu Power-up** — semua bisa dimainkan dengan TAP saja, tanpa mengetik!
+> (Tetap bisa mengetik perintah kalau mau.)
+
+**Siapa Spy:**
+```
+.siapasp        → buka lobby
+join            → gabung (min 3 orang)
+mulai           → host mulai, kata rahasiswa dikirim via DM bot
+(vote @user)    → tuduh spy
+.hasilvote      → akhir voting
+```
+
+**Werewolf:**
+```
+.werewolf       → buka lobby
+join            → gabung (min 4 orang)
+mulai           → role dibagikan via DM
+ww kill @user   → werewolf berburu (malam)
+ww see @user    → seer meramal
+ww guard @user  → guardian melindungi
+ww vote @user   → voting eksekusi (siang)
+ww status       → cek pemain hidup
+```
+
+**Lainnya:** `.ttt @user` (TicTacToe), `.suit @user`, `.tebaklagu`, `.family100`, `.slot 500`, dll.
+
+**Chess (aturan normal + analisis Stockfish):**
+```
+.chess @user        → tantang teman → PANEL LIVE muncul!
+📋 Ketuk "Pilih Bidak" → pilih bidak → ketuk tujuan → jalan! (TAP-TAP tanpa ketik!)
+chess e2e4          → atau ketik (e7e8q/r/b/n promosi, O-O / O-O-O rokade)
+chess resign        → menyerah
+chess draw          → tawar/terima remis
+chess status        → lihat papan
+chess help          → aturan lengkap
+🔬 Di akhir game → otomatis dapat ANALISIS Eyan Engine
+   (akurasi per pemain, langkah terbaik, blunder & momen kritis!)
+```
+
+**Ludo + Power-up:**
+```
+ludo @user1 @user2  → mulai (2-4 pemain) → PANEL LIVE + tombol tap!
+ludo roll           → lempar dadu (atau ketuk tombol 🎲)
+ludo move 1         → gerakkan pion (muncul otomatis sebagai menu pilihan!)
+ludo pow turbo 1    → 🔥 +6 | shield 🛡️ | bomb 💣 | lucky 🎲 (atau ketuk ⚙️ Power)
+```
+
+**Ular Tangga + Power-up:**
+```
+ut @user1 @user2    → mulai (2-4 pemain) → PANEL LIVE + tombol tap!
+ut roll             → lempar dadu (🪜 naik tangga, 🐍 turun ular!)
+ut pow rocket       → 🚀 +15 | tangga 🪜 +10 | anti 🛡️ | reroll 🎲
+```
+
+**UNO (3 variasi):**
+```
+uno start           → klasik
+uno start flip      → 🔄 FLIP (sisi terang/gelap, kartu flip!)
+uno start nomercy   → 😈 NO MERCY (stacking +2/+4/+6/+10, eliminasi 25 kartu)
+uno join / uno mulai
+uno play r5 / uno play 3 / uno play wild merah
+uno draw / uno pass / uno hand (kartu dikirim ke DM)
+uno help            → aturan semua variasi
+```
+
+**🌐 Mini Web Games (bisa dimainkan dari link WA!):**
+```
+```
+Chess versi web juga punya **analisis Eyan Engine** di akhir game! 🎮
+
+**Menu Interaktif Baru:**
+```
+dashboard           → panel akses cepat (list interaktif)
+cari <kata kunci>   → cari fitur (mis. "cari stiker")
+poll <tanya> | opsi1 | opsi2  → voting/polling native WA
+trivia              → kuis trivia AI interaktif
+```
+
+---
+
+## 📱 Contoh Perintah Populer
+
+```
+.menu              → menu lengkap + banner
+.menulist          → menu interaktif (klik kategori)
+.menubergerak      → banner animasi live
+.saran             → ide fitur seru
+.ai rekomendasi anime isekai
+.rp rem halo kamu lagi apa?
+.tts en hello world
+.s                 → buat stiker (kirim foto)
+.sva               → stiker video + audio (fitur baru!)
+.upscale           → reply foto → HD
+.tt https://vt.tiktok.com/xxx
+.play judul lagu
+.remind 30m minum air
+.adzan on Pekanbaru
+.angpao 1000
+.rank / .leaderboard
+.daily / .balance
+.donasi
+```
+
+---
+
+## 🗂️ Struktur Project
+
+```
+eyanvers-bot/
+├── index.js            # koneksi WA + pairing + handler utama
+├── pair.js             # alias pairing mode
+├── config.js           # konfigurasi
+├── .env                # API key & setting (RAHASIA!)
+├── lib/
+│   ├── database.js     # database JSON persisten
+│   ├── serialize.js    # parser pesan
+│   ├── ai.js           # AI Eyan + TTS + translate
+│   ├── games.js        # engine game multiplayer
+│   ├── tools.js        # downloader, stiker, media
+│   ├── level.js        # sistem XP/level
+│   ├── reminder.js     # reminder & event
+│   ├── adzan.js        # adzan otomatis per grup
+│   ├── antispam.js     # anti flood/spam
+│   └── utils.js        # helper
+├── commands/           # semua perintah per kategori
+├── assets/banners/     # banner waifu + banner live animasi
+├── database/db.json    # data user/grup (auto-create)
+└── sessions/           # session login WA (auto-create)
+```
+
+---
+
+## 🛡️ Catatan Penting
+
+1. **ToS WhatsApp** — Bot ini memakai library Baileys (reverse-engineered WA Web). Gunakan nomor sekunder bila perlu, hindari spam, dan patuhi ketentuan layanan WhatsApp agar nomor aman.
+2. **API Downloader** — Endpoint pihak ketiga bisa berubah sewaktu-waktu; jika download gagal, coba lagi / ganti endpoint di `lib/tools.js`.
+3. **Stiker Video+Audio** — WhatsApp native sticker (webp) tidak menyimpan audio; `sva` menghasilkan **video stiker 512px dengan suara utuh** (pengalaman "stiker video+audio") plus bonus stiker animasi webp.
+4. **Backup** — Lakukan `.backup` berkala (owner) untuk menyimpan data user & level.
+
+---
+
+## 💝 Dukung Developer
+
+DANA / Gopay: **6285783678277** (a/n Eyan) — ketik `.donasi` di bot 🧧
+
+---
+
+Made with ❤️ — **EYANVERS** • Desember 2026 Edition
+
+---
+
+## 🚀 Hosting 24 Jam
+
+Bot ini bisa di-deploy permanen (Railway/VPS/Koyeb) supaya tidak bergantung sandbox.
+Panduan lengkap langkah demi langkah ada di **[DEPLOY.md](DEPLOY.md)** — termasuk push GitHub,
+variabel yang wajib diisi, volume session, dan mode aman (`DASHBOARD_PASS` + `BOT_AUTOSTART`).
+
+Ringkas:
+```bash
+git push origin main          # dari komputermu (repo sudah siap)
+# hosting: start command = npm run hosting
+```
