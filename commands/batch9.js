@@ -62,6 +62,71 @@ IG_CSRFTOKEN=nilai_csrftoken
       }
     },
 
+    /* ============ IG POST — lihat postingan profil ============ */
+    igpost: {
+      name: 'igpost', desc: '🖼️ Postingan terbaru sebuah profil Instagram', usage: 'igpost <username>',
+      alias: ['igfeed', 'postinganig', 'igmedia'],
+      category: 'tools',
+      async run({ sock, m, arg }) {
+        const cfg2 = require('../config');
+        const { jfetch } = require('../lib/api');
+        const user = (arg || '').trim().replace(/^@/, '');
+        if (!user) return m.reply(`Contoh: *${cfg2.prefix[0]}igpost zynovers*`);
+        await m.react('🖼️');
+
+        // 1) IG_SESSIONID (kalau user isi) — dapat timeline_media lengkap
+        if (cfg2.api.igsession) {
+          try {
+            const r = await jfetch(`https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(user)}`, 20000, {
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+                'x-ig-app-id': '936619743392459',
+                'X-CSRFToken': cfg2.api.igcsrftoken || 'missing',
+                'X-Requested-With': 'XMLHttpRequest',
+                Referer: `https://www.instagram.com/${user}/`,
+                Cookie: `sessionid=${cfg2.api.igsession}; csrftoken=${cfg2.api.igcsrftoken || 'missing'}`
+              }
+            });
+            const edges = r.json?.data?.user?.edge_owner_to_timeline_media?.edges || [];
+            if (edges.length) {
+              const isi = edges.slice(0, 6).map((e, i) => {
+                const n = e.node;
+                const cap = (n.edge_media_to_caption?.edges?.[0]?.node?.text || '').replace(/\s+/g, ' ').slice(0, 70);
+                return `${i + 1}. ${n.is_video ? '🎬' : '🖼️'} ❤️ ${n.edge_liked_by?.count || 0} • 💬 ${n.edge_media_to_comment?.count || 0}\n   🔗 instagram.com/p/${n.shortcode}\n   ${cap || '_tanpa caption_'}`;
+              }).join('\n\n');
+              const total = r.json.data.user.edge_owner_to_timeline_media.count;
+              const avatar = r.json.data.user.profile_pic_url;
+              const caption = `🖼️ *POSTINGAN @${user.toUpperCase()}*\n_${total} post total_\n\n${isi}`;
+              const thumb = edges[0]?.node?.display_url;
+              if (thumb) {
+                try { return await sock.sendMessage(m.chat, { image: { url: thumb }, caption }, { quoted: m.raw }); } catch (_) {}
+              }
+              return m.reply(caption);
+            }
+          } catch (_) {}
+        }
+
+        // 2) NexOracle (IG rusak, tapi coba saja)
+        try {
+          const r = await jfetch(`https://api.nexoracle.com/stalking/insta-user?apikey=${encodeURIComponent(cfg2.api.nexoracle)}&user=${encodeURIComponent(user)}`, 15000);
+          if (r.json?.status === 200 && r.json.result) {
+            const d = r.json.result;
+            return m.reply(`🖼️ *POSTINGAN @${user.toUpperCase()}*\n\n` +
+              `👥 Followers: ${d.followers || d.followerCount || '-'}\n` +
+              `📸 Postingan: ${d.posts || d.postCount || '-'}\n` +
+              `📝 Bio: ${String(d.bio || d.biography || '-').slice(0, 100)}\n\n` +
+              `_Untuk daftar post lengkap, isi IG_SESSIONID di .env (gratis)_`);
+          }
+        } catch (_) {}
+
+        return m.reply(`🖼️ *BELUM BISA AMBIL POSTINGAN*\n\n` +
+          `API publik IG sedang memblokir.\n\n` +
+          `*Solusi GRATIS:* pakai akunmu sendiri — isi *IG_SESSIONID* + *IG_CSRFTOKEN* di *.env*\n` +
+          `Ikuti panduan: *${cfg2.prefix[0]}igsession*\n\n` +
+          `Atau buka langsung: https://instagram.com/${user}`);
+      }
+    },
+
     /* -------- TELEGRAM USER -------- */
     tgstalk: {
       name: 'tgstalk', desc: '✈️ Info user Telegram', usage: 'tgstalk <username>',
