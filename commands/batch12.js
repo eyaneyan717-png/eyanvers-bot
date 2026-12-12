@@ -42,7 +42,7 @@ module.exports = {
 
   /* ================= ANTI-BOT ================= */
   antibot: {
-    name: 'antibot', desc: 'Hapus/tendang akun bot lain di grup', usage: 'antibot on/off [kick]', group: true,
+    name: 'antibot', desc: 'Hapus/tendang akun bot lain di grup', usage: 'antibot on/off [kick]', group: true, category: 'grup',
     async run({ m, args }) {
       const aksi = (args.find(a => /kick|hapus|delete/i.test(a)) || 'hapus').toLowerCase();
       const on = /on|1|aktif/i.test(args[0] || '');
@@ -61,18 +61,18 @@ module.exports = {
 
   /* ================= AUTO PRESENCE ================= */
   autotyping: {
-    name: 'autotyping', desc: 'Bot selalu tampilkan "sedang mengetik" saat membalas', usage: 'autotyping on/off', group: false,
+    name: 'autotyping', desc: 'Bot selalu tampilkan "sedang mengetik" saat membalas', usage: 'autotyping on/off', group: false, category: 'owner',
     async run({ m, args }) { return setFlag(m, args, 'autotyping', 'Auto-typing', false); }
   },
 
   autoread: {
-    name: 'autoread', desc: 'Bot otomatis centang-biru (baca) semua pesan masuk', usage: 'autoread on/off', group: false,
+    name: 'autoread', desc: 'Bot otomatis centang-biru (baca) semua pesan masuk', usage: 'autoread on/off', group: false, category: 'owner',
     async run({ m, args }) { return setFlag(m, args, 'autoread', 'Auto-read (centang biru)', false); }
   },
 
   /* ================= PUSHKONTAK ================= */
   pushkontak: {
-    name: 'pushkontak', desc: 'Broadcast pesan ke semua member grup saat ini', usage: 'pushkontak <teks>', group: true,
+    name: 'pushkontak', desc: 'Broadcast pesan ke semua member grup saat ini', usage: 'pushkontak <teks>', group: true, category: 'grup',
     async run({ m, args, arg, sock }) {
       const teks = (arg || '').trim();
       if (!teks) return m.reply('📣 *PUSHKONTAK*\n\nPakai: *pushkontak Halo semuanya, ada info penting!*\n\nPesan dikirim ke semua member grup ini (jeda 1,2 detik/orang, maks 60 orang) supaya nomor bot tidak diblokir.');
@@ -94,7 +94,7 @@ module.exports = {
 
   /* ================= REMOVE BG ================= */
   removebg: {
-    name: 'removebg', desc: "Hapus latar belakang foto (butuh REMOVEBG_APIKEY)", usage: "removebg (kirim/reply foto)", group: false,
+    name: 'removebg', desc: "Hapus latar belakang foto (butuh REMOVEBG_APIKEY)", usage: "removebg (kirim/reply foto)", group: false, category: 'tools',
     async run({ m, sock }) {
       const key = (cfg.api && (cfg.api.removebg || process.env.REMOVEBG_APIKEY)) || '';
       if (!key) {
@@ -129,7 +129,7 @@ module.exports = {
 
   /* ================= AI IMAGE ================= */
   aiimage: {
-    name: 'aiimage', desc: 'Buat gambar dari teks (pollinations.ai, gratis tanpa key)', usage: 'aiimage kucing astronot di bulan', group: false,
+    name: 'aiimage', desc: 'Buat gambar dari teks (pollinations.ai, gratis tanpa key)', usage: 'aiimage kucing astronot di bulan', group: false, category: 'ai',
     async run({ m, arg }) {
       const p = (arg || '').trim();
       if (!p) return m.reply('🎨 *AI IMAGE*\n\nPakai: *.aiimage kucing astronot di bulan*\n(maks 300 karakter, proses ±10–20 detik)');
@@ -149,7 +149,7 @@ module.exports = {
 
   /* ================= TRUTH OR DARE ================= */
   truthdare: {
-    name: 'truthdare', desc: 'Truth or Dare seru (Indonesia)', usage: 'truthdare [truth/dare]', group: false,
+    name: 'truthdare', desc: 'Truth or Dare seru (Indonesia)', usage: 'truthdare [truth/dare]', group: false, category: 'fun',
     async run({ m, args }) {
       const BANK = {
         truth: [
@@ -196,7 +196,7 @@ module.exports = {
 
   /* ================= STATS SERVER ================= */
   statserver: {
-    name: 'statserver', desc: 'Statistik server: RAM, uptime, CPU, DB, perintah', usage: 'statserver', group: false,
+    name: 'statserver', desc: 'Statistik server: RAM, uptime, CPU, DB, perintah', usage: 'statserver', group: false, category: 'info',
     async run({ m, sock, registry }) {
       const mem = process.memoryUsage();
       const rss = (mem.rss / 1024 / 1024).toFixed(1);

@@ -38,17 +38,19 @@ const { runtime, tanggal, jam, num, pick } = require('../lib/utils');
 const { daftarNomor, kotak } = require('../lib/kotak');
 
 const CATEGORY_ALIAS = {
-  'utama': 'menu', 'ai': 'ai', 'game': 'game', 'sticker': 'sticker',
-  'downloader': 'downloader', 'tools': 'tools', 'grup': 'grup',
-  'ekonomi': 'ekonomi', 'anime': 'anime', 'fun': 'fun', 'owner': 'owner',
-  'info': 'info', '🌟 Fitur Spesial': 'spesial'
+  utama: 'menu', ai: 'ai', game: 'game', sticker: 'sticker',
+  downloader: 'downloader', tools: 'tools', grup: 'grup',
+  ekonomi: 'ekonomi', anime: 'anime', fun: 'fun', owner: 'owner',
+  info: 'info', rpg: 'rpg', pokemon: 'pokemon', islami: 'islami',
+  user: 'user', toko: 'toko', '🌟 Fitur Spesial': 'spesial'
 };
 
 const BANNERS = {
   utama: 'menu.jpg', ai: 'ai.jpg', game: 'game.jpg', sticker: 'sticker.jpg',
-  downloader: 'downloader.jpg', tools: 'tools.jpg', grup: 'group.jpg',
-  ekonomi: 'menu2.jpg', anime: 'anime.jpg', fun: 'fun.jpg', owner: 'owner.jpg', info: 'info.jpg',
-  '🌟 Fitur Spesial': 'spesial.jpg'
+  downloader: 'downloader.jpg', tools: 'tools.jpg', grup: 'grup.jpg',
+  ekonomi: 'ekonomi.jpg', anime: 'anime.jpg', fun: 'fun.jpg', owner: 'owner.jpg',
+  info: 'info.jpg', rpg: 'rpg.jpg', pokemon: 'pokemon.jpg', islami: 'islami.jpg',
+  user: 'user.jpg', toko: 'toko.jpg', '🌟 Fitur Spesial': 'spesial.jpg'
 };
 
 const CATEGORY_META = {
@@ -351,7 +353,11 @@ module.exports = {
     menu: {
       name: 'menu', desc: 'Menu lengkap semua fitur', usage: 'menu [kategori]',
       async run({ sock, m, registry, args }) {
-        const cat = (args[0] || '').toLowerCase();
+        const cat = (args[0] || '').toLowerCase().trim();
+        // PERBAIKAN: kategori berhuruf besar ('🌟 Fitur Spesial') dulu tidak pernah
+        // cocok karena argumen di-lowercase sedangkan kunci META tidak.
+        // Sekarang dibandingkan lowercase di kedua sisi, plus dukungan tanpa emoji.
+        const catBersih = cat.replace(/[^a-z0-9 ]/g, '').trim();
         // HALAMAN 2: sisa kategori lewat poll (karena poll maks 12 opsi)
         if (cat === 'halaman2' || cat === 'hal2' || cat === '2') {
           const pt = require('../lib/poll-tombol');
@@ -367,7 +373,20 @@ module.exports = {
             quoted: m.raw
           });
         }
-        const validCat = Object.keys(CATEGORY_META).find(c => c === cat || c.startsWith(cat));
+        // ALIAS kata tunggal -> kunci META ('spesial' -> '🌟 Fitur Spesial', 'main' -> 'utama')
+        const KATA_ALIAS = { spesial: 'fitur spesial', fiturspesial: 'fitur spesial', spesialfitur: 'fitur spesial',
+          utama: 'utama', main: 'utama', home: 'utama', 'menu utama': 'utama',
+          menu: 'utama', semua: 'utama', all: 'utama', umum: 'utama' };
+        const cariKata = KATA_ALIAS[catBersih] || catBersih;
+        const validCat = Object.keys(CATEGORY_META).find(c => {
+          const k = c.toLowerCase();
+          const kBersih = k.replace(/[^a-z0-9 ]/g, '').trim();
+          if (k === cat || (catBersih && (kBersih === catBersih || kBersih.startsWith(catBersih)))) return true;
+          if (cariKata && (kBersih === cariKata || kBersih.startsWith(cariKata))) return true;
+          // cocokkan juga ke nama alias (mis. 'utama' -> 'menu')
+          const aliasKunci = Object.keys(CATEGORY_ALIAS).find(a => a.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim() === cariKata);
+          return aliasKunci && CATEGORY_ALIAS[aliasKunci] === (CATEGORY_ALIAS[c] || c);
+        });
         // PERBAIKAN: dulu ".menu xxx" (kategori tak ada) diam-diam menampilkan MENU UTAMA
         // lengkap -> user melihat judul campur/berulang. Sekarang beri tahu dengan sopan.
         if (args[0] && !validCat) {
@@ -1057,8 +1076,8 @@ module.exports = {
 
 
     kontak: {
-      name: 'kontak', desc: '📞 Bantuan, lapor bug & minta fitur (tap)', usage: 'kontak [lapor|minta] <pesan>',
-      alias: ['support', 'bantuanowner'],
+      name: 'bantuan', desc: '📞 Bantuan, lapor bug & minta fitur (tap)', usage: 'bantuan [lapor|minta] <pesan>',
+      alias: ['support', 'bantuanowner', 'kontakowner'],
       async run({ sock, m, args }) {
         const panel = require('../lib/panel');
         const ownerJid = cfg.ownerNumber + '@s.whatsapp.net';

@@ -59,16 +59,68 @@ const modules = [
 
 const registry = new Map();
 
+/* ============ PERBAIKAN AUDIT REQ-83 ============
+ * Dulu: perintah bernama sama saling menimpa sesuai urutan require. Akibatnya
+ * implementasi ringan/palsu dari katalog (mis. twstalk zireku3 yang cuma
+ * mencetak URL tanpa data) menutupi implementasi lengkap (batch3 pakai API
+ * asli + batas limit). Sekarang: bentrok nama -> pilih implementasi yang
+ * lebih lengkap (source run terpanjang), lalu gabungkan alias keduanya.
+ * Alias juga TIDAK boleh menimpa nama perintah asli.
+ */
+const duplikat = [];
+function namaAsli() {
+  const set = new Set();
+  for (const mod of modules) {
+    for (const group of [mod.commands || {}, mod.animeCommands || {}]) {
+      for (const [key, cmd] of Object.entries(group)) {
+        if (typeof cmd?.run !== 'function') continue;
+        set.add(cmd.name || key);
+      }
+    }
+  }
+  return set;
+}
+const ASLI = namaAsli();
+
 for (const mod of modules) {
   for (const group of [mod.commands || {}, mod.animeCommands || {}]) {
     for (const [key, cmd] of Object.entries(group)) {
       if (typeof cmd?.run !== 'function') continue;
       cmd.name = cmd.name || key;
       cmd.category = cmd.category || mod.category || 'lainnya';
-      registry.set(cmd.name, cmd);
-      for (const a of cmd.alias || []) registry.set(a, cmd);
+      const lama = registry.get(cmd.name);
+      if (lama && lama !== cmd) {
+        // Skor: utamakan implementasi yang memakai panel interaktif (tombol hidup),
+        // baru kemudian panjang kode sebagai penanda kelengkapan.
+        const pakaiPanel = (c) => /sendInteractive|kirimTombol|kirimSebagaiPoll|panel\./.test(String(c.run)) ? 1 : 0;
+        const skor = (c) => pakaiPanel(c) * 100000 + String(c.run).length;
+        const pemenang = skor(cmd) > skor(lama) ? cmd : lama;
+        const kalah = pemenang === cmd ? lama : cmd;
+        // alias dari yang kalah tetap hidup, diarahkan ke pemenang
+        const aliasGabung = [...new Set([...(pemenang.alias || []), ...(kalah.alias || [])])];
+        pemenang.alias = aliasGabung;
+        if (!pemenang.desc || pemenang.desc.length < (kalah.desc || '').length) {
+          pemenang.desc = pemenang.desc || kalah.desc;
+        }
+        duplikat.push({ nama: cmd.name, dipakai: pemenang === cmd ? 'baru' : 'lama', aliasGabung });
+        registry.set(cmd.name, pemenang);
+      } else {
+        registry.set(cmd.name, cmd);
+      }
     }
   }
 }
 
+// ALIAS didaftarkan setelah semua nama asli -> alias tak bisa membajak nama asli
+for (const mod of modules) {
+  for (const group of [mod.commands || {}, mod.animeCommands || {}]) {
+    for (const [key, cmd] of Object.entries(group)) {
+      if (typeof cmd?.run !== 'function') continue;
+      const induk = registry.get(cmd.name || key) || cmd;
+      for (const a of induk.alias || []) if (!ASLI.has(a)) registry.set(a, induk);
+    }
+  }
+}
+
+registry.duplikat = duplikat;
 module.exports = registry;
