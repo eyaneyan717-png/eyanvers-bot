@@ -51,10 +51,28 @@ module.exports = {
 
         let out = `🔑 *STATUS API — ${cfg.botName}*\n_${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB_\n\n`;
 
+        // cek live: kalau NexOracle terpasang, apakah akun sudah diverifikasi?
+        let stNex = null;
+        const nex = STATUS_KEY.find(x => x.id === 'nexoracle');
+        if (nex && nex.isi) {
+          try {
+            const { jfetch, pesanNexOracle } = require('../lib/api');
+            const rr = await jfetch(`https://api.nexoracle.com/stalking/ip?apikey=${encodeURIComponent(nex.isi)}&q=8.8.8.8`, 12000);
+            stNex = pesanNexOracle(rr.json);
+          } catch (_) { stNex = 'JARINGAN'; }
+        }
+
         out += `✅ *TERPASANG (${ada.length}/${STATUS_KEY.length})*\n`;
         if (ada.length) {
           for (const x of ada) {
-            out += `┃ 🟢 *${x.nama}*\n┃    ${x.env} = ${x.isi.slice(0, 4)}…${x.isi.slice(-4)}\n┃    _${x.pakai}_\n`;
+            let ikon = '🟢';
+            let catatan = '';
+            if (x.id === 'nexoracle' && stNex) {
+              if (stNex === 'VERIFIKASI') { ikon = '🟡'; catatan = '\n┃    ⚠️ *BELUM DIVERIFIKASI* — login api.nexoracle.com → avatar → Profile → Verify'; }
+              else if (stNex === 'KEY_SALAH') { ikon = '🔴'; catatan = '\n┃    ❌ key tidak valid'; }
+              else if (stNex === 'KUOTA') { ikon = '🟠'; catatan = '\n┃    ⏳ kuota harian habis (100/hari)'; }
+            }
+            out += `${ikon} *${x.nama}*\n┃    ${x.env} = ${x.isi.slice(0, 4)}…${x.isi.slice(-4)}\n┃    _${x.pakai}_${catatan}\n`;
           }
         } else out += `┃ _(belum ada)_\n`;
 

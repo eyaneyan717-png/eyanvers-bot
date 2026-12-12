@@ -98,12 +98,25 @@ module.exports = {
           r = await coba(API.stalk.instagram(user), API.stalk.instagramAmbil, 20000);
         } catch (_) { r = null; }
         if (!r) {
+          const st = require('../lib/api').statusTerakhir.nexoracle;
+          if (st === 'VERIFIKASI') {
+            return m.reply(`📸 *AKUN NEXORACLE BELUM DIVERIFIKASI*\n\n` +
+              `Key sudah terpasang & valid, tapi server menolak:\n` +
+              `_"Please Verify Your Account First"_\n\n` +
+              `👉 Buka *https://api.nexoracle.com* → Login → klik avatar\n` +
+              `kanan atas → *Profile* → cari tombol *Verify* / ikuti instruksinya\n` +
+              `(biasanya verifikasi email — cek inbox & spam).\n\n` +
+              `Setelah verified, coba lagi *${P()}igstalk ${user}* langsung jalan ✅`);
+          }
+          if (st === 'KUOTA') {
+            return m.reply(`📸 *KUOTA NEXORACLE HABIS*\n\nPaket gratis = 100 request/hari.\nCoba lagi besok, atau pakai *RAPIDAPI_KEY* (500 req/bulan).\nCek: *${P()}apistatus*`);
+          }
           return m.reply(`Profil Instagram *${user}* belum bisa diambil.\n\n` +
             `*Kenapa?* Semua API stalk IG publik sedang membatasi akses.\n\n` +
-            `*Solusi (GRATIS):* daftar key di bawah, lalu isi di *.env* → langsung hidup:\n` +
-            `• https://rapidapi.com → "Instagram Scraper API2" (500 req/bulan gratis)\n` +
+            `*Solusi (GRATIS):* daftar key lalu isi di *.env* → langsung hidup:\n` +
+            `• https://rapidapi.com → "Instagram Scraper API2" (500 req/bulan)\n` +
             `   isi: *RAPIDAPI_KEY=...*\n` +
-            `• https://nexoracle.com → daftar gratis\n` +
+            `• https://api.nexoracle.com/signup → 100 req/hari\n` +
             `   isi: *NEXORACLE_API_KEY=...*\n` +
             `Cek status: *${P()}apistatus*`);
         }
@@ -135,10 +148,18 @@ module.exports = {
           r = await coba(API.stalk.twitter(user), API.stalk.twitterAmbil, 18000);
         } catch (_) { r = null; }
         if (!r) {
+          const st = require('../lib/api').statusTerakhir.nexoracle;
+          if (st === 'VERIFIKASI') {
+            return m.reply(`🐦 *AKUN NEXORACLE BELUM DIVERIFIKASI*\n\n` +
+              `Key valid, tapi server minta:\n_"Please Verify Your Account First"_\n\n` +
+              `👉 Login *https://api.nexoracle.com* → klik avatar (kanan atas)\n` +
+              `→ *Profile* → *Verify* (cek email termasuk spam).\n\n` +
+              `Setelah itu *${P()}twstalk ${user}* langsung jalan ✅`);
+          }
           return m.reply(`Profil X *${user}* belum bisa diambil.\n\n` +
             `Kemungkinan akun private/nonaktif atau API sedang down.\n` +
             `Buka langsung: https://x.com/${user}\n\n` +
-            `_Solusi gratis: isi *NEXORACLE_API_KEY* di .env_ (nexoracle.com)`);
+            `_Solusi gratis: isi *NEXORACLE_API_KEY* (api.nexoracle.com/signup)_`);
         }
         return m.reply(`╭━〔 TWITTER/X: @${r.username || user} 〕━⊷\n` +
           `┃ 👤 Nama     : ${potong(r.nama || '-', 40)}\n` +
