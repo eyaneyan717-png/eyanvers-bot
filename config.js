@@ -8,7 +8,7 @@ const cfg = {
   ownerName: process.env.OWNER_NAME || 'Eyan',
   ownerNumber: (process.env.OWNER_NUMBER || '6285783678277').replace(/[^0-9]/g, ''),
   pairingNumber: (process.env.PAIRING_NUMBER || '6283179900300').replace(/[^0-9]/g, ''),
-  prefix: (process.env.PREFIX || '.,!,#,/').split(',').map(p => p.trim()).filter(Boolean),
+  prefix: (process.env.PREFIX || '.,!,#,/').split(/[,\s]+/).map(p => p.trim()).filter(Boolean),
   sessionDir: process.env.SESSION_DIR || (require('fs').existsSync('/data') ? '/data/sessions' : './sessions'),
 
   ai: {

@@ -1,5 +1,38 @@
 'use strict';
 /* ================= MENU INTERAKTIF & INFO ================= */
+
+/* ---- state tingkat menu: chat -> { level, items, exp } (untuk jalur balas angka) ---- */
+const menuAngka = new Map();
+function simpanTingkat(chat, level, items) {
+  menuAngka.set(chat, { level, items, exp: Date.now() + 10 * 60 * 1000 });
+}
+function tingkatMenu(chat) {
+  const d = menuAngka.get(chat);
+  if (!d) return null;
+  if (Date.now() > d.exp) { menuAngka.delete(chat); return null; }
+  return d;
+}
+function pilihAngka(chat, angka, sender) {
+  const d = tingkatMenu(chat);
+  if (!d) return null;
+  const it = d.items[angka - 1];
+  if (!it) return null;
+  menuAngka.delete(chat); // sekali pakai (hindari salah tekan)
+  const id = typeof it.id === 'function' ? it.id(sender) : it.id;
+  const bagian = String(id).replace(/^[.,!#/]/, '').trim().split(/\s+/);
+  return { command: bagian[0], args: bagian.slice(1) };
+}
+
+/* render daftar bernomor untuk pesan (maks 9 agar cocok jalur angka) */
+const NUM_EMO = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
+function blokNomor(items, judul) {
+  return '\n\n┏━〔' + judul + '〕━⊷\n' +
+    items.slice(0, 9).map((it, i) => `┃  ${NUM_EMO[i]} *${it.text.replace(/^\S+\s/, '')}*`).join('\n') +
+    '\n┃\n┃ _Balas angkanya langsung di chat_ 👇\n┗━━━━━━━━━━━━━━━━━━━⊷';
+}
+module.exports._menuAngka = menuAngka;
+module.exports.tingkatMenu = tingkatMenu;
+module.exports.pilihAngka = pilihAngka;
 const fs = require('fs');
 const path = require('path');
 const cfg = require('../config');
@@ -168,9 +201,11 @@ module.exports = {
             // kategori terpilih: daftar perintahnya bisa di-tap
             const meta = CATEGORY_META[targetCat];
             const cmds = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
+            const cmdNum = cmds.map(c => ({ id: `${cfg.prefix[0]}${c.name}`, text: `${cfg.prefix[0]}${c.name} — ${(c.desc || '').slice(0, 32)}` }));
+            simpanTingkat(m.chat, 'kategori:' + targetCat, cmdNum);
             await panel.sendInteractive(sock, m.chat, {
               title: `${meta.emoji} ${meta.title}`,
-              text: `Ketuk perintah untuk langsung memakai! 👇`,
+              text: `Ketuk perintah untuk langsung memakai — atau *balas angkanya*! 👇` + blokNomor(cmdNum, ' 📋 PILIH PERINTAH '),
               buttons: [{
                 type: 'select', title: `📋 ${meta.title}`,
                 rows: cmds.map(c => ({
@@ -209,6 +244,13 @@ module.exports = {
               { id: `${cfg.prefix[0]}profil`, title: '👤 Profil', description: 'Kartu profilmu' },
               { id: `${cfg.prefix[0]}jelajah`, title: '🗺️ Jelajah Fitur', description: 'Temukan fitur tersembunyi' }
             );
+            // ---- JALUR ANGKA: daftar kategori bernomor (tombol WA sering diblokir) ----
+            const katNum = Object.entries(CATEGORY_META).map(([cat, meta]) => {
+              const jml = uniqueCommands(registry).filter(c => c.category === cat && !c.hidden).length;
+              return { id: `${cfg.prefix[0]}menu ${cat}`, text: `${meta.emoji} ${meta.title} (${jml})`, cat };
+            });
+            simpanTingkat(m.chat, 'kategori', katNum);
+
             await panel.sendInteractive(sock, m.chat, {
               title: `✨ MENU ${cfg.botName} — PILIH KATEGORI ✨`,
               text: `🌸━〔 *E Y A N V E R S* 〕━🌸
@@ -228,7 +270,7 @@ _🤖 Asisten WhatsApp AI terbaik untukmu!_
   ⚔️  Mabar ML + profil tim
   🤖  AI Eyan siap ngobrol
 
-💬  Ketuk *kategori* di bawah untuk mulai! 👇`,
+💬  Ketuk *kategori* di bawah — atau *balas angkanya*! 👇` + blokNomor(katNum, ' 📂 PILIH KATEGORI '),
               buttons: [
                 { type: 'select', title: '📂 Semua Kategori', rows: catRows },
                 { id: `${cfg.prefix[0]}gamecenter`, text: '🎮 Game Center' },
@@ -1425,3 +1467,5 @@ _🤖 Asisten WhatsApp AI terbaik untukmu!_
 
 // helper untuk stopgame: bersihkan sesi tebakfitur
 module.exports._stopFitur = (chat) => fiturSessions.delete(chat);
+module.exports.tingkatMenu = tingkatMenu;
+module.exports.pilihAngka = pilihAngka;

@@ -27,6 +27,7 @@ const aiLib = require('./lib/ai');
 const tools = require('./lib/tools');
 const registry = require('./commands');
 const { sleep, isOwner, numberFromJid, tanggal } = require('./lib/utils');
+const menuCore = require('./commands/menu');
 
 const logger = pino({ level: 'silent' });
 let sock = null;
@@ -337,6 +338,36 @@ async function handleMessage(msg) {
 
   /* mute grup */
   if (g && g.mute && !ownerMode && m.prefix) return;
+
+  /* ---- JALUR ANGKA MENU (tombol WA diblokir -> balas angka) ---- */
+  if (!m.prefix && m.text) {
+    try {
+      const teks = String(m.text).trim();
+      const mAngka = teks.match(/^([1-9])(?:\s|$)/);
+      const mInline = teks.match(/^‹([^‹›]+)›$/);
+      if (mAngka) {
+        const tingkat = menuCore.tingkatMenu ? menuCore.tingkatMenu(m.chat) : null;
+        if (tingkat) {
+          const dipilih = menuCore.pilihAngka(m.chat, parseInt(mAngka[1], 10), m.sender);
+          if (dipilih) {
+            m.command = dipilih.command;
+            m.args = dipilih.args || [];
+            m.arg = (dipilih.args || []).join(' ');
+            m.prefix = cfg.prefix[0];
+          }
+        }
+      } else if (mInline) {
+        const isi = mInline[1].trim();
+        if (isi.startsWith(cfg.prefix[0]) || cfg.prefix.some(x => isi.startsWith(x))) {
+          const bagian = isi.replace(/^[.,!#/]/, '').trim().split(/\s+/);
+          m.command = bagian[0];
+          m.args = bagian.slice(1);
+          m.arg = bagian.slice(1).join(' ');
+          m.prefix = isi[0];
+        }
+      }
+    } catch (_) { /* biarkan lanjut ke jalur lain */ }
+  }
 
   /* ---- intersepsi game tanpa prefix (interaktif!) ---- */
   const session = games.get(m.chat);
