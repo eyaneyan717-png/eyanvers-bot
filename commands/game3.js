@@ -81,4 +81,4 @@ const commands = {
 
 };
 
-module.exports = { category: '🌟 Fitur Spesial', commands };
+module.exports = { category: 'game', commands };

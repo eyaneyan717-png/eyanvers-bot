@@ -511,13 +511,38 @@ module.exports = {
           { title: '🌍 Tebak Ibu Kota', description: 'Geografi dunia', id: `${cfg.prefix[0]}ibukota` },
           { title: '🔀 Anagram', description: 'Susun huruf acak', id: `${cfg.prefix[0]}anagram` }
         ];
+        // ===== SEMUA GAME dari registry (110+) — otomatis, tidak pernah ketinggalan =====
+        const registry = [...new Map([...require('./index').values()].map(c => [c.name, c])).values()];
+        const SUDAH = new Set([...kuis, ...seru, ...papan].map(r => r.id.replace(/^[.!#/]/, '').split(' ')[0]));
+        const sisa = registry
+          .filter(c => c.category === 'game' && !c.hidden && !SUDAH.has(c.name) && c.name !== 'gamecenter' && c.name !== 'join' && c.name !== 'stopgame')
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map(c => ({
+            title: `${cfg.prefix[0]}${c.name}`,
+            description: (c.desc || '').replace(/[\n*_~`]/g, ' ').slice(0, 60) || 'Main game',
+            id: `${cfg.prefix[0]}${c.name}`
+          }));
+        // pecah sisa jadi beberapa section (maks 10 baris per section)
+        const semua = [...sisa];
+        const sections = [];
+        const MAKS_SECTION = 6; // WA: max ~10 tombol -> 3 tetap + 6 section + 1 saldo
+        for (let i = 0; i < Math.min(semua.length, MAKS_SECTION * 10); i += 10) {
+          sections.push({
+            type: 'select',
+            title: `🕹️ Game Lain ${sections.length + 1} (${i + 1}-${Math.min(i + 10, semua.length)})`,
+            rows: semua.slice(i, i + 10)
+          });
+        }
         return panel.sendInteractive(sock, m.chat, {
           title: '🎮 GAME CENTER — EYANVERS',
-          text: '35+ game interaktif siap ketuk! Pilih kategori 👇',
+          text: `*${kuis.length + seru.length + papan.length + semua.length} game siap main!* Ketuk untuk mulai 👇\n\n` +
+            `🧠 Kuis: ${kuis.length} • 🎉 Seru: ${seru.length} • 🎲 Papan: ${papan.length} • 🕹️ Lainnya: ${semua.length}\n` +
+            (semua.length > MAKS_SECTION * 10 ? `_Sisanya ketik *.menu game* untuk daftar penuh._` : ''),
           buttons: [
             { type: 'select', title: '🧠 Game Kuis', rows: kuis },
             { type: 'select', title: '🎉 Game Seru', rows: seru },
-            { type: 'select', title: '🎲 Game Lainnya', rows: papan },
+            { type: 'select', title: '🎲 Game Papan & Multiplayer', rows: papan },
+            ...sections,
             { id: `${cfg.prefix[0]}balance`, text: '💳 Saldo' }
           ]
         }, m.raw);

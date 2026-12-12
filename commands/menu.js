@@ -37,6 +37,13 @@ const db = require('../lib/database');
 const { runtime, tanggal, jam, num, pick } = require('../lib/utils');
 const { daftarNomor, kotak } = require('../lib/kotak');
 
+const CATEGORY_ALIAS = {
+  'utama': 'menu', 'ai': 'ai', 'game': 'game', 'sticker': 'sticker',
+  'downloader': 'downloader', 'tools': 'tools', 'grup': 'grup',
+  'ekonomi': 'ekonomi', 'anime': 'anime', 'fun': 'fun', 'owner': 'owner',
+  'info': 'info', '🌟 Fitur Spesial': 'spesial'
+};
+
 const BANNERS = {
   utama: 'menu.jpg', ai: 'ai.jpg', game: 'game.jpg', sticker: 'sticker.jpg',
   downloader: 'downloader.jpg', tools: 'tools.jpg', grup: 'group.jpg',
@@ -70,6 +77,46 @@ function loadBanner(cat) {
   return p ? fs.readFileSync(p) : null;
 }
 
+/* Banner LIVE: video mp4 pendek (dibuat dari GIF anime asli, loop).
+ * WA memutar video dengan gifPlayback -> animasi mulus tanpa suara. */
+function bannerLivePath(cat) {
+  const key = CATEGORY_ALIAS[cat] || cat;
+  const p = path.join(cfg.paths.bannersLive || path.join(cfg.paths.root, 'assets/banners-live'), (key || 'menu') + '.mp4');
+  return fs.existsSync(p) ? p : null;
+}
+
+const CAPTION_MAX = 950; // WA memotong caption > 1024 karakter
+
+async function kirimBanner(sock, m, cat, text) {
+  let caption = text;
+  let sisa = '';
+  if (caption.length > CAPTION_MAX) {
+    // potong rapi per baris; sisanya dikirim sebagai pesan teks terpisah
+    let potong = caption.lastIndexOf('\n', CAPTION_MAX);
+    if (potong < 500) potong = CAPTION_MAX;
+    sisa = caption.slice(potong).trim();
+    caption = caption.slice(0, potong).trim();
+  }
+  const live = bannerLivePath(cat);
+  if (live) {
+    try {
+      await sock.sendMessage(m.chat, {
+        video: fs.readFileSync(live), caption,
+        gifPlayback: true, mimetype: 'video/mp4'
+      }, { quoted: m.raw });
+      if (sisa) await m.reply(sisa);
+      return true;
+    } catch (_) {}
+  }
+  const img = loadBanner(cat);
+  if (img) {
+    await sock.sendMessage(m.chat, { image: img, caption }, { quoted: m.raw });
+    if (sisa) await m.reply(sisa);
+    return true;
+  }
+  return false;
+}
+
 const SARAN_LIST = [
   '♟️ Tantang teman main *chess* dengan power-up bom & shield!',
   '🎲 Main *ludo* bareng — pakai 🔥 turbo dan 💣 bomb biar seru!',
@@ -93,40 +140,39 @@ function uniqueCommands(registry) {
   return [...new Map([...registry.values()].map(c => [c.name, c])).values()];
 }
 
-function buildMenuText(registry, category) {
-  const cats = category ? [category] : Object.keys(CATEGORY_META);
+/* Menu RINGKAS: WA memotong caption > 1024 karakter & tombol select
+ * dibatasi ~10 section. Detail penuh tetap ada di picker tap / .menulist. */
+function buildMenuRingkas(registry, category) {
   const total = uniqueCommands(registry).length;
-  let out = `╭━━━━━━━━━━━━━━━━━━━⊷\n`;
-  out += `┃   ✨ *${cfg.botName}* ✨\n`;
-  out += `┃   _${cfg.edition} Edition • ${tanggal()}_\n`;
-  out += `╰━━━━━━━━━━━━━━━━━━━⊷\n\n`;
-  out += `📊 *STATISTIK BOT*\n`;
-  out += `  🧩  *${total}* perintah aktif\n`;
-  out += `  📂  *${Object.keys(CATEGORY_META).length}* kategori fitur\n`;
-  out += `  🎯  Mode *${db.settings().public ? '🌐 PUBLIC' : '🔒 SELF'}* • 🕐 ${jam()} WIB\n`;
-  out += `  👑  Owner *${cfg.ownerName}*\n\n`;
+  let out = `✨ *${cfg.botName.toUpperCase()}* ✨\n`;
+  out += `_${cfg.edition} • ${tanggal()}_\n`;
+  out += `🧩 ${total} perintah • 📂 ${Object.keys(CATEGORY_META).length} kategori\n`;
+  out += `👑 Owner *${cfg.ownerName}* • ${db.settings().public ? '🌐 PUBLIC' : '🔒 SELF'}\n\n`;
 
-  for (const cat of cats) {
-    const meta = CATEGORY_META[cat];
-    if (!meta) continue;
-    const cmds = uniqueCommands(registry).filter(c => c.category === cat && !c.hidden);
-    if (!cmds.length) continue;
-    out += `┏━━━〔 ${meta.emoji} *${meta.title}* 〕━━━⊷\n`;
-    out += `┃  _${meta.desc}_\n`;
-    out += `┣━━━━━━━━━━━━━━━━━━━\n`;
-    for (const c of cmds) {
-      out += `┃  ▸ *${cfg.prefix[0]}${c.name}* — ${c.desc || ''}\n`;
+  if (category && CATEGORY_META[category]) {
+    const meta = CATEGORY_META[category];
+    const cmds = uniqueCommands(registry).filter(c => c.category === category && !c.hidden);
+    out += `┏━〔 ${meta.emoji} *${meta.title}* 〕━⊷\n`;
+    out += `┃ _${meta.desc}_\n`;
+    out += `┃ ${cmds.length} perintah — ketuk tombol di bawah atau balas nomor\n`;
+    out += `┗━━━━━━━━━━━━━⊷\n\n`;
+  } else {
+    out += `📂 *PILIH KATEGORI* — ketuk atau balas nomornya:\n`;
+    let i = 1;
+    for (const [cat, meta] of Object.entries(CATEGORY_META)) {
+      const jml = uniqueCommands(registry).filter(c => c.category === cat && !c.hidden).length;
+      if (!jml) continue;
+      out += `${['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟','1️⃣1️⃣','1️⃣2️⃣','1️⃣3️⃣'][i-1] || i + '.'} ${meta.emoji} *${meta.title}* (${jml})\n`;
+      i++;
     }
-    out += `┗━━━━━━━━━━━━━━━━━━━⊷\n\n`;
+    out += `\n💡 *.menu game* • *.cari <kata>* • *.menulist* (semua tap)`;
   }
-  out += `╭━━━〔 💡 *TIPS CEPAT* 〕━━━⊷\n`;
-  out += `┃  ▸ *${cfg.prefix[0]}menu <kategori>* — fokus 1 kategori\n`;
-  out += `┃  ▸ *${cfg.prefix[0]}menulist* — semua fitur bisa di-tap\n`;
-  out += `┃  ▸ *${cfg.prefix[0]}turbot* — tur interaktif 6 stop\n`;
-  out += `┃  ▸ *${cfg.prefix[0]}cari <kata>* — cari fitur dari ${total} perintah\n`;
-  out += `╰━━━━━━━━━━━━━━━━━━━⊷\n\n`;
-  out += `  _${cfg.botName} • dibuat dengan ❤️ oleh ${cfg.ownerName}_`;
   return out;
+}
+
+function buildMenuText(registry, category) {
+  // dipakai hanya untuk fallback teks panjang bila caption gagal
+  return buildMenuRingkas(registry, category);
 }
 
 const fiturSessions = new Map(); // sesi tebakfitur per chat
@@ -184,10 +230,10 @@ module.exports = {
         const targetCat = args[0] && validCat ? validCat : null;
 
         const banner = loadBanner(targetCat || 'utama');
-        const text = buildMenuText(registry, targetCat);
+        const text = buildMenuRingkas(registry, targetCat);
 
         if (banner) {
-          await sock.sendMessage(m.chat, { image: banner, caption: text }, { quoted: m.raw });
+          await kirimBanner(sock, m, targetCat || 'utama', text);
         } else {
           await m.reply(text);
         }
@@ -262,9 +308,9 @@ ${kotak({ judul: '📊 STATISTIK', baris: [
 ], lebar: 30 })}
 
 🌟 *SOROTAN FITUR*
-  🎮  113 game multiplayer & klasik
-  🎨  17 stiker kreatif
-  💎  51 fitur spesial (niche!)
+  🎮  ${uniqueCommands(registry).filter(c => c.category === 'game' && !c.hidden).length} game multiplayer & klasik
+  🎨  ${uniqueCommands(registry).filter(c => c.category === 'sticker' && !c.hidden).length} stiker kreatif
+  💎  ${uniqueCommands(registry).filter(c => c.category === '🌟 Fitur Spesial' && !c.hidden).length} fitur spesial (niche!)
   ⚔️  Mabar ML + profil tim
   🤖  AI Eyan siap ngobrol
 
@@ -347,8 +393,8 @@ ${kotak({ judul: '📊 STATISTIK', baris: [
           `┗━━━━━━━━━━━━━━━━━━⊷\n\n` +
           `Kirim bukti transfer ke owner ya: wa.me/${cfg.ownerNumber}\n` +
           `❤️ *Setiap donasi berarti banget!*`;
-        if (banner) await sock.sendMessage(m.chat, { image: banner, caption: text }, { quoted: m.raw });
-        else await m.reply(text);
+        const okKrm = await kirimBanner(sock, m, 'info', text);
+        if (!okKrm) await m.reply(text);
       }
     },
 
@@ -381,8 +427,8 @@ ${kotak({ judul: '📊 STATISTIK', baris: [
           `┗━━━━━━━━━━━━━━━━━━⊷\n\n` +
           `*Fitur unggulan:*\n🎮 Game multiplayer (Werewolf, Siapa Spy)\n🎨 Sticker video+audio\n🤖 AI Eyan (asisten AI pribadi)\n📥 Downloader tanpa watermark\n📊 Level XP lintas game\n🕌 Adzan otomatis per grup`;
         const banner = loadBanner('info');
-        if (banner) await sock.sendMessage(m.chat, { image: banner, caption: text }, { quoted: m.raw });
-        else await m.reply(text);
+        const okKrm = await kirimBanner(sock, m, 'info', text);
+        if (!okKrm) await m.reply(text);
       }
     },
 

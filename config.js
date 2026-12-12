@@ -33,6 +33,7 @@ const cfg = {
   paths: {
     root: __dirname,
     banners: path.join(__dirname, 'assets', 'banners'),
+    bannersLive: path.join(__dirname, 'assets', 'banners-live'),
     db: path.join(__dirname, 'database', 'db.json'),
     tmp: path.join(__dirname, 'tmp')
   },

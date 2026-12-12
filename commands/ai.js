@@ -46,9 +46,8 @@ module.exports = {
         // voice note opsional
         if (/voice|vn|suara/i.test(arg) || m.arg.includes('--vn')) {
           try {
-            const file = await tools.ttsToFile(replyText.slice(0, 180), 'id');
-            await sock.sendMessage(m.chat, { audio: fs.readFileSync(file), mimetype: 'audio/mp4', ptt: true }, { quoted: m.raw });
-            fs.unlinkSync(file);
+            const vn = await tools.ttsVoiceNote(replyText.slice(0, 180), 'id');
+            await sock.sendMessage(m.chat, { audio: vn.buffer, mimetype: vn.mimetype, ptt: true }, { quoted: m.raw });
           } catch (_) {}
         }
       }
