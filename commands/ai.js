@@ -327,6 +327,45 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
       }
     },
 
+    /* antrean kloning suara */
+    antresuara: {
+      name: 'antresuara', desc: '⏳ Lihat/proses antrean kloning suara', usage: 'antresuara [proses|hapus <id>]',
+      alias: ['antre', 'antrikloning'],
+      async run({ m, arg }) {
+        const antre = require('../lib/voice-antre');
+        const aksi = (arg || '').trim().toLowerCase();
+
+        if (aksi === 'proses') {
+          await m.reply('⏳ Memproses antrean… (maks 3 per putaran)');
+          const hasil = await antre.proses();
+          if (!hasil.berhasil.length) {
+            return m.reply(`⏳ *ANTREAN BELUM BISA DIPROSES*\n\n` +
+              `Sisa antrean: ${hasil.sisa}\n` +
+              `Alasan: ${hasil.gagal[0]?.alasan || 'tidak ada'}\n\n` +
+              `_Kuota GPU gratis habis untuk hari ini — coba lagi besok, atau gunakan .hpsuara untuk hapus._`);
+          }
+          let teks = `✅ *ANTREAN DIPROSES*\n\nBerhasil: ${hasil.berhasil.length}\n`;
+          for (const b of hasil.berhasil) teks += `🎙️ ${b.item.karakter}\n`;
+          teks += `\nSisa: ${hasil.sisa}`;
+          return m.reply(teks);
+        }
+
+        if (aksi.startsWith('hapus ')) {
+          const id = aksi.split(' ')[1];
+          antre.hapus(id);
+          return m.reply(`🗑️ Antrean ${id} dihapus.`);
+        }
+
+        const daftar = antre.daftarAntre();
+        if (!daftar.length) {
+          return m.reply(`⏳ *ANTREAN KLONING KOSONG*\n\nSemua permintaan sudah diproses.\n\n_Saat kuota GPU habis, permintaan kloning otomatis masuk antrean agar tidak hilang._`);
+        }
+        return m.reply(`⏳ *ANTREAN KLONING SUARA* (${daftar.length})\n━━━━━━━━━━━━━━━━\n` +
+          daftar.map((x, i) => `${i + 1}. *${x.karakter}* — "${x.teks}…" (coba ${x.percobaan}×)`).join('\n') +
+          `\n\n📌 *Proses ulang:* *${cfg.prefix[0]}antresuara proses*\n🗑️ *Hapus:* *${cfg.prefix[0]}antresuara hapus <id>*`);
+      }
+    },
+
     /* hapus sampel suara karakter */
     hpsuara: {
       name: 'hpsuara', desc: '🗑️ Hapus sampel suara karakter', usage: 'hpsuara <karakter>',
