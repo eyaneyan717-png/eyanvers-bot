@@ -255,7 +255,7 @@ async function handleMessage(msg) {
   /* ---- ANTI-FOTO / ANTI-STIKER / ANTI-TAG ---- */
   if (m.isGroup && g) {
     const mod2 = require('./lib/gatekeeper2');
-    const cek = await mod2.moderasi(sock, msg, m, g, ownerMode);
+    const cek = await mod2.moderasi(sock, msg, m, g, ownerMode, settings);
     if (cek.blocked) return;
   }
 

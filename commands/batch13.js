@@ -124,6 +124,26 @@ module.exports = {
       }
     },
 
+    moderasiketat: {
+      name: 'moderasiketat', desc: 'Hapus media juga dari admin/owner (mode tes)', usage: 'moderasiketat on/off', group: true,
+      async run({ m, args }) {
+        const g = db.group(m.chat);
+        const on = /on|1|aktif/i.test(args[0] || '');
+        const off = /off|0|mati/i.test(args[0] || '');
+        if (!on && !off) {
+          return m.reply(
+            `🔍 *MODERASI KETAT* — ${g.moderasiKetat ? 'ON' : 'OFF'}\n\n` +
+            `Saat *OFF* (default): stiker/gambar dari *admin* & *owner bot* tidak dihapus.\n` +
+            `Saat *ON*: SEMUA peserta termasuk admin & owner dihapus.\n\n` +
+            `Pakai: *${P()}moderasiketat on/off*\n` +
+            `_Aktifkan sementara untuk memastikan anti-foto/anti-stiker benar-benar jalan._`
+          );
+        }
+        g.moderasiKetat = on; db.save();
+        return m.reply(`🔍 Moderasi ketat ${on ? '*ON* — semua termasuk admin dihapus' : '*OFF* — admin dikecualikan'}.`);
+      }
+    },
+
     antitag: {
       name: 'antitag', desc: 'Blokir tag @semua / spam mention', usage: 'antitag on/off', group: true,
       async run({ m, args }) {

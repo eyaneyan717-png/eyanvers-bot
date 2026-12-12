@@ -134,7 +134,7 @@ async function ambilCuacaKota() {
   } catch (_) { return cuacaCache.v || ''; }
 }
 
-async function kirimKartuMenu(sock, m, registry) {
+async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
   const kartu = require('../lib/kartu');
   const all = uniqueCommands(registry);
   const meta = db.settings();
@@ -150,6 +150,17 @@ async function kirimKartuMenu(sock, m, registry) {
     if (w && w._lastPong && w._lastPing) return Math.max(1, w._lastPong - w._lastPing) + ' ms';
     return '-';
   })();
+  // tips acak ala RIXX
+  const TIPS = [
+    'ketik .menu1 … .menu14 untuk buka kategori tertentu',
+    'ketik .menu game untuk semua game arcade',
+    '.rp rem halo — ngobrol karakter anime, dibalas suara asli!',
+    '.sticker — ubah foto/video jadi stiker',
+    '.ai tanya apa saja ke AI Eyan',
+    '.antilink on — jaga grup dari link asing',
+    '.tot — lihat rincian semua perintah',
+    '.profil — kartu profilmu (dengan foto!)'
+  ];
   const buf = await kartu.kartuMenu({
     banner: (() => {
       try {
@@ -175,55 +186,21 @@ async function kirimKartuMenu(sock, m, registry) {
     jam: jam(),
     hari: tanggal().split(',')[0],
     tanggal: tanggal().split(', ')[1] || tanggal(),
-    kategori: daftarKat,
-    kaki: `by ${cfg.ownerName} • ${cfg.botName} Premium Experience • ${cfg.edition}`
+    kategori: [],                 // tabel kategori DIHAPUS dari gambar (dulu penuh & angka tak cocok)
+    tips: pick(TIPS),
+    prefix: cfg.prefix[0],
+    jmlKat: Math.max(14, Object.keys(CATEGORY_META).length),
+    kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${cfg.edition}`
   });
   if (buf) {
     try {
-      await sock.sendMessage(m.chat, { image: buf, caption: `*${cfg.botName.toUpperCase()}* • ${cfg.edition}` }, { quoted: m.raw });
+      const cap = sudahLive ? '' : `*${cfg.botName.toUpperCase()}* • ${cfg.edition}`;
+      await sock.sendMessage(m.chat, { image: buf, ...(cap ? { caption: cap } : {}) }, { quoted: m.raw });
     } catch (_) {}
   }
-  // panel BUKA MENU (tombol); caption di atas sengaja polos agar tombol tetap dirender
-  try {
-    const panel = require('../lib/panel');
-    await panel.sendInteractive(sock, m.chat, {
-      title: `🌐 ${cfg.botName}`,
-      text: `Pilih kategori, atau ketik *${cfg.prefix[0]}menu*`,
-      footer: `${cfg.botName} • ${cfg.edition}`,
-      buttons: [
-        // select LENGKAP semua kategori (ala zxcoderid dashboard)
-        { type: 'select', title: '📂 PILIH KATEGORI', rows: daftarKat.map((k, i) => ({
-            id: `${cfg.prefix[0]}menu ${k.id}`,
-            title: `${i + 1}. ${k.judul}`.slice(0, 24),
-            description: `${k.jumlah} fitur siap dipakai`.slice(0, 72)
-          })) },
-        { type: 'select', title: '🔥 POPULER & PENGATURAN', rows: [
-            { id: `${cfg.prefix[0]}gamecenter`, title: '🎮 Game Center', description: 'Semua game arcade & papan' },
-            { id: `${cfg.prefix[0]}menu downloader`, title: '⬇ Downloader', description: 'TikTok/IG/YouTube/Spotify' },
-            { id: `${cfg.prefix[0]}menu ai`, title: '🤖 AI Chat', description: 'Tanya AI apa saja' },
-            { id: `${cfg.prefix[0]}menu sticker`, title: '🎨 Sticker Lab', description: 'Bikin stiker dari foto/video' },
-            { id: `${cfg.prefix[0]}menu ekonomi`, title: '💰 Ekonomi', description: 'Uang, bank, angpao' },
-            { id: `${cfg.prefix[0]}menu grup`, title: '🛡️ Keamanan Grup', description: 'Antilink, antitoxic, antivirus, kudeta' },
-            { id: `${cfg.prefix[0]}menu owner`, title: '👑 Panel Owner', description: 'Setmenu, header, footer, cmd manager' },
-            { id: `${cfg.prefix[0]}statgrup`, title: '📊 Statistik Grup', description: 'Aktivitas & jam teramai' },
-            { id: `${cfg.prefix[0]}setwelcome`, title: '🌸 Template Welcome', description: '4 desain + kustom' },
-            { id: `${cfg.prefix[0]}autorespon`, title: '💬 Auto-Respon', description: 'Balas otomatis kata kunci' },
-            { id: `${cfg.prefix[0]}rp`, title: '🎭 Roleplay VN', description: 'Ngobrol sama karakter, dibalas suara!' },
-            { id: `${cfg.prefix[0]}aimodel`, title: '🧠 Model AI', description: 'Provider & model yang dipakai bot' },
-            { id: `${cfg.prefix[0]}apistatus`, title: '🔑 Status API', description: 'API kosong & tempat daftar gratis' },
-            { id: `${cfg.prefix[0]}apites`, title: '🧪 Tes API', description: 'Cek hidup/mati semua API' },
-            { id: `${cfg.prefix[0]}berita`, title: '📰 Berita', description: 'Berita terkini Kompas/Tribun' },
-            { id: `${cfg.prefix[0]}ceklangganan`, title: '👑 Langganan Saya', description: 'Tier, sisa hari & limit harian' },
-            { id: `${cfg.prefix[0]}paket`, title: '💰 Paket & Harga', description: 'Premium/VIP + cara beli' },
-            { id: `${cfg.prefix[0]}aiimage`, title: '🎨 AI Image', description: 'Buat gambar dari teks (gratis)' },
-            { id: `${cfg.prefix[0]}statserver`, title: '📊 Statistik Server', description: 'RAM, uptime, load, DB & aktivitas' }
-          ] },
-        ...(cfg.links.channel ? [{ id: cfg.links.channel, text: '📢 SALURAN' }] : []),
-        { id: `${cfg.prefix[0]}sewa`, text: '🔑 SEWA' },
-        { id: `${cfg.prefix[0]}owner`, text: '👑 OWNER' }
-      ]
-    }, m.raw);
-  } catch (_) {}
+  // Panel interaktif TIDAK dikirim di sini.
+  // Menu utama memakai SATU panel "BUKA MENU" (ala RIXX) yang dikirim oleh handler .menu,
+  // supaya tidak ada dua panel yang saling menimpa (dulu: PILIH KATEGORI 20 baris + panel lain).
   return buf;
 }
 
@@ -386,23 +363,32 @@ module.exports = {
 
         if (!targetCat) {
           // ===== MENU UTAMA: ikut pilihan .setmenu (kartu / live / teks) =====
-          const gayaMenu = (db.settings().menuStyle || 'kartu');
+          // DEFAULT sekarang 'kartu+live': kartu statistik (gambar) + video live wallpaper.
+          // Dulu default 'kartu' saja -> user mengeluh "cuma foto doang, live wallpaper hilang".
+          const gayaMenu = (db.settings().menuStyle || 'kartu+live');
           if (gayaMenu === 'teks') {
             await m.reply(buildMenuRingkas(registry, null));
             return;
           }
           if (gayaMenu === 'live') {
-            const b = loadBanner('utama');
             const t = buildMenuRingkas(registry, null);
-            if (b) await kirimBanner(sock, m, 'utama', t); else await m.reply(t);
+            const okLive = await kirimBanner(sock, m, 'utama', t);
+            if (!okLive) await m.reply(t);
             return;
           }
-          const kartuBuf = await kirimKartuMenu(sock, m, registry);
+          // ===== ALA RIXX: pesan 1 = panel status pendek =====
+          try {
+            await require('../lib/panel').sendMessageStatus(sock, m, {
+              nama: (cfg.botName || 'EYANVERS').toUpperCase() + ' BOT',
+              item: uniqueCommands(registry).length,
+              uptime: runtime(process.uptime())
+            });
+          } catch (_) {}
+          const kartuBuf = await kirimKartuMenu(sock, m, registry, true);
           if (!kartuBuf) {
             // fallback teks bila render gambar gagal
-            const banner0 = loadBanner('utama');
             const text0 = buildMenuRingkas(registry, null);
-            if (banner0) await kirimBanner(sock, m, 'utama', text0); else await m.reply(text0);
+            if (!liveOk) await kirimBanner(sock, m, 'utama', text0); else await m.reply(text0);
           }
         } else {
           // banner live (video) + ringkasan teks singkat
@@ -443,94 +429,31 @@ module.exports = {
               }]
             }, m.raw);
           } else {
-            // menu utama: picker kategori + tombol cepat
-            const catRows = Object.entries(CATEGORY_META).map(([cat, meta]) => {
-              const cmds = uniqueCommands(registry).filter(c => c.category === cat && !c.hidden);
-              return {
-                id: `${cfg.prefix[0]}menu ${cat}`,
-                title: `${meta.emoji} ${meta.title}`,
-                description: `${meta.desc} (${cmds.length} fitur)`
-              };
-            });
-            catRows.push(
-              { id: `${cfg.prefix[0]}pinfitur`, title: '📌 Pin Saya', description: 'Fitur favoritmu yang dipin' },
-              { id: `${cfg.prefix[0]}help`, title: '❓ Bantuan Perintah', description: 'Cara pakai semua fitur (tap)' },
-              { id: `${cfg.prefix[0]}kejutan`, title: '🎲 Menu Kejutan', description: 'Game acak langsung main!' },
-              { id: `${cfg.prefix[0]}start`, title: '👋 Panel Mulai', description: 'Panel pembuka untuk pemula' },
-              { id: `${cfg.prefix[0]}statistik`, title: '📊 Statistik Bot', description: 'Info bot & jumlah fitur' },
-              { id: `${cfg.prefix[0]}cepat`, title: '⚡ Akses Cepat', description: 'Fitur populer & terakhir dipakai' },
-              { id: `${cfg.prefix[0]}mabar`, title: '🎮 Mabar Online', description: 'Cari tim ML/FF/PUBG & lainnya' },
-              { id: `${cfg.prefix[0]}toko`, title: '🏪 Toko Interaktif', description: 'Beli item dengan tap' },
-              { id: `${cfg.prefix[0]}kontak`, title: '📞 Bantuan & Kontak', description: 'Lapor bug / minta fitur' },
-              { id: `${cfg.prefix[0]}tantanganhari`, title: '🎯 Misi Harian', description: 'Bonus uang setiap hari!' },
-              { id: `${cfg.prefix[0]}pet`, title: '🐾 Peliharaan', description: 'Rawat Mochi kesayanganmu' },
-              { id: `${cfg.prefix[0]}tanyamenu`, title: '🤖 Tanya Menu (AI)', description: 'Cari fitur dengan bahasa biasa' },
-              { id: `${cfg.prefix[0]}tutorial`, title: '📖 Tutorial', description: 'Panduan pemula langkah demi langkah' },
-              { id: `${cfg.prefix[0]}bonus`, title: '🎁 Bonus Harian', description: 'Semua bonus dalam 1 panel' },
-              { id: `${cfg.prefix[0]}prestasi`, title: '🏆 Prestasi', description: 'Kumpulkan badge & lencana' },
-              { id: `${cfg.prefix[0]}profil`, title: '👤 Profil', description: 'Kartu profilmu' },
-              { id: `${cfg.prefix[0]}jelajah`, title: '🗺️ Jelajah Fitur', description: 'Temukan fitur tersembunyi' }
-            );
-            // ---- JALUR ANGKA: daftar kategori bernomor (tombol WA sering diblokir) ----
-            const katNum = Object.entries(CATEGORY_META).map(([cat, meta]) => {
-              const jml = uniqueCommands(registry).filter(c => c.category === cat && !c.hidden).length;
-              return { id: `${cfg.prefix[0]}menu ${cat}`, text: `${meta.emoji} ${meta.title} (${jml})`, cat };
-            });
+            // ===== ALA RIXX: SATU panel pendek + SATU tombol "BUKA MENU" =====
+            // (dulu: 40+ tombol & daftar nomor -> membingungkan, angka tak cocok)
+            // daftar kategori bernomor — definisi WAJIB ada di sini (dulu ikut terhapus
+            // saat blok lama dibuang sehingga panel tidak pernah terkirim)
+            const katNum = Object.entries(CATEGORY_META)
+              .map(([cat, meta]) => {
+                const jml = uniqueCommands(registry).filter(c => c.category === cat && !c.hidden).length;
+                return { id: `${cfg.prefix[0]}menu ${cat}`, text: `${meta.emoji} ${meta.title} (${jml})`, cat, jml };
+              })
+              .filter(k => k.jml > 0);
             simpanTingkat(m.chat, 'kategori', katNum);
-
+            const jumlah = uniqueCommands(registry).length;
+            const jmlKat = Object.keys(CATEGORY_META).length;
             await panel.sendInteractive(sock, m.chat, {
-              title: `✨ MENU ${cfg.botName} — PILIH KATEGORI ✨`,
-              text: `🌸━〔 *E Y A N V E R S* 〕━🌸
-_🤖 Asisten WhatsApp AI terbaik untukmu!_
-
-${kotak({ judul: '📊 STATISTIK', baris: [
-  `🧩 *${uniqueCommands(registry).length}* perintah aktif`,
-  `📂 *${Object.keys(CATEGORY_META).length}* kategori fitur`,
-  '🛡️ Bug Hunter *0 temuan*',
-  `📅 ${tanggal()} • 🕐 ${jam()} WIB`
-], lebar: 30 })}
-
-🌟 *SOROTAN FITUR*
-  🎮  ${uniqueCommands(registry).filter(c => c.category === 'game' && !c.hidden).length} game multiplayer & klasik
-  🎨  ${uniqueCommands(registry).filter(c => c.category === 'sticker' && !c.hidden).length} stiker kreatif
-  💎  ${uniqueCommands(registry).filter(c => c.category === '🌟 Fitur Spesial' && !c.hidden).length} fitur spesial (niche!)
-  ⚔️  Mabar ML + profil tim
-  🤖  AI Eyan siap ngobrol
-
-💬  Ketuk *kategori* di bawah — atau *balas angkanya*! 👇` + blokNomor(katNum, '📂 PILIH KATEGORI', 'Balas angkanya langsung di chat 👇'),
+              title: `🌐 ${cfg.botName}`,
+              text: `📂 *Pilih kategori, atau ketik ${cfg.prefix[0]}menu1 – ${cfg.prefix[0]}menu${jmlKat}*\n\n` +
+                `┃ 1️⃣ s.d. ${jmlKat === 14 ? '1️⃣4️⃣' : jmlKat + '.'} = kategori (balas angkanya)\n` +
+                `┃ atau tap tombol hijau 👇`,
+              footer: `${cfg.botName} BOT • Premium WhatsApp Experience`,
               buttons: [
-                { type: 'select', title: '📂 Semua Menu', rows: [
-                  ...catRows,
-                  /* --- pengaturan & premium (sebelumnya tidak pernah tampil di panel) --- */
-                  { id: `${cfg.prefix[0]}ceklangganan`, title: '👑 Langganan Saya', description: 'Tier, sisa hari & limit harian' },
-                  { id: `${cfg.prefix[0]}paket`, title: '💰 Paket & Harga', description: 'Premium/VIP + cara beli' },
-                  { id: `${cfg.prefix[0]}aiimage`, title: '🎨 AI Image', description: 'Buat gambar dari teks (gratis)' },
-                  { id: `${cfg.prefix[0]}statserver`, title: '📊 Statistik Server', description: 'RAM, uptime, load & DB' },
-                  { id: `${cfg.prefix[0]}antibot`, title: '🤖 Anti-Bot Grup', description: 'Hapus/tendang bot lain' },
-                  { id: `${cfg.prefix[0]}pushkontak`, title: '📣 Push Kontak', description: 'Broadcast ke member grup' },
-                  { id: `${cfg.prefix[0]}truthdare`, title: '🎯 Truth or Dare', description: 'Main sama teman' },
-                  { id: `${cfg.prefix[0]}setwelcome`, title: '🌸 Template Welcome', description: '4 desain + kustom' },
-                  { id: `${cfg.prefix[0]}autorespon`, title: '💬 Auto-Respon', description: 'Balas otomatis kata kunci' },
-                  { id: `${cfg.prefix[0]}rp`, title: '🎭 Roleplay VN', description: 'Karakter balas dengan suara' },
-                  { id: `${cfg.prefix[0]}tebakgambar`, title: '🖼️ Tebak Gambar', description: 'Kuis gambar dari internet' },
-                  { id: `${cfg.prefix[0]}tebaklagu`, title: '🎧 Tebak Lagu', description: 'Tebak judul dari potongan audio' },
-                  { id: `${cfg.prefix[0]}tebakbendera`, title: '🚩 Tebak Bendera', description: 'Bendera negara mana ini?' },
-                  { id: `${cfg.prefix[0]}pinterest`, title: '📌 Pinterest', description: 'Cari gambar Pinterest' },
-                  { id: `${cfg.prefix[0]}health`, title: '🏥 Kesehatan Bot', description: 'Memori, uptime, DB, API' },
-                  { id: `${cfg.prefix[0]}botstats`, title: '📊 Statistik Bot', description: 'Top perintah & pemakaian' },
-                  { id: `${cfg.prefix[0]}antifoto`, title: '🚫 Anti-Foto', description: 'Blokir gambar/stiker di grup' },
-                  { id: `${cfg.prefix[0]}afk`, title: '💤 AFK', description: 'Tandai sedang pergi + auto-balas' },
-                  { id: `${cfg.prefix[0]}leveltop`, title: '🏆 Papan Level', description: 'Peringkat XP tertinggi' },
-                  { id: `${cfg.prefix[0]}cnnnews`, title: '📰 Berita', description: 'Berita terbaru hari ini' },
-                  { id: `${cfg.prefix[0]}shortlink`, title: '🔗 Pendekkan Link', description: 'TinyURL cepat' },
-                  { id: `${cfg.prefix[0]}tourl`, title: '🖇️ Media ke URL', description: 'Unggah foto/video jadi link' },
-                  { id: `${cfg.prefix[0]}tot`, title: '🧩 Total Fitur', description: 'Rincian perintah & kategori' },
-                  { id: `${cfg.prefix[0]}speedtest`, title: '🚀 Speedtest', description: 'Kecepatan server' }
-                ] },
-                { id: `${cfg.prefix[0]}gamecenter`, text: '🎮 Game Center' },
-                { id: `${cfg.prefix[0]}cepat`, text: '📊 Dashboard' },
-                { id: `${cfg.prefix[0]}menu game`, text: '🎮 Menu Game' },
-                { id: `${cfg.prefix[0]}donasi`, text: '💝 Donasi' }
+                { type: 'select', title: '📂 BUKA MENU', rows: katNum.map((k, i) => ({
+                    id: k.id,
+                    title: `${i + 1}. ${k.text}`.slice(0, 24),
+                    description: `Kategori ${i + 1} dari ${jmlKat}`.slice(0, 72)
+                  })) }
               ]
             }, m.raw);
           }
@@ -1354,14 +1277,31 @@ ${kotak({ judul: '📊 STATISTIK', baris: [
         const titles = [[1, '🐣 Pemula'], [5, '⚔️ Petualang'], [10, '🌟 Bintang'], [20, '🔥 Master'], [30, '👑 Legenda'], [50, '🪐 DEWA']];
         const title = [...titles].reverse().find(([lv]) => (u.level || 1) >= lv)[1];
         const badges = BADGES.filter(b => { const [v, t] = b.prog(u, d, m.sender); return v >= t; }).length;
+
+        // FOTO PROFIL (fofo) — dulu tidak pernah ditampilkan, user mengeluh "mana fofonya"
+        let foto = null;
+        try { foto = await sock.profilePictureUrl(m.sender, 'image'); } catch (_) { foto = null; }
+        const isiProfil =
+          `${title} — Level *${u.level || 1}* (${u.xp || 0} XP)\n\n` +
+          `💳 Saldo game: *$${u.money.toLocaleString('id-ID')}* | 🏦 Bank: $${(u.bank || 0).toLocaleString('id-ID')}\n` +
+          `💰 Dompet riil: *Rp${wallet.toLocaleString('id-ID')}*\n` +
+          `🏆 Menang: ${u.menang || 0} | ❌ Kalah: ${u.kalah || 0} | 🤝 Seri: ${u.seri || 0} (WR ${winrate}%)\n` +
+          `🔥 Streak: ${u.streakDaily || 0} hari | 🏅 Badge: ${badges}/${BADGES.length}\n` +
+          `🐾 Pet: ${u.pet ? u.pet.name + ' Lv.' + u.pet.level : 'belum punya'} | 📌 Pin: ${(u.pins || []).length}`;
+
+        // kirim foto profil bila ada (plus panel tombol)
+        if (foto) {
+          try {
+            await sock.sendMessage(m.chat, {
+              image: { url: foto },
+              caption: `👤 *PROFIL — ${m.pushName || 'Pemain'}*\n\n${isiProfil}`
+            }, { quoted: m.raw });
+          } catch (_) { foto = null; }
+        }
+
         return panel.sendInteractive(sock, m.chat, {
           title: `👤 PROFIL — ${m.pushName || 'Pemain'}`,
-          text: `${title} — Level *${u.level || 1}* (${u.xp || 0} XP)\n\n` +
-            `💳 Saldo game: *$${u.money.toLocaleString('id-ID')}* | 🏦 Bank: $${(u.bank || 0).toLocaleString('id-ID')}\n` +
-            `💰 Dompet riil: *Rp${wallet.toLocaleString('id-ID')}*\n` +
-            `🏆 Menang: ${u.menang || 0} | ❌ Kalah: ${u.kalah || 0} | 🤝 Seri: ${u.seri || 0} (WR ${winrate}%)\n` +
-            `🔥 Streak: ${u.streakDaily || 0} hari | 🏅 Badge: ${badges}/${BADGES.length}\n` +
-            `🐾 Pet: ${u.pet ? u.pet.name + ' Lv.' + u.pet.level : 'belum punya'} | 📌 Pin: ${(u.pins || []).length}`,
+          text: foto ? '👇 Pilih aksi profil di bawah' : isiProfil,
           buttons: [
             { id: `${cfg.prefix[0]}statgame`, text: '📊 Stat Game' },
             { id: `${cfg.prefix[0]}prestasi`, text: '🏆 Prestasi' },
