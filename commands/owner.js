@@ -56,7 +56,7 @@ module.exports = {
           JSON.parse(buf.toString('utf8')); // validasi
           fs.writeFileSync(cfg.paths.db, buf);
           await m.reply('✅ *DATABASE BERHASIL DI-RESTORE!*\nBot akan menggunakan data baru.');
-          setTimeout(() => process.exit(0), 2000); // restart sederhana
+          if (!process.env.AUDIT_MODE && !process.env.SMOKE_TEST) setTimeout(() => process.exit(0), 2000); // restart sederhana
         } catch (e) {
           await m.reply('File backup tidak valid 😵 ' + e.message);
         }
@@ -128,6 +128,8 @@ module.exports = {
       async run({ m }) {
         await m.reply('🔄 Restarting bot...');
         db.saveNow();
+        // JANGAN exit saat audit/smoke (bikin test mati di tengah)
+        if (process.env.AUDIT_MODE || process.env.SMOKE_TEST) return m.reply('♻️ (audit) restart dilewati');
         setTimeout(() => process.exit(0), 1500);
       }
     },

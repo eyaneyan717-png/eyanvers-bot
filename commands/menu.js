@@ -54,10 +54,10 @@ const BANNERS = {
 const CATEGORY_META = {
   utama: { emoji: '🏠', title: 'MENU UTAMA', desc: 'Navigasi & info bot' },
   ai: { emoji: '🤖', title: 'AI & KECERDASAN', desc: 'Chat AI, roleplay, voice, translate' },
-  game: { emoji: '🎮', title: 'GAME CENTER', desc: 'Game multiplayer & kuis interaktif' },
+  game: { emoji: '🎮', title: 'GAME CENTER', desc: 'Kuis, RPG (fishing/farm/guild/boss), battle & arena' },
   sticker: { emoji: '🎨', title: 'STICKER LAB', desc: 'Sticker video+audio & konversi media' },
   downloader: { emoji: '🌐', title: 'DOWNLOADER', desc: 'TikTok, IG, YouTube, Spotify' },
-  tools: { emoji: '🛠️', title: 'TOOLS & UTILITAS', desc: 'Cuaca, sholat, reminder, level' },
+  tools: { emoji: '🛠️', title: 'TOOLS & UTILITAS', desc: 'Stalk sosmed, islami, maker, QR, brat, APK' },
   grup: { emoji: '👥', title: 'GRUP MANAGER', desc: 'Admin tools, anti-spam, welcome' },
   ekonomi: { emoji: '💰', title: 'EKONOMI & XP', desc: 'Uang, bank, angpao, leaderboard' },
   anime: { emoji: '⛩️', title: 'ANIME & WEEB', desc: 'Waifu, karakter, quote anime' },
@@ -296,8 +296,12 @@ function buildMenuRingkas(registry, category) {
     const cmds = uniqueCommands(registry).filter(c => c.category === category && !c.hidden);
     out += `┏━〔 ${meta.emoji} *${meta.title}* 〕━⊷\n`;
     out += `┃ _${meta.desc}_\n`;
-    out += `┃ ${cmds.length} perintah — ketuk tombol di bawah atau balas nomor\n`;
+    out += `┃ ${cmds.length} perintah\n`;
     out += `┗━━━━━━━━━━━━━⊷\n\n`;
+    // daftar perintah (maks 60 nama supaya caption muat)
+    const nama = cmds.slice(0, 60).map(c => c.name).join(' • ');
+    out += `📋 *DAFTAR:*\n${nama}${cmds.length > 60 ? ` … +${cmds.length - 60} lagi` : ''}\n\n`;
+    out += `💡 ketuk tombol di bawah untuk daftar lengkap`;
   } else {
     out += `📂 *PILIH KATEGORI* — ketuk atau balas nomornya:\n`;
     let i = 1;

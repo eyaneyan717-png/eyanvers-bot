@@ -1,5 +1,6 @@
 // Audit smoke: semua perintah × 9 pola argumen
 (async () => {
+  process.env.AUDIT_MODE = '1';
   global.fetch = () => Promise.reject(new Error('offline-audit'));
   const reg = require('./commands');
   const db = require('./lib/database');

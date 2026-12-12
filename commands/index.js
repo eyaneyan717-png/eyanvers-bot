@@ -33,6 +33,9 @@ const modules = [
   require('./util'),
   require('./owner'),
   require('./kustomisasi'),
+  require('./batch1'),
+  require('./batch2'),
+  require('./batch3'),
   require('./update')
 ];
 
