@@ -34,8 +34,7 @@ const P3K = {
   hipotermia: '❄️ *HIPOTERMIA (Kedinginan Berat)*\n1. Masukkan ke tempat hangat\n2. Lepas pakaian basah, balut selimut\n3. Minuman hangat manis jika sadar\n4. Kompres hangat dada/leher/pangkal paha\n5. Hubungi 119',
 };
 async function relayTeks(sock, m, judul, teks) {
-  const payload = { interactiveMessage: { header: { title: judul }, body: { text: teks }, footer: { text: 'EYANVERS • Tools' }, nativeFlowMessage: { buttons: [{ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏠 Menu Utama', id: require('../config').prefix[0] + 'menu' }) }] } } };
-  return sock.relayMessage(m.chat, payload, {});
+  return require('../lib/panel').sendInteractive(sock, m.chat, { title: judul, text: teks, footer: 'EYANVERS • Tools', buttons: [{ id: require('../config').prefix[0] + 'menu', text: '🏠 Menu Utama' }] }, m.raw);
 }
 module.exports = {
   category: 'tools',

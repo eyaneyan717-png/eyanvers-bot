@@ -10,7 +10,7 @@
       return async (...a) => {
         if (k === 'sendMessage') out.push('[MSG] ' + String(a[1]?.text || '').slice(0, 45));
         if (k === 'relayMessage') {
-          const im = a[1]?.interactiveMessage;
+          const im = a[1]?.viewOnceMessage?.message?.interactiveMessage || a[1]?.interactiveMessage;
           if (im) out.push('[PANEL] ' + im.header.title.slice(0, 45));
         }
         return {};
