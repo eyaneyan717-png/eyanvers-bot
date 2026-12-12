@@ -23,12 +23,9 @@ function pilihAngka(chat, angka, sender) {
   return { command: bagian[0], args: bagian.slice(1) };
 }
 
-/* render daftar bernomor untuk pesan (maks 9 agar cocok jalur angka) */
-const NUM_EMO = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
-function blokNomor(items, judul) {
-  return '\n\n┏━〔' + judul + '〕━⊷\n' +
-    items.slice(0, 9).map((it, i) => `┃  ${NUM_EMO[i]} *${it.text.replace(/^\S+\s/, '')}*`).join('\n') +
-    '\n┃\n┃ _Balas angkanya langsung di chat_ 👇\n┗━━━━━━━━━━━━━━━━━━━⊷';
+/* render daftar bernomor presisi (pakai lib/kotak agar kotak tidak hancur) */
+function blokNomor(items, judul, footer) {
+  return '\n' + daftarNomor(items.map(it => ({ text: it.text })), { judul, footer });
 }
 module.exports._menuAngka = menuAngka;
 module.exports.tingkatMenu = tingkatMenu;
@@ -38,6 +35,7 @@ const path = require('path');
 const cfg = require('../config');
 const db = require('../lib/database');
 const { runtime, tanggal, jam, num, pick } = require('../lib/utils');
+const { daftarNomor, kotak } = require('../lib/kotak');
 
 const BANNERS = {
   utama: 'menu.jpg', ai: 'ai.jpg', game: 'game.jpg', sticker: 'sticker.jpg',
@@ -205,7 +203,7 @@ module.exports = {
             simpanTingkat(m.chat, 'kategori:' + targetCat, cmdNum);
             await panel.sendInteractive(sock, m.chat, {
               title: `${meta.emoji} ${meta.title}`,
-              text: `Ketuk perintah untuk langsung memakai — atau *balas angkanya*! 👇` + blokNomor(cmdNum, ' 📋 PILIH PERINTAH '),
+              text: `Ketuk perintah untuk langsung memakai — atau *balas angkanya*! 👇` + blokNomor(cmdNum, '📋 PILIH PERINTAH', 'Balas angkanya langsung di chat 👇'),
               buttons: [{
                 type: 'select', title: `📋 ${meta.title}`,
                 rows: cmds.map(c => ({
@@ -256,12 +254,12 @@ module.exports = {
               text: `🌸━〔 *E Y A N V E R S* 〕━🌸
 _🤖 Asisten WhatsApp AI terbaik untukmu!_
 
-┏━━━〔 📊 *STATISTIK* 〕━━━⊷
-┃  🧩  *${uniqueCommands(registry).length}* perintah aktif
-┃  📂  *${Object.keys(CATEGORY_META).length}* kategori fitur
-┃  🛡️  Bug Hunter *0 temuan* • stabil
-┃  📅  ${tanggal()} • 🕐 ${jam()} WIB
-┗━━━━━━━━━━━━━━━━━━━⊷
+${kotak({ judul: '📊 STATISTIK', baris: [
+  `🧩 *${uniqueCommands(registry).length}* perintah aktif`,
+  `📂 *${Object.keys(CATEGORY_META).length}* kategori fitur`,
+  '🛡️ Bug Hunter *0 temuan*',
+  `📅 ${tanggal()} • 🕐 ${jam()} WIB`
+], lebar: 30 })}
 
 🌟 *SOROTAN FITUR*
   🎮  113 game multiplayer & klasik
@@ -270,7 +268,7 @@ _🤖 Asisten WhatsApp AI terbaik untukmu!_
   ⚔️  Mabar ML + profil tim
   🤖  AI Eyan siap ngobrol
 
-💬  Ketuk *kategori* di bawah — atau *balas angkanya*! 👇` + blokNomor(katNum, ' 📂 PILIH KATEGORI '),
+💬  Ketuk *kategori* di bawah — atau *balas angkanya*! 👇` + blokNomor(katNum, '📂 PILIH KATEGORI', 'Balas angkanya langsung di chat 👇'),
               buttons: [
                 { type: 'select', title: '📂 Semua Kategori', rows: catRows },
                 { id: `${cfg.prefix[0]}gamecenter`, text: '🎮 Game Center' },
