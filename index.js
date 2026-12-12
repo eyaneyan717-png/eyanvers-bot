@@ -233,6 +233,43 @@ async function handleMessage(msg) {
   if (!msg.message || msg.key.fromMe) return;
   if (msg.key.remoteJid === 'status@broadcast') return;
 
+  /* ===== KLIK POLL = TOMBOL SUNGGUHAN DI WA ===== */
+  // Poll selalu tampil & bisa diklik di semua versi WhatsApp (beda dgn tombol nativeFlow),
+  // dan Baileys 7 bisa membuka isi vote -> jalankan perintah bot seolah user mengetiknya.
+  if (msg.message.pollUpdateMessage) {
+    try {
+      const pt = require('./lib/poll-tombol');
+      const hasil = await pt.tangani(sock, msg);
+      if (hasil && hasil.command) {
+        const perintah = hasil.command;
+        const args = hasil.args || [];
+        const daftar = {
+          ...require('./commands'),
+          get: k => require('./commands').get(k)
+        };
+        const cmd = daftar.get && daftar.get(perintah.toLowerCase());
+        if (cmd && typeof cmd.run === 'function') {
+          // buat konteks m tiruan agar perintah bisa jalan (sama seperti balasan angka)
+          const m = {
+            chat: hasil.chat, sender: hasil.sender || hasil.chat,
+            pushName: 'Poll', isGroup: String(hasil.chat).endsWith('@g.us'),
+            isOwner: false, mentions: [], quoted: null,
+            msg: { message: {} }, raw: null,
+            reply: async (teks, opsi, paket) => sock.sendMessage(hasil.chat, paket || (opsi && opsi.text ? opsi : { text: String(teks) })),
+            react: async () => {}
+          };
+          await cmd.run({
+            sock: sock, m, arg: args.join(' '), args,
+            db: require('./lib/database'), cfg: require('./config'),
+            registry: require('./commands')
+          });
+        }
+      }
+    } catch (e) { console.warn('[POLL] handler:', e.message.slice(0, 70)); }
+    return;
+  }
+
+
   const m = serialize(sock, msg);
   db.addStat('messages');
   const g = m.isGroup ? db.group(m.chat) : null;
