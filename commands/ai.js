@@ -220,6 +220,88 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
       }
     },
 
+    /* kelola sampel suara kloning per karakter */
+    suarakarakter: {
+      name: 'suarakarakter', desc: '🎭 Simpan sampel suara karakter (kloning asli)', usage: 'suarakarakter <nama> (reply audio) | suarakarakter status',
+      alias: ['kloning', 'suaraklon', 'sampelsuara'],
+      async run({ m, arg, sock }) {
+        const vc = require('../lib/voice-clone');
+        const st = vc.status();
+        const bersih = (arg || '').trim();
+
+        if (!bersih || /^(status|cek)$/i.test(bersih)) {
+          const refs = st.referensi.length ? st.referensi.join(', ') : '(belum ada)';
+          return m.reply(
+            `🎭 *SUARA KARAKTER (KLONING)*\n━━━━━━━━━━━━━━━━\n` +
+            `📁 Folder     : voices/\n` +
+            `🎙️ Sampel ada : ${refs}\n` +
+            `🔑 HF token   : ${st.token ? 'TERPASANG ✅' : 'belum ❌'}\n\n` +
+            `📋 *Cara pakai:*\n` +
+            `1. Kirim/reply *voice note 5–15 detik* dengan caption:\n` +
+            `   *${cfg.prefix[0]}suarakarakter rem*\n` +
+            `2. Bot simpan sebagai *voices/rem.mp3*\n` +
+            `3. Bot tanya transkripnya — balas dengan teks persis isi VN itu\n` +
+            `4. Setelah lengkap, *.rp rem* memakai suara KLONING\n\n` +
+            `⚠️ ${st.pesan}`
+          );
+        }
+
+        // simpan sampel
+        const nama = bersih.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!nama) return m.reply('❌ Nama karakter tidak valid.');
+
+        // ambil audio dari pesan ini atau yang di-reply
+        const mm = m.msg?.message || {};
+        const q = mm.extendedTextMessage?.contextInfo || {};
+        const sumber = mm.audioMessage ? { message: mm }
+          : q.quotedMessage?.audioMessage ? {
+              key: { remoteJid: m.chat, id: q.stanzaId, participant: q.participant },
+              message: q.quotedMessage
+            } : null;
+        if (!sumber) {
+          return m.reply(`🎙️ *SIMPAN SAMPEL SUARA*\n\nReply *voice note* dengan caption:\n*${cfg.prefix[0]}suarakarakter ${nama}*\n\nSetelah tersimpan, bot akan minta transkripnya.`);
+        }
+        try {
+          const { downloadMediaMessage } = require('@whiskeysockets/baileys');
+          const buf = await downloadMediaMessage(sumber, 'buffer', {}, { logger: undefined, reuploadRequest: sock.updateMediaMessage });
+          if (buf.length < 8000) return m.reply('❌ Audio terlalu pendek. Kirim 5–15 detik.');
+          if (buf.length > 3 * 1024 * 1024) return m.reply('❌ Audio terlalu besar (maks 3 MB).');
+          vc.DIR_SUARA && require('fs').mkdirSync(vc.DIR_SUARA, { recursive: true });
+          const fs = require('fs');
+          const path = require('path');
+          fs.writeFileSync(path.join(vc.DIR_SUARA, nama + '.mp3'), buf);
+          return m.reply(
+            `✅ *SAMPEL TERSIMPAN*\n\n🎭 Karakter: *${nama}*\n📦 ${(buf.length / 1024).toFixed(1)} KB\n📁 voices/${nama}.mp3\n\n` +
+            `📝 *LANGKAH TERAKHIR — TRANSKRIP*\nBot butuh teks *persis* isi voice note tadi.\nBalas dengan:\n*${cfg.prefix[0]}transkripsi ${nama} isi vn tadi apa adanya*\n\nContoh: *${cfg.prefix[0]}transkripsi ${nama} Halo namaku Rem, senang bertemu*`
+          );
+        } catch (e) {
+          return m.reply('⚠️ Gagal menyimpan sampel: ' + e.message);
+        }
+      }
+    },
+
+    /* simpan transkrip sampel suara */
+    transkripsi: {
+      name: 'transkripsi', desc: 'Simpan transkrip audio sampel suara karakter', usage: 'transkripsi <karakter> <teks persis>',
+      alias: ['transkripsisuara', 'tekssampel'],
+      async run({ m, arg }) {
+        const vc = require('../lib/voice-clone');
+        const raw = (arg || '').trim();
+        const [namaRaw, ...sisa] = raw.split(' ');
+        const teks = sisa.join(' ').trim();
+        const nama = (namaRaw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!nama || !teks) {
+          return m.reply(`📝 *TRANSLITERASI SAMPEL*\n\nPakai: *${cfg.prefix[0]}transkripsi rem Halo namaku Rem, senang bertemu*\n\nTeks harus *persis* dengan isi voice note sampelnya.`);
+        }
+        const ref = vc.cariReferensi(nama);
+        if (!ref) return m.reply(`❌ Belum ada sampel untuk *${nama}*. Kirim VN dulu dengan caption *${cfg.prefix[0]}suarakarakter ${nama}*`);
+        const fs = require('fs');
+        const path = require('path');
+        fs.writeFileSync(path.join(vc.DIR_SUARA, nama + '.txt'), teks);
+        return m.reply(`✅ *TRANSLITERASI TERSIMPAN*\n\n🎭 ${nama.toUpperCase()}\n📝 "${teks.slice(0, 120)}"\n\n🎙️ Sekarang coba: *${cfg.prefix[0]}rp ${nama} halo*`);
+      }
+    },
+
     /* daftar suara neural per karakter */
     rpsuara: {
       name: 'rpsuara', desc: '🎙️ Lihat suara neural tiap karakter & coba', usage: 'rpsuara [karakter]',
