@@ -15,10 +15,19 @@ function tingkatMenu(chat) {
 function pilihAngka(chat, angka, sender) {
   const d = tingkatMenu(chat);
   if (!d) return null;
-  const it = d.items[angka - 1];
+  // dukung balasan angka multi-digit (halaman 2 dst: 11, 12, ...)
+  const idx = Number(angka) - 1;
+  const it = d.items[idx];
   if (!it) return null;
-  menuAngka.delete(chat); // sekali pakai (hindari salah tekan)
   const id = typeof it.id === 'function' ? it.id(sender) : it.id;
+  // navigasi halaman: id diawali 'halaman:' -> bukan perintah, tapi pindah halaman
+  const nav = String(id).match(/^hal:(\d+)(?::(.+))?$/);
+  if (nav) {
+    const tingkat = d.level || '';
+    // simpan penanda agar pemanggil bisa membuka halaman kategori
+    return { command: '_menuHalaman', args: [nav[1], nav[2] || tingkat] };
+  }
+  menuAngka.delete(chat); // sekali pakai (hindari salah tekan)
   const bagian = String(id).replace(/^[.,!#/]/, '').trim().split(/\s+/);
   return { command: bagian[0], args: bagian.slice(1) };
 }
@@ -394,6 +403,8 @@ module.exports = {
           return m.reply(`❓ Kategori *${String(args[0]).slice(0, 20)}* belum ada.\n\n📂 Yang tersedia:\n${daftar}\n\nContoh: *${cfg.prefix[0]}menu game*`);
         }
         const targetCat = args[0] && validCat ? validCat : null;
+        // HALAMAN: ".menu game 2" -> daftar perintah game halaman 2 (dipakai navigasi poll)
+        const halamanDiminta = Number(String(args[1] || '').replace(/[^0-9]/g, '')) || 1;
 
         if (!targetCat) {
           // ===== MENU UTAMA: ikut pilihan .setmenu (kartu / live / teks) =====
@@ -503,21 +514,35 @@ module.exports = {
         try {
           const panel = require('../lib/panel');
           if (targetCat) {
-            /* PERINTAH BISA DI-TAP: poll berisi 11 perintah teratas kategori ini.
-               Tap -> perintah dijalankan langsung (poll dibaca bot). */
-            try {
-              const pt = require('../lib/poll-tombol');
-              const cmdsTap = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
-              if (cmdsTap.length > 1) {
-                await pt.kirimTombol(sock, m.chat, {
-                  judul: `⚡ ${CATEGORY_META[targetCat].title} — jalankan`,
-                  opsi: cmdsTap.slice(0, 11).map(c => ({
-                    label: c.name, id: `${cfg.prefix[0]}${c.name}`, ket: String(c.desc || '').split(' ').slice(0, 3).join(' ')
-                  })),
-                  quoted: m.raw
-                });
-              }
-            } catch (_) {}
+            /* PERINTAH BISA DI-TAP — SEMUA, bertingkat 10 per halaman.
+               WhatsApp membatasi poll 12 opsi, jadi tiap halaman = 10 perintah
+               + navigasi (⬅️ sebelumnya, ➡️ berikutnya, 🔙 semua kategori).
+               Nomor yang ditampilkan SAMA dengan nomor balasan angka supaya user
+               bisa tap poll ATAU balas angkanya. */
+            const PER_HAL = 10;
+            let pt = null;
+            try { pt = require('../lib/poll-tombol'); } catch (_) {}
+            const cmdsTap = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
+            const jmlHal = Math.max(1, Math.ceil(cmdsTap.length / PER_HAL));
+            const hal = Math.min(Math.max(1, halamanDiminta), jmlHal);
+            const potong = cmdsTap.slice((hal - 1) * PER_HAL, hal * PER_HAL);
+            const nomorAwal = (hal - 1) * PER_HAL;
+            if (pt && potong.length) {
+              const opsiNav = potong.map((c, i) => {
+                const no = nomorAwal + i + 1;
+                return { label: `${no}. ${cfg.prefix[0]}${c.name}`, id: `${cfg.prefix[0]}${c.name}`, ket: String(c.desc || '').split(' ').slice(0, 3).join(' ') };
+              });
+              if (hal < jmlHal) opsiNav.push({ label: '➡️ Halaman berikutnya', id: `hal:${hal + 1}:${targetCat}`, ket: `${hal + 1}/${jmlHal}` });
+              if (hal > 1) opsiNav.push({ label: '⬅️ Halaman sebelumnya', id: `hal:${hal - 1}:${targetCat}`, ket: `${hal - 1}/${jmlHal}` });
+              opsiNav.push({ label: '🔙 Semua kategori', id: `${cfg.prefix[0]}menu`, ket: 'kembali' });
+              await pt.kirimTombol(sock, m.chat, {
+                judul: `⚡ ${CATEGORY_META[targetCat].title} — hal ${hal}/${jmlHal} (${cmdsTap.length} perintah)`,
+                opsi: opsiNav.slice(0, 12),
+                quoted: m.raw
+              });
+              // daftar bernomor untuk BALAS ANGKA (jalur index.js) — semua perintah kategori ini
+              simpanTingkat(m.chat, 'kategori:' + targetCat, cmdsTap.map(c => ({ id: `${cfg.prefix[0]}${c.name}`, text: `${cfg.prefix[0]}${c.name}` })));
+            }
             // kategori terpilih: daftar perintahnya bisa di-tap
             const meta = CATEGORY_META[targetCat];
             const cmds = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
@@ -540,21 +565,16 @@ module.exports = {
             // hanya ringkasan jumlah + contoh perintah
             const teksRingkas =
               `┃ ${cmdNum.length} perintah tersedia` +
-              (sisa > 0 ? ` · *+${sisa}* lewat tombol 📋` : '') + '\n' +
+              (sisa > 0 ? ` · *+${sisa}* di halaman berikutnya (tap ➡️ di poll)` : '') + '\n' +
               baris.join('\n') + '\n' +
               `┃ _ketuk tombol di bawah atau balas nomornya_`;
-            await panel.sendInteractive(sock, m.chat, {
-              title: `${cfg.botName} • ${cmdNum.length} perintah`,
-              text: teksRingkas,
-              buttons: [{
-                type: 'select', title: `📋 ${meta.title}`,
-                rows: cmds.map(c => ({
-                  id: `${cfg.prefix[0]}${c.name}`,
-                  title: `${cfg.prefix[0]}${c.name}`,
-                  description: c.usage && !/[*<>|]/.test(c.usage) ? c.usage : (c.desc || meta.desc)
-                }))
-              }]
-            }, m.raw);
+            /* CATATAN REQ-83: poll bertingkat di atas SUDAH berisi seluruh perintah
+               kategori ini (10 per halaman + navigasi). Dulu di sini ada panel
+               select berisi SEMUA perintah -> 2 pesan tombol, dan WA memotongnya
+               jadi 12 baris saja (sisanya hilang). Sekarang cukup teks ringkas. */
+            // cuma SATU poll per kategori (poll bertingkat di atas). Teks ringkas
+            // dikirim biasa supaya tidak muncul dua pesan tombol yang membingungkan.
+            await m.reply(teksRingkas);
           } else {
             // ===== MENU UTAMA ALA ZIREKU: kartu iOS + poll kategori =====
             // tap tombol nativeFlow TIDAK diproses WA unofficial (dulu tombol mati),

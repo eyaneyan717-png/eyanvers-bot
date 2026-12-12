@@ -605,13 +605,20 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
   if (!m.prefix && m.text) {
     try {
       const teks = String(m.text).trim();
-      const mAngka = teks.match(/^([1-9])(?:\s|$)/);
+      // dukung 1 angka (<=9) atau angka 2 digit (10-99) untuk halaman lanjutan
+      const mAngka = teks.match(/^(\d{1,2})(?:\s|$)/);
       const mInline = teks.match(/^‹([^‹›]+)›$/);
       if (mAngka) {
         const tingkat = menuCore.tingkatMenu ? menuCore.tingkatMenu(m.chat) : null;
         if (tingkat) {
           const dipilih = menuCore.pilihAngka(m.chat, parseInt(mAngka[1], 10), m.sender);
-          if (dipilih) {
+          if (dipilih && dipilih.command === '_menuHalaman') {
+            // navigasi halaman kategori dari poll (⬅️ / ➡️)
+            m.command = 'menu';
+            m.args = [String(dipilih.args[1] || ''), String(dipilih.args[0] || '1')].filter(Boolean);
+            m.arg = m.args.join(' ');
+            m.prefix = cfg.prefix[0];
+          } else if (dipilih) {
             m.command = dipilih.command;
             m.args = dipilih.args || [];
             m.arg = (dipilih.args || []).join(' ');
