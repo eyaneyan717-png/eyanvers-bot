@@ -195,13 +195,10 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
     kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${cfg.edition}`
   });
   if (buf) {
-    // banner dipisah: foto hero dulu (lebih tajam & ringan), lalu kartu statistik
-    try {
-      if (!sudahLive) {
-        const base = path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg');
-        if (fs.existsSync(base)) await sock.sendMessage(m.chat, { image: fs.readFileSync(base) }, { quoted: m.raw });
-      }
-    } catch (_) {}
+    /* Banner statis 1280x720 DIHAPUS dari sini:
+       dulu menu mengirim 3 gambar berurutan (statis besar -> kartu -> panel tap)
+       sehingga chat penuh gambar mirip & judul terasa berulang.
+       Sekarang: 1 banner LIVE 16:9 (dikirim pemanggil) + 1 kartu statistik. */
     try {
       await sock.sendMessage(m.chat, { image: buf }, { quoted: m.raw });
     } catch (_) {}
@@ -218,21 +215,17 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
  */
 async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
   const kartu = require('../lib/kartu');
-  // banner dikirim terpisah seperti menu utama (kartu tetap ringan ~100KB)
-  try {
-    const file = BANNERS[targetCat] || 'menu.jpg';
-    const base = path.join(__dirname, '..', 'assets', 'banners', file);
-    if (fs.existsSync(base)) {
-      const cache = path.join(require('os').tmpdir(), 'bkat-' + String(targetCat).replace(/\W/g, '') + '.jpg');
-      try { if (!fs.existsSync(cache) || fs.statSync(cache).mtimeMs < fs.statSync(base).mtimeMs) require('child_process').execFileSync('convert', [base, '-resize', '720x', '-quality', '70', '-strip', cache], { timeout: 15000 }); } catch (_) {}
-      const isi = fs.existsSync(cache) ? fs.readFileSync(cache) : fs.readFileSync(base);
-      await sock.sendMessage(m.chat, { image: isi }, { quoted: m.raw });
-    }
-  } catch (_) {}
+  /* PERBAIKAN JUDUL DUPLIKAT:
+     dulu fungsi ini mengirim banner statis (tanpa caption) lalu gambar kartu
+     yang caption-nya menulis JUDUL YANG SAMA -> judul tampil 2x berurutan.
+     Sekarang: banner TIDAK dikirim di sini (banner live 16:9 sudah dikirim
+     pemanggil dengan caption judul), gambar kartu = pelengkap tanpa caption. */
   const buf = await kartu.kartuMenu({
     banner: null,
-    nama: `${meta.emoji} ${meta.title}`,
-    sapaan: `${cmds.length} perintah — balas angkanya untuk memakai`,
+    // JUDUL DUPLIKAT DIPERBAIKI: judul kategori SUDAH ada di caption foto
+    // (banner) + tombol; gambar cukup memuat nama bot SEKALI, tanpa mengulang judul.
+    nama: `${cfg.botName.toUpperCase()} BOT`,
+    sapaan: `${cmds.length} perintah di kategori ini — balas angkanya untuk memakai`,
     owner: cfg.ownerName,
     group: db.settings().public ? 'PUBLIC' : 'SELF',
     ping: '-',
@@ -249,7 +242,10 @@ async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
     kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${cfg.edition}`
   });
   if (buf) {
-    try { await sock.sendMessage(m.chat, { image: buf, caption: `${meta.emoji} *${meta.title}* • ${cmds.length} perintah` }, { quoted: m.raw }); } catch (_) {}
+    try {
+      // TANPA caption: judul kategori sudah tampil SEKALI di banner live + tombol
+      await sock.sendMessage(m.chat, { image: buf }, { quoted: m.raw });
+    } catch (_) {}
   }
   return buf;
 }
@@ -289,14 +285,10 @@ function buildMenuRingkas(registry, category) {
   if (category && CATEGORY_META[category]) {
     const meta = CATEGORY_META[category];
     const cmds = uniqueCommands(registry).filter(c => c.category === category && !c.hidden);
-    out += `┏━〔 ${meta.emoji} *${meta.title}* 〕━⊷\n`;
-    out += `┃ _${meta.desc}_\n`;
-    out += `┃ ${cmds.length} perintah\n`;
-    out += `┗━━━━━━━━━━━━━⊷\n\n`;
-    // daftar perintah (maks 60 nama supaya caption muat)
-    const nama = cmds.slice(0, 60).map(c => c.name).join(' • ');
-    out += `📋 *DAFTAR:*\n${nama}${cmds.length > 60 ? ` … +${cmds.length - 60} lagi` : ''}\n\n`;
-    out += `💡 ketuk tombol di bawah untuk daftar lengkap`;
+    // JUDUL DOBEL: judul ditulis SEKALI di sini (caption banner). Daftar perintah
+    // TIDAK dicetak lagi di caption — daftarnya ada di kartu & panel tap di bawah.
+    out += `${meta.emoji} *${meta.title}* — _${meta.desc}_\n`;
+    out += `${cmds.length} perintah siap dipakai 👇`;
   } else {
     out += `📂 *PILIH KATEGORI* — ketuk atau balas nomornya:\n`;
     let i = 1;
@@ -368,6 +360,12 @@ module.exports = {
       async run({ sock, m, registry, args }) {
         const cat = (args[0] || '').toLowerCase();
         const validCat = Object.keys(CATEGORY_META).find(c => c === cat || c.startsWith(cat));
+        // PERBAIKAN: dulu ".menu xxx" (kategori tak ada) diam-diam menampilkan MENU UTAMA
+        // lengkap -> user melihat judul campur/berulang. Sekarang beri tahu dengan sopan.
+        if (args[0] && !validCat) {
+          const daftar = Object.keys(CATEGORY_META).map(k => CATEGORY_META[k].title).join(' • ');
+          return m.reply(`❓ Kategori *${String(args[0]).slice(0, 20)}* belum ada.\n\n📂 Yang tersedia:\n${daftar}\n\nContoh: *${cfg.prefix[0]}menu game*`);
+        }
         const targetCat = args[0] && validCat ? validCat : null;
 
         if (!targetCat) {
@@ -392,6 +390,15 @@ module.exports = {
               item: uniqueCommands(registry).length,
               uptime: runtime(process.uptime())
             });
+          } catch (_) {}
+          // ===== BANNER LIVE 16:9 (dulu cuma foto statis -> "kayak bukan bot") =====
+          let liveOk = false;
+          try {
+            // judul bot TIDAK ditulis lagi di sini (sudah ada di kartu & panel) -> cegah dobel
+            const jmlKatLive = Object.keys(CATEGORY_META).length;
+            const teksLive = `🧩 *${uniqueCommands(registry).length} fitur* • 📂 ${jmlKatLive} kategori siap dipakai\n` +
+              `ketik ${cfg.prefix[0]}menu1 – ${cfg.prefix[0]}menu${jmlKatLive} · ${cfg.prefix[0]}menu game · ${cfg.prefix[0]}menulist`;
+            liveOk = await kirimBanner(sock, m, 'utama', teksLive);
           } catch (_) {}
           const kartuBuf = await kirimKartuMenu(sock, m, registry, true);
           if (!kartuBuf) {
@@ -425,9 +432,29 @@ module.exports = {
             const cmds = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
             const cmdNum = cmds.map(c => ({ id: `${cfg.prefix[0]}${c.name}`, text: `${cfg.prefix[0]}${c.name} — ${(c.desc || '').slice(0, 32)}` }));
             simpanTingkat(m.chat, 'kategori:' + targetCat, cmdNum);
+            // ===== DAFTAR RINGKAS (perbaikan "menu lurus ke bawah tipis") =====
+            // Dulu: SEMUA perintah (kategori game = 166!) dicetak dalam SATU pesan
+            // 6.387 karakter -> di WA jadi dinding teks sempit memanjang ke bawah.
+            // Sekarang: 3 baris perintah per kategori + sisanya lewat tombol tap & .menulist.
+            const MAKS_TAMPIL = 24;                       // batas wajar: 8 per baris x 3 baris
+            const tampil = cmdNum.slice(0, MAKS_TAMPIL);
+            const perBaris = Math.max(1, Math.ceil(tampil.length / 3));
+            const baris = [];
+            for (let b = 0; b < 3; b++) {
+              const potong = tampil.slice(b * perBaris, (b + 1) * perBaris);
+              if (potong.length) baris.push('┃ ' + potong.map(c => `*${c.id}*`).join(' · '));
+            }
+            const sisa = cmdNum.length - tampil.length;
+            // judul kategori TIDAK diulang di sini (sudah 1x di caption banner) —
+            // hanya ringkasan jumlah + contoh perintah
+            const teksRingkas =
+              `┃ ${cmdNum.length} perintah tersedia` +
+              (sisa > 0 ? ` · *+${sisa}* lewat tombol 📋` : '') + '\n' +
+              baris.join('\n') + '\n' +
+              `┃ _ketuk tombol di bawah atau balas nomornya_`;
             await panel.sendInteractive(sock, m.chat, {
-              title: `${meta.emoji} ${meta.title}`,
-              text: `Ketuk perintah untuk langsung memakai — atau *balas angkanya*! 👇` + blokNomor(cmdNum, '📋 PILIH PERINTAH', 'Balas angkanya langsung di chat 👇'),
+              title: `${cfg.botName} • ${cmdNum.length} perintah`,
+              text: teksRingkas,
               buttons: [{
                 type: 'select', title: `📋 ${meta.title}`,
                 rows: cmds.map(c => ({
