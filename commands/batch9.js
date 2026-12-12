@@ -25,6 +25,43 @@ async function nx(path) {
 module.exports = {
   category: 'tools',
   commands: {
+    /* ============ PASANG SESSIONID INSTAGRAM (opsional, gratis) ============ */
+    igsession: {
+      name: 'igsession', desc: '🔐 Status sessionid Instagram (stalk IG gratis tanpa API key)', usage: 'igsession',
+      alias: ['iglogin', 'statusig', 'igsess'],
+      owner: true,
+      async run({ m }) {
+        const c = require('../config');
+        const ada = !!c.api.igsession;
+        return m.reply(`🔐 *SESSIONID INSTAGRAM*
+
+Status: ${ada ? '✅ *TERPASANG*' : '⚪ *BELUM DIISI*'}
+
+${ada ? 'Stalk IG akan coba pakai akunmu lebih dulu (gratis, tanpa API key).' : ''}
+
+*Cara isi (gratis, 2 menit):*
+1. Buka *instagram.com* di browser **desktop**, login
+2. Tekan *F12* → tab *Application* (Chrome) / *Storage* (Firefox)
+3. Cookies → *https://www.instagram.com*
+4. Cari *sessionid* → salin nilainya (~50 karakter)
+5. Cari *csrftoken* → salin nilainya
+6. Di file *.env* server, tambah:
+\`\`\`
+IG_SESSIONID=nilai_sessionid
+IG_CSRFTOKEN=nilai_csrftoken
+\`\`\`
+7. Restart bot → coba *${require('../config').prefix[0]}igstalk instagram*
+
+⚠️ *peringatan*
+• sessionid = kunci akun IG-mu — *JANGAN* dibagikan ke siapa pun
+• Pakai *akun cadangan*, bukan akun utama
+• Terlalu banyak request bisa kena cekal sementara
+• Kalau ragu, jangan diisi — pakai *RAPIDAPI_KEY* saja
+
+💡 Tanpa sessionid, bot tetap coba API publik lain (sering down).`);
+      }
+    },
+
     /* -------- TELEGRAM USER -------- */
     tgstalk: {
       name: 'tgstalk', desc: '✈️ Info user Telegram', usage: 'tgstalk <username>',

@@ -22,7 +22,13 @@ const cfg = {
   api: {
     nexoracle: process.env.NEXORACLE_API_KEY || '',
     rapidapi: process.env.RAPIDAPI_KEY || '',
-    github: process.env.GITHUB_TOKEN || ''
+    github: process.env.GITHUB_TOKEN || '',
+    /* OPSIONAL & PRIBADI: sessionid Instagram milikmu sendiri.
+     * Dengan ini stalk IG jalan 100% gratis tanpa API key pihak ketiga.
+     * Risiko: bisa kena cekal IG bila dipakai berlebihan. Isi di .env server,
+     * JANGAN dibagikan ke siapa pun. */
+    igsession: process.env.IG_SESSIONID || '',
+    igcsrftoken: process.env.IG_CSRFTOKEN || ''
   },
 
   links: {
