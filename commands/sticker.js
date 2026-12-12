@@ -13,6 +13,24 @@ async function getMedia(m) {
 }
 
 
+/* ---- deteksi apakah video punya trek audio ---- */
+async function adaSuara(buf) {
+  try {
+    const fs = require('fs'), os = require('os'), path = require('path');
+    const { execFile } = require('child_process');
+    const { promisify } = require('util');
+    const FF = (() => { try { return require('ffmpeg-static'); } catch (_) { return 'ffmpeg'; } })();
+    const f = path.join(os.tmpdir(), 'cek-audio-' + Date.now() + '.mp4');
+    fs.writeFileSync(f, buf);
+    let log = '';
+    try {
+      await promisify(execFile)(FF, ['-hide_banner', '-i', f], { timeout: 20000 });
+    } catch (e) { log = String(e.stderr || ''); }
+    try { fs.unlinkSync(f); } catch (_) {}
+    return /Stream #\d+:\d+.*Audio:/.test(log);
+  } catch (_) { return false; }
+}
+
 /* ---- meta stiker global (diatur owner lewat .setsticker) ---- */
 function metaStiker() {
   try {
@@ -37,6 +55,22 @@ module.exports = {
             const webp = await tools.imageToSticker(media.buf);
             await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
           } else {
+            /* VIDEO BERSURARA -> stiker bersuara otomatis.
+               Ini jawaban keluhan "stiker audio g ada": kirim video biasa ke .s,
+               bot deteksi ada audio, hasilnya stiker yang bisa DIPUTAR suaranya. */
+            const adakahAudio = await adaSuara(media.buf);
+            if (adakahAudio) {
+              try {
+                const { kirimStikerAudio } = require('../lib/stiker-audio');
+                const hasil = await kirimStikerAudio(sock, m.chat, media.buf, {
+                  packname: metaStiker().packname, author: metaStiker().author, maxDetik: 10
+                });
+                await m.reply(`🔊 *Stiker bersuara dibuat!* ${hasil.detik} detik audio menempel di stiker.`);
+                return;
+              } catch (eAudio) {
+                console.warn('[S] audio gagal, stiker diam:', eAudio.message.slice(0, 70));
+              }
+            }
             const webp = await tools.videoToSticker(media.buf);
             await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
           }
