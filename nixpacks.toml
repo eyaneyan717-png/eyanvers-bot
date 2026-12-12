@@ -1,9 +1,11 @@
-# Konfigurasi build untuk Railway / Nixpacks
-# ImageMagick dibutuhkan fitur stiker & image tools.
-# ffmpeg disediakan npm lewat ffmpeg-static (tidak perlu apt).
+# Konfigurasi deploy Railway (Nixpacks)
+# - ffmpeg : dari npm ffmpeg-static (tidak perlu apt)
+# - ImageMagick : DICOBA lewat nixPkgs (lebih tahan gagal daripada apt)
+#   Jika build masih gagal, hapus blok nixPkgs di bawah — fitur teks
+#   memakai fallback tanpa ImageMagick dan bot tetap jalan.
 
-[phases.setup]
-aptPkgs = ["imagemagick"]
+[phases.nix]
+nixPkgs = ["imagemagick"]
 
 [start]
 cmd = "npm run hosting"
