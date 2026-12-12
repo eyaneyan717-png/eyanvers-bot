@@ -13,7 +13,25 @@ Status per **12 Desember 2026** (jalankan `.apistatus` di bot untuk cek ulang)
 
 ## ⚠️ KOSONG — ISI INI (3)
 
-### 1. `NEXORACLE_API_KEY`
+### 1. `NEXORACLE_API_KEY` — ✅ KEY SUDAH TERPASANG (perlu VERIFIKASI)
+
+> **Status saat ini:** key `3120b7...8e77` sudah di `.env` dan **valid**,
+> tapi server menjawab `"Please Verify Your Account First"` (HTTP 403).
+>
+> **Langkah selanjutnya:**
+> 1. Login **https://api.nexoracle.com**
+> 2. Klik **avatar di kanan atas** → **Profile**
+> 3. Cari tombol **Verify** / ikuti instruksi (biasanya verifikasi email —
+>    cek **inbox & folder spam**)
+> 4. Setelah verified → `.igstalk` & `.twstalk` langsung jalan
+>
+> Cek status kapan saja: **`.apistatus`** → cari 🟡/🟢 di baris NexOracle
+>
+> ⚠️ **Terms NexOracle #3:** *"Sharing Your API Key Is Strictly Prohibited"* —
+> key bisa di-ban jika dibagikan/dipakai banyak IP. Untuk bot publik,
+> gunakan **RAPIDAPI_KEY** sebagai pengganti.
+
+### 1b. Detail `NEXORACLE_API_KEY`
 - **Halaman daftar:** **https://api.nexoracle.com/signup**
 - **Paket:** Free Forever — **100 request/HARI**, $0
 - **WAJIB REGISTER** (email + password) — tanpa akun, `apikey=free` DITOLAK
