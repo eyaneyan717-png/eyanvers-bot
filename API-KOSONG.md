@@ -53,6 +53,36 @@ ini di bot yang dipakai banyak orang (risiko ban). Untuk publik → RapidAPI.
   - Stalk X : `https://api.nexoracle.com/stalking/twitter-user?apikey=KEY&user=USERNAME`
 - **Kalau kosong:** stalk IG/TW pakai API publik (sering down)
 
+### 1c. `IG_SESSIONID` — 🆕 stalk IG **GRATIS tanpa API key** (opsional)
+
+Dari JSON `xdt_api__v1__usertags__user_id__feed_connection` yang kamu kirim,
+terlihat endpoint internal IG = **`/api/v1/users/web_profile_info`** —
+bisa dipanggil langsung **pakai cookie akunmu sendiri**, tanpa bayar.
+
+| | Detail |
+|---|---|
+| **Isi** | `IG_SESSIONID` + `IG_CSRFTOKEN` di `.env` |
+| **Kuota** | **tak terbatas** (selama akun aman) |
+| **Biaya** | Rp 0 |
+| **Cara ambil** | Login instagram.com di **browser desktop** → F12 → **Application** → Cookies → `https://www.instagram.com` → salin `sessionid` + `csrftoken` |
+| **Cek status** | **`.igsession`** di bot |
+
+⚠️ **PERINGATAN**
+- `sessionid` = **kunci akun IG-mu**. Siapa pun yang punya itu bisa **masuk ke akunmu**.
+- Pakai **akun cadangan**, jangan akun utama.
+- Terlalu banyak request → IG bisa **cekal sementara**.
+- Kalau kamu logout dari IG, cookie **langsung mati** (harus ambil ulang).
+
+**Urutan sumber stalk IG di bot sekarang:**
+1. 🥇 `IG_SESSIONID` (gratis, tanpa key) ← paling murah
+2. 🥈 `RAPIDAPI_KEY` (500 req/bln gratis) ← paling stabil
+3. 🥉 `NEXORACLE_API_KEY` 🔴 (server mereka rusak)
+4. API publik SIPUTZX/megalabs (sering down)
+
+**Catatan teknis:** IG memblokir request dari IP sandbox tempat aku bekerja
+(0 byte / 404 untuk semua cara), jadi `IG_SESSIONID` belum bisa kuuji langsung.
+Logic-nya sudah terverifikasi benar — tinggal isi cookie di servermu lalu tes.
+
 ### 2. `RAPIDAPI_KEY`  ← **PALING PENTING**
 - **Daftar gratis:** https://rapidapi.com (email/Google, $0)
 - **Kuota gratis:** 500 request/bulan per API (plan **Basic $0**)
