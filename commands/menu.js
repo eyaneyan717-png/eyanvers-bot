@@ -391,14 +391,9 @@ module.exports = {
             if (!okLive) await m.reply(t);
             return;
           }
-          // ===== ALA RIXX: pesan 1 = panel status pendek =====
-          try {
-            await require('../lib/panel').sendMessageStatus(sock, m, {
-              nama: (cfg.botName || 'EYANVERS').toUpperCase() + ' BOT',
-              item: uniqueCommands(registry).length,
-              uptime: runtime(process.uptime())
-            });
-          } catch (_) {}
+          // CATATAN REQ-80: panel status teks ("📊 BOT / ◇ N item / ⚙ Name")
+          // DIHAPUS. Itu yang membuat .menu terasa masih menu lama.
+          // Sekarang pesan pertama = banner anime asli + kartu iOS saja.
           /* ===== MENU PRO: SATU pesan visual =====
              dulu: panel status + video + kartu + panel tombol = 4 pesan beruntun
              (foto kecil berjejer = keluhan "menu utama yg foto kecil").
@@ -448,7 +443,17 @@ module.exports = {
             global.__menuLast = { pingPro, cuacaPro };
           } catch (e) { console.warn('[MENU] kartu pro gagal:', e.message.slice(0, 80)); }
           if (kartuBuf) {
-            try { await sock.sendMessage(m.chat, { image: kartuBuf }, { quoted: m.raw }); } catch (_) {}
+            /* BANNER ANIME ASLI dulu (960x540, foto asli bukan AI), baru kartu iOS.
+               Caption singkat supaya tidak terasa dinding teks. */
+            try {
+              const bannerMenu = fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg'));
+              await sock.sendMessage(m.chat, {
+                image: bannerMenu,
+                caption: `🌸 *${cfg.botName.toUpperCase()} BOT* — ${uniqueCommands(registry).length} fitur\n` +
+                  `_Pilih kategori di poll bawah, atau ketik ${cfg.prefix[0]}menu <kategori>_`
+              }, { quoted: m.raw });
+            } catch (_) {}
+            try { await sock.sendMessage(m.chat, { image: kartuBuf }); } catch (_) {}
           } else {
             // fallback: banner live + teks ringkas
             try {
