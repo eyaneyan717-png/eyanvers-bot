@@ -13,23 +13,30 @@ Status per **12 Desember 2026** (jalankan `.apistatus` di bot untuk cek ulang)
 
 ## ⚠️ KOSONG — ISI INI (3)
 
-### 1. `NEXORACLE_API_KEY` — ✅ KEY SUDAH TERPASANG (perlu VERIFIKASI)
+### 1. `NEXORACLE_API_KEY` — ✅ **LIVE & TERVERIFIKASI**
 
-> **Status saat ini:** key `3120b7...8e77` sudah di `.env` dan **valid**,
-> tapi server menjawab `"Please Verify Your Account First"` (HTTP 403).
->
-> **Langkah selanjutnya:**
-> 1. Login **https://api.nexoracle.com**
-> 2. Klik **avatar di kanan atas** → **Profile**
-> 3. Cari tombol **Verify** / ikuti instruksi (biasanya verifikasi email —
->    cek **inbox & folder spam**)
-> 4. Setelah verified → `.igstalk` & `.twstalk` langsung jalan
->
-> Cek status kapan saja: **`.apistatus`** → cari 🟡/🟢 di baris NexOracle
->
-> ⚠️ **Terms NexOracle #3:** *"Sharing Your API Key Is Strictly Prohibited"* —
-> key bisa di-ban jika dibagikan/dipakai banyak IP. Untuk bot publik,
-> gunakan **RAPIDAPI_KEY** sebagai pengganti.
+> **Status:** key `fbed...3ea3` sudah **terverifikasi** dan **BEKERJA**.
+> Diuji 12 Des 2026 — hasil per endpoint:
+
+| Endpoint NexOracle | Status | Dipakai di |
+|---|---|---|
+| `/stalking/ip` | 🟢 **200 OK** | `.ipstalk` |
+| `/stalking/github-user` | 🟢 **200 OK** | `.ghstalk` (prioritas 1) |
+| `/stalking/telegram-user` | 🟢 **200 OK** | `.tgstalk` |
+| `/stalking/telegram-channel` | 🟢 **200 OK** | `.tgchannel` |
+| `/stalking/telegram-group` | 🟢 **200 OK** | `.tggroup` |
+| `/stalking/whatsapp-channel` | 🟢 **200 OK** | `.wachannel` |
+| `/stalking/twitter-user` | 🟡 200 tapi field kosong | `.twstalk` |
+| `/stalking/insta-user` | 🔴 404 "No Results Found" | `.igstalk` (fallback SIPUTZX) |
+| `/stalking/tiktok-user` | 🔴 404 "No Results Found" | — |
+
+**Penting:** IG & TikTok **bukan** salah key-mu — server NexOracle sendiri yang
+rusak untuk 2 endpoint itu (semua username balas 404). Enam endpoint lain
+terbukti jalan.
+
+**Kuota:** Free Forever = **100 request/hari**.
+⚠️ Terms #3: *"Sharing Your API Key Is Strictly Prohibited"* — jangan pakai key
+ini di bot yang dipakai banyak orang (risiko ban). Untuk publik → RapidAPI.
 
 ### 1b. Detail `NEXORACLE_API_KEY`
 - **Halaman daftar:** **https://api.nexoracle.com/signup**
