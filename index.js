@@ -39,9 +39,13 @@ let connected = false;
 let pairBusy = false;
 let pairError = '';
 let requestPairingNow = async () => {};
+let wantCode = 0;
+let sockReady = false;
+let magick = null; // null = belum dicek
+require('child_process').execFile('convert', ['-version'], (e) => { magick = !e; });
 require('./lib/statuspage').start({
   port: process.env.PORT || 8080,
-  state: () => ({ connected, code: pairingCode, codeAt: pairingAt, number: cfg.pairingNumber, busy: pairBusy, error: pairError }),
+  state: () => ({ connected, code: pairingCode, codeAt: pairingAt, number: cfg.pairingNumber, busy: pairBusy || !!wantCode, error: wantCode && Date.now() - wantCode > 60000 ? (wantCode = 0, pairError = 'Koneksi ke WhatsApp belum siap. Klik Minta kode lagi.') : pairError, magick }),
   requestCode: () => requestPairingNow(true)
 });
 
@@ -79,24 +83,30 @@ async function startBot() {
     retryRequestDelayMs: 500
   });
 
-  /* ---- PAIRING CODE: otomatis sekali saat socket siap, atau lewat tombol di web.
-     Meminta kode baru membatalkan kode lama, jadi tombol dibatasi 1x / 10 detik. ---- */
+  /* ---- PAIRING CODE: HANYA saat diminta lewat tombol di web (tidak ada permintaan otomatis,
+     karena WhatsApp membatasi permintaan kode per nomor dan kode baru membatalkan yang lama). ---- */
   const mySock = sock;
+  sockReady = false;
   requestPairingNow = async function (manual) {
-    if (mySock !== sock || mySock.authState.creds.registered || connected) return;
-    if (pairBusy || (!manual && pairingAt)) return;
-    if (manual && pairingAt && Date.now() - pairingAt < 10000) return;
-    pairBusy = true; pairError = '';
+    if (manual) {
+      if (connected || pairBusy) return;
+      if (pairingAt && Date.now() - pairingAt < 10000) return;
+      wantCode = Date.now(); pairError = '';
+    }
+    if (!wantCode || !sockReady || mySock !== sock || mySock.authState.creds.registered || connected || pairBusy) return;
+    pairBusy = true;
     try {
       const code = await mySock.requestPairingCode(cfg.pairingNumber);
       pairingCode = code.match(/.{1,4}/g)?.join('-') || code;
       pairingAt = Date.now();
       console.log(`\n[PAIRING] Nomor +${cfg.pairingNumber} — KODE: ${pairingCode}\n`);
     } catch (e) {
-      pairError = 'Gagal membuat kode: ' + e.message + '. Coba lagi sebentar.';
+      pairError = /rate/i.test(e.message)
+        ? 'WhatsApp membatasi permintaan kode untuk nomor ini. Tunggu 30-60 menit tanpa menekan tombol, lalu coba sekali lagi.'
+        : 'Gagal membuat kode: ' + e.message;
       console.error('[PAIRING] Gagal:', e.message);
     }
-    pairBusy = false;
+    wantCode = 0; pairBusy = false;
   };
 
   sock.ev.on('creds.update', saveCreds);
@@ -104,7 +114,7 @@ async function startBot() {
   /* ---- STATUS KONEKSI ---- */
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
-    if (qr) await requestPairingNow(false);
+    if (qr) { sockReady = true; await requestPairingNow(false); }
     if (connection === 'open') {
       connected = true;
       pairingCode = '';
