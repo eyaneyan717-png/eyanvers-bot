@@ -292,7 +292,7 @@ const commands = {
       name: 'janji', desc: '🤝 Janji Digital — kontrak dua orang, dicek otomatis oleh bot!', usage: 'janji @user <hari> <isi janji>',
       alias: ['janjidigital', 'kontrak'],
       async run({ sock, m, args, arg, db: database }) {
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const hari = parseInt(args.find(a => /^\d+$/.test(a)), 10);
         const isi = arg.replace(/@\d+/g, '').replace(/\b\d+\b/, '').trim();
         if (!men || !Number.isFinite(hari) || hari < 1 || hari > 365 || !isi) {

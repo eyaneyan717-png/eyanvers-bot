@@ -91,7 +91,7 @@ module.exports = {
     promote: {
       name: 'promote', desc: 'Jadikan admin grup', usage: 'promote @user', group: true,
       async run({ sock, m }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!target) return m.reply('Tag orangnya: *promote @user*');
         const { isBotAdmin } = await getAdmins(sock, m.chat);
         if (!isBotAdmin) return m.reply('Bot harus jadi admin dulu!');
@@ -103,7 +103,7 @@ module.exports = {
     demote: {
       name: 'demote', desc: 'Turunkan admin grup', usage: 'demote @user', group: true,
       async run({ sock, m }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!target) return m.reply('Tag orangnya: *demote @user*');
         const { isBotAdmin } = await getAdmins(sock, m.chat);
         if (!isBotAdmin) return m.reply('Bot harus jadi admin dulu!');
@@ -115,7 +115,7 @@ module.exports = {
     kick: {
       name: 'kick', desc: 'Keluarkan member', usage: 'kick @user', group: true,
       async run({ sock, m }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!target) return m.reply('Tag orangnya: *kick @user*');
         const { isBotAdmin } = await getAdmins(sock, m.chat);
         if (!isBotAdmin) return m.reply('Bot harus jadi admin dulu!');
@@ -263,7 +263,7 @@ module.exports = {
     warn: {
       name: 'warn', desc: 'Beri peringatan member', usage: 'warn @user', group: true,
       async run({ sock, m }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!target) return m.reply('Tag orangnya: *warn @user*');
         const u = db.user(target);
         u.warn = (u.warn || 0) + 1;
@@ -286,7 +286,7 @@ module.exports = {
     delwarn: {
       name: 'delwarn', desc: 'Hapus peringatan member', usage: 'delwarn @user', group: true,
       async run({ m }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!target) return m.reply('Tag orangnya!');
         const u = db.user(target);
         u.warn = 0;

@@ -169,7 +169,7 @@ module.exports = {
       async run({ m }) {
         if (!m.isGroup) return m.reply('Khusus grup');
         if (!m.isAdmin && !OWNER(m)) return m.reply('Khusus admin');
-        const target = (m.mentions && m.mentions[0]) || (m.quoted && m.quoted.sender);
+        const target = (m.mentions && (m.mentions || [])[0]) || (m.quoted && m.quoted.sender);
         if (!target) return m.reply(`Contoh: *${P()}unwarn @user*`);
         const u = db.user(target);
         if (!u.warn) return m.reply(`ℹ️ @${target.split('@')[0]} tidak punya warning`, { mentions: [target] });
@@ -343,7 +343,7 @@ module.exports = {
       name: 'cantik', desc: '💖 Skor kecantikan (asal-asalan, buat seru)', usage: 'cantik [@user]',
       alias: ['cekcantik', 'beauty'],
       async run({ m }) {
-        const t = (m.mentions && m.mentions[0]) || m.sender;
+        const t = (m.mentions && (m.mentions || [])[0]) || m.sender;
         const seed = String(t).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
         const skor = 55 + (seed % 46); // 55-100
         const bintang = '⭐'.repeat(Math.round(skor / 20));
@@ -356,7 +356,7 @@ module.exports = {
       name: 'ganteng', desc: '💙 Skor ketampanan (asal-asalan)', usage: 'ganteng [@user]',
       alias: ['cekganteng', 'handsome'],
       async run({ m }) {
-        const t = (m.mentions && m.mentions[0]) || m.sender;
+        const t = (m.mentions && (m.mentions || [])[0]) || m.sender;
         const seed = String(t).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
         const skor = 55 + ((seed * 7) % 46);
         const bintang = '⭐'.repeat(Math.round(skor / 20));
@@ -369,7 +369,7 @@ module.exports = {
       name: 'mirip', desc: '👥 Seberapa mirip 2 orang (iseng)', usage: 'mirip @user1 @user2',
       alias: ['kecocokan', 'seberapamirip'],
       async run({ m }) {
-        const a = (m.mentions && m.mentions[0]) || m.sender;
+        const a = (m.mentions && (m.mentions || [])[0]) || m.sender;
         const b = (m.mentions && m.mentions[1]);
         if (!b) return m.reply(`Tag *2 orang*.\nContoh: *${P()}mirip @user1 @user2*`);
         const seed = String(a + b).split('').reduce((x, c) => x + c.charCodeAt(0), 0);

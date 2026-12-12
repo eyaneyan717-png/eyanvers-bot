@@ -170,7 +170,7 @@ module.exports = {
     vote: {
       name: 'vote', desc: 'Voting (Siapa Spy)', usage: 'vote @user', hidden: true,
       async run({ sock, m }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!target) return m.reply('Tag orang yang kamu curigai: *vote @user*');
         await games.spyVote(sock, m.chat, m.sender, target);
       }
@@ -206,7 +206,7 @@ module.exports = {
       async run({ sock, m, args }) {
         const s = games.get(m.chat);
         const action = (args[0] || '').toLowerCase();
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!s || s.type !== 'ww') return m.reply('Tidak ada game Werewolf berjalan. Mulai: *.werewolf*');
         if (['kill', 'see', 'guard'].includes(action)) {
           if (!target) return m.reply(`Contoh: *ww ${action} @user*`);
@@ -232,7 +232,7 @@ module.exports = {
       async run({ sock, m, args }) {
         const num = parseInt(args[0], 10);
         if (num >= 1 && num <= 9) return games.tttMove(sock, m.chat, m.sender, num - 1);
-        const opponent = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const opponent = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!opponent || opponent === m.sender) return m.reply('Tantang temanmu: *ttt @user*');
         const s = games.tttStart(m.chat, m.sender, opponent, m.pushName || 'P1', 'P2 (' + opponent.split('@')[0] + ')');
         if (!s) return m.reply('Masih ada game berjalan! *stopgame* dulu.');
@@ -248,7 +248,7 @@ module.exports = {
       name: 'suit', desc: 'Suit vs bot / teman', usage: 'suit batu|gunting|kertas / suit @user',
       async run({ sock, m, args }) {
         const move = (args[0] || '').toLowerCase();
-        const opponent = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const opponent = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (opponent && opponent !== m.sender) {
           const s = games.suitStart(m.chat, m.sender, opponent, m.pushName || 'P1', 'P2');
           if (!s) return m.reply('Masih ada game berjalan!');
@@ -1455,7 +1455,7 @@ module.exports = {
             buttons: qN.o.map((o, i) => ({ id: `${cfg.prefix[0]}aduotak jawab ${'abcd'[i]}`, text: `${'ABCD'[i]}. ${o.slice(0, 18)}` }))
           }, m.raw);
         }
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (!men) return m.reply(`Tag temanmu untuk ditantang!\nContoh: *${cfg.prefix[0]}aduotak @teman* ⚔️\n\n💰 Taruhan $100/orang, pemenang bawa $200!`);
         if (men === m.sender) return m.reply('Tidak bisa melawan diri sendiri! 😅');
         if (S) return m.reply('Masih ada duel berlangsung! Selesaikan dulu.');
@@ -1627,7 +1627,7 @@ module.exports = {
           // jika lawan sebelumnya hindar & kena pukul... hindar dievaluasi saat diserang: modif — hindar 60% bebas saat diserang berikutnya
           return aksiPanel();
         }
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (!men) return m.reply(`Tag lawanmu!\nContoh: *${cfg.prefix[0]}tinju @teman* 🥊`);
         if (men === m.sender) return m.reply('Tidak bisa melawan diri sendiri! 😅');
         if (S) return m.reply('Masih ada pertandingan tinju!');
@@ -2956,7 +2956,7 @@ module.exports = {
           await m.reply(pesan);
           return aksiPanel();
         }
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (!men) return m.reply(`Tag lawanmu untuk adu pet!\nContoh: *${cfg.prefix[0]}petbattle @teman* 🐾`);
         if (men === m.sender) return m.reply('Tidak bisa lawan diri sendiri!');
         if (S) return m.reply('Masih ada adu pet berlangsung!');
@@ -3045,7 +3045,7 @@ module.exports = {
             buttons: [{ id: `${cfg.prefix[0]}adumancing lempar`, text: '🎣 LEMPAR KAIL!' }]
           }, m.raw);
         }
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (!men) return m.reply(`Tag lawan mancing!\nContoh: *${cfg.prefix[0]}adumancing @teman* 🎣\n💰 Taruhan $100/orang, tangkapan terbesar menang!`);
         if (men === m.sender) return m.reply('Tidak bisa lawan diri sendiri!');
         if (S) return m.reply('Masih ada adu mancing!');

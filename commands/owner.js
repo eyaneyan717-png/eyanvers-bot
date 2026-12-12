@@ -87,7 +87,7 @@ module.exports = {
     addpremium: {
       name: 'addpremium', desc: 'Tambah user premium', usage: 'addpremium @user [hari]', owner: true,
       async run({ m, args, db: database }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!target) return m.reply('Tag orangnya!');
         const days = parseInt(args.find(a => /^\d+$/.test(a)), 10) || 30;
         const u = database.user(target);
@@ -170,7 +170,7 @@ module.exports = {
     block: {
       name: 'block', desc: 'Blokir user di WhatsApp', usage: 'block @user / <nomor>', owner: true,
       async run({ sock, m, args }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender) ||
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender) ||
           (args[0] ? require('../lib/utils').toUserJid(args[0]) : null);
         if (!target) return m.reply('Tag/nomor orangnya: *block @user*');
         await sock.updateBlockStatus(target, 'block');
@@ -181,7 +181,7 @@ module.exports = {
     unblock: {
       name: 'unblock', desc: 'Buka blokir user', usage: 'unblock @user / <nomor>', owner: true,
       async run({ sock, m, args }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender) ||
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender) ||
           (args[0] ? require('../lib/utils').toUserJid(args[0]) : null);
         if (!target) return m.reply('Tag/nomor orangnya!');
         await sock.updateBlockStatus(target, 'unblock');
@@ -192,7 +192,7 @@ module.exports = {
     ban: {
       name: 'ban', desc: 'Ban user (tidak bisa pakai bot)', usage: 'ban @user', owner: true,
       async run({ m, db: database }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!target) return m.reply('Tag orangnya: *ban @user*');
         const s = database.settings();
         s.banned = s.banned || [];
@@ -205,7 +205,7 @@ module.exports = {
     unban: {
       name: 'unban', desc: 'Unban user', usage: 'unban @user', owner: true,
       async run({ m, db: database }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!target) return m.reply('Tag orangnya!');
         const s = database.settings();
         s.banned = (s.banned || []).filter(j => j !== target);

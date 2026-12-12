@@ -207,7 +207,7 @@ const commands = {
       category: 'ekonomi',
       alias: ['copet', 'rampok'],
       async run({ sock, m, args, db: database }) {
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (!men) return m.reply(`Tag korbannya! Contoh: *${cfg.prefix[0]}maling @teman*\n\n⚠️ Berisiko ditangkap dan didenda!`);
         const u = database.user(m.sender);
         const korban = database.user(men);
@@ -383,7 +383,7 @@ const commands = {
         d.duelPuisi = d.duelPuisi || {};
         const S = d.duelPuisi[m.chat];
         const sub = (args[0] || '').toLowerCase();
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (sub === 'selesai' && S) {
           const vA = S.votes.a.length;
           const vB = S.votes.b.length;

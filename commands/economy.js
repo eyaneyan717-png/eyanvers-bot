@@ -64,7 +64,7 @@ module.exports = {
       name: 'transfer', desc: 'Transfer uang ke teman', usage: 'transfer @user <jumlah>',
       alias: ['tf', 'kirim'],
       async run({ m, args, db: database }) {
-        const target = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         const amount = parseInt(args.find(a => /^\d+$/.test(a)), 10);
         if (!target || !amount) return m.reply(`Contoh: *${cfg.prefix[0]}transfer @user 500*`);
         const from = database.user(m.sender);
@@ -884,7 +884,7 @@ module.exports = {
       alias: ['kirimhadiah', 'pemberian'],
       async run({ sock, m, args, db: database }) {
         const panel = require('../lib/panel');
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (!men) return m.reply(`Kirim hadiah ke teman!\nContoh: *${cfg.prefix[0]}gift 500 @teman*\nAtau item: *${cfg.prefix[0]}gift umpan 3 @teman* 🎁`);
         if (men === m.sender) return m.reply('Kirim ke diri sendiri? 😅');
         const u = database.user(m.sender);

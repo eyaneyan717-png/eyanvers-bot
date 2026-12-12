@@ -29,7 +29,7 @@ module.exports = {
         if (sub === 'analisis' || sub === 'analysis') {
           return m.reply('📊 Belum ada game yang bisa dianalisis.\nMain dulu: *chess @user* — analisis Eyan Engine otomatis dikirim di akhir game!');
         }
-        const opponent = m.mentions[0] || (m.quoted && m.quoted.sender);
+        const opponent = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!opponent || opponent === m.sender) return m.reply(`♟️ *CHESS — ATURAN NORMAL*\n\nTantang teman: *chess @user*\nAturan: *chess help*\n\n🎲 *chess e2e4* • Rokade: *chess O-O* • Promosi: *chess e7e8q*\n📊 Di akhir game: otomatis dapat *analisis Eyan Engine*!`);
         const g = games2.chess.start(m.chat, m.sender, opponent, m.pushName || 'Putih', 'Hitam', sock);
         await sock.sendMessage(m.chat, {

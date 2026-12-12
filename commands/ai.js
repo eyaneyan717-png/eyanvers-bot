@@ -187,16 +187,11 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
         // tampilkan teks bila mode teks/dua
         if (mode !== 'vn') await m.reply(`${head}\n\n${replyText}`);
 
-        // VOICE NOTE — selalu dibuat (kecuali mode teks)
+        // VOICE NOTE — SUARA NEURAL per karakter (bukan Google TTS lagi)
         if (mode !== 'teks') {
           try {
-            // bersihkan markdown & emoji agar TTS lancar
-            const untukSuara = String(replyText)
-              .replace(/[*_~`>#|]/g, '')
-              .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/gu, '')
-              .replace(/\s+/g, ' ')
-              .trim();
-            const vn = await tools.ttsVoiceNote(untukSuara, 'id');
+            const voiceNeural = require('../lib/voice-neural');
+            const vn = await voiceNeural.voiceNote(replyText, character);
             await sock.sendMessage(m.chat, {
               audio: vn.buffer,
               mimetype: vn.mimetype,
@@ -204,7 +199,7 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
             }, { quoted: m.raw });
             if (mode === 'vn') await m.react('🎙️');
           } catch (e) {
-            // TTS gagal -> tetap kirim teks supaya jawaban tidak hilang
+            // semua mesin suara gagal -> tetap kirim teks supaya jawaban tidak hilang
             if (mode === 'vn') {
               await m.reply(`${head}\n\n${replyText}\n\n_(voice note gagal dibuat, ini teksnya)_`);
             }
@@ -222,6 +217,32 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
         if (!k) return m.reply(`Contoh: *${cfg.prefix[0]}rpganti megumin*\nLihat daftar: *${cfg.prefix[0]}rp*`);
         rpSetSesi(m.sender, k);
         return m.reply(`🎭 Karakter diganti ke *${k.toUpperCase()}*.\nLanjut ngobrol: *${cfg.prefix[0]}rp halo*`);
+      }
+    },
+
+    /* daftar suara neural per karakter */
+    rpsuara: {
+      name: 'rpsuara', desc: '🎙️ Lihat suara neural tiap karakter & coba', usage: 'rpsuara [karakter]',
+      alias: ['daftarsuara', 'listvoice', 'rptes'],
+      async run({ m, arg }) {
+        const vn = require('../lib/voice-neural');
+        const nama = (arg || '').trim().toLowerCase();
+        if (nama) {
+          const info = vn.suaraUntuk(nama);
+          await m.react('🎙️').catch(() => {});
+          try {
+            const hasil = await vn.voiceNote(`Halo! Aku ${nama}. Ini contoh suaraku untukmu, dengarkan ya.`, nama);
+            return m.reply(`🎙️ *CONTOH SUARA: ${nama.toUpperCase()}*\n\n🗣️ Suara: ${hasil.voice}\n⚙️ Mesin: ${hasil.sumber === 'edge-neural' ? 'Edge Neural (natural)' : 'Google (cadangan)'}\n📦 ${(hasil.buffer.length / 1024).toFixed(1)} KB`, undefined, {
+              audio: hasil.buffer, mimetype: hasil.mimetype, ptt: true
+            });
+          } catch (e) {
+            return m.reply('⚠️ Gagal membuat contoh suara: ' + e.message);
+          }
+        }
+        const grup = vn.daftarSuara();
+        const baris = Object.entries(grup).map(([voice, karakter]) =>
+          `🔊 *${voice}*\n   ${karakter.join(' · ')}`).join('\n\n');
+        return m.reply(`🎙️ *SUARA NEURAL PER KARAKTER*\n_Bukan suara Google lagi — tiap karakter punya suara sendiri._\n\n${baris}\n\n💡 Dengar contoh: *${cfg.prefix[0]}rpsuara rem*`);
       }
     },
 

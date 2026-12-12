@@ -453,7 +453,7 @@ const commands = {
       category: 'fun',
       alias: ['kapannikahku', 'prediksinikah'],
       async run({ sock, m, args }) {
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const target = men ? '@' + men.split('@')[0] : m.pushName || 'kamu';
         const tahun = new Date().getFullYear() + 1 + Math.floor(Math.random() * 8);
         const bulan = pick(['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']);

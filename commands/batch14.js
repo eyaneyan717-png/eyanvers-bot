@@ -337,7 +337,10 @@ module.exports = {
         const raw = (arg || '').trim();
         if (!raw) return m.reply(`⚙️ *SET BOT*\n\nPakai: *${P()}setbot NamaBot | Edisi*\nContoh: *${P()}setbot EYANVERS PRO | Ultimate*\n\nSaat ini: *${cfg.botName}* — ${cfg.edition}`);
         const [nama, ...sisa] = raw.split('|');
-        if (!nama.trim()) return m.reply('❌ Nama bot kosong.');
+        const namaBersih = nama.trim().replace(/[^\w\s.\-]/g, '');
+        if (namaBersih.length < 3) {
+          return m.reply(`❌ Nama bot minimal 3 huruf (sekarang: "${namaBersih}").\nContoh: *${P()}setbot EYANVERS PRO*`);
+        }
         try {
           const p = path.join(__dirname, '..', '.env');
           let isi = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
@@ -346,7 +349,7 @@ module.exports = {
             if (re.test(isi)) isi = isi.replace(re, `${kunci}=${nilai}`);
             else isi += (isi.endsWith('\n') || !isi ? '' : '\n') + `${kunci}=${nilai}\n`;
           };
-          setVar('BOT_NAME', nama.trim());
+          setVar('BOT_NAME', namaBersih);
           if (sisa.length) setVar('BOT_EDITION', sisa.join('|').trim());
           fs.writeFileSync(p, isi);
           return m.reply(`✅ Nama bot disimpan: *${nama.trim()}*${sisa.length ? ` — edisi *${sisa.join('|').trim()}*` : ''}.\n📝 Ditulis ke .env (BOT_NAME).\n\n⚠️ Restart bot agar panel menu memakai nama baru.`);

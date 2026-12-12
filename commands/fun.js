@@ -391,7 +391,7 @@ module.exports = {
           await m.reply(`💌 Balasan anonim terkirim! (ID #${idBaru})\nIdentitasmu tetap rahasia 🤫`);
           return;
         }
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const pesan = args.filter(a => !a.startsWith('@')).join(' ');
         if (!men || !pesan) return m.reply(`Kirim surat anonim!\nContoh: *${cfg.prefix[0]}surat @teman Aku suka kamu...* 💌\n\nIdentitas pengirim DIRAHASIAKAN! 🤫`);
         if (men === m.sender) return m.reply('Kirim ke diri sendiri? 😅 Tag orang lain!');
@@ -420,7 +420,7 @@ module.exports = {
       async run({ sock, m, args, db }) {
         const panel = require('../lib/panel');
         const cfg = require('../config');
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const judul = args.filter(a => !a.startsWith('@')).join(' ');
         if (!men || !judul) return m.reply(`Buatkan piagam untuk temanmu!\nContoh: *${cfg.prefix[0]}piagam @teman Juara Game Terbaik* 📜`);
         const nama = men.split('@')[0];
@@ -454,7 +454,7 @@ module.exports = {
         d.awards[chat] = d.awards[chat] || {};
         if (sub === 'vote') {
           const kat = (args[1] || '').toLowerCase();
-          const men = m.mentions && m.mentions[0];
+          const men = m.mentions && (m.mentions || [])[0];
           if (!KATEGORI.some(k => k[0] === kat) || !men) return m.reply(`Contoh: *${cfg.prefix[0]}award vote lucu @teman*\nKategori: ${KATEGORI.map(k => k[0]).join(', ')}`);
           d.awards[chat][kat] = d.awards[chat][kat] || {};
           d.awards[chat][kat][m.sender] = men;
@@ -624,7 +624,7 @@ module.exports = {
           db.save();
           return m.reply('💔 Permintaan jadian ditolak. Semoga dapat yang lebih baik! 🌸');
         }
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (!men) return m.reply(`Ajak seseorang jadian!\nContoh: *${cfg.prefix[0]}jadian @teman* 💕\n\nAtau cek: *jadian status* / *jadian list*`);
         if (men === m.sender) return m.reply('Narsis! 😅 Tag orang lain.');
         if (u.couple) return m.reply('Kamu sudah punya pasangan! Setia dong 💕');
@@ -724,7 +724,7 @@ module.exports = {
           'Kamu itu bukti kalau Tuhan itu humoris 😂',
           'Level percaya dirimu... tolong bagi sedikit ke yang butuh 🙏'
         ];
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const target = men ? '@' + men.split('@')[0] : m.pushName || 'kamu';
         return panel.sendInteractive(sock, m.chat, {
           title: `🔥 ROAST UNTUK ${target.toUpperCase()}`,
@@ -757,7 +757,7 @@ module.exports = {
           'Energimu menular! Semangat! ⚡',
           'Kalau kebaikan itu bintang, kamu adalah galaksi 🌌'
         ];
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const target = men ? '@' + men.split('@')[0] : m.pushName || 'kamu';
         return panel.sendInteractive(sock, m.chat, {
           title: `💐 PUJIAN UNTUK ${target.toUpperCase()}`,
@@ -790,7 +790,7 @@ module.exports = {
           'Kamu itu seperti jam alarm... selalu di pikiranku dari pagi sampai malam ⏰😍',
           'Aku tidak jago matematika... tapi aku tahu kita itu pasangan yang sempurna ➕💕'
         ];
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const target = men ? '@' + men.split('@')[0] : 'dirimu';
         return panel.sendInteractive(sock, m.chat, {
           title: '💕 GOMBALAN HARI INI',
@@ -912,7 +912,7 @@ module.exports = {
           semangat: { nama: '💪 Semangat!', art: '(ง •̀_•́)ง' }
         };
         const sub = (args[0] || '').toLowerCase();
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const a = AKSI[sub];
         if (a) {
           const target = men ? '@' + men.split('@')[0] : m.pushName || 'teman';

@@ -379,7 +379,7 @@ const commands = {
           ['🐲 Naga Emas', 'Beruntung & mewah', 'Rezeki sepertinya selalu tahu jalan ke rumahmu.'],
           ['🐿️ Bajing Laut', 'Ceria & lincah', 'Pembawa suasana — tanpamu, kumpul jadi sepi!']
         ];
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const target = men ? '@' + men.split('@')[0] : m.pushName || 'kamu';
         const k = pick(K);
         const kekuatan = 40 + Math.floor(Math.random() * 61);
@@ -432,7 +432,7 @@ const commands = {
       alias: ['ucapanhari', 'kartuucapan'],
       async run({ sock, m, args, db: database }) {
         const jenis = (args[0] || 'ultah').toLowerCase();
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         const target = men ? '@' + men.split('@')[0] : (args[1] || m.pushName || 'kamu');
         const U = {
           ultah: ['🎉 SELAMAT ULANG TAHUN!', `Selamat ulang tahun, *${target}*! 🎂\nSemoga panjang umur, sehat selalu, rezeki lancar, dan semua cita-citamu terwujud! Hari ini harimu — rayakan dengan bahagia! 🎁🎈`],

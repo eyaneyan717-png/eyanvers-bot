@@ -204,7 +204,7 @@ const commands = {
         d.duelPantun = d.duelPantun || {};
         const S = d.duelPantun[m.chat];
         const sub = (args[0] || '').toLowerCase();
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (sub === 'selesai' && S) {
           const vA = S.votes.a.length;
           const vB = S.votes.b.length;
@@ -322,7 +322,7 @@ const commands = {
         d.sidang = d.sidang || {};
         const S = d.sidang[m.chat];
         const sub = (args[0] || '').toLowerCase();
-        const men = m.mentions && m.mentions[0];
+        const men = m.mentions && (m.mentions || [])[0];
         if (sub === 'putusan' && S) {
           const ya = S.votes.ya.length;
           const tidak = S.votes.tidak.length;

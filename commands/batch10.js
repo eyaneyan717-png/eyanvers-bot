@@ -236,7 +236,7 @@ ${prem.teksPaket()}
       owner: true,
       async run({ m, arg }) {
         if (!OWNER(m)) return m.reply('Khusus owner');
-        const target = (m.mentions && m.mentions[0]) || (m.quoted && m.quoted.sender);
+        const target = (m.mentions && (m.mentions || [])[0]) || (m.quoted && m.quoted.sender);
         if (!target) return m.reply(`Tag atau balas orangnya.\nContoh: *${P()}perpanjang @628xxx 30*`);
         const num = String(arg || '').match(/\d+/);
         const hari = num ? parseInt(num[0], 10) : 30;
@@ -253,7 +253,7 @@ ${prem.teksPaket()}
       owner: true,
       async run({ m }) {
         if (!OWNER(m)) return m.reply('Khusus owner');
-        const target = (m.mentions && m.mentions[0]) || (m.quoted && m.quoted.sender);
+        const target = (m.mentions && (m.mentions || [])[0]) || (m.quoted && m.quoted.sender);
         if (!target) return m.reply(`Tag atau balas orangnya.\nContoh: *${P()}cabutpremium @628xxx*`);
         prem.cabut(target);
         return m.reply(`🚫 Langganan @${target.split('@')[0]} dicabut.\nKembali ke 🆓 FREE.`, { mentions: [target] });
@@ -281,7 +281,7 @@ ${prem.teksPaket()}
       name: 'ceksewa', desc: '🔍 Cek status langganan seseorang', usage: 'ceksewa @user',
       alias: ['cekuser', 'statususer'],
       async run({ m }) {
-        const target = (m.mentions && m.mentions[0]) || (m.quoted && m.quoted.sender) || m.sender;
+        const target = (m.mentions && (m.mentions || [])[0]) || (m.quoted && m.quoted.sender) || m.sender;
         const i = prem.info(target);
         return m.reply(`🔍 *STATUS @${target.split('@')[0]}*\n\n` +
           `🎖️ Tier: ${i.namaTier}\n` +
