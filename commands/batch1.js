@@ -27,8 +27,16 @@ async function jfetch(url, timeout = 25000) {
 /* ================= 1) STALK ================= */
 async function stalkGithub(user) {
   const cfg2 = require('../config');
+  // 1) NexOracle (sudah terverifikasi, terbukti jalan) — hasil di dalam .result
+  if (cfg2.api.nexoracle) {
+    try {
+      const r = await jfetch(`https://api.nexoracle.com/stalking/github-user?apikey=${encodeURIComponent(cfg2.api.nexoracle)}&user=${encodeURIComponent(user)}`, 15000);
+      const d = r?.result;
+      if (d && d.login) return d;
+    } catch (_) {}
+  }
+  // 2) GitHub resmi (token gratis -> 5000 req/jam)
   const headers = {};
-  // token gratis -> 5000 req/jam (tanpa token: 60/jam)
   if (cfg2.api.github) headers.Authorization = 'Bearer ' + cfg2.api.github;
   const d = await jfetch(`https://api.github.com/users/${encodeURIComponent(user)}`, 15000, { headers });
   if (!d || d.message === 'Not Found') return null;
