@@ -339,6 +339,33 @@ async function handleMessage(msg) {
   /* mute grup */
   if (g && g.mute && !ownerMode && m.prefix) return;
 
+  /* ---- 🎤 VOICE CHAT: kirim VN/audio -> didengar bot -> dibalas AI + VN ---- */
+  if (!m.prefix && (m.type === 'audioMessage' || msg.message?.audioMessage || msg.message?.pttMessage)) {
+    try {
+      const buf = await m.download();
+      if (buf && buf.length > 500) {
+        // 1) transkripsi (Whisper)
+        const teks = await aiLib.sttTranskripsi(buf, 'id');
+        if (teks) {
+          await sock.sendMessage(m.chat, {
+            text: `🎤 *Kamu (voice):* "${teks.slice(0, 300)}"`,
+            quoted: msg
+          });
+          // 2) AI jawab (dengan data live)
+          const jawab = await aiLib.chatAI(teks, { maxTokens: 400 });
+          await sock.sendMessage(m.chat, { text: jawab }, { quoted: msg });
+          // 3) balas voice note juga (bila TTS siap)
+          try {
+            const vn = await tools.ttsVoiceNote(jawab.slice(0, 250), 'id');
+            await sock.sendMessage(m.chat, { audio: vn.buffer, mimetype: vn.mimetype, ptt: true }, { quoted: msg });
+          } catch (_) {}
+          return;
+        }
+      }
+    } catch (e) { console.error('[VOICECHAT]', e.message.slice(0, 120)); }
+    return; // jangan lanjur ke jalur lain
+  }
+
   /* ---- JALUR ANGKA MENU (tombol WA diblokir -> balas angka) ---- */
   if (!m.prefix && m.text) {
     try {

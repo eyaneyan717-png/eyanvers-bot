@@ -36,7 +36,7 @@ module.exports = {
   commands: [
     {
       name: 'wikipedia', desc: '📚 Cari ringkasan artikel Wikipedia Indonesia!', usage: 'wikipedia <topik>',
-      alias: ['wiki', 'wikisearch'], category: 'tools',
+      alias: ['wikisearch'], category: 'tools',
       async run({ sock, m, arg }) {
         const q = String(arg || '').trim();
         if (!q) return m.reply('Mau cari apa? Contoh: *wikipedia indonesia*');

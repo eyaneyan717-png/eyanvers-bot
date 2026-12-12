@@ -82,6 +82,21 @@ module.exports = {
       }
     },
 
+    wiki: {
+      name: 'wiki', desc: '🔎 Cari fakta terbaru dari Wikipedia (bebas basi!)', usage: 'wiki <topik>',
+      alias: ['cariwiki', 'fakta'],
+      async run({ m, args, arg }) {
+        if (!arg) return m.reply('🔎 Contoh: *.wiki presiden indonesia* • *.wiki ibukota jepang*');
+        await m.reply('🔎 Mencari di Wikipedia...');
+        const hasil = await ai.wikiSearch(arg);
+        if (!hasil.length) return m.reply(`❌ Tidak ditemukan: "${arg}"`);
+        for (const judul of hasil.slice(0, 2)) {
+          const w = await ai.wikiCari(judul);
+          if (w) await m.reply(`📚 *${w.judul}*\n\n${w.ringkas}\n\n🔗 ${w.url}`);
+        }
+      }
+    },
+
     tr: {
       name: 'tr', desc: 'Translate teks / pesan', usage: 'tr [kode_bahasa] <teks> (atau reply pesan)',
       alias: ['translate', 'terjemah'],
