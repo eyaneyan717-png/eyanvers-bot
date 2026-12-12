@@ -35,6 +35,7 @@ let restarting = false;
 let pairingCode = '';
 let pairingAt = 0;
 let connected = false;
+let lastOpenAt = 0;   // waktu terakhir koneksi WA terbuka (untuk watchdog)
 
 /* ---------------- HALAMAN STATUS (port 8080) ---------------- */
 let pairBusy = false;
@@ -49,6 +50,30 @@ require('./lib/statuspage').start({
   state: () => ({ connected, code: pairingCode, codeAt: pairingAt, number: cfg.pairingNumber, busy: pairBusy || !!wantCode, error: wantCode && Date.now() - wantCode > 60000 ? (wantCode = 0, pairError = 'Koneksi ke WhatsApp belum siap. Klik Minta kode lagi.') : pairError, magick }),
   requestCode: () => requestPairingNow(true)
 });
+
+/* ---------------- ANTI-MATI: WATCHDOG KONEKSI ----------------
+   Perbaikan "kenapa bot mati": bila koneksi WA putus tapi event 'close'
+   tidak pernah datang (jaringan server hilang / sesi macet), bot dulu
+   diam saja seperti mati. Watchdog ini memaksa sambung ulang.          */
+let watchdogJalan = false;
+function pasangWatchdog() {
+  if (watchdogJalan) return;
+  watchdogJalan = true;
+  const t = setInterval(() => {
+    try {
+      if (connected) return;                 // sehat
+      if (!sock) return;                     // belum siap
+      if (restarting) return;                // sedang reconnect resmi
+      if (Date.now() - lastOpenAt < 90000) return; // baru saja nyambung/gagal, beri waktu
+      console.log('\x1b[33m[WATCHDOG]\x1b[0m Koneksi terlihat mati >90 dtk — sambung ulang paksa.');
+      try { sock.end(undefined); } catch (_) {}
+      restarting = true;
+      setTimeout(() => { restarting = false; startBot().catch(() => {}); }, 1000);
+    } catch (_) {}
+  }, 30000);
+  if (t.unref) t.unref();
+}
+
 
 /* ---------------- BANNER KONSOL ---------------- */
 function bannerConsole() {
@@ -118,6 +143,7 @@ async function startBot() {
     if (qr) { sockReady = true; await requestPairingNow(false); }
     if (connection === 'open') {
       connected = true;
+      lastOpenAt = Date.now();
       pairingCode = '';
       console.log('\x1b[32m[CONNECTED]\x1b[0m 🌸 EYANVERS terhubung ke WhatsApp!');
       try {
@@ -144,6 +170,7 @@ async function startBot() {
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
       connected = false;
+      lastOpenAt = Date.now();
       console.log(`\x1b[31m[DISCONNECT]\x1b[0m Kode: ${code}`);
       if (code !== DisconnectReason.loggedOut && !restarting) {
         console.log('[RECONNECT] Menghubungkan ulang dalam 3 detik...');
@@ -692,10 +719,15 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
 }
 
 /* ---------------- JALANKAN ---------------- */
-startBot().catch(e => {
-  console.error('[FATAL]', e);
-  process.exit(1);
-});
+startBot()
+  .then(() => pasangWatchdog())
+  .catch(e => {
+    console.error('[FATAL]', e);
+    /* ANTI-MATI: jangan langsung keluar — coba lagi (proses tetap hidup) */
+    setTimeout(() => {
+      startBot().then(() => pasangWatchdog()).catch(() => {});
+    }, 5000);
+  });
 
 process.on('uncaughtException', (e) => console.error('[UNCAUGHT]', e.message));
 process.on('unhandledRejection', (e) => console.error('[UNHANDLED]', e?.message || e));
