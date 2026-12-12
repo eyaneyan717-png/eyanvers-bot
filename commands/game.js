@@ -3092,7 +3092,7 @@ module.exports = {
         const g = new BlackjackGame(m.chat, m.sender, m.pushName || 'Pemain', bet, sock, database);
         global.__bjGames = global.__bjGames || new Map();
         global.__bjGames.set(m.chat, g);
-        await m.reply(g.text());
+        if (!(await g.kirimPapan())) await m.reply(g.text());
       }
     },
 

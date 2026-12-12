@@ -120,7 +120,12 @@ module.exports = {
           return m.reply(games2.unoHelp(s.mode));
         }
 
-        if (sub === 'start' || sub === 'mulai') {
+        if (sub === 'start') {
+          // lobby sudah ada & belum mulai -> jangan buat ulang (pemain lain hilang!)
+          if (s && !s.started) {
+            return m.reply(`🃏 *LOBBY UNO SUDAH DIBUKA* (${s.players.length} pemain)\n\n` +
+              `Gabung: *uno join*\nMulai: *uno mulai*\nBatal: *stopgame*`);
+          }
           const mode = /flip/i.test(arg) ? 'flip' : /no ?mercy|nomercy|mercy/i.test(arg) ? 'nomercy' : 'classic';
           const g = games2.uno.start(m.chat, mode, sock);
           g.join(m.sender, m.pushName || 'Pemain 1');
