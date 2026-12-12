@@ -55,9 +55,9 @@ const CATEGORY_META = {
   utama: { emoji: '🏠', title: 'MENU UTAMA', desc: 'Navigasi & info bot' },
   ai: { emoji: '🤖', title: 'AI & KECERDASAN', desc: 'Chat AI, roleplay, voice, translate' },
   game: { emoji: '🎮', title: 'GAME CENTER', desc: 'Kuis, RPG (fishing/farm/guild/boss), battle & arena' },
-  sticker: { emoji: '🎨', title: 'STICKER LAB', desc: 'Sticker video+audio & konversi media' },
+  sticker: { emoji: '🎨', title: 'STICKER LAB', desc: 'Sticker bersuara (audio), quote iOS, konversi media' },
   downloader: { emoji: '🌐', title: 'DOWNLOADER', desc: 'TikTok, IG, YouTube, Spotify' },
-  tools: { emoji: '🛠️', title: 'TOOLS & UTILITAS', desc: 'Stalk sosmed, islami, maker, QR, brat, APK' },
+  tools: { emoji: '🛠️', title: 'MAKER & TOOLS', desc: 'Maker iOS: IQC, IQS, FakeGC, Testi, QRIS, StokAkun, ClubQuote' },
   grup: { emoji: '👥', title: 'GRUP MANAGER', desc: 'Admin tools, anti-spam, welcome' },
   ekonomi: { emoji: '💰', title: 'EKONOMI & XP', desc: 'Uang, bank, angpao, leaderboard' },
   anime: { emoji: '⛩️', title: 'ANIME & WEEB', desc: 'Waifu, karakter, quote anime' },
@@ -214,40 +214,28 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
  *             + panel select semua perintah (dan balas angka tetap jalan)
  */
 async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
-  const kartu = require('../lib/kartu');
-  /* PERBAIKAN JUDUL DUPLIKAT:
-     dulu fungsi ini mengirim banner statis (tanpa caption) lalu gambar kartu
-     yang caption-nya menulis JUDUL YANG SAMA -> judul tampil 2x berurutan.
-     Sekarang: banner TIDAK dikirim di sini (banner live 16:9 sudah dikirim
-     pemanggil dengan caption judul), gambar kartu = pelengkap tanpa caption. */
-  const buf = await kartu.kartuMenu({
-    banner: null,
-    // JUDUL DUPLIKAT DIPERBAIKI: judul kategori SUDAH ada di caption foto
-    // (banner) + tombol; gambar cukup memuat nama bot SEKALI, tanpa mengulang judul.
-    nama: `${cfg.botName.toUpperCase()} BOT`,
-    sapaan: `${cmds.length} perintah di kategori ini — balas angkanya untuk memakai`,
-    owner: cfg.ownerName,
-    group: db.settings().public ? 'PUBLIC' : 'SELF',
-    ping: '-',
-    uptime: runtime(process.uptime()),
-    totalFitur: String(cmds.length),
-    runtime: String(meta.desc).split('&')[0].trim().slice(0, 22),
-    cuaca: '',
-    jam: jam(),
-    hari: tanggal().split(',')[0],
-    tanggal: tanggal().split(', ')[1] || tanggal(),
-    // 12 perintah teratas sebagai daftar bernomor di dalam kartu
-    kategori: cmds.slice(0, 12).map(c => ({ judul: c.name, jumlah: '' })),
-    labelDaftar: 'PERINTAH — balas angkanya',
-    kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${cfg.edition}`
-  });
-  if (buf) {
-    try {
-      // TANPA caption: judul kategori sudah tampil SEKALI di banner live + tombol
-      await sock.sendMessage(m.chat, { image: buf }, { quoted: m.raw });
-    } catch (_) {}
+  /* KARTU KATEGORI ALA ZIREKU: tampilan "chat grup iOS" berisi daftar perintah
+     sebagai bubble pesan — bukan poster bergaris. Judul kategori tidak diulang
+     (sudah ada di caption banner), jadi aman dari keluhan judul dobel. */
+  try {
+    const ios = require('../lib/ios-mockup');
+    const contoh = cmds.slice(0, 7).map((c, i) => ({
+      nama: `${cfg.prefix[0]}${c.name}`,
+      teks: String(c.desc || meta.desc || '').slice(0, 70),
+      jam: jam(),
+      dariSaya: i % 2 === 1
+    }));
+    const buf = await ios.fakeGC({
+      judul: meta.title + ` — ${cmds.length} perintah`,
+      pesan: contoh,
+      jam: jam()
+    });
+    await sock.sendMessage(m.chat, { image: buf }, { quoted: m.raw });
+    return buf;
+  } catch (e) {
+    console.warn('[MENU] kartu kategori iOS gagal:', e.message.slice(0, 70));
+    return null;
   }
-  return buf;
 }
 
 const SARAN_LIST = [
@@ -415,23 +403,29 @@ module.exports = {
               } catch (_) {}
               return '-';
             })();
-            kartuBuf = await require('../lib/kartu').kartuMenuPro({
-              banner: bannerBuf,
+            /* MENU ALA ZIREKU: satu kartu "Info Saluran" WhatsApp iOS —
+               status bar, avatar, 3 tombol aksi, kartu deskripsi, insight.
+               (menggantikan kartu poster yang terasa seperti iklan) */
+            const ios = require('../lib/ios-mockup');
+            const unikMenu = uniqueCommands(registry).filter(c => !c.hidden);
+            const totalMenu = unikMenu.length;
+            const jmlKat = Object.keys(CATEGORY_META).filter(k => unikMenu.some(c => c.category === k)).length;
+            const deskripsi =
+              `Saluran resmi ${cfg.botName}. ${totalMenu} fitur aktif: game papan langsung di chat, ` +
+              `AI, sticker bersuara, downloader, dan maker suite ala iOS. Ketik ${cfg.prefix[0]}menu <kategori> ` +
+              `atau tap tombol poll di bawah.`;
+            kartuBuf = await ios.infoSaluran({
               nama: `${cfg.botName.toUpperCase()} BOT`,
-              sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}, mau dibantu apa hari ini?`,
-              totalFitur: uniqueCommands(registry).length,
-              runtime: runtime(process.uptime()),
-              uptime: runtime(process.uptime()),
-              owner: cfg.ownerName,
-              cuaca: cuacaPro,
-              group: db.settings().public ? 'PUBLIC' : 'SELF',
-              ping: pingPro,
+              pengikut: `${totalMenu} fitur • ${jmlKat} kategori`,
+              deskripsi,
+              stat1: ['Total fitur', String(totalMenu)],
+              stat2: ['Runtime', runtime(process.uptime())],
               jam: jam(),
-              hari: tanggal().split(',')[0],
-              tanggal: tanggal().split(', ')[1] || tanggal(),
-              kategori: katList,
-              kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${cfg.edition}`
+              gambar: bannerBuf,
+              tipe: 'Saluran'
             });
+            // simpan ringkasan di global (dipakai builder kartu statistik)
+            global.__menuLast = { pingPro, cuacaPro };
           } catch (e) { console.warn('[MENU] kartu pro gagal:', e.message.slice(0, 80)); }
           if (kartuBuf) {
             try { await sock.sendMessage(m.chat, { image: kartuBuf }, { quoted: m.raw }); } catch (_) {}
@@ -503,33 +497,43 @@ module.exports = {
               }]
             }, m.raw);
           } else {
-            // ===== ALA RIXX: SATU panel pendek + SATU tombol "BUKA MENU" =====
-            // (dulu: 40+ tombol & daftar nomor -> membingungkan, angka tak cocok)
-            // daftar kategori bernomor — definisi WAJIB ada di sini (dulu ikut terhapus
-            // saat blok lama dibuang sehingga panel tidak pernah terkirim)
+            // ===== MENU UTAMA ALA ZIREKU: kartu iOS + poll kategori =====
+            // tap tombol nativeFlow TIDAK diproses WA unofficial (dulu tombol mati),
+            // jadi navigasi memakai POLL: bisa diklik & votenya dijalankan bot.
+            const unikMain = uniqueCommands(registry).filter(c => !c.hidden);
             const katNum = Object.entries(CATEGORY_META)
               .map(([cat, meta]) => {
-                const jml = uniqueCommands(registry).filter(c => c.category === cat && !c.hidden).length;
+                const jml = unikMain.filter(c => c.category === cat).length;
                 return { id: `${cfg.prefix[0]}menu ${cat}`, text: `${meta.emoji} ${meta.title} (${jml})`, cat, jml };
               })
               .filter(k => k.jml > 0);
             simpanTingkat(m.chat, 'kategori', katNum);
-            const jumlah = uniqueCommands(registry).length;
-            const jmlKat = Object.keys(CATEGORY_META).length;
-            await panel.sendInteractive(sock, m.chat, {
-              title: `🌐 ${cfg.botName}`,
-              text: `📂 *Pilih kategori, atau ketik ${cfg.prefix[0]}menu1 – ${cfg.prefix[0]}menu${jmlKat}*\n\n` +
-                `┃ 1️⃣ s.d. ${jmlKat === 14 ? '1️⃣4️⃣' : jmlKat + '.'} = kategori (balas angkanya)\n` +
-                `┃ atau tap tombol hijau 👇`,
-              footer: `${cfg.botName} BOT • Premium WhatsApp Experience`,
-              buttons: [
-                { type: 'select', title: '📂 BUKA MENU', rows: katNum.map((k, i) => ({
-                    id: k.id,
-                    title: `${i + 1}. ${k.text}`.slice(0, 24),
-                    description: `Kategori ${i + 1} dari ${jmlKat}`.slice(0, 72)
-                  })) }
-              ]
-            }, m.raw);
+            const jmlKatMain = katNum.length;
+            // panel pendek berisi petunjuk (poll di bawahnya = tombolnya)
+            try {
+              await panel.sendInteractive(sock, m.chat, {
+                title: `🌐 ${cfg.botName} BOT`,
+                text: `📂 *Pilih kategori di poll di bawah* 👇\n\n` +
+                  `┃ atau ketik ${cfg.prefix[0]}menu1 – ${cfg.prefix[0]}menu${jmlKatMain} / ${cfg.prefix[0]}menu <nama>\n` +
+                  `┃ maker suite: ${cfg.prefix[0]}maker · menu profil: ${cfg.prefix[0]}menuios`,
+                footer: `${cfg.botName} BOT • ${unikMain.length} fitur`,
+                buttons: [{ type: 'select', title: '📂 BUKA MENU', rows: katNum.map((k, i) => ({
+                  id: k.id, title: `${i + 1}. ${k.text}`.slice(0, 24),
+                  description: `Kategori ${i + 1} dari ${jmlKatMain}`.slice(0, 72)
+                })) }]
+              }, m.raw);
+            } catch (_) {}
+            // POLL = tombol sungguhan di WA
+            try {
+              const pt = require('../lib/poll-tombol');
+              await pt.kirimTombol(sock, m.chat, {
+                judul: '📂 Pilih Kategori Menu',
+                opsi: katNum.slice(0, 12).map(k => ({
+                  label: `${k.cat} (${k.jml})`, id: k.id, ket: CATEGORY_META[k.cat].emoji
+                })),
+                quoted: m.raw
+              });
+            } catch (e) { console.warn('[MENU] poll kategori gagal:', e.message.slice(0, 60)); }
           }
         } catch (e) { /* fallback: teks sudah terkirim */ }
       }
@@ -539,41 +543,31 @@ module.exports = {
       name: 'menulist', desc: 'Menu lengkap interaktif (semua fitur bisa di-tap)', usage: 'menulist',
       alias: ['menuall', 'semuamenu'],
       async run({ sock, m, registry }) {
-        const panel = require('../lib/panel');
-        // SATU interactive message: sections = kategori, rows = SEMUA perintah
-        const sections = [];
-        for (const [cat, meta] of Object.entries(CATEGORY_META)) {
-          const cmds = uniqueCommands(registry).filter(c => c.category === cat && !c.hidden);
-          if (!cmds.length) continue;
-          sections.push({
-            title: `${meta.emoji} ${meta.title}`,
-            rows: cmds.map(c => ({
-              id: `${cfg.prefix[0]}${c.name}`,
-              title: `${cfg.prefix[0]}${c.name}`,
-              description: c.usage && !/[*<>|]/.test(c.usage) ? c.usage : (c.desc || meta.desc)
-            }))
-          });
-        }
-        try {
-          await panel.sendInteractive(sock, m.chat, {
-            title: `📋 MENU LENGKAP ${cfg.botName} (${uniqueCommands(registry).length} fitur)`,
-            text: `✨ *Semua fitur bisa langsung di-TAP dari sini!*\nPilih kategori lalu ketuk perintahnya 👇`,
-            buttons: [{ type: 'select', title: '📂 Buka Menu Lengkap', sectionTitle: 'Pilih Kategori', rows: sections.flatMap(s => s.rows.slice(0, 10).map(r => ({ ...r, description: `${s.title.replace(/<[^>]+>/g, '')} • ${r.description}` }))) }]
-          }, m.raw);
-          // kirim juga per kategori supaya tidak terpotong
-          for (const sec of sections) {
-            if (sec.rows.length > 6) {
-              await panel.sendInteractive(sock, m.chat, {
-                title: sec.title,
-                text: `Ketuk untuk memakai 👇`,
-                buttons: [{ type: 'select', title: sec.title, rows: sec.rows }]
-              }, m.raw);
-            }
-          }
-        } catch (e) {
-          const text = buildMenuText(registry, null);
-          await m.reply(text);
-        }
+        /* MENU LENGKAP ALA ZIREKU:
+           dulu: nativeFlow select 600+ baris -> tombol TIDAK bisa diklik di WA
+           unofficial (tidak ada handler tap) = fitur mati.
+           Sekarang: poll per kategori (POLL selalu tampil & votenya dijalankan)
+           + rincian teks yang tetap bisa dibaca tanpa tombol. */
+        const pt = require('../lib/poll-tombol');
+        const unik = uniqueCommands(registry).filter(c => !c.hidden);
+        await m.react('📋');
+        // 1) poll kategori (maks 12) — klik = buka kategori itu
+        const kat = Object.entries(CATEGORY_META)
+          .map(([cat, meta]) => ({ cat, meta, jml: unik.filter(c => c.category === cat).length }))
+          .filter(k => k.jml > 0);
+        await m.reply(
+          `📋 *MENU LENGKAP ${cfg.botName}* — ${unik.length} fitur\n\n` +
+          `Semua fitur bisa diakses lewat *tombol poll* di bawah (per kategori).\n` +
+          `Tap kategori → daftar perintah + contoh pemakaian langsung dikirim.\n\n` +
+          `_Cari cepat: ${cfg.prefix[0]}cari <kata kunci>_`
+        );
+        await pt.kirimTombol(sock, m.chat, {
+          judul: '📂 Pilih Kategori (semua fitur)',
+          opsi: kat.slice(0, 12).map(k => ({
+            label: `${k.cat} (${k.jml})`, id: `${cfg.prefix[0]}menu ${k.cat}`, ket: k.meta.emoji
+          })),
+          quoted: m.raw
+        });
       }
     },
 

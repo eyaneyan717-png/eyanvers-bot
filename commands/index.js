@@ -9,6 +9,7 @@ const modules = [
   require('./game3'),
   require('./game4'),
   require('./sticker'),
+  require('./maker'),
   require('./sticker2'),
   require('./downloader'),
   require('./group'),

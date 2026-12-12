@@ -57,13 +57,27 @@ module.exports = {
         }
         await m.react('⭐');
         try {
+          /* STIKER BERSUARA ASLI: field protobuf 26 (AudioMessage) di dalam
+             StickerMessage — bukan video mp4 yang menyamar jadi stiker.
+             Kalau server menolak, otomatis jatuh ke video + webp (cadangan). */
+          try {
+            const { kirimStikerAudio } = require('../lib/stiker-audio');
+            const hasil = await kirimStikerAudio(sock, m.chat, media.buf, {
+              packname: (metaStiker().packname || cfg.botName),
+              author: (metaStiker().author || cfg.ownerName),
+              maxDetik: 10
+            });
+            await m.reply(`🔊 *STIKER BERSUARA* — suara asli menempel di stiker!\n⏱️ ${hasil.detik} detik • ${Math.round(hasil.ogg / 1024)} KB audio`);
+            return;
+          } catch (eAudio) {
+            console.warn('[SVA] stiker audio ditolak server, pakai cadangan:', eAudio.message.slice(0, 80));
+          }
+          // CADANGAN: video 512px (rasio asli) + stiker webp transparan
           const { webp, mp4 } = await tools.videoAudioToSticker(media.buf);
-          // kirim video stiker (dengan audio) — pengalaman "stiker video+audio" terbaru
           await sock.sendMessage(m.chat, {
             video: mp4, gifPlayback: false, mimetype: 'video/mp4',
-            caption: `🎬 *VIDEO STIKER + AUDIO!*\n\n✅ Suara asli dipertahankan\n✅ Ukuran 512px ala stiker\n\n_Download: reply video ini > simpan_`
+            caption: `🎬 *VIDEO STIKER + AUDIO*\n\n✅ Suara asli dipertahankan\n✅ 512px ala stiker`
           }, { quoted: m.raw });
-          // bonus stiker animasi
           await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
         } catch (e) {
           await m.reply('Gagal membuat stiker video+audio 😵 ' + e.message);
@@ -107,14 +121,14 @@ module.exports = {
         if (!text) return m.reply(`Tulis: *${cfg.prefix[0]}qc teks quote kamu*\n💡 atau reply pesan orang lalu ketik *${cfg.prefix[0]}qc*`);
         await m.react('💬');
         try {
-          // KARTU QUOTE PREMIUM: gradient arang RIXX, avatar inisial, tanda kutip,
-          // watermark bot — bukan lagi kotak #111827 polos.
-          const { buatKartuQC } = require('../lib/qc-kartu');
+          // STIKER QUOTE ALA ZIREKU: bubble chat iOS asli (status bar, wallpaper,
+          // bubble membungkus teks, jam di pojok) — bukan kotak gradient polos.
+          const ios = require('../lib/ios-mockup');
           const namaQC = (m.quoted && m.quoted.pushName) || m.pushName || 'Anon';
-          const jamQC = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
-          const png = await buatKartuQC({
-            teks: text, nama: namaQC, waktu: jamQC,
-            botName: cfg.botName, ownerName: cfg.ownerName
+          const jamQC = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(':', '.');
+          const png = await ios.bubbleChat({
+            teks: text, nama: namaQC, jam: jamQC,
+            judul: 'Quote', botName: cfg.botName
           });
           const webp = await tools.imageToSticker(png);
           await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
