@@ -518,7 +518,14 @@ ${kotak({ judul: '📊 STATISTIK', baris: [
                   { id: `${cfg.prefix[0]}pinterest`, title: '📌 Pinterest', description: 'Cari gambar Pinterest' },
                   { id: `${cfg.prefix[0]}health`, title: '🏥 Kesehatan Bot', description: 'Memori, uptime, DB, API' },
                   { id: `${cfg.prefix[0]}botstats`, title: '📊 Statistik Bot', description: 'Top perintah & pemakaian' },
-                  { id: `${cfg.prefix[0]}antifoto`, title: '🚫 Anti-Foto', description: 'Blokir gambar/stiker di grup' }
+                  { id: `${cfg.prefix[0]}antifoto`, title: '🚫 Anti-Foto', description: 'Blokir gambar/stiker di grup' },
+                  { id: `${cfg.prefix[0]}afk`, title: '💤 AFK', description: 'Tandai sedang pergi + auto-balas' },
+                  { id: `${cfg.prefix[0]}leveltop`, title: '🏆 Papan Level', description: 'Peringkat XP tertinggi' },
+                  { id: `${cfg.prefix[0]}cnnnews`, title: '📰 Berita', description: 'Berita terbaru hari ini' },
+                  { id: `${cfg.prefix[0]}shortlink`, title: '🔗 Pendekkan Link', description: 'TinyURL cepat' },
+                  { id: `${cfg.prefix[0]}tourl`, title: '🖇️ Media ke URL', description: 'Unggah foto/video jadi link' },
+                  { id: `${cfg.prefix[0]}tot`, title: '🧩 Total Fitur', description: 'Rincian perintah & kategori' },
+                  { id: `${cfg.prefix[0]}speedtest`, title: '🚀 Speedtest', description: 'Kecepatan server' }
                 ] },
                 { id: `${cfg.prefix[0]}gamecenter`, text: '🎮 Game Center' },
                 { id: `${cfg.prefix[0]}cepat`, text: '📊 Dashboard' },

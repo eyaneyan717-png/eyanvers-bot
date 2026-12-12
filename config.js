@@ -58,7 +58,7 @@ const cfg = {
   },
 
   version: '1.0.0',
-  edition: 'Desember 2026'
+  edition: process.env.BOT_EDITION || 'Desember 2026'
 };
 
 module.exports = cfg;

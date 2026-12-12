@@ -259,6 +259,34 @@ async function handleMessage(msg) {
     if (cek.blocked) return;
   }
 
+  /* ---- AFK: lapor saat di-tag, sambut saat kembali ---- */
+  try {
+    const dAfk = db.load();
+    dAfk.afk = dAfk.afk || {};
+    // 1) user ini sedang AFK lalu mengirim pesan -> sambut kembali
+    if (dAfk.afk[m.sender]) {
+      const a = dAfk.afk[m.sender];
+      delete dAfk.afk[m.sender];
+      db.save();
+      const menit = Math.max(1, Math.round((Date.now() - a.sejak) / 60000));
+      await sock.sendMessage(m.chat, {
+        text: `👋 Selamat datang kembali @${m.sender.split('@')[0]}!
+Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
+        mentions: [m.sender]
+      }).catch(() => {});
+    }
+    // 2) ada yang men-tag user AFK -> beri tahu
+    const ditag = (m.mentionedJid || []).filter(j => dAfk.afk[j]);
+    if (ditag.length) {
+      const isi = ditag.map(j => {
+        const a = dAfk.afk[j];
+        const menit = Math.max(1, Math.round((Date.now() - a.sejak) / 60000));
+        return `💤 @${j.split('@')[0]} sedang AFK (${menit} menit) — alasan: ${a.alasan}`;
+      }).join(String.fromCharCode(10));
+      await sock.sendMessage(m.chat, { text: isi, mentions: ditag }).catch(() => {});
+    }
+  } catch (_) {}
+
   /* ============ MODERASI ============ */
   const mod = require('./lib/moderation');
 
