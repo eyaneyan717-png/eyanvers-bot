@@ -14,18 +14,44 @@ Status per **12 Desember 2026** (jalankan `.apistatus` di bot untuk cek ulang)
 ## ⚠️ KOSONG — ISI INI (3)
 
 ### 1. `NEXORACLE_API_KEY`
-- **Daftar gratis:** https://nexoracle.com
-- **Tanpa biaya?** Ya, gratis — daftar lalu dapat key
-- **Kegunaan:** stalk Instagram & Twitter/X (cadangan utama)
+- **Halaman daftar:** **https://api.nexoracle.com/signup**
+- **Paket:** Free Forever — **100 request/HARI**, $0
+- **WAJIB REGISTER** (email + password) — tanpa akun, `apikey=free` DITOLAK
+  (`Apikey 'free' Doesn't Exist or Invalid`)
+- **Cara:**
+  1. Buka https://api.nexoracle.com/signup
+  2. Isi email + password → Register (gratis)
+  3. Login → **Dashboard** → salin **API Key**
+  4. `.env`: `NEXORACLE_API_KEY=keymu`
+- **Endpoint yang dipakai bot** (path benar sudah kucek di dokumentasi mereka):
+  - Stalk IG: `https://api.nexoracle.com/stalking/insta-user?apikey=KEY&user=USERNAME`
+  - Stalk X : `https://api.nexoracle.com/stalking/twitter-user?apikey=KEY&user=USERNAME`
 - **Kalau kosong:** stalk IG/TW pakai API publik (sering down)
 
 ### 2. `RAPIDAPI_KEY`  ← **PALING PENTING**
-- **Daftar gratis:** https://rapidapi.com
-- **Kuota gratis:** 500 request/bulan
-- **Cara:** daftar → cari 2 API ini → subscribe **gratis** → salin `X-RapidAPI-Key`
-  1. **"Instagram Scraper API2"** → untuk `.igstalk`
-  2. **"Instagram Downloader ... Videos Stories"** → untuk download IG
+- **Daftar gratis:** https://rapidapi.com (email/Google, $0)
+- **Kuota gratis:** 500 request/bulan per API (plan **Basic $0**)
+- **Cara:**
+  1. Daftar di https://rapidapi.com
+  2. Cari **"Instagram Scraper API2"** → Subscribe → pilih **Basic (FREE)**
+  3. Cari **"Instagram Downloader ... Videos Stories"** → Subscribe **Basic (FREE)**
+  4. Tab **Endpoints** → salin **`X-RapidAPI-Key`** dari header
+  5. `.env`: `RAPIDAPI_KEY=keymu`
 - **Kalau kosong:** stalk & download IG tidak stabil
+
+### ⚠️ Soal `instagram-dm-bot.p.rapidapi.com`
+
+**Itu BOT PENGIRIM DM, BUKAN API STALK.**
+
+| | `instagram-dm-bot` | Yang bot butuhkan |
+|---|---|---|
+| Fungsi | Kirim DM otomatis | Ambil info profil |
+| Butuh | **Akun IG kamu (username+password)** | API key saja |
+| Risiko | ⚠️ Akun bisa dibatasi Meta | Aman |
+| Bisa stalk? | ❌ Tidak | ✅ Ya |
+
+Jadi **jangan** dipakai untuk `.igstalk`. Pakai **RapidAPI (Instagram Scraper API2)**
+atau **NexOracle** di atas.
 
 ### 3. `GITHUB_TOKEN`
 - **Daftar gratis:** https://github.com/settings/tokens

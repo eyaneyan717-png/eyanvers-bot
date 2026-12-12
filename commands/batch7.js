@@ -61,13 +61,19 @@ module.exports = {
         if (kosong.length) {
           out += `\n⚠️ *KOSONG (${kosong.length})* — isi di file *.env*\n\n`;
           for (const x of kosong) {
-            out += `⚪ *${x.nama}*\n┃ env: \`${x.env}\`\n┃ daftar GRATIS: ${x.gratis}\n┃ kegunaan: ${x.pakai}\n\n`;
+            out += `⚪ *${x.nama}*\n┃ env: \`${x.env}\`\n┃ daftar GRATIS: ${x.gratis}\n┃ kegunaan: ${x.pakai}\n`;
+            if (Array.isArray(x.langkah)) out += `┃\n┃ *Cara daftar:*\n${x.langkah.map(l => '┃    ' + l).join('\n')}\n`;
+            out += `\n`;
           }
         } else {
           out += `\n🎉 *Semua API sudah terpasang!*\n`;
         }
 
-        out += `━━━━━━━━━━━━━━\n💡 Cara isi:\n1. Buka file *.env* di server\n2. Tambah baris: \`NAMA_KEY=nilaimu\`\n3. Simpan → bot restart\n\n`;
+        out += `━━━━━━━━━━━━━━\n💡 *Cara isi:*\n1. Buka file *.env* di server\n2. Tambah baris: \`NAMA_KEY=nilaimu\`\n3. Simpan → bot restart\n\n`;
+        out += `⚠️ *CATATAN:* \`instagram-dm-bot.rapidapi.com\` itu BOT KIRIM DM,\n` +
+          `bukan stalker IG. Butuh akun IG kamu (berisiko dibatasi).\n` +
+          `Untuk stalk IG pakai *RAPIDAPI_KEY* (Instagram Scraper API2)\n` +
+          `atau *NEXORACLE_API_KEY* (100 req/hari gratis).\n\n`;
         out += `🧪 Tes API publik: *${P()}apites*`;
 
         return m.reply(out);
