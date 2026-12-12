@@ -390,7 +390,10 @@ async function handleMessage(msg) {
         await cmd.run({ sock, m, args: m.args, arg: m.arg, db, registry, cfg, games, tools, ai: aiLib });
       } catch (e) {
         console.error(`[CMD:${m.command}]`, e);
-        await m.reply(`⚠️ Error: ${e.message}`).catch(() => {});
+        const msg = /ENOENT/.test(e.message) && /convert|magick/i.test(e.message)
+          ? '⚠️ Fitur ini butuh ImageMagick yang belum terpasang di server. Hubungi owner.'
+          : `⚠️ Error: ${e.message}`;
+        await m.reply(msg).catch(() => {});
       }
       return;
     }
