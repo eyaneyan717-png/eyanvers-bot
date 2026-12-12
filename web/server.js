@@ -12,7 +12,7 @@ let pairEpoch = 0;
 
 const ROOT = path.join(__dirname, '..');
 const ENV = path.join(ROOT, '.env');
-const PORT = process.env.WEB_PORT || process.env.PORT || 8080;
+const PORT = process.env.WEB_PORT || 8080;
 let botChild = null;
 let botLog = [];
 const DASH_USER = process.env.DASHBOARD_USER || '';
