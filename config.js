@@ -18,6 +18,13 @@ const cfg = {
     extra: process.env.EXTRA_API_KEY || ''
   },
 
+  /* API tambahan (semua GRATIS — lihat .env.example untuk cara daftar) */
+  api: {
+    nexoracle: process.env.NEXORACLE_API_KEY || '',
+    rapidapi: process.env.RAPIDAPI_KEY || '',
+    github: process.env.GITHUB_TOKEN || ''
+  },
+
   links: {
     channel: process.env.CHANNEL_LINK || '',
     group: process.env.GROUP_LINK || '',

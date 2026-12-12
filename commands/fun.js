@@ -330,37 +330,41 @@ module.exports = {
     },
 
     artinama: {
-      name: 'artinama', desc: '✨ Arti Nama — cari tahu arti di balik namamu!', usage: 'artinama <nama>',
+      name: 'artinama', desc: '✨ Arti nama & watak (API primbon asli)', usage: 'artinama <nama>',
       alias: ['meaningname', 'namaku'],
-      async run({ sock, m, args, db }) {
-        const panel = require('../lib/panel');
+      async run({ sock, m, args }) {
         const cfg = require('../config');
-        const nama = args.join(' ');
+        const nama = args.join(' ').trim();
         if (!nama) return m.reply(`Masukkan nama!\nContoh: *${cfg.prefix[0]}artinama Budi* ✨`);
-        const ARTI = [
-          ['Pemberani', '🔥', 'Kamu punya jiwa petualang yang tak kenal takut!'],
-          ['Bijaksana', '🦉', 'Keputusanmu selalu dipertimbangkan matang.'],
-          ['Cahaya', '✨', 'Kamu membawa kebahagiaan ke mana pun kamu pergi.'],
-          ['Pemimpin', '👑', 'Terlahir untuk memimpin banyak orang.'],
-          ['Penyayang', '💕', 'Hatimu lembut dan penuh kasih.'],
-          ['Cerdas', '🧠', 'Otakmu tajam, penyelesaian masalah adalah keahlianmu.'],
-          ['Berkah', '🍀', 'Hidupmu penuh keberuntungan dan rezeki.'],
-          ['Kuat', '💪', 'Tantangan membuatmu semakin hebat.'],
-          ['Ramah', '🌸', 'Senyummu menular dan menenangkan.'],
-          ['Kreatif', '🎨', 'Ide-idumu selalu di luar kotak!']
-        ];
-        const seed = nama.toLowerCase().split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-        const a = ARTI[seed % ARTI.length];
-        const watak = ARTI[(seed * 7 + 3) % ARTI.length];
-        return panel.sendInteractive(sock, m.chat, {
-          title: `✨ ARTI NAMA: ${nama.toUpperCase()}`,
-          text: `${a[1]} *Arti: ${a[0]}*\n${a[2]}\n\n🔮 Watak tersembunyi: ${watak[1]} ${watak[0]}\n${watak[2]}`,
-          buttons: [
-            { id: `${cfg.prefix[0]}zodiak`, text: '🔮 Zodiakmu' },
-            { id: `${cfg.prefix[0]}kepribadian`, text: '🧠 Kuis Kepribadian' },
-            { id: `${cfg.prefix[0]}fakta`, text: '💡 Fakta Unik' }
-          ]
-        }, m.raw);
+        await m.react('✨');
+        // API primbon asli (siputzx) — gratis tanpa key
+        let arti = null;
+        try {
+          const { API, coba } = require('../lib/api');
+          const r = await coba(API.primbon.artinama(nama), d => {
+            const x = d?.data || d?.result || d;
+            return (x && (x.arti || x.result || x.meaning)) ? x : null;
+          }, 14000);
+          arti = r.arti || r.result || r.meaning;
+        } catch (_) {}
+        // cadangan lokal bila API mati
+        if (!arti) {
+          const ARTI = [
+            ['Pemberani', '🔥', 'Kamu punya jiwa petualang yang tak kenal takut!'],
+            ['Bijaksana', '🦉', 'Keputusanmu selalu dipertimbangkan matang.'],
+            ['Cahaya', '✨', 'Kamu membawa kebahagiaan ke mana pun kamu pergi.'],
+            ['Pemimpin', '👑', 'Terlahir untuk memimpin banyak orang.'],
+            ['Penyayang', '💕', 'Hatimu lembut dan penuh kasih.'],
+            ['Cerdas', '🧠', 'Otakmu tajam, penyelesaian masalah adalah keahlianmu.'],
+            ['Berkah', '🍀', 'Hidupmu penuh keberuntungan dan rezeki.'],
+            ['Kuat', '💪', 'Tantangan membuatmu semakin hebat.']
+          ];
+          const seed = nama.toLowerCase().split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+          const x = ARTI[seed % ARTI.length];
+          arti = `${x[1]} ${x[0]} — ${x[2]}`;
+        }
+        return m.reply(`✨ *ARTI NAMA: ${nama.toUpperCase()}*\n\n${arti}\n\n` +
+          `💡 Coba juga: *${cfg.prefix[0]}zodiak* • *${cfg.prefix[0]}weton* • *${cfg.prefix[0]}jodoh*`);
       }
     },
 

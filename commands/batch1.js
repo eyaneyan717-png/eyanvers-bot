@@ -26,7 +26,11 @@ async function jfetch(url, timeout = 25000) {
 
 /* ================= 1) STALK ================= */
 async function stalkGithub(user) {
-  const d = await jfetch(`https://api.github.com/users/${encodeURIComponent(user)}`);
+  const cfg2 = require('../config');
+  const headers = {};
+  // token gratis -> 5000 req/jam (tanpa token: 60/jam)
+  if (cfg2.api.github) headers.Authorization = 'Bearer ' + cfg2.api.github;
+  const d = await jfetch(`https://api.github.com/users/${encodeURIComponent(user)}`, 15000, { headers });
   if (!d || d.message === 'Not Found') return null;
   return d;
 }

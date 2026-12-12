@@ -86,36 +86,39 @@ module.exports = {
 
     /* ---------- STALK SOSMED ---------- */
     igstalk: {
-      name: 'igstalk', desc: '📸 Info profil Instagram (via API publik)', usage: 'igstalk <username>',
+      name: 'igstalk', desc: '📸 Info profil Instagram (multi-API + key gratis)', usage: 'igstalk <username>',
       alias: ['stalkig', 'igprofile'],
       async run({ sock, m, arg }) {
         const user = (arg || '').trim().replace(/^@/, '');
         if (!user) return m.reply(`Contoh: *${P()}igstalk jokowi*`);
         await m.react('📸');
+        const { API, coba } = require('../lib/api');
+        let r;
         try {
-          const r = await cobaApi([
-            `https://api.siputzx.my.id/api/stalk/instagram?username=${encodeURIComponent(user)}`,
-            `https://api.nexoracle.com/stalking/instagram?q=${encodeURIComponent(user)}`,
-            `https://api.betabotz.eu.org/api/stalk/ig?username=${encodeURIComponent(user)}`
-          ], d => {
-            const x = d?.data || d?.result || d;
-            return (x && (x.username || x.full_name || x.fullname)) ? x : null;
-          });
-          if (!r) return m.reply(`Profil Instagram *${user}* tidak ditemukan.\n\nKemungkinan akun private/nonaktif, atau server API sedang down.\nCoba lagi nanti atau buka langsung:\nhttps://instagram.com/${user}`);
-          const av = r.profile_pic_url || r.profile_pic || r.avatar;
-          const caption = `╭━〔 INSTAGRAM: @${r.username || user} 〕━⊷\n` +
-            `┃ 👤 Nama     : ${potong(r.full_name || r.fullname || '-', 40)}\n` +
-            `┃ 📝 Bio      : ${potong(r.biography || r.bio || '-', 70)}\n` +
-            `┃ 👥 Followers: ${(r.edge_followed_by?.count || r.followers || '-')}\n` +
-            `┃ 👣 Following: ${(r.edge_follow?.count || r.following || '-')}\n` +
-            `┃ 📸 Postingan: ${(r.edge_owner_to_timeline_media?.count || r.posts || '-')}\n` +
-            `┃ 🔒 Private  : ${r.is_private ? 'Ya' : 'Tidak'}\n` +
-            `┃ ✅ Verified : ${r.is_verified ? 'Ya' : 'Tidak'}\n` +
-            `┗━━━━━━━━━━━⊷`;
-          if (av) {
-            await sock.sendMessage(m.chat, { image: { url: av }, caption }, { quoted: m.raw });
-          } else await m.reply(caption);
-        } catch (e) { return m.reply('Gagal mengambil data IG: ' + e.message.slice(0, 80)); }
+          r = await coba(API.stalk.instagram(user), API.stalk.instagramAmbil, 20000);
+        } catch (_) { r = null; }
+        if (!r) {
+          return m.reply(`Profil Instagram *${user}* belum bisa diambil.\n\n` +
+            `*Kenapa?* Semua API stalk IG publik sedang membatasi akses.\n\n` +
+            `*Solusi (GRATIS):* daftar key di bawah, lalu isi di *.env* → langsung hidup:\n` +
+            `• https://rapidapi.com → "Instagram Scraper API2" (500 req/bulan gratis)\n` +
+            `   isi: *RAPIDAPI_KEY=...*\n` +
+            `• https://nexoracle.com → daftar gratis\n` +
+            `   isi: *NEXORACLE_API_KEY=...*\n` +
+            `Cek status: *${P()}apistatus*`);
+        }
+        const caption = `╭━〔 INSTAGRAM: @${r.username || user} 〕━⊷\n` +
+          `┃ 👤 Nama     : ${potong(r.nama || '-', 40)}\n` +
+          `┃ 📝 Bio      : ${potong(r.bio || '-', 70)}\n` +
+          `┃ 👥 Followers: ${r.followers ?? '-'}\n` +
+          `┃ 👣 Following: ${r.following ?? '-'}\n` +
+          `┃ 📸 Postingan: ${r.posts ?? '-'}\n` +
+          `┃ 🔒 Private  : ${r.private ? 'Ya' : 'Tidak'}\n` +
+          `┃ ✅ Verified : ${r.verified ? 'Ya' : 'Tidak'}\n` +
+          `┗━━━━━━━━━━━⊷`;
+        if (r.avatar) {
+          await sock.sendMessage(m.chat, { image: { url: r.avatar }, caption }, { quoted: m.raw });
+        } else await m.reply(caption);
       }
     },
 
@@ -126,24 +129,25 @@ module.exports = {
         const user = (arg || '').trim().replace(/^@/, '');
         if (!user) return m.reply(`Contoh: *${P()}twstalk elonmusk*`);
         await m.react('🐦');
+        const { API, coba } = require('../lib/api');
+        let r;
         try {
-          const r = await cobaApi([
-            `https://api.siputzx.my.id/api/stalk/twitter?username=${encodeURIComponent(user)}`,
-            `https://api.nexoracle.com/stalking/twitter?q=${encodeURIComponent(user)}`
-          ], d => {
-            const x = d?.data || d?.result || d;
-            return (x && (x.username || x.name || x.screen_name)) ? x : null;
-          });
-          if (!r) return m.reply(`Profil X *${user}* tidak ditemukan.\nBuka langsung: https://x.com/${user}`);
-          return m.reply(`╭━〔 TWITTER/X: @${r.username || user} 〕━⊷\n` +
-            `┃ 👤 Nama     : ${potong(r.name || r.full_name || '-', 40)}\n` +
-            `┃ 📝 Bio      : ${potong(r.description || r.bio || '-', 70)}\n` +
-            `┃ 👥 Followers: ${r.followers_count || r.followers || '-'}\n` +
-            `┃ 👣 Following: ${r.friends_count || r.following || '-'}\n` +
-            `┃ 🐦 Tweets   : ${r.statuses_count || r.tweets || '-'}\n` +
-            `┃ ✅ Verified : ${r.verified ? 'Ya' : 'Tidak'}\n` +
-            `┗━━━━━━━━━━━⊷`);
-        } catch (e) { return m.reply('Gagal: ' + e.message.slice(0, 80)); }
+          r = await coba(API.stalk.twitter(user), API.stalk.twitterAmbil, 18000);
+        } catch (_) { r = null; }
+        if (!r) {
+          return m.reply(`Profil X *${user}* belum bisa diambil.\n\n` +
+            `Kemungkinan akun private/nonaktif atau API sedang down.\n` +
+            `Buka langsung: https://x.com/${user}\n\n` +
+            `_Solusi gratis: isi *NEXORACLE_API_KEY* di .env_ (nexoracle.com)`);
+        }
+        return m.reply(`╭━〔 TWITTER/X: @${r.username || user} 〕━⊷\n` +
+          `┃ 👤 Nama     : ${potong(r.nama || '-', 40)}\n` +
+          `┃ 📝 Bio      : ${potong(r.bio || '-', 70)}\n` +
+          `┃ 👥 Followers: ${r.followers ?? '-'}\n` +
+          `┃ 👣 Following: ${r.following ?? '-'}\n` +
+          `┃ 🐦 Tweets   : ${r.tweets ?? '-'}\n` +
+          `┃ ✅ Verified : ${r.verified ? 'Ya' : 'Tidak'}\n` +
+          `┗━━━━━━━━━━━⊷`);
       }
     },
 
