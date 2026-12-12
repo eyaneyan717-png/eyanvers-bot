@@ -36,17 +36,14 @@ let pairingAt = 0;
 let connected = false;
 
 /* ---------------- HALAMAN STATUS (port 8080) ---------------- */
-const http = require('http');
-http.createServer((req, res) => {
-  const fresh = !!pairingCode;
-  const body = connected
-    ? '<h1>EYANVERS terhubung ke WhatsApp</h1>'
-    : fresh
-      ? `<h1>Kode pairing</h1><p style="font-size:48px;letter-spacing:4px"><b>${pairingCode}</b></p><p>WhatsApp (+${cfg.pairingNumber}) &gt; Perangkat Tertaut &gt; Tautkan Perangkat &gt; Tautkan dengan nomor telepon.</p>`
-      : '<h1>Menyiapkan kode pairing...</h1>';
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-  res.end(`<!doctype html><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="5"><body style="font-family:sans-serif;text-align:center;padding:40px">${body}</body>`);
-}).listen(process.env.PORT || 8080, '0.0.0.0');
+let pairBusy = false;
+let pairError = '';
+let requestPairingNow = async () => {};
+require('./lib/statuspage').start({
+  port: process.env.PORT || 8080,
+  state: () => ({ connected, code: pairingCode, codeAt: pairingAt, number: cfg.pairingNumber, busy: pairBusy, error: pairError }),
+  requestCode: () => requestPairingNow(true)
+});
 
 /* ---------------- BANNER KONSOL ---------------- */
 function bannerConsole() {
@@ -62,7 +59,7 @@ function bannerConsole() {
 /* ---------------- KONEKSI ---------------- */
 async function startBot() {
   bannerConsole();
-  pairingAt = 0;
+  pairingAt = 0; pairBusy = false; pairError = '';
   pairingCode = '';
   const { state, saveCreds } = await useMultiFileAuthState(cfg.sessionDir);
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: [2, 3000, 0] }));
@@ -82,26 +79,32 @@ async function startBot() {
     retryRequestDelayMs: 500
   });
 
-  /* ---- PAIRING CODE: diminta saat socket siap (event qr), diperbarui tiap ~60 detik ---- */
-  async function requestPairing() {
-    if (sock.authState.creds.registered || pairingAt) return; // satu kode per socket; meminta lagi membatalkan kode sebelumnya
-    pairingAt = Date.now();
+  /* ---- PAIRING CODE: otomatis sekali saat socket siap, atau lewat tombol di web.
+     Meminta kode baru membatalkan kode lama, jadi tombol dibatasi 1x / 10 detik. ---- */
+  const mySock = sock;
+  requestPairingNow = async function (manual) {
+    if (mySock !== sock || mySock.authState.creds.registered || connected) return;
+    if (pairBusy || (!manual && pairingAt)) return;
+    if (manual && pairingAt && Date.now() - pairingAt < 10000) return;
+    pairBusy = true; pairError = '';
     try {
-      const code = await sock.requestPairingCode(cfg.pairingNumber);
+      const code = await mySock.requestPairingCode(cfg.pairingNumber);
       pairingCode = code.match(/.{1,4}/g)?.join('-') || code;
-      console.log(`\n[PAIRING] Nomor +${cfg.pairingNumber} — KODE: ${pairingCode}\nWA > Perangkat Tertaut > Tautkan Perangkat > Tautkan dengan nomor telepon\n`);
+      pairingAt = Date.now();
+      console.log(`\n[PAIRING] Nomor +${cfg.pairingNumber} — KODE: ${pairingCode}\n`);
     } catch (e) {
-      pairingAt = 0;
+      pairError = 'Gagal membuat kode: ' + e.message + '. Coba lagi sebentar.';
       console.error('[PAIRING] Gagal:', e.message);
     }
-  }
+    pairBusy = false;
+  };
 
   sock.ev.on('creds.update', saveCreds);
 
   /* ---- STATUS KONEKSI ---- */
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
-    if (qr) await requestPairing();
+    if (qr) await requestPairingNow(false);
     if (connection === 'open') {
       connected = true;
       pairingCode = '';
