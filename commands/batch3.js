@@ -11,6 +11,21 @@ const P = () => cfg.prefix[0];
 const potong = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/* cek limit harian (sumber: lib/premium). return null = boleh lanjut */
+function cekLimitAtauPesan(jenis, m) {
+  const prem = require('../lib/premium');
+  if (isOwner(m.sender, cfg) || m.isOwner) return null;
+  const lim = prem.cekLimit(m.sender, jenis);
+  if (lim.boleh) return null;
+  return `⚠️ *LIMIT ${jenis.toUpperCase()} HABIS*\n\n` +
+    `Tier kamu: *${prem.NAMA_TIER[lim.tier]}*\n` +
+    `Pemakaian: *${lim.dipakai}/${lim.maks}* hari ini\n\n` +
+    `💡 Upgrade biar limit naik:\n` +
+    `*${P()}paket* → daftar harga\n` +
+    `*${P()}order premium30* → beli\n\n` +
+    `_Limit reset otomatis besok_`;
+}
+
 /* coba beberapa sumber API berlapis -> ambil yang pertama berhasil */
 async function cobaApi(daftar, ambilData) {
   const error = [];
@@ -91,6 +106,8 @@ module.exports = {
       async run({ sock, m, arg }) {
         const user = (arg || '').trim().replace(/^@/, '');
         if (!user) return m.reply(`Contoh: *${P()}igstalk jokowi*`);
+        const batas = cekLimitAtauPesan('stalk', m);
+        if (batas) return m.reply(batas);
         await m.react('📸');
         const { API, coba } = require('../lib/api');
         let r;
@@ -141,6 +158,8 @@ module.exports = {
       async run({ m, arg }) {
         const user = (arg || '').trim().replace(/^@/, '');
         if (!user) return m.reply(`Contoh: *${P()}twstalk elonmusk*`);
+        const batas = cekLimitAtauPesan('stalk', m);
+        if (batas) return m.reply(batas);
         await m.react('🐦');
         const { API, coba } = require('../lib/api');
         let r;
@@ -178,6 +197,8 @@ module.exports = {
       async run({ m, arg }) {
         const id = (arg || '').trim();
         if (!id) return m.reply(`Contoh: *${P()}fbstalk zuck*`);
+        const batas = cekLimitAtauPesan('stalk', m);
+        if (batas) return m.reply(batas);
         await m.react('📘');
         try {
           const d = await jfetch(`https://api.siputzx.my.id/api/stalk/facebook?username=${encodeURIComponent(id)}`);

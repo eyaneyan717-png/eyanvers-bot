@@ -22,6 +22,28 @@ module.exports = {
       alias: ['chatgpt', 'gpt', 'tanya', 'bot'],
       async run({ sock, m, arg }) {
         if (!arg) return m.reply(`Mau tanya apa?\nContoh: *${cfg.prefix[0]}ai rekomendasi anime isekai dong*`);
+
+        // ===== LIMIT HARIAN PER TIER (free/premium/vip) =====
+        const premLib = require('../lib/premium');
+        const { isOwner: isOwn } = require('../lib/utils');
+        const pemilikCek = isOwn(m.sender, cfg) || m.isOwner;
+        if (!pemilikCek) {
+          const lim = premLib.cekLimit(m.sender, 'ai');
+          if (!lim.boleh) {
+            return m.reply(`⚠️ *LIMIT AI HABIS*\n\n` +
+              `Tier kamu: *${premLib.NAMA_TIER[lim.tier]}*\n` +
+              `Pemakaian: *${lim.dipakai}/${lim.maks}* hari ini\n\n` +
+              `💡 *Naikkan limit 16× dengan PREMIUM:*\n` +
+              `*${cfg.prefix[0]}paket* → lihat harga\n` +
+              `*${cfg.prefix[0]}order premium30* → beli\n\n` +
+              `_Limit reset otomatis besok_`);
+          }
+          // peringatan saat mau habis
+          if (lim.sisa === 3 && lim.maks > 10) {
+            await m.reply(`ℹ️ Sisa limit AI kamu *3* lagi hari ini.\nUpgrade biar tanpa batas: *${cfg.prefix[0]}paket*`).catch(() => {});
+          }
+        }
+
         await m.react('🤖');
         // dukung reply ke pesan
         const prompt = arg || (m.quoted && m.quoted.text) || '';

@@ -212,7 +212,9 @@ async function kirimKartuMenu(sock, m, registry) {
             { id: `${cfg.prefix[0]}aimodel`, title: '🧠 Model AI', description: 'Provider & model yang dipakai bot' },
             { id: `${cfg.prefix[0]}apistatus`, title: '🔑 Status API', description: 'API kosong & tempat daftar gratis' },
             { id: `${cfg.prefix[0]}apites`, title: '🧪 Tes API', description: 'Cek hidup/mati semua API' },
-            { id: `${cfg.prefix[0]}berita`, title: '📰 Berita', description: 'Berita terkini Kompas/Tribun' }
+            { id: `${cfg.prefix[0]}berita`, title: '📰 Berita', description: 'Berita terkini Kompas/Tribun' },
+            { id: `${cfg.prefix[0]}ceklangganan`, title: '👑 Langganan Saya', description: 'Tier, sisa hari & limit harian' },
+            { id: `${cfg.prefix[0]}paket`, title: '💰 Paket & Harga', description: 'Premium/VIP + cara beli' }
           ] },
         ...(cfg.links.channel ? [{ id: cfg.links.channel, text: '📢 SALURAN' }] : []),
         { id: `${cfg.prefix[0]}sewa`, text: '🔑 SEWA' },
@@ -561,6 +563,7 @@ ${kotak({ judul: '📊 STATISTIK', baris: [
     sewa: {
       name: 'sewa', category: 'info', desc: 'Sewa bot untuk grup kamu (7-365 hari)', usage: 'sewa',
       alias: ['rental', 'sewabot'],
+      // diarahkan ke sistem langganan nyata (batch10)
       async run({ sock, m }) {
         const text = `🔑 *SEWA ${cfg.botName}*\n\n` +
           `Bawa bot ini ke grup kamu sendiri!\n\n` +
