@@ -32,6 +32,7 @@ const modules = [
   require('./niche6'),
   require('./util'),
   require('./owner'),
+  require('./kustomisasi'),
   require('./update')
 ];
 

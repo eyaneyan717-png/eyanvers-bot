@@ -12,6 +12,16 @@ async function getMedia(m) {
   return { buf, type };
 }
 
+
+/* ---- meta stiker global (diatur owner lewat .setsticker) ---- */
+function metaStiker() {
+  try {
+    const st = require('../lib/pengaturan');
+    const m2 = st.getStickerMeta();
+    return { packname: m2.pack || cfg.botName, author: m2.author || cfg.ownerName };
+  } catch (_) { return { packname: cfg.botName, author: cfg.ownerName }; }
+}
+
 module.exports = {
   category: 'sticker',
   commands: {
@@ -25,10 +35,10 @@ module.exports = {
         try {
           if (/image/.test(media.type)) {
             const webp = await tools.imageToSticker(media.buf);
-            await sock.sendMessage(m.chat, { sticker: webp }, { quoted: m.raw });
+            await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
           } else {
             const webp = await tools.videoToSticker(media.buf);
-            await sock.sendMessage(m.chat, { sticker: webp }, { quoted: m.raw });
+            await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
           }
         } catch (e) {
           await m.reply('Gagal membuat stiker 😵 ' + e.message);
@@ -54,7 +64,7 @@ module.exports = {
             caption: `🎬 *VIDEO STIKER + AUDIO!*\n\n✅ Suara asli dipertahankan\n✅ Ukuran 512px ala stiker\n\n_Download: reply video ini > simpan_`
           }, { quoted: m.raw });
           // bonus stiker animasi
-          await sock.sendMessage(m.chat, { sticker: webp }, { quoted: m.raw });
+          await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
         } catch (e) {
           await m.reply('Gagal membuat stiker video+audio 😵 ' + e.message);
         }
@@ -85,7 +95,7 @@ module.exports = {
         if (!media) return m.reply(`Reply stiker dengan *${cfg.prefix[0]}take ${cfg.ownerName}|Bot*`);
         const [pack, author] = arg.split('|');
         await m.reply(`✅ Stiker diambil!\n📦 Pack: *${pack || cfg.botName}*\n✍️ Author: *${author || cfg.ownerName}*\n\n_(stiker dikirim ulang di bawah)_`);
-        await sock.sendMessage(m.chat, { sticker: media.buf }, { quoted: m.raw });
+        await sock.sendMessage(m.chat, { sticker: media.buf, ...metaStiker() }, { quoted: m.raw });
       }
     },
 
@@ -120,7 +130,7 @@ module.exports = {
           await execFileP('convert', argC);
           const png = fs.readFileSync(out);
           const webp = await tools.imageToSticker(png);
-          await sock.sendMessage(m.chat, { sticker: webp }, { quoted: m.raw });
+          await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
         } catch (e) {
           await m.reply('Gagal membuat quote sticker 😵 ' + e.message);
         } finally {

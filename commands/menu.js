@@ -197,12 +197,17 @@ async function kirimKartuMenu(sock, m, registry) {
             title: `${i + 1}. ${k.judul}`.slice(0, 24),
             description: `${k.jumlah} fitur siap dipakai`.slice(0, 72)
           })) },
-        { type: 'select', title: '🔥 POPULER', rows: [
+        { type: 'select', title: '🔥 POPULER & PENGATURAN', rows: [
             { id: `${cfg.prefix[0]}gamecenter`, title: '🎮 Game Center', description: 'Semua game arcade & papan' },
             { id: `${cfg.prefix[0]}menu downloader`, title: '⬇ Downloader', description: 'TikTok/IG/YouTube/Spotify' },
             { id: `${cfg.prefix[0]}menu ai`, title: '🤖 AI Chat', description: 'Tanya AI apa saja' },
             { id: `${cfg.prefix[0]}menu sticker`, title: '🎨 Sticker Lab', description: 'Bikin stiker dari foto/video' },
-            { id: `${cfg.prefix[0]}menu ekonomi`, title: '💰 Ekonomi', description: 'Uang, bank, angpao' }
+            { id: `${cfg.prefix[0]}menu ekonomi`, title: '💰 Ekonomi', description: 'Uang, bank, angpao' },
+            { id: `${cfg.prefix[0]}menu grup`, title: '🛡️ Keamanan Grup', description: 'Antilink, antitoxic, antivirus, kudeta' },
+            { id: `${cfg.prefix[0]}menu owner`, title: '👑 Panel Owner', description: 'Setmenu, header, footer, cmd manager' },
+            { id: `${cfg.prefix[0]}statgrup`, title: '📊 Statistik Grup', description: 'Aktivitas & jam teramai' },
+            { id: `${cfg.prefix[0]}setwelcome`, title: '🌸 Template Welcome', description: '4 desain + kustom' },
+            { id: `${cfg.prefix[0]}autorespon`, title: '💬 Auto-Respon', description: 'Balas otomatis kata kunci' }
           ] },
         ...(cfg.links.channel ? [{ id: cfg.links.channel, text: '📢 SALURAN' }] : []),
         { id: `${cfg.prefix[0]}sewa`, text: '🔑 SEWA' },
@@ -367,7 +372,18 @@ module.exports = {
         const targetCat = args[0] && validCat ? validCat : null;
 
         if (!targetCat) {
-          // ===== MENU UTAMA = KARTU GAMBAR (ala video) =====
+          // ===== MENU UTAMA: ikut pilihan .setmenu (kartu / live / teks) =====
+          const gayaMenu = (db.settings().menuStyle || 'kartu');
+          if (gayaMenu === 'teks') {
+            await m.reply(buildMenuRingkas(registry, null));
+            return;
+          }
+          if (gayaMenu === 'live') {
+            const b = loadBanner('utama');
+            const t = buildMenuRingkas(registry, null);
+            if (b) await kirimBanner(sock, m, 'utama', t); else await m.reply(t);
+            return;
+          }
           const kartuBuf = await kirimKartuMenu(sock, m, registry);
           if (!kartuBuf) {
             // fallback teks bila render gambar gagal

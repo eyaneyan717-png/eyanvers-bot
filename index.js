@@ -152,14 +152,43 @@ async function startBot() {
       const g = db.group(update.id);
       if (!g.welcome && !g.left) return;
       const meta = await sock.groupMetadata(update.id);
+      // ANTI-KUDETA: admin tidak boleh diturunkan kecuali oleh owner
+      if (update.action === 'demote') {
+        const gg = db.group(update.id);
+        if (gg.antikudeta) {
+          // kembalikan jabatan admin
+          try {
+            await sock.groupParticipantsUpdate(update.id, update.participants, 'promote');
+            await sock.sendMessage(update.id, {
+              text: `👑 *ANTI-KUDETA* — upaya menurunkan admin diblokir.\nJabatan dikembalikan otomatis.`
+            });
+          } catch (_) {}
+          return;
+        }
+      }
       for (const p of update.participants) {
         const tag = '@' + p.split('@')[0];
         if (update.action === 'add' && g.welcome) {
+          // template welcome bisa diubah owner/admin lewat .setwelcome (4 desain + kustom)
+          let caption;
+          try {
+            const st = require('./lib/pengaturan');
+            const tpl = st.getTemplateWelcome('welcome');
+            if (tpl) {
+              caption = st.isiTemplate(tpl, {
+                nama: tag, grup: meta.subject, jumlah: meta.participants.length,
+                bot: cfg.botName, owner: cfg.ownerName
+              });
+            }
+          } catch (_) {}
+          if (!caption) {
+            caption = `🌸 *SELAMAT DATANG!* 🌸\n\nHalo ${tag}! 👋\nSelamat datang di *${meta.subject}*!\n\n` +
+              `📜 Silakan baca deskripsi grup ya.\n🎮 Mau main? ketik *${cfg.prefix[0]}menu*\n\n` +
+              `Member ke-${meta.participants.length} 🎉`;
+          }
           await sock.sendMessage(update.id, {
             image: fs.readFileSync(path.join(cfg.paths.banners, 'group.jpg')),
-            caption: `🌸 *SELAMAT DATANG!* 🌸\n\nHalo ${tag}! 👋\nSelamat datang di *${meta.subject}*!\n\n` +
-              `📜 Silakan baca deskripsi grup ya.\n🎮 Mau main? ketik *${cfg.prefix[0]}menu*\n\n` +
-              `Member ke-${meta.participants.length} 🎉`,
+            caption,
             mentions: [p]
           });
         }
@@ -254,6 +283,32 @@ async function handleMessage(msg) {
           }
         }
       } catch (e) { console.error('[VIEWONCE]', e.message); }
+    }
+  }
+
+  /* ---- ANTI-TOXIC & ANTI-VIRUS (ref: zxcoderid) ---- */
+  if (m.isGroup && g) {
+    // 1) anti-toxic: hapus pesan kasar
+    if (g.antitoxic && !ownerMode && !m.isAdmin) {
+      try {
+        const KASAR = /\b(anjing|anjg|anjir|bangsat|kontol|memek|ngentot|goblok|tolol|idiot|bego|kampang|bajingan|asu|peler|jancok)\b/i;
+        if (m.text && KASAR.test(m.text)) {
+          await sock.sendMessage(m.chat, { delete: { remoteJid: m.chat, fromMe: false, id: msg.key.id, participant: msg.key.participant } }).catch(() => {});
+          await sock.sendMessage(m.chat, { text: `🚫 Pesan @${m.sender.split('@')[0]} dihapus — kata kasar dilarang!`, mentions: [m.sender] }).catch(() => {});
+          return;
+        }
+      } catch (_) {}
+    }
+    // 2) anti-virus: hapus file berbahaya
+    if (g.antivirus && !ownerMode) {
+      try {
+        const nama = (msg.message?.documentMessage?.fileName || '').toLowerCase();
+        if (/\.(apk|exe|scr|bat|cmd|vbs|msi|jar)$/i.test(nama)) {
+          await sock.sendMessage(m.chat, { delete: { remoteJid: m.chat, fromMe: false, id: msg.key.id, participant: msg.key.participant } }).catch(() => {});
+          await sock.sendMessage(m.chat, { text: `🛡️ File *${nama}* dihapus otomatis (anti-virus aktif)` }).catch(() => {});
+          return;
+        }
+      } catch (_) {}
     }
   }
 
@@ -366,6 +421,26 @@ async function handleMessage(msg) {
     return; // jangan lanjur ke jalur lain
   }
 
+  /* ---- AUTO-RESPON KATA KUNCI (ref: zxcoderid "Auto-respon kata kunci + media") ---- */
+  if (!m.fromMe) {
+    try {
+      const st = require('./lib/pengaturan');
+      if (m.text) st.catatPesan(m.chat, m.sender);
+      if (!m.prefix && m.text) {
+        const kena = st.cariKata(m.text);
+        if (kena) {
+          if (kena.media) {
+            try { await sock.sendMessage(m.chat, { image: { url: kena.media }, caption: kena.balasan || '' }, { quoted: msg }); }
+            catch (_) { await m.reply(kena.balasan || ''); }
+          } else {
+            await m.reply(kena.balasan);
+          }
+          return; // sudah dijawab auto-respon
+        }
+      }
+    } catch (e) { console.error('[AUTORESPON]', e.message.slice(0, 100)); }
+  }
+
   /* ---- AI AGENT PER GRUP (ref: zxcoderid "AI Agent per grup") ----
    * Saat owner mengaktifkan .aiagent on di grup ini, SEMUA pesan tanpa prefix
    * dibalas AI otomatis sesuai persona grup. Khusus hasil AI milik OWNER:
@@ -375,6 +450,16 @@ async function handleMessage(msg) {
       const aiOwner = require('./lib/ai-owner');
       const aktifAgent = aiOwner.agentGrup(m.chat);
       if (aktifAgent) {
+        // plafon kuota AI harian per grup (ref: zxcoderid "Plafon kuota AI harian")
+        const sett = require('./lib/database').settings();
+        const batas = (sett.aiKuota || {})[m.chat] || 500;
+        sett.aiPakai = sett.aiPakai || {};
+        const pakai = sett.aiPakai[m.chat] || 0;
+        if (pakai >= batas) {
+          return m.reply(`Kuota AI grup ini sudah habis (${pakai}/${batas}). Owner bisa menambah dengan .kuotai <jumlah>`);
+        }
+        sett.aiPakai[m.chat] = pakai + 1;
+        require('./lib/database').save();
         const namaGrup = (g && g.subject) || m.chat.split('@')[0];
         const persona = aiOwner.personaGrup(m.chat);
         const soal = String(m.text).trim();
@@ -480,6 +565,14 @@ async function handleMessage(msg) {
           return m.reply('🛡️ Khusus admin grup!');
         }
       }
+      // Command Manager: perintah yang dimatikan owner tidak jalan (kecuali owner)
+      try {
+        const st = require('./lib/pengaturan');
+        st.catatPerintah(m.chat);
+        if (!ownerMode && st.commandMatikan(cmd.name)) {
+          return m.reply(`🚫 Perintah *${m.prefix}${cmd.name}* sedang dinonaktifkan owner`);
+        }
+      } catch (_) {}
       db.addStat('commands');
       await m.react('⚡').catch(() => {});
       try {
