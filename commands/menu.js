@@ -54,16 +54,21 @@ const BANNERS = {
 const CATEGORY_META = {
   utama: { emoji: '🏠', title: 'MENU UTAMA', desc: 'Navigasi & info bot' },
   ai: { emoji: '🤖', title: 'AI & KECERDASAN', desc: 'Chat AI, roleplay, voice, translate' },
-  game: { emoji: '🎮', title: 'GAME CENTER', desc: 'Kuis, RPG (fishing/farm/guild/boss), battle & arena' },
-  sticker: { emoji: '🎨', title: 'STICKER LAB', desc: 'Sticker bersuara (audio), quote iOS, konversi media' },
+  game: { emoji: '🎮', title: 'GAME CENTER', desc: 'Kuis, game papan, RPG, battle & arena' },
+  sticker: { emoji: '🎨', title: 'STICKER LAB', desc: 'Sticker bersuara, brat 14 gaya, teks grafis, efek foto 31' },
   downloader: { emoji: '🌐', title: 'DOWNLOADER', desc: 'TikTok, IG, YouTube, Spotify' },
-  tools: { emoji: '🛠️', title: 'MAKER & TOOLS', desc: 'Maker iOS: IQC, IQS, FakeGC, Testi, QRIS, StokAkun, ClubQuote' },
-  grup: { emoji: '👥', title: 'GRUP MANAGER', desc: 'Admin tools, anti-spam, welcome' },
-  ekonomi: { emoji: '💰', title: 'EKONOMI & XP', desc: 'Uang, bank, angpao, leaderboard' },
+  tools: { emoji: '🛠️', title: 'MAKER & TOOLS', desc: 'Maker iOS (IQC/IQS/FakeGC/QRIS), utilitas, konverter, audio' },
+  grup: { emoji: '👥', title: 'GRUP MANAGER', desc: 'Admin tools, anti-spam, welcome, absen' },
+  ekonomi: { emoji: '💰', title: 'EKONOMI & TRADING', desc: 'Uang, bank, toko, kripto, staking' },
+  rpg: { emoji: '⚔️', title: 'RPG & PETUALANGAN', desc: 'Mancing, tambang, pet, klan, dungeon, petualangan' },
+  pokemon: { emoji: '🔴', title: 'POKEMON', desc: 'Tangkap, latih, evolusi, raid, trade' },
+  islami: { emoji: '☪️', title: 'ISLAMI & DOA', desc: 'Asmaul husna, ayat kursi, niat sholat, doa' },
   anime: { emoji: '⛩️', title: 'ANIME & WEEB', desc: 'Waifu, karakter, quote anime' },
-  fun: { emoji: '🎉', title: 'FUN & HIBURAN', desc: 'Pantun, truth dare, teka-teki' },
+  fun: { emoji: '🎉', title: 'FUN & HIBURAN', desc: 'Bucin, galau, senja, sindiran, pantun, truth dare' },
+  user: { emoji: '👤', title: 'USER & PROFIL', desc: 'Profil, bio, level, limit, premium, redeem' },
+  toko: { emoji: '🏪', title: 'TOKO & MARKETPLACE', desc: 'Produk, invoice, bayar, order, iklan' },
   owner: { emoji: '👑', title: 'OWNER MENU', desc: 'Kontrol penuh untuk owner' },
-  info: { emoji: 'ℹ️', title: 'INFO & DONASI', desc: 'Statistik, donasi, saran fitur' },
+  info: { emoji: 'ℹ️', title: 'INFO & SERVER', desc: 'Botstat, server, storage, checkapi, totalfitur' },
   '🌟 Fitur Spesial': { emoji: '🌟', title: 'FITUR SPESIAL', desc: 'Niche kreatif, hiburan ekstra, game baru & kuis tap' }
 };
 
@@ -347,6 +352,21 @@ module.exports = {
       name: 'menu', desc: 'Menu lengkap semua fitur', usage: 'menu [kategori]',
       async run({ sock, m, registry, args }) {
         const cat = (args[0] || '').toLowerCase();
+        // HALAMAN 2: sisa kategori lewat poll (karena poll maks 12 opsi)
+        if (cat === 'halaman2' || cat === 'hal2' || cat === '2') {
+          const pt = require('../lib/poll-tombol');
+          const unikH = uniqueCommands(registry).filter(c => !c.hidden);
+          const katH = Object.entries(CATEGORY_META)
+            .map(([c2, meta]) => ({ cat: c2, meta, jml: unikH.filter(c => c.category === c2).length }))
+            .filter(k => k.jml > 0);
+          const sisa = katH.slice(11);
+          if (!sisa.length) return m.reply('Tidak ada kategori lain di halaman 2.');
+          return pt.kirimTombol(sock, m.chat, {
+            judul: '📂 Kategori (2/2)',
+            opsi: sisa.map(k => ({ label: `${k.cat} (${k.jml})`, id: `${cfg.prefix[0]}menu ${k.cat}`, ket: k.meta.emoji })),
+            quoted: m.raw
+          });
+        }
         const validCat = Object.keys(CATEGORY_META).find(c => c === cat || c.startsWith(cat));
         // PERBAIKAN: dulu ".menu xxx" (kategori tak ada) diam-diam menampilkan MENU UTAMA
         // lengkap -> user melihat judul campur/berulang. Sekarang beri tahu dengan sopan.
@@ -459,6 +479,21 @@ module.exports = {
         try {
           const panel = require('../lib/panel');
           if (targetCat) {
+            /* PERINTAH BISA DI-TAP: poll berisi 11 perintah teratas kategori ini.
+               Tap -> perintah dijalankan langsung (poll dibaca bot). */
+            try {
+              const pt = require('../lib/poll-tombol');
+              const cmdsTap = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
+              if (cmdsTap.length > 1) {
+                await pt.kirimTombol(sock, m.chat, {
+                  judul: `⚡ ${CATEGORY_META[targetCat].title} — jalankan`,
+                  opsi: cmdsTap.slice(0, 11).map(c => ({
+                    label: c.name, id: `${cfg.prefix[0]}${c.name}`, ket: String(c.desc || '').split(' ').slice(0, 3).join(' ')
+                  })),
+                  quoted: m.raw
+                });
+              }
+            } catch (_) {}
             // kategori terpilih: daftar perintahnya bisa di-tap
             const meta = CATEGORY_META[targetCat];
             const cmds = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
@@ -523,16 +558,22 @@ module.exports = {
                 })) }]
               }, m.raw);
             } catch (_) {}
-            // POLL = tombol sungguhan di WA
+            // POLL = tombol sungguhan di WA — dipecah 2 halaman bila kategori > 12
             try {
               const pt = require('../lib/poll-tombol');
-              await pt.kirimTombol(sock, m.chat, {
-                judul: '📂 Pilih Kategori Menu',
-                opsi: katNum.slice(0, 12).map(k => ({
-                  label: `${k.cat} (${k.jml})`, id: k.id, ket: CATEGORY_META[k.cat].emoji
-                })),
-                quoted: m.raw
-              });
+              const acakOpsi = () => katNum.map(k => ({
+                label: `${k.cat} (${k.jml})`, id: k.id, ket: CATEGORY_META[k.cat].emoji
+              }));
+              if (katNum.length <= 12) {
+                await pt.kirimTombol(sock, m.chat, { judul: '📂 Pilih Kategori Menu', opsi: acakOpsi(), quoted: m.raw });
+              } else {
+                // halaman 1 = 11 kategori + tombol "halaman 2"
+                await pt.kirimTombol(sock, m.chat, {
+                  judul: '📂 Kategori (1/2)',
+                  opsi: acakOpsi().slice(0, 11).concat([{ label: 'halaman 2', id: `${cfg.prefix[0]}menu halaman2`, ket: '➡️' }]),
+                  quoted: m.raw
+                });
+              }
             } catch (e) { console.warn('[MENU] poll kategori gagal:', e.message.slice(0, 60)); }
           }
         } catch (e) { /* fallback: teks sudah terkirim */ }

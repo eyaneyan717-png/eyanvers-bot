@@ -239,7 +239,7 @@ module.exports = {
 
     /* ---------- ISLAMI ---------- */
     asmaulhusna: {
-      name: 'asmaulhusna', desc: '📿 99 Asmaul Husna lengkap', usage: 'asmaulhusna [nomor]',
+      name: 'asmaulhusna', category: 'islami', desc: '📿 99 Asmaul Husna lengkap', usage: 'asmaulhusna [nomor]',
       alias: ['asmaul', '99nama'],
       async run({ m, args }) {
         if (args[0]) {
@@ -256,7 +256,7 @@ module.exports = {
     },
 
     ayat: {
-      name: 'ayat', desc: '📖 Ayat pilihan (Arab latin + arti)', usage: 'ayat [nama]',
+      name: 'ayat', category: 'islami', desc: '📖 Ayat pilihan (Arab latin + arti)', usage: 'ayat [nama]',
       alias: ['ayatpilihan', 'quran'],
       async run({ m, args }) {
         const cari = (args[0] || '').toLowerCase();
@@ -267,7 +267,7 @@ module.exports = {
     },
 
     hadis: {
-      name: 'hadis', desc: '📜 Hadis pilihan (shahih)', usage: 'hadis',
+      name: 'hadis', category: 'islami', desc: '📜 Hadis pilihan (shahih)', usage: 'hadis',
       alias: ['hadits', 'hadispilihan'],
       async run({ m }) {
         const [judul, isi] = HADIS_PILIHAN[Math.floor(Math.random() * HADIS_PILIHAN.length)];
@@ -276,7 +276,7 @@ module.exports = {
     },
 
     kisahnabi: {
-      name: 'kisahnabi', desc: '🕋 Kisah 25 Nabi (ringkas)', usage: 'kisahnabi [nama]',
+      name: 'kisahnabi', category: 'islami', desc: '🕋 Kisah 25 Nabi (ringkas)', usage: 'kisahnabi [nama]',
       alias: ['kisahnabi', 'nabi'],
       async run({ m, args }) {
         const cari = (args[0] || '').toLowerCase();
@@ -287,7 +287,7 @@ module.exports = {
     },
 
     nisab: {
-      name: 'nisab', desc: '💰 Hitung nishab zakat (emas/perak/uang/dagang/padi/hewan)', usage: 'nisab <jenis> [jumlah]',
+      name: 'nisab', category: 'islami', desc: '💰 Hitung nishab zakat (emas/perak/uang/dagang/padi/hewan)', usage: 'nisab <jenis> [jumlah]',
       alias: ['zakat', 'nisabzakat'],
       async run({ m, args }) {
         const jenis = (args[0] || '').toLowerCase();
@@ -310,7 +310,7 @@ module.exports = {
     },
 
     hijriah: {
-      name: 'hijriah', desc: '🌙 Tanggal Hijriah hari ini', usage: 'hijriah',
+      name: 'hijriah', category: 'islami', desc: '🌙 Tanggal Hijriah hari ini', usage: 'hijriah',
       alias: ['kalenderhijriah', 'hijri'],
       async run({ m }) {
         const h = hijriahSekarang();
