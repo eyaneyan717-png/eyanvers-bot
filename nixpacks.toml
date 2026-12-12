@@ -1,0 +1,9 @@
+# Konfigurasi build untuk Railway / Nixpacks
+# ImageMagick dibutuhkan fitur stiker & image tools.
+# ffmpeg disediakan npm lewat ffmpeg-static (tidak perlu apt).
+
+[phases.setup]
+aptPkgs = ["imagemagick"]
+
+[start]
+cmd = "npm run hosting"
