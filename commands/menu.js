@@ -213,6 +213,47 @@ async function kirimKartuMenu(sock, m, registry) {
   return buf;
 }
 
+/* ================= KARTU KATEGORI (gambar + daftar perintah) =================
+ * .menu game -> banner live + kartu gambar berisi info + 12 perintah teratas
+ *             + panel select semua perintah (dan balas angka tetap jalan)
+ */
+async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
+  const kartu = require('../lib/kartu');
+  const buf = await kartu.kartuMenu({
+    banner: (() => {
+      try {
+        const file = BANNERS[targetCat] || 'menu.jpg';
+        const base = path.join(__dirname, '..', 'assets', 'banners', file);
+        const cache = path.join(require('os').tmpdir(), 'banner-kat-' + targetCat.replace(/\W/g, '') + '.jpg');
+        if (!fs.existsSync(cache) || fs.statSync(cache).mtimeMs < fs.statSync(base).mtimeMs) {
+          require('child_process').execFileSync('convert', [base, '-resize', '640x', '-quality', '72', cache], { timeout: 15000 });
+        }
+        return fs.readFileSync(cache);
+      } catch (_) { return null; }
+    })(),
+    nama: `${meta.emoji} ${meta.title}`,
+    sapaan: `${cmds.length} perintah — balas angkanya untuk memakai`,
+    owner: cfg.ownerName,
+    group: db.settings().public ? 'PUBLIC' : 'SELF',
+    ping: '-',
+    uptime: runtime(process.uptime()),
+    totalFitur: String(cmds.length),
+    runtime: String(meta.desc).split('&')[0].trim().slice(0, 22),
+    cuaca: '',
+    jam: jam(),
+    hari: tanggal().split(',')[0],
+    tanggal: tanggal().split(', ')[1] || tanggal(),
+    // 12 perintah teratas sebagai daftar bernomor di dalam kartu
+    kategori: cmds.slice(0, 12).map(c => ({ judul: c.name, jumlah: '' })),
+    labelDaftar: 'PERINTAH — balas angkanya',
+    kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${cfg.edition}`
+  });
+  if (buf) {
+    try { await sock.sendMessage(m.chat, { image: buf, caption: `${meta.emoji} *${meta.title}* • ${cmds.length} perintah` }, { quoted: m.raw }); } catch (_) {}
+  }
+  return buf;
+}
+
 const SARAN_LIST = [
   '♟️ Tantang teman main *chess* dengan power-up bom & shield!',
   '🎲 Main *ludo* bareng — pakai 🔥 turbo dan 💣 bomb biar seru!',
@@ -335,6 +376,7 @@ module.exports = {
             if (banner0) await kirimBanner(sock, m, 'utama', text0); else await m.reply(text0);
           }
         } else {
+          // banner live (video) + ringkasan teks singkat
           const banner = loadBanner(targetCat);
           const text = buildMenuRingkas(registry, targetCat);
           if (banner) {
@@ -342,6 +384,12 @@ module.exports = {
           } else {
             await m.reply(text);
           }
+          // KARTU GAMBAR kategori (ala referensi) — visual lengkap + 12 perintah teratas
+          try {
+            const meta2 = CATEGORY_META[targetCat];
+            const cmds2 = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
+            await kirimKartuKategori(sock, m, targetCat, cmds2, meta2);
+          } catch (_) {}
         }
 
         // ===== MENU INTERAKTIF (interactive message) =====
