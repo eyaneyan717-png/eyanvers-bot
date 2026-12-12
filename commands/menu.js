@@ -167,7 +167,7 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
         const base = path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg');
         const cache = path.join(require('os').tmpdir(), 'banner-menu-640.jpg');
         if (!fs.existsSync(cache) || fs.statSync(cache).mtimeMs < fs.statSync(base).mtimeMs) {
-          require('child_process').execFileSync('convert', [base, '-resize', '640x', '-quality', '72', cache], { timeout: 15000 });
+          require('child_process').execFileSync('convert', [base, '-resize', '560x', '-quality', '62', '-strip', cache], { timeout: 15000 });
         }
         return fs.readFileSync(cache);
       } catch (_) {
@@ -190,12 +190,20 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
     tips: pick(TIPS),
     prefix: cfg.prefix[0],
     jmlKat: Math.max(14, Object.keys(CATEGORY_META).length),
+    // banner TIDAK ditanam di kartu (bikin PNG 1,1 MB); dikirim sebagai foto terpisah
+    banner: null,
     kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${cfg.edition}`
   });
   if (buf) {
+    // banner dipisah: foto hero dulu (lebih tajam & ringan), lalu kartu statistik
     try {
-      const cap = sudahLive ? '' : `*${cfg.botName.toUpperCase()}* • ${cfg.edition}`;
-      await sock.sendMessage(m.chat, { image: buf, ...(cap ? { caption: cap } : {}) }, { quoted: m.raw });
+      if (!sudahLive) {
+        const base = path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg');
+        if (fs.existsSync(base)) await sock.sendMessage(m.chat, { image: fs.readFileSync(base) }, { quoted: m.raw });
+      }
+    } catch (_) {}
+    try {
+      await sock.sendMessage(m.chat, { image: buf }, { quoted: m.raw });
     } catch (_) {}
   }
   // Panel interaktif TIDAK dikirim di sini.
@@ -210,18 +218,19 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
  */
 async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
   const kartu = require('../lib/kartu');
+  // banner dikirim terpisah seperti menu utama (kartu tetap ringan ~100KB)
+  try {
+    const file = BANNERS[targetCat] || 'menu.jpg';
+    const base = path.join(__dirname, '..', 'assets', 'banners', file);
+    if (fs.existsSync(base)) {
+      const cache = path.join(require('os').tmpdir(), 'bkat-' + String(targetCat).replace(/\W/g, '') + '.jpg');
+      try { if (!fs.existsSync(cache) || fs.statSync(cache).mtimeMs < fs.statSync(base).mtimeMs) require('child_process').execFileSync('convert', [base, '-resize', '720x', '-quality', '70', '-strip', cache], { timeout: 15000 }); } catch (_) {}
+      const isi = fs.existsSync(cache) ? fs.readFileSync(cache) : fs.readFileSync(base);
+      await sock.sendMessage(m.chat, { image: isi }, { quoted: m.raw });
+    }
+  } catch (_) {}
   const buf = await kartu.kartuMenu({
-    banner: (() => {
-      try {
-        const file = BANNERS[targetCat] || 'menu.jpg';
-        const base = path.join(__dirname, '..', 'assets', 'banners', file);
-        const cache = path.join(require('os').tmpdir(), 'banner-kat-' + targetCat.replace(/\W/g, '') + '.jpg');
-        if (!fs.existsSync(cache) || fs.statSync(cache).mtimeMs < fs.statSync(base).mtimeMs) {
-          require('child_process').execFileSync('convert', [base, '-resize', '640x', '-quality', '72', cache], { timeout: 15000 });
-        }
-        return fs.readFileSync(cache);
-      } catch (_) { return null; }
-    })(),
+    banner: null,
     nama: `${meta.emoji} ${meta.title}`,
     sapaan: `${cmds.length} perintah — balas angkanya untuk memakai`,
     owner: cfg.ownerName,
