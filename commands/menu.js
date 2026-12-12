@@ -209,7 +209,10 @@ async function kirimKartuMenu(sock, m, registry) {
             { id: `${cfg.prefix[0]}setwelcome`, title: '🌸 Template Welcome', description: '4 desain + kustom' },
             { id: `${cfg.prefix[0]}autorespon`, title: '💬 Auto-Respon', description: 'Balas otomatis kata kunci' },
             { id: `${cfg.prefix[0]}rp`, title: '🎭 Roleplay VN', description: 'Ngobrol sama karakter, dibalas suara!' },
-            { id: `${cfg.prefix[0]}aimodel`, title: '🧠 Model AI', description: 'Provider & model yang dipakai bot' }
+            { id: `${cfg.prefix[0]}aimodel`, title: '🧠 Model AI', description: 'Provider & model yang dipakai bot' },
+            { id: `${cfg.prefix[0]}apistatus`, title: '🔑 Status API', description: 'API kosong & tempat daftar gratis' },
+            { id: `${cfg.prefix[0]}apites`, title: '🧪 Tes API', description: 'Cek hidup/mati semua API' },
+            { id: `${cfg.prefix[0]}berita`, title: '📰 Berita', description: 'Berita terkini Kompas/Tribun' }
           ] },
         ...(cfg.links.channel ? [{ id: cfg.links.channel, text: '📢 SALURAN' }] : []),
         { id: `${cfg.prefix[0]}sewa`, text: '🔑 SEWA' },
