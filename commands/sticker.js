@@ -104,37 +104,22 @@ module.exports = {
       alias: ['quotely', 'quoted'],
       async run({ sock, m, arg }) {
         const text = arg || (m.quoted && m.quoted.text) || '';
-        if (!text) return m.reply(`Tulis: *${cfg.prefix[0]}qc teks quote kamu*`);
-        // kartu quote sederhana via ImageMagick
-        const name = m.pushName || 'Anon';
-        const safe = text.replace(/["\\$`]/g, '').slice(0, 300);
-        const { execFile } = require('child_process');
-        const { promisify } = require('util');
-        const execFileP = promisify(execFile);
-        const out = tools.tmp('png');
+        if (!text) return m.reply(`Tulis: *${cfg.prefix[0]}qc teks quote kamu*\n💡 atau reply pesan orang lalu ketik *${cfg.prefix[0]}qc*`);
+        await m.react('💬');
         try {
-          const lines = safe.match(/.{1,28}(\s|$)/g) || [safe];
-          // FIX: JANGAN gabung argumen jadi satu string — ImageMagick baru
-          // menolak "800x200 xc:#111827" (spasi memisah -size & kanvas).
-          const argC = [
-            '-size', '800x' + (160 + lines.length * 40), 'xc:#111827',
-            '-font', 'DejaVu-Sans', '-pointsize', '30', '-fill', 'white'
-          ];
-          lines.forEach((l, i) => {
-            const baris = l.trim().replace(/["\\]/g, '');
-            if (baris) argC.push('-annotate', `+60+${110 + i * 40}`, baris);
+          // KARTU QUOTE PREMIUM: gradient arang RIXX, avatar inisial, tanda kutip,
+          // watermark bot — bukan lagi kotak #111827 polos.
+          const { buatKartuQC } = require('../lib/qc-kartu');
+          const namaQC = (m.quoted && m.quoted.pushName) || m.pushName || 'Anon';
+          const jamQC = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
+          const png = await buatKartuQC({
+            teks: text, nama: namaQC, waktu: jamQC,
+            botName: cfg.botName, ownerName: cfg.ownerName
           });
-          argC.push('-pointsize', '22', '-fill', '#9ca3af',
-            '-annotate', `+60+${140 + lines.length * 40}`, `- ${name} • ${cfg.botName}`,
-            out);
-          await execFileP('convert', argC);
-          const png = fs.readFileSync(out);
           const webp = await tools.imageToSticker(png);
           await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
         } catch (e) {
           await m.reply('Gagal membuat quote sticker 😵 ' + e.message);
-        } finally {
-          try { fs.unlinkSync(out); } catch (_) {}
         }
       }
     },

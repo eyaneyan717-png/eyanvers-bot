@@ -391,20 +391,58 @@ module.exports = {
               uptime: runtime(process.uptime())
             });
           } catch (_) {}
-          // ===== BANNER LIVE 16:9 (dulu cuma foto statis -> "kayak bukan bot") =====
+          /* ===== MENU PRO: SATU pesan visual =====
+             dulu: panel status + video + kartu + panel tombol = 4 pesan beruntun
+             (foto kecil berjejer = keluhan "menu utama yg foto kecil").
+             Sekarang: satu kartu lebar: banner anime besar + logo + angka + jam
+             + 13 kategori bernomor. Tombol tap tetap dikirim sesudahnya. */
           let liveOk = false;
+          let kartuBuf = null;
           try {
-            // judul bot TIDAK ditulis lagi di sini (sudah ada di kartu & panel) -> cegah dobel
-            const jmlKatLive = Object.keys(CATEGORY_META).length;
-            const teksLive = `🧩 *${uniqueCommands(registry).length} fitur* • 📂 ${jmlKatLive} kategori siap dipakai\n` +
-              `ketik ${cfg.prefix[0]}menu1 – ${cfg.prefix[0]}menu${jmlKatLive} · ${cfg.prefix[0]}menu game · ${cfg.prefix[0]}menulist`;
-            liveOk = await kirimBanner(sock, m, 'utama', teksLive);
-          } catch (_) {}
-          const kartuBuf = await kirimKartuMenu(sock, m, registry, true);
-          if (!kartuBuf) {
-            // fallback teks bila render gambar gagal
-            const text0 = buildMenuRingkas(registry, null);
-            if (!liveOk) await kirimBanner(sock, m, 'utama', text0); else await m.reply(text0);
+            const katList = Object.entries(CATEGORY_META)
+              .map(([cat, meta]) => ({
+                judul: meta.title,
+                jumlah: uniqueCommands(registry).filter(c => c.category === cat && !c.hidden).length
+              }))
+              .filter(k => k.jumlah > 0);
+            let bannerBuf = null;
+            try { bannerBuf = fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg')); } catch (_) {}
+            const cuacaPro = await ambilCuacaKota().catch(() => '');
+            const pingPro = (() => {
+              try {
+                const w = sock.ws;
+                if (w && w._lastPong && w._lastPing) return Math.max(1, w._lastPong - w._lastPing) + ' ms';
+              } catch (_) {}
+              return '-';
+            })();
+            kartuBuf = await require('../lib/kartu').kartuMenuPro({
+              banner: bannerBuf,
+              nama: `${cfg.botName.toUpperCase()} BOT`,
+              sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}, mau dibantu apa hari ini?`,
+              totalFitur: uniqueCommands(registry).length,
+              runtime: runtime(process.uptime()),
+              uptime: runtime(process.uptime()),
+              owner: cfg.ownerName,
+              cuaca: cuacaPro,
+              group: db.settings().public ? 'PUBLIC' : 'SELF',
+              ping: pingPro,
+              jam: jam(),
+              hari: tanggal().split(',')[0],
+              tanggal: tanggal().split(', ')[1] || tanggal(),
+              kategori: katList,
+              kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${cfg.edition}`
+            });
+          } catch (e) { console.warn('[MENU] kartu pro gagal:', e.message.slice(0, 80)); }
+          if (kartuBuf) {
+            try { await sock.sendMessage(m.chat, { image: kartuBuf }, { quoted: m.raw }); } catch (_) {}
+          } else {
+            // fallback: banner live + teks ringkas
+            try {
+              const teksLive = `🧩 *${uniqueCommands(registry).length} fitur* siap dipakai\n` +
+                `ketik ${cfg.prefix[0]}menu1 – ${cfg.prefix[0]}menu${Object.keys(CATEGORY_META).length} · ${cfg.prefix[0]}menulist`;
+              liveOk = await kirimBanner(sock, m, 'utama', teksLive);
+            } catch (_) {}
+            if (!liveOk) await m.reply(buildMenuRingkas(registry, null));
           }
         } else {
           // banner live (video) + ringkasan teks singkat
