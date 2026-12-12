@@ -139,13 +139,30 @@ async function kirimKartuMenu(sock, m, registry) {
   const all = uniqueCommands(registry);
   const meta = db.settings();
   const cuaca = await ambilCuacaKota();
+  // daftar kategori bernomor (LENGKAP, ala RIXX + zxcoderid)
+  const daftarKat = Object.entries(CATEGORY_META).map(([cat, mta]) => ({
+    judul: mta.title,
+    jumlah: uniqueCommands(registry).filter(c => c.category === cat && !c.hidden).length,
+    id: cat
+  })).filter(k => k.jumlah > 0);
   const ping = (() => {
     const w = sock.ws;
     if (w && w._lastPong && w._lastPing) return Math.max(1, w._lastPong - w._lastPing) + ' ms';
     return '-';
   })();
   const buf = await kartu.kartuMenu({
-    banner: (() => { try { return fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg')); } catch (_) { return null; } })(),
+    banner: (() => {
+      try {
+        const base = path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg');
+        const cache = path.join(require('os').tmpdir(), 'banner-menu-640.jpg');
+        if (!fs.existsSync(cache) || fs.statSync(cache).mtimeMs < fs.statSync(base).mtimeMs) {
+          require('child_process').execFileSync('convert', [base, '-resize', '640x', '-quality', '72', cache], { timeout: 15000 });
+        }
+        return fs.readFileSync(cache);
+      } catch (_) {
+        try { return fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg')); } catch (_) { return null; }
+      }
+    })(),
     nama: `${cfg.botName.toUpperCase()} BOT`,
     sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}, mau dibantu apa hari ini?`,
     owner: cfg.ownerName,
@@ -158,6 +175,7 @@ async function kirimKartuMenu(sock, m, registry) {
     jam: jam(),
     hari: tanggal().split(',')[0],
     tanggal: tanggal().split(', ')[1] || tanggal(),
+    kategori: daftarKat,
     kaki: `by ${cfg.ownerName} • ${cfg.botName} Premium Experience • ${cfg.edition}`
   });
   if (buf) {
@@ -173,12 +191,21 @@ async function kirimKartuMenu(sock, m, registry) {
       text: `Pilih kategori, atau ketik *${cfg.prefix[0]}menu*`,
       footer: `${cfg.botName} • ${cfg.edition}`,
       buttons: [
-        { id: `${cfg.prefix[0]}menulist`, text: '☰ BUKA MENU' },
-        { id: `${cfg.prefix[0]}gamecenter`, text: '🎮 GAME' },
-        { id: `${cfg.prefix[0]}menu downloader`, text: '⬇ DOWNLOADER' },
-        // tombol utama ala zxcoderid: saluran / sewa / owner
+        // select LENGKAP semua kategori (ala zxcoderid dashboard)
+        { type: 'select', title: '📂 PILIH KATEGORI', rows: daftarKat.map((k, i) => ({
+            id: `${cfg.prefix[0]}menu ${k.id}`,
+            title: `${i + 1}. ${k.judul}`.slice(0, 24),
+            description: `${k.jumlah} fitur siap dipakai`.slice(0, 72)
+          })) },
+        { type: 'select', title: '🔥 POPULER', rows: [
+            { id: `${cfg.prefix[0]}gamecenter`, title: '🎮 Game Center', description: 'Semua game arcade & papan' },
+            { id: `${cfg.prefix[0]}menu downloader`, title: '⬇ Downloader', description: 'TikTok/IG/YouTube/Spotify' },
+            { id: `${cfg.prefix[0]}menu ai`, title: '🤖 AI Chat', description: 'Tanya AI apa saja' },
+            { id: `${cfg.prefix[0]}menu sticker`, title: '🎨 Sticker Lab', description: 'Bikin stiker dari foto/video' },
+            { id: `${cfg.prefix[0]}menu ekonomi`, title: '💰 Ekonomi', description: 'Uang, bank, angpao' }
+          ] },
         ...(cfg.links.channel ? [{ id: cfg.links.channel, text: '📢 SALURAN' }] : []),
-        { id: `${cfg.prefix[0]}sewa`, text: '🔑 SEWA BOT' },
+        { id: `${cfg.prefix[0]}sewa`, text: '🔑 SEWA' },
         { id: `${cfg.prefix[0]}owner`, text: '👑 OWNER' }
       ]
     }, m.raw);
