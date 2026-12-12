@@ -187,17 +187,24 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
         // tampilkan teks bila mode teks/dua
         if (mode !== 'vn') await m.reply(`${head}\n\n${replyText}`);
 
-        // VOICE NOTE — SUARA NEURAL per karakter (bukan Google TTS lagi)
+        // VOICE NOTE — PRIORITAS: klip asli anime, fallback TTS neural
         if (mode !== 'teks') {
           try {
             const voiceNeural = require('../lib/voice-neural');
-            const vn = await voiceNeural.voiceNote(replyText, character);
+            const voiceAnime = require('../lib/voice-anime');
+            // 1) karakter punya klip anime asli -> campur dialek (asli + pengisi)
+            let vn = null;
+            if (voiceAnime.ada(character)) {
+              vn = await voiceNeural.vnAnime(replyText, character);
+            }
+            // 2) tidak ada klip / gagal -> TTS neural biasa
+            if (!vn) vn = await voiceNeural.voiceNote(replyText, character);
             await sock.sendMessage(m.chat, {
               audio: vn.buffer,
               mimetype: vn.mimetype,
               ptt: true
             }, { quoted: m.raw });
-            if (mode === 'vn') await m.react('🎙️');
+            if (mode === 'vn') await m.react(vn.sumber === 'anime-asli' ? '🎬' : '🎙️');
           } catch (e) {
             // semua mesin suara gagal -> tetap kirim teks supaya jawaban tidak hilang
             if (mode === 'vn') {
@@ -220,37 +227,32 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
       }
     },
 
-    /* kelola sampel suara kloning per karakter */
-    suarakarakter: {
-      name: 'suarakarakter', desc: '🎭 Simpan sampel suara karakter (kloning asli)', usage: 'suarakarakter <nama> (reply audio) | suarakarakter status',
-      alias: ['kloning', 'suaraklon', 'sampelsuara'],
+    /* kelola klip suara ASLI anime */
+    animelip: {
+      name: 'animelip', desc: '🎬 Simpan klip suara ASLI anime (reply video/audio)', usage: 'animelip <karakter> | animelip status',
+      alias: ['ambilsuara', 'klipanime', 'suaraanime', 'voiceanime'],
       async run({ m, arg, sock }) {
-        const vc = require('../lib/voice-clone');
-        const st = vc.status();
+        const va = require('../lib/voice-anime');
         const bersih = (arg || '').trim();
+        const daftarAda = va.daftar();
 
         if (!bersih || /^(status|cek)$/i.test(bersih)) {
-          const refs = st.referensi.length ? st.referensi.join(', ') : '(belum ada)';
           return m.reply(
-            `🎭 *SUARA KARAKTER (KLONING)*\n━━━━━━━━━━━━━━━━\n` +
-            `📁 Folder     : voices/\n` +
-            `🎙️ Sampel ada : ${refs}\n` +
-            `🔑 HF token   : ${st.token ? 'TERPASANG ✅' : 'belum ❌'}\n\n` +
-            `📋 *Cara pakai:*\n` +
-            `1. Kirim/reply *voice note 5–15 detik* dengan caption:\n` +
-            `   *${cfg.prefix[0]}suarakarakter rem*\n` +
-            `2. Bot simpan sebagai *voices/rem.mp3*\n` +
-            `3. Bot tanya transkripnya — balas dengan teks persis isi VN itu\n` +
-            `4. Setelah lengkap, *.rp rem* memakai suara KLONING\n\n` +
-            `⚠️ ${st.pesan}`
+            `🎬 *SUARA ASLI ANIME*\n━━━━━━━━━━━━━━━━\n` +
+            `Koleksi bot: *${daftarAda.length} karakter*\n` +
+            `${daftarAda.length ? daftarAda.join(' · ') : '(kosong)'}\n\n` +
+            `📋 *Tambah klip baru:*\n` +
+            `1. Cari video/audio anime karakter di galeri/YT\n` +
+            `2. Kirim *video* atau *audio* (reply juga boleh)\n` +
+            `3. Caption: *${cfg.prefix[0]}animelip rem*\n` +
+            `4. Bot potong audionya → simpan ke koleksi\n\n` +
+            `✨ Semakin banyak klip, semakin variatif suaranya.`
           );
         }
 
-        // simpan sampel
         const nama = bersih.toLowerCase().replace(/[^a-z0-9]/g, '');
         if (!nama) return m.reply('❌ Nama karakter tidak valid.');
 
-        // ambil audio dari pesan ini atau yang di-reply
         const mm = m.msg?.message || {};
         const q = mm.extendedTextMessage?.contextInfo || {};
         const Q = q.quotedMessage;
@@ -261,132 +263,83 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
           : null;
         if (!sumber) {
           return m.reply(
-            `🎙️ *SIMPAN SAMPEL SUARA*\n\n` +
-            `Reply salah satu ini dengan caption *${cfg.prefix[0]}suarakarakter ${nama}*:\n` +
-            `• 🎤 Voice note (5–15 detik)\n` +
-            `• 📎 File audio (.mp3/.ogg/.m4a/.wav)\n` +
-            `• 🎬 Video (audionya diambil otomatis)\n\n` +
-            `Setelah tersimpan, bot minta transkripnya.`);
+            `🎬 *SIMPAN SUARA ANIME*\n\n` +
+            `Reply *video* atau *audio* karakter, dengan caption:\n` +
+            `*${cfg.prefix[0]}animelip ${nama}*\n\n` +
+            `Bot ambil audionya saja (video dipotong via ffmpeg).`);
         }
         try {
           const { downloadMediaMessage } = require('@whiskeysockets/baileys');
           let buf = await downloadMediaMessage(sumber, 'buffer', {}, { logger: undefined, reuploadRequest: sock.updateMediaMessage });
-          // kalau dokumen/video/bukan mp3 -> konversi ke mp3 mono 44.1k via ffmpeg
-          const jenis = Object.keys(sumber.message || {})[0] || '';
-          if (!/audioMessage/.test(jenis)) {
-            const tools = require('../lib/tools');
-            const os = require('os');
-            const pathM = require('path');
-            const fsM = require('fs');
-            const masuk = pathM.join(os.tmpdir(), 'sampel-masuk-' + Date.now());
-            const keluar = masuk + '.mp3';
-            fsM.writeFileSync(masuk, buf);
-            try {
-              await tools.ffmpeg(['-y', '-i', masuk, '-vn', '-ac', '1', '-ar', '44100', '-b:a', '128k', keluar]);
-              buf = fsM.readFileSync(keluar);
-            } finally {
-              try { fsM.unlinkSync(masuk); } catch (_) {}
-              try { fsM.unlinkSync(keluar); } catch (_) {}
-            }
-          }
-          if (buf.length < 8000) return m.reply('❌ Audio terlalu pendek. Kirim 5–15 detik.');
-          if (buf.length > 3 * 1024 * 1024) return m.reply('❌ Audio terlalu besar (maks 3 MB).');
-          vc.DIR_SUARA && require('fs').mkdirSync(vc.DIR_SUARA, { recursive: true });
+          if (buf.length < 5000) return m.reply('❌ Media terlalu kecil.');
+          if (buf.length > 20 * 1024 * 1024) return m.reply('❌ Terlalu besar (maks 20 MB).');
+
+          const tools = require('../lib/tools');
           const fs = require('fs');
+          const os = require('os');
           const path = require('path');
-          fs.writeFileSync(path.join(vc.DIR_SUARA, nama + '.mp3'), buf);
-          return m.reply(
-            `✅ *SAMPEL TERSIMPAN*\n\n🎭 Karakter: *${nama}*\n📦 ${(buf.length / 1024).toFixed(1)} KB\n📁 voices/${nama}.mp3\n\n` +
-            `📝 *LANGKAH TERAKHIR — TRANSKRIP*\nBot butuh teks *persis* isi voice note tadi.\nBalas dengan:\n*${cfg.prefix[0]}transkripsi ${nama} isi vn tadi apa adanya*\n\nContoh: *${cfg.prefix[0]}transkripsi ${nama} Halo namaku Rem, senang bertemu*`
-          );
-        } catch (e) {
-          return m.reply('⚠️ Gagal menyimpan sampel: ' + e.message);
-        }
-      }
-    },
-
-    /* simpan transkrip sampel suara */
-    transkripsi: {
-      name: 'transkripsi', desc: 'Simpan transkrip audio sampel suara karakter', usage: 'transkripsi <karakter> <teks persis>',
-      alias: ['transkripsisuara', 'tekssampel'],
-      async run({ m, arg }) {
-        const vc = require('../lib/voice-clone');
-        const raw = (arg || '').trim();
-        const [namaRaw, ...sisa] = raw.split(' ');
-        const teks = sisa.join(' ').trim();
-        const nama = (namaRaw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (!nama || !teks) {
-          return m.reply(`📝 *TRANSLITERASI SAMPEL*\n\nPakai: *${cfg.prefix[0]}transkripsi rem Halo namaku Rem, senang bertemu*\n\nTeks harus *persis* dengan isi voice note sampelnya.`);
-        }
-        const ref = vc.cariReferensi(nama);
-        if (!ref) return m.reply(`❌ Belum ada sampel untuk *${nama}*. Kirim VN dulu dengan caption *${cfg.prefix[0]}suarakarakter ${nama}*`);
-        const fs = require('fs');
-        const path = require('path');
-        fs.writeFileSync(path.join(vc.DIR_SUARA, nama + '.txt'), teks);
-        return m.reply(`✅ *TRANSLITERASI TERSIMPAN*\n\n🎭 ${nama.toUpperCase()}\n📝 "${teks.slice(0, 120)}"\n\n🎙️ Sekarang coba: *${cfg.prefix[0]}rp ${nama} halo*`);
-      }
-    },
-
-    /* antrean kloning suara */
-    antresuara: {
-      name: 'antresuara', desc: '⏳ Lihat/proses antrean kloning suara', usage: 'antresuara [proses|hapus <id>]',
-      alias: ['antre', 'antrikloning'],
-      async run({ m, arg }) {
-        const antre = require('../lib/voice-antre');
-        const aksi = (arg || '').trim().toLowerCase();
-
-        if (aksi === 'proses') {
-          await m.reply('⏳ Memproses antrean… (maks 3 per putaran)');
-          const hasil = await antre.proses();
-          if (!hasil.berhasil.length) {
-            return m.reply(`⏳ *ANTREAN BELUM BISA DIPROSES*\n\n` +
-              `Sisa antrean: ${hasil.sisa}\n` +
-              `Alasan: ${hasil.gagal[0]?.alasan || 'tidak ada'}\n\n` +
-              `_Kuota GPU gratis habis untuk hari ini — coba lagi besok, atau gunakan .hpsuara untuk hapus._`);
+          const masuk = path.join(os.tmpdir(), 'anime-masuk-' + Date.now());
+          const keluar = masuk + '.mp3';
+          fs.writeFileSync(masuk, buf);
+          try {
+            // ambil audio saja, mono 44.1k, batasi 15 detik pertama
+            await tools.ffmpeg(['-y', '-i', masuk, '-vn', '-t', '15', '-ac', '1', '-ar', '44100', '-b:a', '128k', keluar]);
+            buf = fs.readFileSync(keluar);
+          } finally {
+            try { fs.unlinkSync(masuk); } catch (_) {}
+            try { fs.unlinkSync(keluar); } catch (_) {}
           }
-          let teks = `✅ *ANTREAN DIPROSES*\n\nBerhasil: ${hasil.berhasil.length}\n`;
-          for (const b of hasil.berhasil) teks += `🎙️ ${b.item.karakter}\n`;
-          teks += `\nSisa: ${hasil.sisa}`;
-          return m.reply(teks);
+          if (buf.length < 5000) return m.reply('❌ Audio hasil potong kosong.');
+          const simpan = va.simpanKlip(nama, buf);
+          if (!simpan) return m.reply('⚠️ Gagal menyimpan klip.');
+          const total = va.klipUntuk(nama).length;
+          return m.reply(
+            `✅ *KLIP ANIME TERSIMPAN*\n\n` +
+            `🎭 Karakter : *${nama}*\n` +
+            `📦 Ukuran   : ${(buf.length / 1024).toFixed(1)} KB\n` +
+            `🎬 Total klip: ${total}\n\n` +
+            `Sekarang coba: *${cfg.prefix[0]}rp ${nama} halo*\n` +
+            `_Suara VN akan memakai klip anime asli._`);
+        } catch (e) {
+          return m.reply('⚠️ Gagal memproses media: ' + e.message.slice(0, 80));
         }
-
-        if (aksi.startsWith('hapus ')) {
-          const id = aksi.split(' ')[1];
-          antre.hapus(id);
-          return m.reply(`🗑️ Antrean ${id} dihapus.`);
-        }
-
-        const daftar = antre.daftarAntre();
-        if (!daftar.length) {
-          return m.reply(`⏳ *ANTREAN KLONING KOSONG*\n\nSemua permintaan sudah diproses.\n\n_Saat kuota GPU habis, permintaan kloning otomatis masuk antrean agar tidak hilang._`);
-        }
-        return m.reply(`⏳ *ANTREAN KLONING SUARA* (${daftar.length})\n━━━━━━━━━━━━━━━━\n` +
-          daftar.map((x, i) => `${i + 1}. *${x.karakter}* — "${x.teks}…" (coba ${x.percobaan}×)`).join('\n') +
-          `\n\n📌 *Proses ulang:* *${cfg.prefix[0]}antresuara proses*\n🗑️ *Hapus:* *${cfg.prefix[0]}antresuara hapus <id>*`);
       }
     },
 
-    /* hapus sampel suara karakter */
-    hpsuara: {
-      name: 'hpsuara', desc: '🗑️ Hapus sampel suara karakter', usage: 'hpsuara <karakter>',
-      alias: ['hapussuara', 'delsuara'],
+    /* daftar karakter dengan suara anime asli */
+    daftaranime: {
+      name: 'daftaranime', desc: '🎬 Daftar karakter yang punya suara asli anime', usage: 'daftaranime',
+      alias: ['animevoice', 'suaraanimeada', 'listanime'],
+      async run({ m }) {
+        const va = require('../lib/voice-anime');
+        const d = va.daftar();
+        if (!d.length) {
+          return m.reply(`🎬 Belum ada klip anime.\n\nReply video/audio + caption *${cfg.prefix[0]}animelip <karakter>*`);
+        }
+        const detail = d.map(k => {
+          const n = va.klipUntuk(k).length;
+          return `• *${k}* — ${n} klip`;
+        }).join('\n');
+        return m.reply(`🎬 *SUARA ASLI ANIME* (${d.length} karakter)\n━━━━━━━━━━━━━━━━\n${detail}\n\n` +
+          `▶️ Coba: *${cfg.prefix[0]}rp rem halo*\n` +
+          `📥 Tambah: reply video + *${cfg.prefix[0]}animelip <karakter>*\n` +
+          `🗑️ Hapus: *${cfg.prefix[0]}hpanime <karakter>*`);
+      }
+    },
+
+    /* hapus klip anime karakter */
+    hpanime: {
+      name: 'hpanime', desc: '🗑️ Hapus klip suara anime karakter', usage: 'hpanime <karakter>',
+      alias: ['hapusanime', 'delanime'],
       async run({ m, arg }) {
-        const vc = require('../lib/voice-clone');
-        const fs = require('fs');
-        const path = require('path');
+        const va = require('../lib/voice-anime');
         const nama = (arg || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
         if (!nama) {
-          const ada = vc.daftarReferensi();
-          return m.reply(`🗑️ *HAPUS SAMPEL SUARA*\n\nSampel tersimpan: ${ada.length ? ada.join(', ') : '(kosong)'}\n\nPakai: *${cfg.prefix[0]}hpsuara rem*`);
+          return m.reply(`🗑️ *HAPUS KLIP ANIME*\n\nAda: ${va.daftar().join(', ') || '(kosong)'}\n\nPakai: *${cfg.prefix[0]}hpanime rem*`);
         }
-        const ref = vc.cariReferensi(nama);
-        if (!ref) return m.reply(`ℹ️ Tidak ada sampel untuk *${nama}*.`);
-        let hapus = 0;
-        for (const ext of ['.mp3', '.wav', '.ogg', '.m4a', '.txt']) {
-          const f = path.join(vc.DIR_SUARA, nama + ext);
-          try { if (fs.existsSync(f)) { fs.unlinkSync(f); hapus++; } } catch (_) {}
-        }
-        return m.reply(`🗑️ Sampel *${nama}* dihapus (${hapus} berkas).\n\nKarakter ini kembali memakai suara Edge Neural.`);
+        if (!va.ada(nama)) return m.reply(`ℹ️ Tidak ada klip untuk *${nama}*.`);
+        const n = va.hapusKlip(nama);
+        return m.reply(`🗑️ ${n} klip *${nama}* dihapus.\n\nKarakter ini kembali memakai suara TTS neural.`);
       }
     },
 
@@ -414,10 +367,10 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
           `🔊 *${voice}*\n   ${karakter.join(' · ')}`).join('\n\n');
         // karakter yang sudah punya sampel kloning
         let klon = [];
-        try { klon = require('../lib/voice-clone').daftarReferensi(); } catch (_) {}
+        try { klon = require('../lib/voice-anime').daftar(); } catch (_) {}
         const blokKlon = klon.length
-          ? `\n\n🎭 *SUARA KLONING (paling mirip)*\n   ${klon.join(' · ')}\n   _Suara asli dari sampel yang kamu kirim_`
-          : `\n\n💡 *Mau suara karakter asli?*\n   Kirim VN 5–15 detik dengan caption\n   *${cfg.prefix[0]}suarakarakter rem* lalu *${cfg.prefix[0]}transkripsi rem <teks>*`;
+          ? `\n\n🎬 *SUARA ASLI ANIME* (${klon.length})\n   ${klon.join(' · ')}\n   _Rekaman asli karakter, dipadukan narasi_`
+          : `\n\n💡 *Mau suara karakter asli?*\n   Reply video anime + *${cfg.prefix[0]}animelip rem*`;
         return m.reply(`🎙️ *SUARA PER KARAKTER*\n━━━━━━━━━━━━━━━━\n${baris}${blokKlon}\n\n💡 Dengar contoh: *${cfg.prefix[0]}rpsuara rem*`);
       }
     },
