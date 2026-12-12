@@ -511,7 +511,14 @@ ${kotak({ judul: '📊 STATISTIK', baris: [
                   { id: `${cfg.prefix[0]}truthdare`, title: '🎯 Truth or Dare', description: 'Main sama teman' },
                   { id: `${cfg.prefix[0]}setwelcome`, title: '🌸 Template Welcome', description: '4 desain + kustom' },
                   { id: `${cfg.prefix[0]}autorespon`, title: '💬 Auto-Respon', description: 'Balas otomatis kata kunci' },
-                  { id: `${cfg.prefix[0]}rp`, title: '🎭 Roleplay VN', description: 'Karakter balas dengan suara' }
+                  { id: `${cfg.prefix[0]}rp`, title: '🎭 Roleplay VN', description: 'Karakter balas dengan suara' },
+                  { id: `${cfg.prefix[0]}tebakgambar`, title: '🖼️ Tebak Gambar', description: 'Kuis gambar dari internet' },
+                  { id: `${cfg.prefix[0]}tebaklagu`, title: '🎧 Tebak Lagu', description: 'Tebak judul dari potongan audio' },
+                  { id: `${cfg.prefix[0]}tebakbendera`, title: '🚩 Tebak Bendera', description: 'Bendera negara mana ini?' },
+                  { id: `${cfg.prefix[0]}pinterest`, title: '📌 Pinterest', description: 'Cari gambar Pinterest' },
+                  { id: `${cfg.prefix[0]}health`, title: '🏥 Kesehatan Bot', description: 'Memori, uptime, DB, API' },
+                  { id: `${cfg.prefix[0]}botstats`, title: '📊 Statistik Bot', description: 'Top perintah & pemakaian' },
+                  { id: `${cfg.prefix[0]}antifoto`, title: '🚫 Anti-Foto', description: 'Blokir gambar/stiker di grup' }
                 ] },
                 { id: `${cfg.prefix[0]}gamecenter`, text: '🎮 Game Center' },
                 { id: `${cfg.prefix[0]}cepat`, text: '📊 Dashboard' },

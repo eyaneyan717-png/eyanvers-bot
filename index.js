@@ -127,6 +127,19 @@ async function startBot() {
       reminder.restoreAll(sock);
       adzan.restoreAll(sock);
       require('./lib/updater').startScheduler(sock);
+      /* auto-bio berkala (efek nyata: bio WhatsApp bot diperbarui tiap 15 menit) */
+      try {
+        if (sock._bioTimer) clearInterval(sock._bioTimer);
+        sock._bioTimer = setInterval(async () => {
+          try {
+            if (!db.settings().autobio) return;
+            const jam = Math.floor(process.uptime() / 3600);
+            const cmd = [...new Set([...registry.values()].map(c => c.name))].length;
+            await sock.updateProfileStatus(`🤖 ${cfg.botName} · ${cmd} fitur · online ${jam}j`);
+          } catch (_) {}
+        }, 15 * 60 * 1000);
+        if (sock._bioTimer.unref) sock._bioTimer.unref();
+      } catch (_) {}
     }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
@@ -234,6 +247,16 @@ async function handleMessage(msg) {
     const gate = require('./lib/gatekeeper');
     const hasil = await gate.praProses(sock, msg, m, g, settings, ownerMode);
     if (hasil.blocked) return;
+  }
+
+  /* ---- AUTO-REACT (lib/gatekeeper2.js) ---- */
+  { try { await require('./lib/gatekeeper2').autoReaksi(sock, msg, settings); } catch (_) {} }
+
+  /* ---- ANTI-FOTO / ANTI-STIKER / ANTI-TAG ---- */
+  if (m.isGroup && g) {
+    const mod2 = require('./lib/gatekeeper2');
+    const cek = await mod2.moderasi(sock, msg, m, g, ownerMode);
+    if (cek.blocked) return;
   }
 
   /* ============ MODERASI ============ */
