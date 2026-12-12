@@ -219,6 +219,62 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
       }
     },
 
+    /* ====== STT: DENGAR VOICE NOTE (roleplay suara 2 arah) ======
+     * .dengar (reply VN)        -> transkrip saja
+     * .dengar rp rem (reply VN) -> transkrip + Rem menjawab pakai VN
+     */
+    dengar: {
+      name: 'dengar', desc: '👂 Dengar voice note & transkrip (Whisper) — bisa lanjut roleplay', usage: 'dengar [rp <karakter>] (reply VN)',
+      alias: ['stt', 'transkrip', 'dengarvn', 'bacasuaraku'],
+      category: 'ai',
+      async run({ sock, m, args, arg }) {
+        if (!m.quoted) return m.reply(`Balas/quote *voice note* dengan:\n*${cfg.prefix[0]}dengar* — transkrip saja\n*${cfg.prefix[0]}dengar rp rem* — Rem dengar & jawab pakai suara 🎙️`);
+        const tipe = m.quoted.type || '';
+        if (!/audio|ptt|voice/.test(tipe)) return m.reply('Itu bukan voice note 🎙️');
+        await m.react('👂');
+        let teks;
+        try {
+          const buf = await m.quoted.download();
+          if (!buf) return m.reply('Gagal mengunduh voice note');
+          if (buf.length > 8 * 1024 * 1024) return m.reply('Voice note terlalu panjang (maks 8 MB / ±8 menit)');
+          teks = await ai.sttTranskripsi(buf, 'id');
+        } catch (e) {
+          return m.reply(`👂 Gagal mendengarkan: ${e.message.slice(0, 90)}\n\n_Pastikan GROQ_API_KEY terpasang (Whisper ada di Groq)._`);
+        }
+        if (!teks) return m.reply('Tidak ada suara yang terdengar 🤔');
+
+        // mode roleplay: transkrip -> jawab karakter via VN
+        const modeRp = /^(rp|roleplay|peran)\s+/i.test(arg || '');
+        if (!modeRp) {
+          return m.reply(`👂 *YANG KUDENGAR:*\n\n_"${teks}"_\n\n💡 Lanjut roleplay suara: *${cfg.prefix[0]}dengar rp rem* (balas VN yang sama)`);
+        }
+        const karakter = (arg || '').replace(/^(rp|roleplay|peran)\s+/i, '').trim().toLowerCase() || 'rem';
+        await m.reply(`👂 Aku dengar: _"${teks}"_\n🎭 ${karakter.toUpperCase()} sedang menjawab...`);
+
+        const kunci = m.sender + ':' + karakter;
+        if (!rpHistory.has(kunci)) rpHistory.set(kunci, []);
+        const hist = rpHistory.get(kunci);
+        let balasan;
+        try {
+          balasan = await ai.roleplay(karakter, teks, hist.slice(-8));
+        } catch (e) {
+          return m.reply('Karakternya lagi sibuk, coba lagi ya.');
+        }
+        hist.push({ role: 'user', content: teks }, { role: 'assistant', content: balasan });
+        if (hist.length > 24) hist.splice(0, hist.length - 24);
+        rpSetSesi(m.sender, karakter);
+
+        await m.reply(`🎭 *${karakter.toUpperCase()}*\n\n${balasan}`);
+        try {
+          const untukSuara = String(balasan).replace(/[*_~`>#|]/g, '')
+            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/gu, '').replace(/\s+/g, ' ').trim();
+          const vn = await tools.ttsVoiceNote(untukSuara, 'id');
+          await sock.sendMessage(m.chat, { audio: vn.buffer, mimetype: vn.mimetype, ptt: true }, { quoted: m.raw });
+          await m.react('🎙️');
+        } catch (_) {}
+      }
+    },
+
     aireset: {
       name: 'aireset', desc: 'Reset ingatan percakapan AI kamu', usage: 'aireset',
       async run({ m }) {
