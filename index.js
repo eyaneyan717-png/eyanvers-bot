@@ -229,6 +229,13 @@ async function handleMessage(msg) {
   /* ban check */
   if ((settings.banned || []).includes(m.sender) && !ownerMode) return;
 
+  /* ---- AUTO-READ / AUTO-TYPING / ANTI-BOT (lib/gatekeeper.js) ---- */
+  {
+    const gate = require('./lib/gatekeeper');
+    const hasil = await gate.praProses(sock, msg, m, g, settings, ownerMode);
+    if (hasil.blocked) return;
+  }
+
   /* ============ MODERASI ============ */
   const mod = require('./lib/moderation');
 

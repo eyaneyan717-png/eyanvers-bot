@@ -214,7 +214,9 @@ async function kirimKartuMenu(sock, m, registry) {
             { id: `${cfg.prefix[0]}apites`, title: '🧪 Tes API', description: 'Cek hidup/mati semua API' },
             { id: `${cfg.prefix[0]}berita`, title: '📰 Berita', description: 'Berita terkini Kompas/Tribun' },
             { id: `${cfg.prefix[0]}ceklangganan`, title: '👑 Langganan Saya', description: 'Tier, sisa hari & limit harian' },
-            { id: `${cfg.prefix[0]}paket`, title: '💰 Paket & Harga', description: 'Premium/VIP + cara beli' }
+            { id: `${cfg.prefix[0]}paket`, title: '💰 Paket & Harga', description: 'Premium/VIP + cara beli' },
+            { id: `${cfg.prefix[0]}aiimage`, title: '🎨 AI Image', description: 'Buat gambar dari teks (gratis)' },
+            { id: `${cfg.prefix[0]}statserver`, title: '📊 Statistik Server', description: 'RAM, uptime, load, DB & aktivitas' }
           ] },
         ...(cfg.links.channel ? [{ id: cfg.links.channel, text: '📢 SALURAN' }] : []),
         { id: `${cfg.prefix[0]}sewa`, text: '🔑 SEWA' },
