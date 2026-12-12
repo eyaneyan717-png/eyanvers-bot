@@ -117,6 +117,75 @@ async function kirimBanner(sock, m, cat, text) {
   return false;
 }
 
+
+/* ================= MENU CARD (gambar profil bot ala video) =================
+ * .menu  -> gambar kartu: banner + owner + group + ping + uptime + total fitur
+ *           + runtime + cuaca live + jam berjalan + tombol BUKA MENU
+ */
+let cuacaCache = { v: '', t: 0 };
+async function ambilCuacaKota() {
+  if (Date.now() - cuacaCache.t < 10 * 60 * 1000) return cuacaCache.v;
+  try {
+    const tools = require('../lib/tools');
+    const w = await tools.weather('Pekanbaru');
+    const v = `${w.city || 'Pekanbaru'} • ${w.desc || 'Berawan'} ${w.temp != null ? w.temp + '°C' : ''}`.trim();
+    cuacaCache = { v, t: Date.now() };
+    return v;
+  } catch (_) { return cuacaCache.v || ''; }
+}
+
+async function kirimKartuMenu(sock, m, registry) {
+  const kartu = require('../lib/kartu');
+  const all = uniqueCommands(registry);
+  const meta = db.settings();
+  const cuaca = await ambilCuacaKota();
+  const ping = (() => {
+    const w = sock.ws;
+    if (w && w._lastPong && w._lastPing) return Math.max(1, w._lastPong - w._lastPing) + ' ms';
+    return '-';
+  })();
+  const buf = await kartu.kartuMenu({
+    banner: (() => { try { return fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg')); } catch (_) { return null; } })(),
+    nama: `${cfg.botName.toUpperCase()} BOT`,
+    sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}, mau dibantu apa hari ini?`,
+    owner: cfg.ownerName,
+    group: meta.public ? 'PUBLIC' : 'SELF',
+    ping,
+    uptime: runtime(process.uptime()),
+    totalFitur: String(all.length),
+    runtime: runtime(process.uptime()),
+    cuaca,
+    jam: jam(),
+    hari: tanggal().split(',')[0],
+    tanggal: tanggal().split(', ')[1] || tanggal(),
+    kaki: `by ${cfg.ownerName} • ${cfg.botName} Premium Experience • ${cfg.edition}`
+  });
+  if (buf) {
+    try {
+      await sock.sendMessage(m.chat, { image: buf, caption: `*${cfg.botName.toUpperCase()}* • ${cfg.edition}` }, { quoted: m.raw });
+    } catch (_) {}
+  }
+  // panel BUKA MENU (tombol); caption di atas sengaja polos agar tombol tetap dirender
+  try {
+    const panel = require('../lib/panel');
+    await panel.sendInteractive(sock, m.chat, {
+      title: `🌐 ${cfg.botName}`,
+      text: `Pilih kategori, atau ketik *${cfg.prefix[0]}menu*`,
+      footer: `${cfg.botName} • ${cfg.edition}`,
+      buttons: [
+        { id: `${cfg.prefix[0]}menulist`, text: '☰ BUKA MENU' },
+        { id: `${cfg.prefix[0]}gamecenter`, text: '🎮 GAME' },
+        { id: `${cfg.prefix[0]}menu downloader`, text: '⬇ DOWNLOADER' },
+        // tombol utama ala zxcoderid: saluran / sewa / owner
+        ...(cfg.links.channel ? [{ id: cfg.links.channel, text: '📢 SALURAN' }] : []),
+        { id: `${cfg.prefix[0]}sewa`, text: '🔑 SEWA BOT' },
+        { id: `${cfg.prefix[0]}owner`, text: '👑 OWNER' }
+      ]
+    }, m.raw);
+  } catch (_) {}
+  return buf;
+}
+
 const SARAN_LIST = [
   '♟️ Tantang teman main *chess* dengan power-up bom & shield!',
   '🎲 Main *ludo* bareng — pakai 🔥 turbo dan 💣 bomb biar seru!',
@@ -229,13 +298,23 @@ module.exports = {
         const validCat = Object.keys(CATEGORY_META).find(c => c === cat || c.startsWith(cat));
         const targetCat = args[0] && validCat ? validCat : null;
 
-        const banner = loadBanner(targetCat || 'utama');
-        const text = buildMenuRingkas(registry, targetCat);
-
-        if (banner) {
-          await kirimBanner(sock, m, targetCat || 'utama', text);
+        if (!targetCat) {
+          // ===== MENU UTAMA = KARTU GAMBAR (ala video) =====
+          const kartuBuf = await kirimKartuMenu(sock, m, registry);
+          if (!kartuBuf) {
+            // fallback teks bila render gambar gagal
+            const banner0 = loadBanner('utama');
+            const text0 = buildMenuRingkas(registry, null);
+            if (banner0) await kirimBanner(sock, m, 'utama', text0); else await m.reply(text0);
+          }
         } else {
-          await m.reply(text);
+          const banner = loadBanner(targetCat);
+          const text = buildMenuRingkas(registry, targetCat);
+          if (banner) {
+            await kirimBanner(sock, m, targetCat, text);
+          } else {
+            await m.reply(text);
+          }
         }
 
         // ===== MENU INTERAKTIF (interactive message) =====
@@ -376,6 +455,26 @@ ${kotak({ judul: '📊 STATISTIK', baris: [
         const picks = new Set();
         while (picks.size < 4) picks.add(pick(SARAN_LIST));
         await m.reply(`💡 *SARAN FITUR UNTUKMU*\n\n${[...picks].map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nKetik *${cfg.prefix[0]}menu* untuk lihat semua! ✨`);
+      }
+    },
+
+    sewa: {
+      name: 'sewa', category: 'info', desc: 'Sewa bot untuk grup kamu (7-365 hari)', usage: 'sewa',
+      alias: ['rental', 'sewabot'],
+      async run({ sock, m }) {
+        const text = `🔑 *SEWA ${cfg.botName}*\n\n` +
+          `Bawa bot ini ke grup kamu sendiri!\n\n` +
+          `╭━━━〔 📦 *PAKET* 〕━━━⊷\n` +
+          `┃ 🟢 7 hari — Rp 5.000\n` +
+          `┃ 🔵 30 hari — Rp 15.000\n` +
+          `┃ 🟣 90 hari — Rp 35.000\n` +
+          `┃ ⭐ 365 hari — Rp 100.000\n` +
+          `┗━━━━━━━━━━━━━━━━━━⊷\n\n` +
+          `✨ Bonus: semua fitur terbuka, no iklan, bisa atur welcome & anti-spam\n\n` +
+          `📱 Hubungi owner: wa.me/${cfg.ownerNumber}\n` +
+          `💬 Kirim: "Sewa bot <jumlah hari> untuk grup <nama grup>"`;
+        const okKrm = await kirimBanner(sock, m, 'info', text);
+        if (!okKrm) await m.reply(text);
       }
     },
 

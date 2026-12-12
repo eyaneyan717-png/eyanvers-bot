@@ -18,6 +18,12 @@ const cfg = {
     extra: process.env.EXTRA_API_KEY || ''
   },
 
+  links: {
+    channel: process.env.CHANNEL_LINK || '',
+    group: process.env.GROUP_LINK || '',
+    website: process.env.WEBSITE_LINK || ''
+  },
+
   donasi: {
     dana: (process.env.DANA_NUMBER || process.env.OWNER_NUMBER || '6285783678277').replace(/[^0-9]/g, ''),
     gopay: (process.env.GOPAY_NUMBER || process.env.OWNER_NUMBER || '6285783678277').replace(/[^0-9]/g, '')

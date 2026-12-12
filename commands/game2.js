@@ -192,6 +192,107 @@ module.exports = {
       }
     },
 
+    /* ===== GAME ARCADE (gambar + tombol) ===== */
+    slash: {
+      name: 'slash', desc: '⚔ Kuro Slash — tebas & parry, ULTIMATE bar, ada BEST', usage: 'slash | slash tebas | slash parry | slash stop',
+      alias: ['kuroslash', 'kuro'],
+      async run({ sock, m, args }) {
+        const arcade = require('../lib/arcade');
+        const aksi = (args[0] || '').toLowerCase();
+        if (!aksi || aksi === 'mulai' || aksi === 'start') return arcade.slashMulai(sock, m);
+        return arcade.slashAksi(sock, m, aksi);
+      }
+    },
+
+    dash: {
+      name: 'dash', desc: '⚡ Speedy Dash — boost & jump, RING/SCORE/BEST', usage: 'dash | dash boost | dash jump | dash stop',
+      alias: ['speedydash', 'speedy'],
+      async run({ sock, m, args }) {
+        const arcade = require('../lib/arcade');
+        const aksi = (args[0] || '').toLowerCase();
+        if (!aksi || aksi === 'mulai' || aksi === 'start') return arcade.dashMulai(sock, m);
+        return arcade.dashAksi(sock, m, aksi);
+      }
+    },
+
+    tower: {
+      name: 'tower', desc: '🧱 Stack Tower — tumpuk blok setinggi mungkin (PERFECT)', usage: 'tower | tower taruh | tower stop',
+      alias: ['stacktower', 'stack'],
+      async run({ sock, m, args }) {
+        const arcade = require('../lib/arcade');
+        const aksi = (args[0] || '').toLowerCase();
+        if (!aksi || aksi === 'mulai' || aksi === 'start') return arcade.towerMulai(sock, m);
+        return arcade.towerAksi(sock, m, aksi);
+      }
+    },
+
+    /* ===== ARCADE 2 ===== */
+    sonic: {
+      name: 'sonic', desc: '🏃 Sonic Ring Runner — lari, lompat, spin hancurkan robot', usage: 'sonic | sonic lari/lompat/spin/stop',
+      alias: ['sonicrun', 'ringrunner'],
+      async run({ sock, m, args }) {
+        const a = require('../lib/arcade2');
+        const sub = (args[0] || '').toLowerCase();
+        if (!sub || sub === 'mulai') return a.sonicMulai(sock, m);
+        return a.sonicAksi(sock, m, sub);
+      }
+    },
+
+    boom: {
+      name: 'boom', desc: '💥 Boom — cari peti aman di grid 5x5, cash out sebelum kena bom', usage: 'boom | boom A1 | boom cash',
+      alias: ['miniboom'],
+      async run({ sock, m, args }) {
+        const a = require('../lib/arcade2');
+        const sub = (args[0] || '').toLowerCase();
+        if (!sub || sub === 'mulai') return a.boomMulai(sock, m);
+        return a.boomAksi(sock, m, sub);
+      }
+    },
+
+    minesweeper: {
+      name: 'minesweeper', desc: '💣 Minesweeper klasik — buka kotak aman, angka = jumlah ranjau sekitar', usage: 'minesweeper | minesweeper B2', 
+      hidden: true,
+      async run({ sock, m, args }) {
+        const a = require('../lib/arcade2');
+        const sub = (args[0] || '').toLowerCase();
+        if (!sub || sub === 'mulai') return a.mineMulai(sock, m);
+        return a.mineAksi(sock, m, sub);
+      }
+    },
+
+    samurai: {
+      name: 'samurai', desc: '⚔ Samurai Attack — hindari tebasan, pilih arah tepat', usage: 'samurai | samurai kiri/tengah/kanan',
+      alias: ['samuraiattack'],
+      async run({ sock, m, args }) {
+        const a = require('../lib/arcade2');
+        const sub = (args[0] || '').toLowerCase();
+        if (!sub || sub === 'mulai') return a.samuraiMulai(sock, m);
+        return a.samuraiAksi(sock, m, sub);
+      }
+    },
+
+    hamster: {
+      name: 'hamster', desc: '🐹 Hamster Run — kejar koin, lompati kandang, gali bonus', usage: 'hamster | hamster kejar/lompat/gali',
+      alias: ['hamsterrun', 'hamtaro'],
+      async run({ sock, m, args }) {
+        const a = require('../lib/arcade2');
+        const sub = (args[0] || '').toLowerCase();
+        if (!sub || sub === 'mulai') return a.hamsterMulai(sock, m);
+        return a.hamsterAksi(sock, m, sub);
+      }
+    },
+
+    '2048arcade': {
+      name: '2048arcade', desc: '🔢 2048 (versi gambar) — gabungkan angka lewat tombol, ada BEST', usage: '2048arcade | 2048arcade kiri/atas/kanan/bawah',
+      alias: ['duakosong', 'game2048arcade'],
+      async run({ sock, m, args }) {
+        const a = require('../lib/arcade2');
+        const sub = (args[0] || '').toLowerCase();
+        if (!sub || sub === 'mulai') return a.duaMulai(sock, m);
+        return a.duaAksi(sock, m, sub);
+      }
+    },
+
     panel: {
       name: 'panel', desc: 'Refresh panel game interaktif', usage: 'panel refresh', hidden: true,
       async run({ sock, m }) {

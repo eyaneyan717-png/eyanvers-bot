@@ -351,8 +351,8 @@ async function handleMessage(msg) {
             text: `🎤 *Kamu (voice):* "${teks.slice(0, 300)}"`,
             quoted: msg
           });
-          // 2) AI jawab (dengan data live)
-          const jawab = await aiLib.chatAI(teks, { maxTokens: 400 });
+          // 2) AI jawab (dengan data live) — owner: tanpa titik/seru
+          const jawab = await aiLib.chatAI(teks, { maxTokens: 400, tanpaSimbol: ownerMode });
           await sock.sendMessage(m.chat, { text: jawab }, { quoted: msg });
           // 3) balas voice note juga (bila TTS siap)
           try {
@@ -364,6 +364,34 @@ async function handleMessage(msg) {
       }
     } catch (e) { console.error('[VOICECHAT]', e.message.slice(0, 120)); }
     return; // jangan lanjur ke jalur lain
+  }
+
+  /* ---- AI AGENT PER GRUP (ref: zxcoderid "AI Agent per grup") ----
+   * Saat owner mengaktifkan .aiagent on di grup ini, SEMUA pesan tanpa prefix
+   * dibalas AI otomatis sesuai persona grup. Khusus hasil AI milik OWNER:
+   * jawaban dibersihkan dari titik & tanda seru. */
+  if (!m.prefix && m.text && !m.fromMe) {
+    try {
+      const aiOwner = require('./lib/ai-owner');
+      const aktifAgent = aiOwner.agentGrup(m.chat);
+      if (aktifAgent) {
+        const namaGrup = (g && g.subject) || m.chat.split('@')[0];
+        const persona = aiOwner.personaGrup(m.chat);
+        const soal = String(m.text).trim();
+        if (soal.length >= 2 && !/^[1-9](\s|$)/.test(soal)) {
+          await sock.sendMessage(m.chat, { react: { text: '🤖', key: msg.key } }).catch(() => {});
+          const jawab = await aiLib.chatAI(soal, {
+            system: aiOwner.systemAgent(namaGrup, persona, cfg.botName),
+            maxTokens: 400,
+            tanpaSimbol: ownerMode // khusus owner: tanpa titik/seru
+          });
+          if (jawab) {
+            await m.reply((ownerMode ? '' : '') + jawab);
+            return; // jangan lanjut ke jalur lain
+          }
+        }
+      }
+    } catch (e) { console.error('[AIAGENT]', e.message.slice(0, 120)); }
   }
 
   /* ---- JALUR ANGKA MENU (tombol WA diblokir -> balas angka) ---- */

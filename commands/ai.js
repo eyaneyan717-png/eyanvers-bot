@@ -19,10 +19,63 @@ module.exports = {
         await m.react('🤖');
         // dukung reply ke pesan
         const prompt = arg || (m.quoted && m.quoted.text) || '';
+        // KHUSUS OWNER: jawaban tanpa titik & tanda seru (bisa dimatikan .tanpasimbol off)
+        const { isOwner } = require('../lib/utils');
+        const aiOwner = require('../lib/ai-owner');
+        const pemilik = isOwner(m.sender, cfg) || m.isOwner;
         const answer = await ai.chatAI(prompt, {
-          history: rpHistory.get(m.sender)?.slice(-8)
+          history: rpHistory.get(m.sender)?.slice(-8),
+          tanpaSimbol: pemilik && aiOwner.modeOwner(m.chat)
         });
         await m.reply(`✨ *Eyan*\n\n${answer}`);
+      }
+    },
+
+    aiagent: {
+      name: 'aiagent', desc: 'Agent AI otomatis di grup — jawab semua pesan tanpa prefix (owner)', usage: 'aiagent on/off/persona <aturan>/status',
+      alias: ['autogroupai', 'agentgrup'],
+      owner: true,
+      async run({ sock, m, args, arg }) {
+        const aiOwner = require('../lib/ai-owner');
+        const { isOwner } = require('../lib/utils');
+        const pemilik = isOwner(m.sender, cfg) || m.isOwner;
+        if (!pemilik) return m.reply('Perintah ini khusus owner');
+        const sub = (args[0] || '').toLowerCase();
+        const at = aiOwner.agentGrup(m.chat);
+
+        if (sub === 'on') {
+          aiOwner.setAgentGrup(m.chat, true, aiOwner.personaGrup(m.chat));
+          return m.reply(`Agent AI AKTIF di chat ini\n\nMulai sekarang semua pesan tanpa prefix akan kujawab otomatis\nAtur gaya jawaban: *.aiagent persona <aturan>*\nMatikan: *.aiagent off*`);
+        }
+        if (sub === 'off') {
+          aiOwner.setAgentGrup(m.chat, false);
+          return m.reply('Agent AI NONAKTIF di chat ini');
+        }
+        if (sub === 'persona') {
+          const p = arg.replace(/^persona\s*/i, '').trim();
+          if (!p) return m.reply('Contoh: *.aiagent persona jawab ramah, sebut nama owner Eyan*');
+          aiOwner.setAgentGrup(m.chat, true, p);
+          return m.reply(`Persona diperbarui & agent AKTIF:\n_${p}_`);
+        }
+        return m.reply(`Status agent AI di chat ini: *${at ? 'AKTIF' : 'NONAKTIF'}*\n\n*.aiagent on* — nyalakan\n*.aiagent off* — matikan\n*.aiagent persona <aturan>* — atur gaya jawab\n*.tanpasimbol on/off* — jawaban owner tanpa titik & seru`);
+      }
+    },
+
+    tanpasimbol: {
+      name: 'tanpasimbol', desc: 'Owner: atur jawaban AI tanpa titik & tanda seru', usage: 'tanpasimbol on/off', 
+      alias: ['cleanreply', 'tanpasymbol'],
+      owner: true,
+      async run({ sock, m, args }) {
+        const aiOwner = require('../lib/ai-owner');
+        const { isOwner } = require('../lib/utils');
+        const pemilik = isOwner(m.sender, cfg) || m.isOwner;
+        if (!pemilik) return m.reply('Perintah ini khusus owner');
+        const sub = (args[0] || '').toLowerCase();
+        if (sub === 'on' || sub === 'off') {
+          const v = aiOwner.setModeOwner(m.chat, sub === 'on');
+          return m.reply(`Jawaban AI tanpa titik & tanda seru: *${v ? 'AKTIF' : 'NONAKTIF'}*`);
+        }
+        return m.reply(`Jawaban AI tanpa simbol (titik & seru) untuk owner: *${aiOwner.modeOwner(m.chat) ? 'AKTIF' : 'NONAKTIF'}*\n\n*.tanpasimbol on* / *.tanpasimbol off*`);
       }
     },
 
