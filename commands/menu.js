@@ -499,7 +499,20 @@ ${kotak({ judul: '📊 STATISTIK', baris: [
 
 💬  Ketuk *kategori* di bawah — atau *balas angkanya*! 👇` + blokNomor(katNum, '📂 PILIH KATEGORI', 'Balas angkanya langsung di chat 👇'),
               buttons: [
-                { type: 'select', title: '📂 Semua Kategori', rows: catRows },
+                { type: 'select', title: '📂 Semua Menu', rows: [
+                  ...catRows,
+                  /* --- pengaturan & premium (sebelumnya tidak pernah tampil di panel) --- */
+                  { id: `${cfg.prefix[0]}ceklangganan`, title: '👑 Langganan Saya', description: 'Tier, sisa hari & limit harian' },
+                  { id: `${cfg.prefix[0]}paket`, title: '💰 Paket & Harga', description: 'Premium/VIP + cara beli' },
+                  { id: `${cfg.prefix[0]}aiimage`, title: '🎨 AI Image', description: 'Buat gambar dari teks (gratis)' },
+                  { id: `${cfg.prefix[0]}statserver`, title: '📊 Statistik Server', description: 'RAM, uptime, load & DB' },
+                  { id: `${cfg.prefix[0]}antibot`, title: '🤖 Anti-Bot Grup', description: 'Hapus/tendang bot lain' },
+                  { id: `${cfg.prefix[0]}pushkontak`, title: '📣 Push Kontak', description: 'Broadcast ke member grup' },
+                  { id: `${cfg.prefix[0]}truthdare`, title: '🎯 Truth or Dare', description: 'Main sama teman' },
+                  { id: `${cfg.prefix[0]}setwelcome`, title: '🌸 Template Welcome', description: '4 desain + kustom' },
+                  { id: `${cfg.prefix[0]}autorespon`, title: '💬 Auto-Respon', description: 'Balas otomatis kata kunci' },
+                  { id: `${cfg.prefix[0]}rp`, title: '🎭 Roleplay VN', description: 'Karakter balas dengan suara' }
+                ] },
                 { id: `${cfg.prefix[0]}gamecenter`, text: '🎮 Game Center' },
                 { id: `${cfg.prefix[0]}cepat`, text: '📊 Dashboard' },
                 { id: `${cfg.prefix[0]}menu game`, text: '🎮 Menu Game' },
