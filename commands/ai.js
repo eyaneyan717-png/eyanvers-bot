@@ -7,6 +7,12 @@ const fs = require('fs');
 
 // history roleplay per user
 const rpHistory = new Map();
+/* sesi roleplay per user: karakter & mode balasan */
+const rpSesi = new Map();
+const rpSetSesi = (j, k) => { const x = rpSesi.get(j) || {}; x.karakter = k; rpSesi.set(j, x); };
+const rpKarakter = j => (rpSesi.get(j) || {}).karakter || null;
+const rpSetMode = (j, mode) => { const x = rpSesi.get(j) || {}; x.mode = mode; rpSesi.set(j, x); };
+const rpMode = j => (rpSesi.get(j) || {}).mode || 'vn';
 
 module.exports = {
   category: 'ai',
@@ -79,30 +85,137 @@ module.exports = {
       }
     },
 
+    /* ============ RP / ROLEPLAY PERAN & KARAKTER (balasan VOICE NOTE) ============
+     * .rp rem halo            -> balasan VN (default)
+     * .rp rem halo --teks     -> balasan teks saja
+     * .rp rem halo --dua      -> VN + teks
+     * .rp                     -> daftar karakter & cara pakai
+     * Sesi per-user: karakter terakhir diingat, jadi bisa lanjut ngobrol.
+     */
     rp: {
-      name: 'rp', desc: 'Roleplay AI karakter anime + voice', usage: 'rp <karakter> <pesan>',
-      alias: ['roleplay', 'aichar', 'aivoice'],
+      name: 'rp', desc: '🎭 Roleplay peran/karakter — balasan VOICE NOTE', usage: 'rp [karakter] <pesan> [--teks|--dua]',
+      alias: ['roleplay', 'peran', 'aichar', 'aivoice', 'vnrp', 'rpvn', 'suararp'],
       async run({ sock, m, args, arg }) {
-        const first = (args[0] || '').replace(/[^\w\u00C0-\u024F ]/g, '');
-        if (!first) return m.reply(`Contoh: *${cfg.prefix[0]}rp rem halo, kamu lagi apa?*\nKarakter bebas: rem, megumin, zero two, nezuko, naruto, dll.`);
-        const character = first;
-        const message = arg.slice(first.length).trim() || 'halo!';
-        await m.react('💬');
-        if (!rpHistory.has(m.sender)) rpHistory.set(m.sender, []);
-        const hist = rpHistory.get(m.sender);
-        const replyText = await ai.roleplay(character, message, hist.slice(-8));
-        hist.push({ role: 'user', content: message }, { role: 'assistant', content: replyText });
-        if (hist.length > 20) hist.splice(0, hist.length - 20);
+        const bersih = (arg || '').trim();
 
-        await m.reply(`⛩️ *${character.toUpperCase()}*:\n\n${replyText}`);
+        // daftar karakter
+        if (!bersih || /^(list|daftar|char|karakter)$/i.test(bersih)) {
+          return m.reply(`🎭 *ROLEPLAY — PERAN & KARAKTER*
+_Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
 
-        // voice note opsional
-        if (/voice|vn|suara/i.test(arg) || m.arg.includes('--vn')) {
-          try {
-            const vn = await tools.ttsVoiceNote(replyText.slice(0, 180), 'id');
-            await sock.sendMessage(m.chat, { audio: vn.buffer, mimetype: vn.mimetype, ptt: true }, { quoted: m.raw });
-          } catch (_) {}
+*Cara pakai:*
+• *${cfg.prefix[0]}rp rem halo sayang* — Rem menjawab (VN)
+• *${cfg.prefix[0]}rp rem lanjut dong* — lanjut ngobrol (inget karakter)
+• Tambah *--teks* kalau mau teks saja
+• Tambah *--dua* kalau mau VN + teks
+
+*Karakter siap pakai:*
+🌸 rem • megumin • zero two • nezuko • hinata • mikasa • yor • makima
+🖤 tsundere • yandere • kakak • adik • pacar • ibu • guru • idola
+🔥 naruto • gojo • levi • sukuna • luffy • zoro • sasuke
+
+*Pilihan mode:* ${cfg.prefix[0]}rpmode [vn|teks|dua]
+*Ganti karakter:* ${cfg.prefix[0]}rpganti <nama>
+*Reset obrolan:* ${cfg.prefix[0]}aireset`);
         }
+
+        // mode
+        let mode = rpMode(m.sender);
+        if (/--teks|--text/i.test(bersih)) mode = 'teks';
+        if (/--dua|--both/i.test(bersih)) mode = 'dua';
+
+        // pisahkan karakter vs pesan
+        const potong = bersih.replace(/--(teks|text|dua|both|vn)/gi, '').trim();
+        const kata = potong.split(/\s+/);
+        const karakterSesi = rpKarakter(m.sender);
+        const kandidat = (kata[0] || '').replace(/[^A-Za-z0-9]/g, '').toLowerCase();
+        const DAFTAR = ['rem', 'megumin', 'zero', 'nezuko', 'hinata', 'mikasa', 'yor', 'makima',
+          'tsundere', 'yandere', 'kakak', 'adik', 'pacar', 'ibu', 'guru', 'idola',
+          'naruto', 'gojo', 'levi', 'sukuna', 'luffy', 'zoro', 'sasuke', '2b', 'anya', 'asuna', 'kaguya', 'chika'];
+        let character, message;
+        if (DAFTAR.includes(kandidat)) {
+          character = kandidat;
+          message = potong.slice(kata[0].length).trim() || 'halo!';
+        } else if (karakterSesi) {
+          character = karakterSesi;
+          message = potong;                      // lanjut karakter yang sama
+        } else if (kandidat) {
+          character = kandidat;                  // karakter bebas di luar daftar
+          message = potong.slice(kata[0].length).trim() || 'halo!';
+        } else {
+          return m.reply(`Belum pilih karakter 🎭\nContoh: *${cfg.prefix[0]}rp rem halo sayang*\nLihat daftar: *${cfg.prefix[0]}rp*`);
+        }
+        rpSetSesi(m.sender, character);
+
+        await m.react('🎭');
+        const kunciSesi = m.sender + ':' + character;
+        if (!rpHistory.has(kunciSesi)) rpHistory.set(kunciSesi, []);
+        const hist = rpHistory.get(kunciSesi);
+
+        let replyText;
+        try {
+          replyText = await ai.roleplay(character, message, hist.slice(-8));
+        } catch (e) {
+          return m.reply(`⚠️ Karakternya lagi sibuk (AI tidak merespon).\nCoba lagi sebentar ya.\n_${e.message.slice(0, 60)}_`);
+        }
+        hist.push({ role: 'user', content: message }, { role: 'assistant', content: replyText });
+        if (hist.length > 24) hist.splice(0, hist.length - 24);
+
+        const head = `🎭 *${character.toUpperCase()}*`;
+        // tampilkan teks bila mode teks/dua
+        if (mode !== 'vn') await m.reply(`${head}\n\n${replyText}`);
+
+        // VOICE NOTE — selalu dibuat (kecuali mode teks)
+        if (mode !== 'teks') {
+          try {
+            // bersihkan markdown & emoji agar TTS lancar
+            const untukSuara = String(replyText)
+              .replace(/[*_~`>#|]/g, '')
+              .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/gu, '')
+              .replace(/\s+/g, ' ')
+              .trim();
+            const vn = await tools.ttsVoiceNote(untukSuara, 'id');
+            await sock.sendMessage(m.chat, {
+              audio: vn.buffer,
+              mimetype: vn.mimetype,
+              ptt: true
+            }, { quoted: m.raw });
+            if (mode === 'vn') await m.react('🎙️');
+          } catch (e) {
+            // TTS gagal -> tetap kirim teks supaya jawaban tidak hilang
+            if (mode === 'vn') {
+              await m.reply(`${head}\n\n${replyText}\n\n_(voice note gagal dibuat, ini teksnya)_`);
+            }
+          }
+        }
+      }
+    },
+
+    /* ganti karakter tanpa reset obrolan */
+    rpganti: {
+      name: 'rpganti', desc: '🎭 Ganti karakter roleplay', usage: 'rpganti <karakter>',
+      alias: ['gantikarakter', 'setkarakter'],
+      async run({ m, arg }) {
+        const k = (arg || '').trim().toLowerCase().replace(/[^A-Za-z0-9 ]/g, '');
+        if (!k) return m.reply(`Contoh: *${cfg.prefix[0]}rpganti megumin*\nLihat daftar: *${cfg.prefix[0]}rp*`);
+        rpSetSesi(m.sender, k);
+        return m.reply(`🎭 Karakter diganti ke *${k.toUpperCase()}*.\nLanjut ngobrol: *${cfg.prefix[0]}rp halo*`);
+      }
+    },
+
+    /* pilih mode balasan roleplay */
+    rpmode: {
+      name: 'rpmode', desc: '🎙️ Mode balasan roleplay (vn/teks/dua)', usage: 'rpmode [vn|teks|dua]',
+      alias: ['moderp', 'rpvoicemode'],
+      async run({ m, arg }) {
+        const pilih = (arg || '').trim().toLowerCase();
+        if (!pilih) {
+          return m.reply(`🎙️ *MODE ROLEPLAY* (aktif: *${rpMode(m.sender).toUpperCase()}*)\n\n• *vn* — Voice note saja (default)\n• *teks* — Teks saja\n• *dua* — Voice note + teks\n\nUbah: *${cfg.prefix[0]}rpmode vn*`);
+        }
+        if (!['vn', 'teks', 'dua', 'text', 'both'].includes(pilih)) return m.reply('Pilihan: *vn* / *teks* / *dua*');
+        const mode = pilih === 'text' ? 'teks' : pilih === 'both' ? 'dua' : pilih;
+        rpSetMode(m.sender, mode);
+        return m.reply(`✅ Mode roleplay: *${mode.toUpperCase()}*\nCoba: *${cfg.prefix[0]}rp rem halo*`);
       }
     },
 

@@ -38,6 +38,7 @@ const modules = [
   require('./batch3'),
   require('./batch4'),
   require('./batch5'),
+  require('./batch6'),
   require('./update')
 ];
 
