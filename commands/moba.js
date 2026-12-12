@@ -168,8 +168,7 @@ function fmtMabar(s, cfg, db) {
   return '🎮 *MABAR ' + g.nama.toUpperCase() + '*\n\n' + g.emoji + ' Game: ' + g.nama + '\n🏅 Rank sesi: ' + (s.rank || 'bebas') + '\n👥 Butuh: ' + s.need + ' orang\n👑 Host: @' + s.host.split('@')[0] + '\n\n✅ *Anggota (' + s.members.length + '):*\n' + anggota + '\n\nKetik *' + cfg.prefix[0] + 'mabar gabung* untuk bergabung!';
 }
 async function relayTeks(sock, m, judul, teks) {
-  const payload = { interactiveMessage: { header: { title: judul }, body: { text: teks }, footer: { text: 'EYANVERS • MOBA' }, nativeFlowMessage: { buttons: [{ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏠 Menu Utama', id: require('../config').prefix[0] + 'menu' }) }] } } };
-  return sock.relayMessage(m.chat, payload, {});
+  return require('../lib/panel').sendInteractive(sock, m.chat, { title: judul, text: teks, footer: 'EYANVERS • MOBA', buttons: [{ id: require('../config').prefix[0] + 'menu', text: '🏠 Menu Utama' }] }, m.raw);
 }
 module.exports = {
   category: 'game',

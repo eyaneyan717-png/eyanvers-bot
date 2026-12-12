@@ -37,8 +37,7 @@ const GIZI = {
   edamame: ['Edamame (100g)', 122, 12, 5, 10, 'Protein nabati, serat'],
 };
 async function relayTeks(sock, m, judul, teks) {
-  const payload = { interactiveMessage: { header: { title: judul }, body: { text: teks }, footer: { text: 'EYANVERS • Layanan' }, nativeFlowMessage: { buttons: [{ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏠 Menu Utama', id: require('../config').prefix[0] + 'menu' }) }] } } };
-  return sock.relayMessage(m.chat, payload, {});
+  return require('../lib/panel').sendInteractive(sock, m.chat, { title: judul, text: teks, footer: 'EYANVERS • Layanan', buttons: [{ id: require('../config').prefix[0] + 'menu', text: '🏠 Menu Utama' }] }, m.raw);
 }
 const medState = new Map();
 module.exports = {

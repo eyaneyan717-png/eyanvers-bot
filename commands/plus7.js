@@ -22,8 +22,7 @@ const RUMUS = {
   lajuperubahan: ['Laju Perubahan (turunan dasar)', 'v = Δs / Δt', 'perubahan jarak / perubahan waktu'],
 };
 async function relayTeks(sock, m, judul, teks) {
-  const payload = { interactiveMessage: { header: { title: judul }, body: { text: teks }, footer: { text: 'EYANVERS • Tools' }, nativeFlowMessage: { buttons: [{ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '🏠 Menu Utama', id: require('../config').prefix[0] + 'menu' }) }] } } };
-  return sock.relayMessage(m.chat, payload, {});
+  return require('../lib/panel').sendInteractive(sock, m.chat, { title: judul, text: teks, footer: 'EYANVERS • Tools', buttons: [{ id: require('../config').prefix[0] + 'menu', text: '🏠 Menu Utama' }] }, m.raw);
 }
 async function geoKota(nama) {
   const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(nama) + '&count=1&language=id');
