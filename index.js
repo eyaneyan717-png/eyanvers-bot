@@ -38,7 +38,7 @@ let connected = false;
 /* ---------------- HALAMAN STATUS (port 8080) ---------------- */
 const http = require('http');
 http.createServer((req, res) => {
-  const fresh = pairingCode && Date.now() - pairingAt < 90000;
+  const fresh = !!pairingCode;
   const body = connected
     ? '<h1>EYANVERS terhubung ke WhatsApp</h1>'
     : fresh
@@ -63,6 +63,7 @@ function bannerConsole() {
 async function startBot() {
   bannerConsole();
   pairingAt = 0;
+  pairingCode = '';
   const { state, saveCreds } = await useMultiFileAuthState(cfg.sessionDir);
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: [2, 3000, 0] }));
 
@@ -83,7 +84,7 @@ async function startBot() {
 
   /* ---- PAIRING CODE: diminta saat socket siap (event qr), diperbarui tiap ~60 detik ---- */
   async function requestPairing() {
-    if (sock.authState.creds.registered || Date.now() - pairingAt < 60000) return;
+    if (sock.authState.creds.registered || pairingAt) return; // satu kode per socket; meminta lagi membatalkan kode sebelumnya
     pairingAt = Date.now();
     try {
       const code = await sock.requestPairingCode(cfg.pairingNumber);
