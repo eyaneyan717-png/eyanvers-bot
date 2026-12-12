@@ -341,6 +341,11 @@ module.exports = {
         if (namaBersih.length < 3) {
           return m.reply(`❌ Nama bot minimal 3 huruf (sekarang: "${namaBersih}").\nContoh: *${P()}setbot EYANVERS PRO*`);
         }
+        // JANGAN menulis .env saat audit/smoke (dulu audit memanggil "setbot help"
+        // dan merusak BOT_NAME menjadi "help")
+        if (process.env.AUDIT_MODE === '1') {
+          return m.reply(`🧪 Mode audit — .env tidak diubah (nama: *${namaBersih}*).`);
+        }
         try {
           const p = path.join(__dirname, '..', '.env');
           let isi = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
