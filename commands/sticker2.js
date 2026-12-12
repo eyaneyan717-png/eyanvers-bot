@@ -165,16 +165,18 @@ module.exports = {
           const B = BINGKAI[sub];
           const inp = tmp('img'); fs.writeFileSync(inp, media.buf);
           const out = tmp('png');
+          // FIX: kanvas final 512x512 (foto 416 + border 48). Koordinat draw
+          // HARUS di dalam 512 — angka lama (494/498) keluar kanvas -> convert error.
           const hias = B.hiasan === 'bunga'
-            ? 'circle 40,40 62,40 circle 472,40 450,40 circle 40,472 62,472 circle 472,472 450,472 fill ' + B.warna
+            ? 'circle 40,40 70,40 circle 472,40 442,40 circle 40,472 70,472 circle 472,472 442,472 fill ' + B.warna
             : B.hiasan === 'neon'
-            ? 'rectangle 18,18 494,494 stroke ' + B.warna + ' width 10 rectangle 30,30 482,482 stroke ' + B.warna + ' width 3'
+            ? 'rectangle 10,10 502,502 fill none stroke ' + B.warna + ' stroke-width 10 rectangle 26,26 486,486 fill none stroke ' + B.warna + ' stroke-width 3'
             : B.hiasan === 'klasik'
-            ? 'rectangle 14,14 498,498 stroke ' + B.warna + ' width 14 rectangle 34,34 478,478 stroke ' + B.warna + ' width 4'
-            : 'circle 256,26 40,26 circle 26,256 26,40 circle 486,256 486,40 circle 256,486 40,486 fill ' + B.warna + ' circle 80,80 96,80 circle 432,80 416,80 fill ' + B.warna;
+            ? 'rectangle 7,7 505,505 fill none stroke ' + B.warna + ' stroke-width 14 rectangle 30,30 482,482 fill none stroke ' + B.warna + ' stroke-width 4'
+            : 'circle 256,26 40,26 circle 26,256 26,40 circle 486,256 486,40 circle 256,486 40,486 fill ' + B.warna + ' circle 80,80 100,80 circle 432,80 412,80 fill ' + B.warna;
           const png = await convert([
-            inp, '-resize', '448x448', '-background', 'none', '-gravity', 'center', '-extent', '448x448',
-            '-bordercolor', B.warna, '-border', '32',
+            inp, '-resize', '416x416^', '-gravity', 'center', '-extent', '416x416',
+            '-bordercolor', B.warna, '-border', '48',
             '-fill', 'none', '-draw', hias, out
           ], 90000);
           fs.unlinkSync(inp);

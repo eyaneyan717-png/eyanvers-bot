@@ -104,15 +104,20 @@ module.exports = {
         const out = tools.tmp('png');
         try {
           const lines = safe.match(/.{1,28}(\s|$)/g) || [safe];
-          const draw = lines.map((l, i) => `-annotate +60+${110 + i * 40} "${l.trim().replace(/"/g, '')}"`).join(' ');
-          await execFileP('convert', [
-            '-size', '800x' + (160 + lines.length * 40) + ' xc:#111827',
-            '-font', 'DejaVu-Sans', '-pointsize', '30', '-fill', 'white',
-            draw,
-            '-pointsize', '22', '-fill', '#9ca3af',
+          // FIX: JANGAN gabung argumen jadi satu string — ImageMagick baru
+          // menolak "800x200 xc:#111827" (spasi memisah -size & kanvas).
+          const argC = [
+            '-size', '800x' + (160 + lines.length * 40), 'xc:#111827',
+            '-font', 'DejaVu-Sans', '-pointsize', '30', '-fill', 'white'
+          ];
+          lines.forEach((l, i) => {
+            const baris = l.trim().replace(/["\\]/g, '');
+            if (baris) argC.push('-annotate', `+60+${110 + i * 40}`, baris);
+          });
+          argC.push('-pointsize', '22', '-fill', '#9ca3af',
             '-annotate', `+60+${140 + lines.length * 40}`, `- ${name} • ${cfg.botName}`,
-            out
-          ]);
+            out);
+          await execFileP('convert', argC);
           const png = fs.readFileSync(out);
           const webp = await tools.imageToSticker(png);
           await sock.sendMessage(m.chat, { sticker: webp }, { quoted: m.raw });
