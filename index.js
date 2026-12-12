@@ -8,7 +8,7 @@
    ============================================================ */
 const {
   makeWASocket, useMultiFileAuthState, DisconnectReason,
-  fetchLatestBaileysVersion, makeCacheableSignalKeyStore, downloadMediaMessage
+  fetchLatestBaileysVersion, makeCacheableSignalKeyStore, downloadMediaMessage, Browsers
 } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const fs = require('fs');
@@ -31,6 +31,22 @@ const { sleep, isOwner, numberFromJid, tanggal } = require('./lib/utils');
 const logger = pino({ level: 'silent' });
 let sock = null;
 let restarting = false;
+let pairingCode = '';
+let pairingAt = 0;
+let connected = false;
+
+/* ---------------- HALAMAN STATUS (port 8080) ---------------- */
+const http = require('http');
+http.createServer((req, res) => {
+  const fresh = pairingCode && Date.now() - pairingAt < 90000;
+  const body = connected
+    ? '<h1>EYANVERS terhubung ke WhatsApp</h1>'
+    : fresh
+      ? `<h1>Kode pairing</h1><p style="font-size:48px;letter-spacing:4px"><b>${pairingCode}</b></p><p>WhatsApp (+${cfg.pairingNumber}) &gt; Perangkat Tertaut &gt; Tautkan Perangkat &gt; Tautkan dengan nomor telepon.</p>`
+      : '<h1>Menyiapkan kode pairing...</h1>';
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  res.end(`<!doctype html><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="5"><body style="font-family:sans-serif;text-align:center;padding:40px">${body}</body>`);
+}).listen(process.env.PORT || 8080, '0.0.0.0');
 
 /* ---------------- BANNER KONSOL ---------------- */
 function bannerConsole() {
@@ -46,6 +62,7 @@ function bannerConsole() {
 /* ---------------- KONEKSI ---------------- */
 async function startBot() {
   bannerConsole();
+  pairingAt = 0;
   const { state, saveCreds } = await useMultiFileAuthState(cfg.sessionDir);
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: [2, 3000, 0] }));
 
@@ -57,31 +74,23 @@ async function startBot() {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger)
     },
-    browser: ['EYANVERS', 'Safari', '1.0.0'],
+    browser: Browsers.ubuntu('Chrome'),
     markOnlineOnConnect: true,
     generateHighQualityLinkPreview: true,
     syncFullHistory: false,
     retryRequestDelayMs: 500
   });
 
-  /* ---- PAIRING CODE (tanpa QR) ---- */
-  if (!sock.authState.creds.registered) {
-    console.log(`\n\x1b[33m[PAIRING]\x1b[0m Belum terdaftar. Menyiapkan kode pairing untuk +${cfg.pairingNumber} ...`);
-    await sleep(4000);
+  /* ---- PAIRING CODE: diminta saat socket siap (event qr), diperbarui tiap ~60 detik ---- */
+  async function requestPairing() {
+    if (sock.authState.creds.registered || Date.now() - pairingAt < 60000) return;
+    pairingAt = Date.now();
     try {
       const code = await sock.requestPairingCode(cfg.pairingNumber);
-      const pretty = code.match(/.{1,4}/g)?.join('-') || code;
-      console.log(`
-\x1b[36m┌──────────────────────────────────────┐\x1b[0m
-\x1b[36m│\x1b[0m  📱 KODE PAIRING WHATSAPP:            \x1b[36m│\x1b[0m
-\x1b[36m│\x1b[0m                                      \x1b[36m│\x1b[0m
-\x1b[1;32m│      ${pretty}                     \x1b[0m\x1b[36m│\x1b[0m
-\x1b[36m│\x1b[0m                                      \x1b[36m│\x1b[0m
-\x1b[36m│\x1b[0m  Cara: WA > Perangkat Tertaut >       \x1b[36m│\x1b[0m
-\x1b[36m│\x1b[0m  Tautkan Perangkat > Masukkan kode    \x1b[36m│\x1b[0m
-\x1b[36m└──────────────────────────────────────┘\x1b[0m
-`);
+      pairingCode = code.match(/.{1,4}/g)?.join('-') || code;
+      console.log(`\n[PAIRING] Nomor +${cfg.pairingNumber} — KODE: ${pairingCode}\nWA > Perangkat Tertaut > Tautkan Perangkat > Tautkan dengan nomor telepon\n`);
     } catch (e) {
+      pairingAt = 0;
       console.error('[PAIRING] Gagal:', e.message);
     }
   }
@@ -91,11 +100,10 @@ async function startBot() {
   /* ---- STATUS KONEKSI ---- */
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
-    if (qr) {
-      console.log('\n[QR] Scan QR ini (fallback):');
-      qrcode.generate(qr, { small: true });
-    }
+    if (qr) await requestPairing();
     if (connection === 'open') {
+      connected = true;
+      pairingCode = '';
       console.log('\x1b[32m[CONNECTED]\x1b[0m 🌸 EYANVERS terhubung ke WhatsApp!');
       try {
         await sock.sendPresenceUpdate('available');
@@ -107,13 +115,18 @@ async function startBot() {
     }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
+      connected = false;
       console.log(`\x1b[31m[DISCONNECT]\x1b[0m Kode: ${code}`);
       if (code !== DisconnectReason.loggedOut && !restarting) {
         console.log('[RECONNECT] Menghubungkan ulang dalam 3 detik...');
         await sleep(3000);
         startBot();
       } else {
-        console.log('[LOGGED OUT] Hapus folder sessions lalu jalankan ulang untuk pairing baru.');
+        console.log('[LOGGED OUT] Session dihapus, menyiapkan pairing baru...');
+        try { fs.rmSync(cfg.sessionDir, { recursive: true, force: true }); } catch (_) {}
+        pairingAt = 0;
+        await sleep(3000);
+        startBot();
       }
     }
   });
