@@ -68,7 +68,13 @@ module.exports = {
                 await m.reply(`🔊 *Stiker bersuara dibuat!* ${hasil.detik} detik audio menempel di stiker.`);
                 return;
               } catch (eAudio) {
-                console.warn('[S] audio gagal, stiker diam:', eAudio.message.slice(0, 70));
+                /* CADANGAN BERSUARA: jangan buang suaranya. Kirim voice note
+                   (ptt) lalu stiker diam. User tetap dapat suara + gambar. */
+                console.warn('[S] stiker-audio gagal:', eAudio.message.slice(0, 70));
+                try {
+                  const vn = await tools.videoToVoice(media.buf).catch(() => null);
+                  if (vn) await sock.sendMessage(m.chat, { audio: vn, ptt: true, mimetype: 'audio/ogg; codecs=opus' }, { quoted: m.raw });
+                } catch (_) {}
               }
             }
             const webp = await tools.videoToSticker(media.buf);

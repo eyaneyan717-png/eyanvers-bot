@@ -150,6 +150,8 @@ async function ambilCuacaKota() {
   } catch (_) { return cuacaCache.v || ''; }
 }
 
+const menuBot = require('../lib/menu-bot');
+
 async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
   const kartu = require('../lib/kartu');
   const all = uniqueCommands(registry);
@@ -428,7 +430,66 @@ module.exports = {
           // ===== MENU UTAMA: ikut pilihan .setmenu (kartu / live / teks) =====
           // DEFAULT sekarang 'kartu+live': kartu statistik (gambar) + video live wallpaper.
           // Dulu default 'kartu' saja -> user mengeluh "cuma foto doang, live wallpaper hilang".
-          const gayaMenu = (db.settings().menuStyle || 'kartu+live');
+          /* =================================================================
+           * GAYA MENU — user minta MENIRU 4 BOT POPULER (bukan gaya Zireku).
+           * Zireku : poster + POLL
+           * 4 bot  : gambar/video + TEKS rapi bernomor + TOMBOL quick-reply
+           * Default sekarang 'bot'. Bisa dikembalikan lewat:
+           *   .setmenu kartu+live   -> gaya lama (poster + poll)
+           * ================================================================= */
+          const gayaMenu = (db.settings().menuStyle || 'bot');
+          if (gayaMenu === 'bot' || gayaMenu === 'empatbot' || gayaMenu === '4bot') {
+            /* ===== GAYA 4 BOT: video/gambar + teks rapi + tombol quick-reply ===== */
+            const unikBot = uniqueCommands(registry).filter(c => !c.hidden);
+            const daftarKat = Object.entries(CATEGORY_META)
+              .map(([cat, meta]) => ({
+                cat, judul: meta.title,
+                jumlah: unikBot.filter(c => c.category === cat).length
+              }))
+              .filter(k => k.jumlah > 0);
+            const teks = menuBot.teksMenuUtama({
+              nama: `${cfg.botName.toUpperCase()}`,
+              owner: cfg.ownerName, prefix: cfg.prefix[0],
+              total: unikBot.length, kategori: daftarKat,
+              jam: jam(), hari: tanggal(),
+              contoh: [
+                `• ${cfg.prefix[0]}s (reply foto/video) — stiker`,
+                `• ${cfg.prefix[0]}sva (reply video bersuara) — stiker BERSUARA`,
+                `• ${cfg.prefix[0]}ai <tanya> — AI`,
+                `• ${cfg.prefix[0]}play <lagu> • ${cfg.prefix[0]}pin <kunci>`,
+                `• ${cfg.prefix[0]}removebg (reply foto) — hapus latar`
+              ]
+            });
+            // simpan daftar bernomor supaya "balas angka" tetap jalan
+            simpanTingkat(m.chat, 'kategori', daftarKat.map(k => ({ id: `${cfg.prefix[0]}menu ${k.cat}`, text: k.judul })));
+
+            // 1) video live (kalau ada) / gambar banner 16:9
+            let terkirimMedia = false;
+            try {
+              const vidPath = bannerLivePath('utama');
+              if (vidPath) {
+                await sock.sendMessage(m.chat, { video: fs.readFileSync(vidPath), gifPlayback: true, caption: teks }, { quoted: m.raw });
+                terkirimMedia = true;
+              } else {
+                const img = loadBanner('utama');           // sudah Buffer
+                if (img) { await sock.sendMessage(m.chat, { image: img, caption: teks }, { quoted: m.raw }); terkirimMedia = true; }
+              }
+            } catch (_) {}
+            if (!terkirimMedia) await m.reply(teks);
+
+            // 2) TOMBOL quick-reply (bukan poll) — kategori populer
+            try {
+              await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
+                text: `📂 *BUKA KATEGORI*\n\nTap salah satu tombol, atau balas nomornya (1–${daftarKat.length}).`,
+                footer: `${cfg.botName} • ${unikBot.length} fitur • ${daftarKat.length} kategori`,
+                buttons: menuBot.tombolKategori(
+                  daftarKat.filter(k => ['game', 'sticker', 'ai'].includes(k.cat)).concat(daftarKat),
+                  cfg.prefix[0]
+                )
+              }, m.raw);
+            } catch (_) {}
+            return;
+          }
           if (gayaMenu === 'teks') {
             await m.reply(buildMenuRingkas(registry, null));
             return;
