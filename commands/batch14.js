@@ -110,7 +110,8 @@ module.exports = {
       async run({ m }) {
         await m.react('📰').catch(() => {});
         try {
-          const j = await jget('https://api.siputzx.my.id/api/berita/sindonews');
+          /* timeout ditekan 20s -> 8s: sumber berita ini sering tidak menjawab */
+          const j = await jget('https://api.siputzx.my.id/api/berita/sindonews', 8000);
           const arr = (j.data || []).slice(0, 5);
           if (!arr.length) throw new Error('kosong');
           return m.reply('📰 *BERITA HARIAN*\n━━━━━━━━━━━━━━━━\n' +

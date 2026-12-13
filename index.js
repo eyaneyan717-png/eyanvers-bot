@@ -405,9 +405,17 @@ async function handleMessage(msg) {
             reply: async (t, o, pk) => sock.sendMessage(jidAsal, pk || (o && o.text ? o : { text: String(t) })),
             react: async () => {}
           };
+          /* BUG YANG DIPERBAIKI: jalur TOMBOL dulu hanya mengirim
+             {sock, m, arg, args, db, cfg, registry} — TANPA ai / games / tools.
+             Akibatnya perintah yang diketuk dari menu (mis. .trivia, .otaku,
+             perintah game) langsung error "ai is undefined" /
+             "Cannot read properties of undefined", padahal kalau DIKETIK
+             berfungsi normal. Sekarang objeknya disamakan dengan jalur ketik. */
           await cmd.run({
             sock, m: m2, arg: args.join(' '), args,
-            db: require('./lib/database'), cfg: require('./config'), registry: daftar
+            db: require('./lib/database'), cfg: require('./config'), registry: daftar,
+            games: require('./lib/games'), tools: require('./lib/tools'),
+            ai: require('./lib/ai')
           });
           console.log('[TOMBOL] tap "' + teks + '" -> $' + perintah + ' dijalankan');
         } else {

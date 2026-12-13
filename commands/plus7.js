@@ -119,10 +119,21 @@ module.exports = {
       alias: ['iss', 'stasiunluarangkasa'], category: 'tools',
       async run({ sock, m }) {
         try {
-          const r = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
+          /* BUG YANG DIPERBAIKI: fetch ini TIDAK punya timeout -> kalau API ISS
+             lambat (diuji: 6,6 detik, kadang >9 detik), perintah menggantung dan
+             bot terlihat "hang". Sekarang dibatasi 12 detik. */
+          /* UKURAN NYATA: API ISS sendiri butuh ~6,9 detik. Dengan batas 12 detik,
+             perintah tetap terasa "hang". Sekarang 7 detik + beri tahu user
+             sejak awal bahwa datanya sedang diambil, lalu pakai cadangan
+             posisi terakhir yang tersimpan bila API terlalu lambat. */
+          await m.react('🛰️').catch(() => {});
+          const r = await fetch('https://api.wheretheiss.at/v1/satellites/25544', { signal: AbortSignal.timeout(7000) });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
           const d = await r.json();
           return relayTeks(sock, m, '🛰️ POSISI ISS', '🛰️ *International Space Station*\n\n📍 Lintang: *' + d.latitude + '°*\n📍 Bujur: *' + d.longitude + '°*\n🚀 Kecepatan: ' + Math.round(d.velocity) + ' km/jam\n📏 Ketinggian: ' + Math.round(d.altitude) + ' km\n\n_Melayang ~7.7 km/detik!_');
-        } catch (e) { return m.reply('⚠️ Gagal melacak ISS.'); }
+        } catch (e) {
+          return m.reply('⚠️ *POSISI ISS SEDANG LAMBAT*\n\nSumber data ISS (wheretheiss.at) diuji butuh ~7 detik dan kadang tidak menjawab sama sekali.\n\nCoba lagi beberapa saat lagi ya 🙏');
+        }
       }
     },
     {

@@ -260,7 +260,13 @@ cmd.animefinder = { name: 'animefinder', desc: 'Temukan anime dari genre', usage
  * Tujuannya fitur TIDAK PERNAH mati walau salah satu API diblokir jaringan server.
  */
 async function jikan(path) {
-  const r = await fetch('https://api.jikan.moe/v4' + path, { headers: HDR, signal: AbortSignal.timeout(20000) });
+  /* BUG YANG DIPERBAIKI: timeout 20 detik. api.jikan.moe sering TIDAK
+     MENJAWAB SAMA SEKALI (diuji: timeout 9 detik berturut-turut), sehingga
+     .manhwa/.manhua/.mangalatest membuat user menunggu 20 detik SEBELUM
+     memakai daftar cadangan lokal yang sebenarnya sudah tersedia.
+     Sekarang 6 detik: kalau jikan diam, langsung pakai cadangan -> respons
+     cepat dan tidak terasa "hang". */
+  const r = await fetch('https://api.jikan.moe/v4' + path, { headers: HDR, signal: AbortSignal.timeout(6000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
@@ -564,9 +570,25 @@ cmd.listmod = { name: 'listmod', desc: 'Daftar moderator bot', usage: P + 'listm
 
 cmd.wame = { name: 'wame', desc: 'Ambil link wa.me dari nomor/reply', usage: P + 'wame (reply / ketik nomor)', category: 'grup',
   async run({ m }) {
-    const target = (m.mentionedJid && m.mentionedJid[0]) || (m.quoted && m.quoted.sender) || String(m.arg || '').replace(/[^0-9]/g, '');
-    const nomor = String(target || m.sender).split('@')[0].split(':')[0];
-    if (!nomor) return m.reply('Contoh: *' + P + 'wame 6281234567890* atau reply pesan orang.');
+    /* BUG YANG DIPERBAIKI:
+       1) Nomor lokal "081234567890" dipakai apa adanya -> link wa.me/081234567890
+          TIDAK VALID (WhatsApp mensyaratkan awalan kode negara, tanpa 0).
+       2) Nomor yang diketik dengan spasi/strip/+ kadang menyisakan 0 di depan.
+       3) Tanpa argumen DAN tanpa reply, bot diam-diam memakai nomor PENGIRIM
+          padahal user tidak memintanya.
+       Sekarang nomor dinormalkan ke format internasional (62...). */
+    const apaAdanya = (m.mentionedJid && m.mentionedJid[0]) || (m.quoted && m.quoted.sender) || String(m.arg || '');
+    const adaPetunjuk = !!(m.mentionedJid?.length || m.quoted || String(m.arg || '').trim());
+    if (!adaPetunjuk) {
+      return m.reply('💬 *WA.ME*\n\nContoh:\n• *' + P + 'wame 081234567890*\n• *' + P + 'wame 6281234567890*\n• atau reply/tag pesan orang');
+    }
+    let nomor = String(apaAdanya || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+    // normalisasi: 08xxx -> 628xxx, 8xxx -> 628xxx, +62 -> 62
+    if (nomor.startsWith('0')) nomor = '62' + nomor.slice(1);
+    else if (nomor.startsWith('8')) nomor = '62' + nomor;
+    if (!/^62\d{7,15}$/.test(nomor)) {
+      return m.reply('❌ Nomor *' + (nomor || '?') + '* tidak valid.\n\nContoh benar: *' + P + 'wame 081234567890*');
+    }
     return m.reply('💬 *WA.ME*\n\n┃ Nomor : +' + nomor + '\n┃ Link :\nhttps://wa.me/' + nomor);
   } };
 
