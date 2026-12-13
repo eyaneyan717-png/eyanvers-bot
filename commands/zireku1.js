@@ -99,12 +99,16 @@ Object.assign(commands, {
  * TEKS GRAFIS 17 GAYA (gambar 720x480)
  * ===================================================================== */
 for (const [gaya, G] of Object.entries(tg.GAYA_TEKS)) {
-  // 'glitch' sudah dipakai brat/efek -> beri nama perintah tetap glitch, isi teks grafis
-  if (commands[gaya]) continue; // jangan menimpa brat
-  commands[gaya] = {
-    name: gaya,
+  /* FIX REQ-85: jalankanEfek zireku5 sudah memakai nama polos 'mirror' & 'glitch'
+     untuk EFEK FOTO. Dulu nama polos di sini menang (teks grafis), sehingga
+     efek cermin/glitch foto hilang dari menu. Sekarang teks grafisnya pakai
+     akhiran 'text' untuk kedua nama itu. */
+  const namaPerintah = (gaya === 'mirror' || gaya === 'glitch') ? gaya + 'text' : gaya;
+  if (commands[namaPerintah]) continue; // jangan menimpa perintah lain
+  commands[namaPerintah] = {
+    name: namaPerintah,
     desc: `Teks grafis gaya *${gaya}*`,
-    usage: `${P}${gaya} <teks>`,
+    usage: `${P}${namaPerintah} <teks>`,
     category: 'sticker',
     async run({ sock, m, args }) {
       const teks = teksAtau(m, args);

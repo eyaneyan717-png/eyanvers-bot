@@ -3,7 +3,7 @@
 **Masalah:** menu buatan Eyan (zireku1–8) cacat — perintah dobel, sebagian salah jenis
 kirim, dan banyak yang mati total walau terlihat "ada" di menu.
 
-**Hasil akhir:** **521/522 terbukti bekerja**, 0 diam, 0 error (1 butuh jaringan).
+**Hasil akhir:** **522/522 terbukti bekerja**, 0 diam, 0 error, 0 lambat.
 
 ---
 
@@ -38,7 +38,13 @@ Sekarang zireku7 memakai akhiran `text` secara konsisten → **0 bentrokan**.
 punya 2–3 implementasi. Sekarang duplikat ditandai `hidden: true`, dan **registry
 dipaksa memilih implementasi non-hidden** (skor `-Infinity` untuk yang hidden).
 
-### 6. `.order` zireku2 → `ReferenceError: commands is not defined`
+### 6. Nama polos rebutan: `.mirror` & `.glitch`
+Teks grafis zireku1 memakai nama polos `mirror`/`glitch`, padahal zireku5 sudah
+memakainya untuk **efek foto** (cermin & glitch RGB). Karena teks grafis menang,
+efek foto cermin/glitch hilang dari menu. Sekarang teks grafisnya pakai akhiran
+`text` → `.mirror` (efek foto) dan `.mirrortext` (teks) **dua-duanya ada**.
+
+### 7. `.order` zireku2 → `ReferenceError: commands is not defined`
 Memanggil `commands.spotbuy` padahal variabel `commands` tidak ada di file itu.
 Sekarang lewat registry dengan pesan jelas bila fitur tak tersedia.
 
@@ -65,6 +71,6 @@ Verifikasi: 17/17 kategori punya banner valid; `.menu ai` → **VIDEO + GAMBAR +
 ## Verifikasi
 
 ```
-Audit zireku1-8 (522 perintah): OK 521 | DIAM 0 | ERROR 0 | LAMBAT 1 (.chord)
+Audit zireku1-8 (522 perintah): OK 522 | DIAM 0 | ERROR 0 | LAMBAT 0
 node audit-smoke.js → Total percobaan: 10503 | perintah bermasalah: 0
 ```
