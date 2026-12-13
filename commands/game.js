@@ -116,6 +116,62 @@ async function runTypedQuiz(sock, m, args, type, cmdName, icon, title) {
 module.exports = {
   category: 'game',
   commands: {
+    tebakbom: {
+      name: 'tebakbom',
+      desc: '💣 Tebak Bom — pilih kotak aman, hindari 2 bom!',
+      usage: 'tebakbom  (lalu balas angka 1-9)',
+      alias: ['bombgame', 'caribom'],
+      async run({ sock, m, db: database }) {
+        const sesiLama = games.get ? games.get(m.chat) : null;
+        if (sesiLama) return m.reply(`⚠️ Masih ada permainan berjalan. Ketik *${cfg.prefix[0]}stopgame* dulu.`);
+        // pakai sesi games agar balasan angka diproses & bisa dihentikan .stopgame
+        const s = games.startQuiz(m.chat, 'tebakkalimat', m.sender, m.pushName || 'Pemain');
+        if (!s) return m.reply('⚠️ Gagal memulai permainan baru.');
+        // susun papan 9 kotak, 2 bom
+        const kotak = Array.from({ length: 9 }, (_, i) => ({ no: i + 1, bom: false, buka: false }));
+        const idxBom = new Set();
+        while (idxBom.size < 2) idxBom.add(Math.floor(Math.random() * 9));
+        idxBom.forEach(i => { kotak[i].bom = true; });
+        s.soalOnline = { jenis: 'bom', kotak, skor: 0 };
+        s.question = {
+          q: '💣 *TEBAK BOM*\n━━━━━━━━━━━━━━━━\n\n' +
+             '1️⃣ 2️⃣ 3️⃣\n4️⃣ 5️⃣ 6️⃣\n7️⃣ 8️⃣ 9️⃣\n\n' +
+             '⚠️ Ada *2 bom* di antara 9 kotak.\n',
+          a: 'bom'
+        };
+        games.sessions.set(m.chat, s);
+        await m.reply(
+          '💣 *TEBAK BOM*\n━━━━━━━━━━━━━━━━\n\n' +
+          '1️⃣ 2️⃣ 3️⃣\n4️⃣ 5️⃣ 6️⃣\n7️⃣ 8️⃣ 9️⃣\n\n' +
+          '⚠️ Ada *2 bom* di antara 9 kotak.\n' +
+          '💡 Balas angka *1–9* untuk membuka kotak.\n' +
+          '⏱️ 60 detik · setiap kotak aman = $200'
+        );
+      }
+    },
+
+    lengkapikalimat: {
+      name: 'lengkapikalimat',
+      desc: '✍️ Lengkapi kalimat yang hurufnya hilang',
+      usage: 'lengkapikalimat',
+      alias: ['lengkapi', 'lengkapikata', 'fillblank'],
+      async run({ sock, m }) {
+        /* memakai SESI lib/games agar jawaban benar-benar dicek (checkAnswer).
+           Dulu versi ini menyimpan sendiri di database -> soal terkirim tapi
+           jawaban tidak pernah dinilai. Sekarang type 'tebakkalimat' supaya
+           masuk jalur penilaian yang sudah ada. */
+        const sesiLama = games.get ? games.get(m.chat) : null;
+        if (sesiLama) return m.reply(`⚠️ Masih ada permainan berjalan. Ketik *${cfg.prefix[0]}stopgame* dulu.`);
+        const s = games.startQuiz(m.chat, 'tebakkalimat', m.sender, m.pushName || 'Pemain');
+        if (!s) return m.reply(`⚠️ Gagal memulai. Coba *${cfg.prefix[0]}stopgame* lalu ulangi.`);
+        await m.reply(
+          `${s.question.q}\n\n` +
+          `💡 Ketik jawabanmu langsung (tanpa titik).\n` +
+          `⏱️ Waktu 60 detik · hadiah uang di dompet.`
+        );
+      }
+    },
+
     siapasp: {
       name: 'siapasp', desc: 'Game Who\'s The Spy multiplayer', usage: 'siapasp',
       alias: ['spy', 'whospy', 'siapaspy'],

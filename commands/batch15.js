@@ -173,11 +173,117 @@ const salurkan = {
   }
 };
 
+
+/* ================= 4. MENU SALURAN (tampilan lengkap) =================
+ * Perintah `salurkan` di atas hanya teks polos. User minta "menu saluran".
+ * Ini versi visual: banner foto anime + status saluran + tombol buka link.
+ */
+const saluranmenu = {
+  name: 'saluranmenu', desc: '📢 Menu saluran WhatsApp (status + link + tombol)',
+  usage: 'saluranmenu',
+  alias: ['menusaluran', 'saluraninfo', 'channelmenu'],
+  async run({ sock, m }) {
+    const cfgx = config2();
+    const link = cfgx.links.channel || '';
+    const P = () => cfgx.prefix[0];
+    const aktif = !!link;
+    const teks =
+      `╭─〔 📢 SALURAN RESMI 〕─⬣\n` +
+      `│ Status : ${aktif ? '✅ Tersambung' : '⚠️ Belum diatur'}\n` +
+      `│ Bot    : ${cfgx.botName}\n` +
+      `│ Link   : ${aktif ? 'tersedia' : '—'}\n` +
+      `╰────────────⬣\n\n` +
+      (aktif
+        ? `📌 *Ikuti saluran* untuk update fitur & info penting tanpa\nmengganggu grup.\n\n🔗 ${link}\n\n_Semua orang bisa mengikuti lewat link ini._`
+        : `📌 *Belum ada link saluran.*\n\n` +
+          `*Cara memasang (pilih satu):*\n` +
+          `▸ Otomatis: *${P()}salurkan buat*\n` +
+          `▸ Pakai link sendiri: *${P()}salurkan set <link>*\n\n` +
+          `*Cara ambil link:* WhatsApp → tab *Saluran* → saluranmu →\n` +
+          `Bagikan → Salin link.`) +
+      `\n\n🧭 *Perintah lain*\n` +
+      `• ${P()}salurkan — info singkat\n` +
+      `• ${P()}salurkan buat — buat saluran otomatis\n` +
+      `• ${P()}salurkan set <link> — pasang link manual`;
+
+    // 1) kirim dengan banner foto anime (sama seperti menu lain)
+    let terkirim = false;
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      const foto = path.join(__dirname, '..', 'assets', 'banners-anime', 'kota-malam.jpg');
+      if (fs.existsSync(foto)) {
+        await sock.sendMessage(m.chat, { image: fs.readFileSync(foto), caption: teks }, { quoted: m.raw });
+        terkirim = true;
+      }
+    } catch (_) {}
+    if (!terkirim) await m.reply(teks);
+
+    // 2) tombol: buka link saluran (kalau ada) + bantuan
+    try {
+      const panel = require('../lib/panel');
+      const tombol = [];
+      if (aktif) tombol.push({ type: 'reply', title: '🔗 BUKA SALURAN', id: `saluranlink` });
+      tombol.push({ type: 'reply', title: '📖 CARA PASANG', id: `salurancara` });
+      await panel.kirimTombolAsli(sock, m.chat, {
+        text: `📢 *SALURAN ${String(cfgx.botName).toUpperCase()}*\n\n${aktif ? 'Ketuk untuk membuka saluran.' : 'Belum ada link. Ketuk bantuan untuk cara memasang.'}`,
+        footer: `${cfgx.botName} • WhatsApp Channel`,
+        buttons: tombol
+      }, m.raw);
+    } catch (_) {}
+
+    // 3) kalau ada link, kirim juga sebagai pesan berisi link yang bisa di-tap
+    if (aktif) {
+      try {
+        await sock.sendMessage(m.chat, {
+          text: `🔗 *${link}*`,
+          matchedText: link,
+          canonicalUrl: link
+        }, { quoted: m.raw });
+      } catch (_) {}
+    }
+  }
+};
+
+/* aksi tombol: saluranlink -> kirim link, salurancara -> panduan */
+const saluranlink = {
+  name: 'saluranlink', hidden: true,
+  desc: 'Kirim link saluran', usage: 'saluranlink',
+  async run({ sock, m }) {
+    const cfgx = config2();
+    const link = cfgx.links.channel;
+    if (!link) return m.reply(`⚠️ Link saluran belum diset.\nKetik *${cfgx.prefix[0]}salurkan set <link>*`);
+    return sock.sendMessage(m.chat, {
+      text: `📢 *SALURAN ${String(cfgx.botName).toUpperCase()}*\n\n🔗 ${link}`,
+      matchedText: link, canonicalUrl: link
+    }, { quoted: m.raw });
+  }
+};
+
+const salurancara = {
+  name: 'salurancara', hidden: true,
+  desc: 'Panduan memasang link saluran', usage: 'salurancara',
+  async run({ m }) {
+    const cfgx = config2();
+    const P = cfgx.prefix[0];
+    return m.reply(
+      `📖 *CARA MEMASANG SALURAN*\n━━━━━━━━━━━━━━━━\n\n` +
+      `*A. Otomatis*\n• ${P}salurkan buat\n\n` +
+      `*B. Pakai link sendiri*\n` +
+      `1. WhatsApp → tab *Saluran*\n` +
+      `2. Buka saluranmu → *Bagikan* → *Salin link*\n` +
+      `3. Kirim: ${P}salurkan set https://whatsapp.com/channel/XXXX\n\n` +
+      `_Setelah diset, ${P}saluranmenu menampilkan link + tombol._`
+    );
+  }
+};
+
 function config2() { return require('../config'); }
 
 module.exports = {
   category: 'info',
   commands: {
-    ceklisbiru: ceklisBiru, diteruskan, salurkan
+    ceklisbiru: ceklisBiru, diteruskan, salurkan,
+    saluranmenu, saluranlink, salurancara
   }
 };

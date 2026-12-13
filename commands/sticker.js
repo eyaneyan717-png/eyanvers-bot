@@ -48,7 +48,7 @@ module.exports = {
       alias: ['sticker', 'stiker', 'stik'],
       async run({ sock, m }) {
         const media = await getMedia(m);
-        if (!media) return m.reply(`Kirim atau reply foto/video dengan caption *${cfg.prefix[0]}s*\n\n💡 Fitur lain: *${cfg.prefix[0]}sva* (stiker video+audio!)`);
+        if (!media) return m.reply(`Kirim atau reply foto/video dengan caption *${cfg.prefix[0]}s*\n\n💡 Fitur lain: *${cfg.prefix[0]}saudio* (stiker video bersuara!)`);
         await m.react('🎨');
         try {
           if (/image/.test(media.type)) {
@@ -86,13 +86,15 @@ module.exports = {
       }
     },
 
-    sva: {
-      name: 'sva', desc: '⭐ FITUR BARU: stiker video + audio', usage: 'sva (reply/kirim video)',
-      alias: ['stickeraudio', 'stikervideo', 'sv', 'stickervid'],
+    saudio: {
+      name: 'saudio',
+      desc: '🔊 Stiker video BERSUARA (audio menempel di stiker)',
+      usage: 'saudio (reply/kirim video bersuara)',
+      alias: ['sva', 'stickeraudio', 'stikeraudio', 'stikervideo', 'sv', 'stickervid', 'svideo', 'saud'],
       async run({ sock, m }) {
         const media = await getMedia(m);
         if (!media || !/video/.test(media.type)) {
-          return m.reply(`⭐ *STICKER VIDEO + AUDIO*\n\nKirim/reply video (ada suaranya!) dengan caption *${cfg.prefix[0]}sva*\n\n` +
+          return m.reply(`🔊 *STIKER VIDEO BERSUARA*\n\nKirim/reply video (yang ada suaranya!) dengan caption *${cfg.prefix[0]}saudio*\n\n` +
             `Hasil:\n🎬 Video stiker 512px *dengan suara*\n🎨 Plus stiker animasi webp\n⏱️ Maksimal 10 detik`);
         }
         await m.react('⭐');

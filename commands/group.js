@@ -295,6 +295,44 @@ module.exports = {
       }
     },
 
+    onlyadmin: {
+      name: 'onlyadmin',
+      desc: '🔒 Mode hanya-admin: perintah hanya jalan untuk admin grup',
+      usage: 'onlyadmin on/off/status',
+      alias: ['adminonly', 'hanyaadmin', 'modeadmin'],
+      group: true,
+      async run({ sock, m, args, db: database }) {
+        const sub = (args[0] || 'status').toLowerCase();
+        const d = database.load();
+        d.onlyAdmin = d.onlyAdmin || {};
+        if (sub === 'status') {
+          const aktif = !!d.onlyAdmin[m.chat];
+          return m.reply(
+            `🔒 *MODE HANYA-ADMIN*\n━━━━━━━━━━━━━━━━\n` +
+            `Status: ${aktif ? '✅ AKTIF' : '❌ NONAKTIF'}\n\n` +
+            `${aktif
+              ? 'Saat ini hanya *admin* yang bisa memakai perintah bot di grup ini.'
+              : 'Saat ini *semua anggota* bisa memakai perintah bot.'}\n\n` +
+            `▸ *${cfg.prefix[0]}onlyadmin on* — aktifkan\n` +
+            `▸ *${cfg.prefix[0]}onlyadmin off* — matikan`
+          );
+        }
+        const { isAdmin } = await getAdmins(sock, m.chat);
+        if (!m.isOwner && !isAdmin && !m.isAdmin) {
+          return m.reply('❌ Hanya admin grup yang bisa mengubah pengaturan ini.');
+        }
+        if (sub === 'on' || sub === 'aktif') {
+          d.onlyAdmin[m.chat] = true; database.save(d);
+          return m.reply('✅ *MODE HANYA-ADMIN AKTIF*\n\nSekarang hanya admin yang bisa memakai perintah bot di grup ini.');
+        }
+        if (sub === 'off' || sub === 'mati') {
+          d.onlyAdmin[m.chat] = false; database.save(d);
+          return m.reply('✅ *MODE HANYA-ADMIN NONAKTIF*\n\nSemua anggota bisa memakai perintah bot lagi.');
+        }
+        return m.reply(`Gunakan: *${cfg.prefix[0]}onlyadmin on* atau *${cfg.prefix[0]}onlyadmin off*`);
+      }
+    },
+
     listadmin: {
       name: 'listadmin', desc: 'Daftar admin grup', usage: 'listadmin', group: true,
       async run({ sock, m }) {
