@@ -469,12 +469,49 @@ module.exports = {
     list: { name: 'listproduk', alias: ['list'], desc: 'Kelola produk toko (owner)', usage: `${P}list <nama>, <harga>`, category: 'toko',
       async run({ m, args }) {
         const d = db.load(); d.toko = d.toko || { produk: [], invoice: [], task: [] };
-        const teks = (args || []).join(' ').trim();
-        if (!teks) return m.reply(`📦 Produk toko (${(d.toko.produk || []).length})\n\n${(d.toko.produk || []).map((x, i) => `${i + 1}. ${x.nama} — ${kur(x.harga)}`).join('\n') || 'Kosong.'}\n\nTambah: *${P}list Netflix, 35000*`);
-        const [nama, harga] = teks.split(',').map(x => x.trim());
-        d.toko.produk.push({ nama: nama || 'Produk', harga: parseInt(harga, 10) || 0 }); db.save();
+        let teks = (args || []).join(' ').trim();
+        /* FIX BUG: perintahnya .listproduk — kata "list"/"produk" ikut terbaca
+           sebagai nama produk ("list Netflix"). Buang kata perintah di depan. */
+        teks = teks.replace(/^(listproduk|list|produk|tambah)\s+/i, '').trim();
+        if (!teks) return m.reply(`📦 Produk toko (${(d.toko.produk || []).length})\n\n${(d.toko.produk || []).map((x, i) => `${i + 1}. ${x.nama} — ${kur(x.harga)}`).join('\n') || 'Kosong.'}\n\nTambah: *${P}listproduk Netflix, 35000*`);
+        // pisahkan "nama, harga" — pakai koma TERAKHIR supaya nama boleh ber-koma
+        const pisah = teks.lastIndexOf(',');
+        let nama, harga;
+        if (pisah > 0) {
+          nama = teks.slice(0, pisah).trim();
+          harga = parseInt(teks.slice(pisah + 1).replace(/[^0-9]/g, ''), 10) || 0;
+        } else {
+          // tanpa koma: ambil angka di akhir sebagai harga
+          const mAngka = teks.match(/^(.*?)\s+(\d[\d.]*)$/);
+          if (mAngka) { nama = mAngka[1].trim(); harga = parseInt(mAngka[2].replace(/\./g, ''), 10) || 0; }
+          else { nama = teks; harga = 0; }
+        }
+        if (!nama) return m.reply('Nama produk tidak boleh kosong.');
+        if (!harga) return m.reply(`❌ Harga tidak terbaca.\n\nContoh: *${P}listproduk Netflix, 35000*`);
+        d.toko.produk.push({ nama, harga }); db.save();
         await m.reply(`✅ Produk *${nama}* (${kur(harga)}) ditambahkan.`);
       } },
+    promo: { name: 'promo', desc: '💸 Diskon produk toko (owner)', usage: `${P}promo <nomor> <persen>`, category: 'toko',
+      async run({ m, args, db: dbx }) {
+        const d = db.load(); d.toko = d.toko || { produk: [], invoice: [], task: [] };
+        if (!m.isOwner) return m.reply('👑 Hanya owner yang bisa membuat promo.');
+        const idx = parseInt(args[0], 10);
+        const persen = Math.min(90, Math.max(1, parseInt(args[1], 10) || 0));
+        const p = d.toko.produk[idx - 1];
+        if (!p) return m.reply(`❌ Produk nomor *${args[0] || '?'}* tidak ada.\nLihat: *${P}display-list*`);
+        if (!persen) return m.reply(`Contoh: *${P}promo 1 25* (diskon 25%)`);
+        const asli = p.hargaAsli || p.harga;
+        p.hargaAsli = p.hargaAsli || p.harga;
+        p.harga = Math.max(0, Math.round(asli * (1 - persen / 100)));
+        p.promo = persen;
+        db.save();
+        await m.reply(
+          `💸 *PROMO DIPASANG*\n━━━━━━━━━━━━━━━━\n` +
+          `📦 ${p.nama}\n🔻 Diskon: ${persen}%\n` +
+          `💰 ${kur(asli)} → *${kur(p.harga)}*`
+        );
+      } },
+
     invoice: { name: 'invoice', desc: 'Buat invoice dari produk', usage: `${P}invoice 1`, category: 'toko',
       async run({ m, args }) {
         const d = db.load(); d.toko = d.toko || { produk: [], invoice: [], task: [] };
@@ -486,27 +523,55 @@ module.exports = {
         db.save();
         await m.reply(`🧾 *INVOICE ${id}*\n\nProduk: ${p.nama}\nTotal: ${kur(p.harga)}\nStatus: UNPAID\n\nBayar: *${P}bayar ${id}*`);
       } },
-    bayar: { name: 'bayar', desc: 'Bayar invoice', usage: `${P}bayar INV123456`, category: 'toko',
+    bayar: { name: 'bayar', desc: 'Bayar invoice (uang benar-benar dipotong)', usage: `${P}bayar INV123456`, category: 'toko',
       async run({ m, args }) {
         const d = db.load(); d.toko = d.toko || { produk: [], invoice: [], task: [] };
         const id = String(args[0] || '').toUpperCase();
         const inv = (d.toko.invoice || []).find(x => x.id === id);
         if (!inv) return m.reply('Invoice tidak ditemukan.');
-        inv.status = 'paid'; db.save();
-        await m.reply(`✅ Invoice *${id}* ditandai PAID. Owner akan memproses.`);
+        /* ===== FIX BUG: DULU SIAPA PUN BISA MENANDAI "PAID" TANPA BAYAR =====
+           Tidak ada pemotongan uang, tidak ada cek pemilik, tidak ada cek
+           status -> pembeli bisa mengambil barang gratis. */
+        if (inv.status === 'paid') return m.reply(`🧾 Invoice *${id}* sudah dibayar sebelumnya.`);
+        if (inv.status === 'done') return m.reply(`🧾 Invoice *${id}* sudah selesai.`);
+        if (inv.status !== 'unpaid') return m.reply(`🧾 Invoice *${id}* berstatus *${inv.status}*, tidak bisa dibayar ulang.`);
+        const aku = String(m.sender).split('@')[0];
+        if (inv.oleh !== aku && !m.isOwner) {
+          return m.reply('❌ Ini bukan invoice kamu.');
+        }
+        const u = db.user(m.sender);
+        if ((u.money || 0) < inv.harga) {
+          return m.reply(`💸 Uangmu tidak cukup.\n\nTotal: ${kur(inv.harga)}\nDompet: ${kur(u.money || 0)}`);
+        }
+        u.money -= inv.harga;
+        inv.status = 'paid';
+        inv.dibayarPada = Date.now();
+        db.save();
+        await m.reply(
+          `✅ *PEMBAYARAN BERHASIL*\n━━━━━━━━━━━━━━━━\n` +
+          `🧾 Invoice : ${id}\n📦 Produk  : ${inv.produk}\n` +
+          `💸 Dibayar : ${kur(inv.harga)}\n💰 Sisa    : ${kur(u.money)}\n\n` +
+          `_Owner akan memproses pesananmu._`
+        );
       } },
     proses: { name: 'proses', desc: 'Tandai order diproses (owner)', usage: `${P}proses INV123`, category: 'toko',
       async run({ m, args }) {
         const d = db.load(); d.toko = d.toko || { produk: [], invoice: [], task: [] };
         const inv = (d.toko.invoice || []).find(x => x.id === String(args[0] || '').toUpperCase());
         if (!inv) return m.reply('Invoice tidak ditemukan.');
+        if (!m.isOwner) return m.reply('👑 Hanya owner yang bisa memproses pesanan.');
+        if (inv.status === 'unpaid') return m.reply(`⚠️ Invoice *${inv.id}* belum dibayar.`);
         inv.status = 'proses'; db.save(); await m.reply(`⚙️ ${inv.id} → PROSES`);
       } },
-    done: { name: 'done', desc: 'Tandai order selesai', alias: ['setdone'], usage: `${P}done INV123`, category: 'toko',
+    done: { name: 'done', desc: 'Tandai order selesai (owner)', alias: ['setdone'], usage: `${P}done INV123`, category: 'toko',
       async run({ m, args }) {
         const d = db.load(); d.toko = d.toko || { produk: [], invoice: [], task: [] };
         const inv = (d.toko.invoice || []).find(x => x.id === String(args[0] || '').toUpperCase());
         if (!inv) return m.reply('Invoice tidak ditemukan.');
+        /* FIX BUG: dulu PEMBELI bisa menandai pesanannya sendiri "selesai"
+           tanpa owner memproses -> barang diambil gratis. Sekarang owner saja. */
+        if (!m.isOwner) return m.reply('👑 Hanya owner yang bisa menandai pesanan selesai.');
+        if (inv.status === 'unpaid') return m.reply(`⚠️ Invoice *${inv.id}* belum dibayar. Minta pembeli membayar dulu.`);
         inv.status = 'done'; db.save(); await m.reply(`🎉 ${inv.id} → SELESAI`);
       } },
     unpaid: { name: 'unpaid', desc: 'Daftar invoice belum dibayar', usage: `${P}unpaid`, category: 'toko',
