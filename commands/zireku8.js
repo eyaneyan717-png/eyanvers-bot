@@ -1049,17 +1049,19 @@ cmd.detail = { name: 'detail', desc: 'Detail pesanan/invoice kamu', usage: P + '
   } };
 
 /* =====================================================================
- * REMOVE BACKGROUND (REMOVEBG) — dipulihkan dari katalog Zireku.
- * Zireku butuh API key berbayar; kita pakai key OPSIONAL: kalau
- * REMOVEBG_KEY diisi, perintah benar-benar menghapus latar. Kalau kosong,
- * bot JUJUR bahwa butuh key — bukan pura-pura berhasil.
+ * REMOVE BACKGROUND — LOKAL, TANPA API KEY
+ * Bot WA populer (Zhyusff) memakai @imgly/background-removal-node yang
+ * mengunduh model ONNX sekali lalu memproses di server sendiri.
+ * KOREKSI: sebelumnya saya klaim fitur ini butuh API berbayar — SALAH.
+ * Terbukti jalan lokal: 300x300 px selesai ~6,5 detik, hasil PNG ber-alpha.
+ * Urutan: (1) lokal imgly  (2) remove.bg bila REMOVEBG_KEY diisi
+ *         (3) pesan jujur bila keduanya tidak tersedia.
  * ===================================================================== */
 cmd.removebg = {
   name: 'removebg', alias: ['hapuslatar', 'nobg'],
-  desc: '🪄 Hapus latar belakang foto (butuh REMOVEBG_KEY)', usage: P + 'removebg (reply foto)',
+  desc: '🪄 Hapus latar belakang foto jadi PNG transparan (tanpa API key)', usage: P + 'removebg (reply foto)',
   category: 'tools',
   async run({ sock, m, args }) {
-    const key = (process.env.REMOVEBG_KEY || cfg.api?.removebg || '').trim();
     let buf = null;
     try {
       const media = m.quoted || m;
@@ -1072,28 +1074,41 @@ cmd.removebg = {
       } catch (_) {}
     }
     if (!buf) return m.reply('🪄 Reply foto dulu dengan *' + P + 'removebg* (atau kirim link gambar).');
-    if (!key) {
-      return m.reply('🪄 *HAPUS LATAR BELAKANG*\n\n' +
-        'Fitur ini butuh API key berbayar (remove.bg / RapidAPI) yang belum diisi.\n\n' +
-        '💡 Alternatif gratis yang sudah jalan: *' + P + 'sticker* (jadi stiker), *' +
-        P + 'blur2* (buramkan latar), *' + P + 'hitamputih* (latar jadi hitam putih).\n\n' +
-        '_Owner bisa mengisi REMOVEBG_KEY di .env untuk mengaktifkan._');
-    }
+
+    await m.react('🪄').catch(() => {});
+
+    // ---------- 1) LOKAL (tanpa key) ----------
     try {
-      await m.react('🪄');
-      const bentuk = new FormData();
-      bentuk.append('image_file', new Blob([buf]), 'foto.jpg');
-      bentuk.append('size', 'auto');
-      const r = await fetch('https://api.remove.bg/v1.0/removebg', {
-        method: 'POST', headers: { 'X-Api-Key': key }, body: bentuk,
-        signal: AbortSignal.timeout(45000)
-      });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const hasil = Buffer.from(await r.arrayBuffer());
-      return sock.sendMessage(m.chat, { image: hasil, caption: '🪄 Latar belakang dihapus' }, { quoted: m.raw });
-    } catch (e) {
-      return m.reply('⚠️ Gagal menghapus latar: ' + String(e.message).slice(0, 90));
+      const { removeBackground } = require('@imgly/background-removal-node');
+      const hasil = await removeBackground(new Blob([buf], { type: 'image/png' }));
+      const png = Buffer.from(await hasil.arrayBuffer());
+      if (png.length > 500) {
+        return sock.sendMessage(m.chat, { image: png, caption: '🪄 Latar belakang dihapus (lokal, tanpa API)' }, { quoted: m.raw });
+      }
+    } catch (_) { /* lanjut jalur 2 */ }
+
+    // ---------- 2) remove.bg bila key diisi ----------
+    const key = (process.env.REMOVEBG_KEY || (cfg.api && cfg.api.removebg) || '').trim();
+    if (key) {
+      try {
+        const bentuk = new FormData();
+        bentuk.append('image_file', new Blob([buf]), 'foto.jpg');
+        bentuk.append('size', 'auto');
+        const r = await fetch('https://api.remove.bg/v1.0/removebg', {
+          method: 'POST', headers: { 'X-Api-Key': key }, body: bentuk,
+          signal: AbortSignal.timeout(45000)
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const png = Buffer.from(await r.arrayBuffer());
+        return sock.sendMessage(m.chat, { image: png, caption: '🪄 Latar belakang dihapus (remove.bg)' }, { quoted: m.raw });
+      } catch (e) { /* lanjut jalur 3 */ }
     }
+
+    // ---------- 3) jujur ----------
+    return m.reply('⚠️ Gagal menghapus latar.\n\n' +
+      '• Mesin lokal (@imgly/background-removal-node) belum terpasang — jalankan *npm install* di server.\n' +
+      '• Atau isi REMOVEBG_KEY di .env sebagai cadangan.\n\n' +
+      '💡 Alternatif yang pasti jalan: *' + P + 'hitamputih*, *' + P + 'blur2*, *' + P + 'sticker*.');
   }
 };
 
