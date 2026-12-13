@@ -12,7 +12,12 @@ const cfg = {
   sessionDir: process.env.SESSION_DIR || (require('fs').existsSync('/data') ? '/data/sessions' : './sessions'),
 
   ai: {
+    /* Bisa BANYAK key, dipisah koma. Diuji: satu key Gemini mulai kena 429
+       pada panggilan ke-7, jadi beberapa key membuat bot bergiliran otomatis.
+       GEMINI_API_KEY=key1,key2,key3 */
     gemini: process.env.GEMINI_API_KEY || '',
+    geminiKeys: String(process.env.GEMINI_API_KEY || '')
+      .split(/[,\s]+/).map(k => k.trim()).filter(Boolean),
     groq: process.env.GROQ_API_KEY || '',
     openrouter: process.env.OPENROUTER_API_KEY || '',
     /* CATATAN: Cerebras tidak dipakai — bukan gratis lagi (trial $5/30 hari
