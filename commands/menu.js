@@ -605,7 +605,37 @@ module.exports = {
             // dikirim biasa supaya tidak muncul dua pesan tombol yang membingungkan.
             await m.reply(teksRingkas);
           } else {
-            // ===== MENU UTAMA ALA ZIREKU: kartu iOS + poll kategori =====
+            /* ===== PANDUAN RINGKAS (TAMBAHAN) =====
+               Keluhan user: "interaktif dihapus, makin sulit melihat menu".
+               Poll WhatsApp cuma menampilkan 12 baris dan harus di-tap untuk
+               melihat isinya. Jadi setelah kartu, bot mengirim SATU pesan teks
+               berisi peta kategori + contoh perintah populer — bisa dibaca
+               langsung tanpa tap apa pun. */
+            try {
+              const unikTeks = uniqueCommands(registry).filter(c => !c.hidden);
+              const barisKat = Object.entries(CATEGORY_META)
+                .map(([cat, meta]) => {
+                  const jml = unikTeks.filter(c => c.category === cat).length;
+                  return jml > 0 ? `${meta.emoji} *${meta.title}* — ${jml}` : null;
+                })
+                .filter(Boolean);
+              await m.reply(
+                `📖 *CARA PAKAI MENU*\n\n` +
+                `1. *Tap poll di atas* → pilih kategori\n` +
+                `2. *Atau balas nomornya* (1–18) → langsung dibuka\n` +
+                `3. *Atau ketik* ${cfg.prefix[0]}menu1 … ${cfg.prefix[0]}menu18\n` +
+                `4. Semua perintah: ${cfg.prefix[0]}menulist\n\n` +
+                `🗂️ *DAFTAR KATEGORI*\n${barisKat.join('\n')}\n\n` +
+                `🔥 *SERING DIPAKAI*\n` +
+                `• ${cfg.prefix[0]}s (reply foto/video) — stiker\n` +
+                `• ${cfg.prefix[0]}sva (reply video bersuara) — stiker BERSUARA\n` +
+                `• ${cfg.prefix[0]}ai <tanya> — AI\n` +
+                `• ${cfg.prefix[0]}play <judul lagu> · ${cfg.prefix[0]}pin <kata kunci>\n` +
+                `• ${cfg.prefix[0]}removebg (reply foto) — hapus latar\n` +
+                `• ${cfg.prefix[0]}tot — jumlah fitur`
+              );
+            } catch (_) {}
+            // ===== MENU UTAMA ALA ZIREKU: kartu + poll kategori =====
             // tap tombol nativeFlow TIDAK diproses WA unofficial (dulu tombol mati),
             // jadi navigasi memakai POLL: bisa diklik & votenya dijalankan bot.
             const unikMain = uniqueCommands(registry).filter(c => !c.hidden);
@@ -617,33 +647,38 @@ module.exports = {
               .filter(k => k.jml > 0);
             simpanTingkat(m.chat, 'kategori', katNum);
             const jmlKatMain = katNum.length;
-            // panel pendek berisi petunjuk (poll di bawahnya = tombolnya)
-            try {
-              await panel.sendInteractive(sock, m.chat, {
-                title: `🌐 ${cfg.botName} BOT`,
-                text: `📂 *Pilih kategori di poll di bawah* 👇\n\n` +
-                  `┃ atau ketik ${cfg.prefix[0]}menu1 – ${cfg.prefix[0]}menu${jmlKatMain} / ${cfg.prefix[0]}menu <nama>\n` +
-                  `┃ maker suite: ${cfg.prefix[0]}maker · menu profil: ${cfg.prefix[0]}menuios`,
-                footer: `${cfg.botName} BOT • ${unikMain.length} fitur`,
-                buttons: [{ type: 'select', title: '📂 BUKA MENU', rows: katNum.map((k, i) => ({
-                  id: k.id, title: `${i + 1}. ${k.text}`.slice(0, 24),
-                  description: `Kategori ${i + 1} dari ${jmlKatMain}`.slice(0, 72)
-                })) }]
-              }, m.raw);
-            } catch (_) {}
-            // POLL = tombol sungguhan di WA — dipecah 2 halaman bila kategori > 12
+            /* DIHAPUS: panel select "BUKA MENU" yang berubah jadi POLL kedua.
+               Kartu menu (gambar) + SATU poll sudah cukup. Petunjuk teks tetap
+               menempel sebagai caption kartu, jadi tidak ada informasi hilang. */
+            /* =================================================================
+             * POLL KATEGORI — HANYA SATU (keluhan user: "interaktif kok dihapus,
+             * makin sulit melihat menu").
+             *
+             * Sebelumnya menu mengirim DUA pesan poll kategori sekaligus:
+             *   1) panel.sendInteractive(...)  -> dikonversi jadi POLL ("BUKA MENU")
+             *   2) pt.kirimTombol(...)         -> POLL kategori lagi
+             * Isinya sama-sama daftar kategori. Di WhatsApp user melihat dua
+             * poll bertumpuk dengan angka 1..12 dua kali -> bingung, dan poll
+             * kedua mendorong kartu menu ke atas (harus scroll).
+             *
+             * Sekarang: SATU poll saja, labelnya JELAS:
+             *   "🏠 Menu Utama", "🤖 AI & Kecerdasan", dst (bukan slug 'utama/ai').
+             * Kalau kategori > 12: 11 kategori + tombol "➡️ Halaman 2".
+             * ================================================================= */
             try {
               const pt = require('../lib/poll-tombol');
-              const acakOpsi = () => katNum.map(k => ({
-                label: `${k.cat} (${k.jml})`, id: k.id, ket: CATEGORY_META[k.cat].emoji
-              }));
+              const labelRapi = (k) => {
+                const emoji = CATEGORY_META[k.cat] ? CATEGORY_META[k.cat].emoji : '📁';
+                const judul = CATEGORY_META[k.cat] ? CATEGORY_META[k.cat].title : k.cat;
+                return `${emoji} ${judul} (${k.jml})`;
+              };
+              const semuaOpsi = katNum.map(k => ({ label: labelRapi(k), id: k.id, ket: 'buka' }));
               if (katNum.length <= 12) {
-                await pt.kirimTombol(sock, m.chat, { judul: '📂 Pilih Kategori Menu', opsi: acakOpsi(), quoted: m.raw });
+                await pt.kirimTombol(sock, m.chat, { judul: '📂 Pilih Kategori Menu', opsi: semuaOpsi, quoted: m.raw });
               } else {
-                // halaman 1 = 11 kategori + tombol "halaman 2"
                 await pt.kirimTombol(sock, m.chat, {
                   judul: '📂 Kategori (1/2)',
-                  opsi: acakOpsi().slice(0, 11).concat([{ label: 'halaman 2', id: `${cfg.prefix[0]}menu halaman2`, ket: '➡️' }]),
+                  opsi: semuaOpsi.slice(0, 11).concat([{ label: '➡️ Halaman 2', id: `${cfg.prefix[0]}menu halaman2`, ket: 'lanjut' }]),
                   quoted: m.raw
                 });
               }
