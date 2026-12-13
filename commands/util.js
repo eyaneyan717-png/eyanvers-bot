@@ -73,8 +73,8 @@ module.exports = {
     },
 
     remind: {
-      name: 'remind', desc: 'Pengingat via chat', usage: 'remind <durasi> <pesan>',
-      alias: ['ingatkan'],
+      name: 'remind', desc: 'Pengingat via chat', alias: ['reminder', 'ingatkan'], usage: 'remind <durasi> <pesan>',
+
       async run({ sock, m, args, arg }) {
         const dur = parseDur(args[0] || '');
         const text = arg.slice((args[0] || '').length).trim();

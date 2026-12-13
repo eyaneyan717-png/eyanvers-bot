@@ -3097,7 +3097,7 @@ module.exports = {
     },
 
     slot: {
-      name: 'slot', desc: 'Mesin slot (bet uang)', usage: 'slot <jumlah>',
+      name: 'slot', desc: 'Mesin slot (bet uang)', alias: ['judi'], usage: 'slot <jumlah>',
       async run({ sock, m, args, db }) {
         const u = db.user(m.sender);
         const bet = Math.min(Math.max(parseInt(args[0], 10) || 100, 10), u.money);

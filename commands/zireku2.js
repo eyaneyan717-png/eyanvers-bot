@@ -114,7 +114,7 @@ module.exports = {
       async run({ m }) { await m.reply('🖤 ' + acak(KUMPULAN.sad)); } },
     fakta: { name: 'fakta', desc: 'Fakta unik', usage: `${P}fakta`, category: 'info',
       async run({ m }) { await m.reply('🧠 *Fakta unik:*\n' + acak(KUMPULAN.fact)); } },
-    quote: { name: 'quotes', desc: 'Quote bijak', alias: ['quote'], usage: `${P}quote`, category: 'fun',
+    quote: { name: 'quotes', desc: 'Quote bijak', alias: ['quote', 'getquotes'], usage: `${P}quote`, category: 'fun',
       async run({ m }) { await m.reply('💬 ' + acak(KUMPULAN.quote)); } },
     fml: { name: 'fml', desc: 'Nasib apes versi FML', usage: `${P}fml`, category: 'fun',
       async run({ m }) { await m.reply('🤦 *Hari ini:* ' + acak([
@@ -589,7 +589,7 @@ module.exports = {
       } },
     deposit: { name: 'deposit', desc: 'Deposit ke dompet bot', alias: ['deposit-help'], usage: `${P}deposit`, category: 'ekonomi',
       async run({ m }) { await m.reply(`💳 *DEPOSIT*\n\nHubungi owner untuk deposit uang bot.\nOwner: ${cfg.ownerName}\n\nSaldo saat ini bisa dicek ${P}balance.`); } },
-    withdraw: { name: 'withdraw', desc: 'Tarik saldo', usage: `${P}withdraw 5000`, category: 'ekonomi',
+    withdraw: { name: 'withdraw', desc: 'Tarik saldo', alias: ['tarik'], usage: `${P}withdraw 5000`, category: 'ekonomi',
       async run({ m, args }) {
         const jml = parseInt(args[0], 10) || 0;
         const { u, simpan } = dompet(m);

@@ -17,7 +17,7 @@ module.exports = {
   commands: {
     balance: {
       name: 'balance', desc: 'Cek saldo uangmu', usage: 'balance',
-      alias: ['saldo', 'atm', 'money'],
+      alias: ['saldo', 'atm', 'money', 'uang'],
       async run({ sock, m }) {
         const u = db.user(m.sender);
         await m.reply(`💳 *SALDO KAMU*\n\n💰 Uang: *$${num(u.money)}*\n🏦 Bank: *$${num(u.bank)}*\n💎 Total: *$${num(u.money + u.bank)}*\n\n💡 Cara dapat uang: main game, *.daily*, *.angpao*, naik level!`);

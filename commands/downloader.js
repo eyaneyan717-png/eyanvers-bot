@@ -59,6 +59,36 @@ module.exports = {
       }
     },
 
+    igstory: {
+      name: 'igstory', desc: '📱 Download Instagram Story / Highlight', usage: 'igstory <link story/reel>',
+      alias: ['instastory', 'igstorydl'],
+      async run({ sock, m, arg }) {
+        const url = extractUrl(arg) || extractUrl(m.quoted && m.quoted.text);
+        if (!url) return m.reply(`Contoh: *${cfg.prefix[0]}igstory https://www.instagram.com/stories/username/123456*`);
+        if (!/instagram\.com/i.test(url)) return m.reply('⚠️ Link harus dari Instagram.');
+        // jenis link dikenali supaya pesan jelas
+        const jenis = /\/stories\//i.test(url) ? 'Story' : /\/reel|\/p\//i.test(url) ? 'Post/Reel' : 'Instagram';
+        await m.react('📥');
+        try {
+          const res = await tools.instagram(url);
+          const caption = `📱 *INSTAGRAM ${jenis.toUpperCase()}*\n👤 ${res.author || 'unknown'}\n📌 ${res.title || ''}`.trim();
+          let terkirim = 0;
+          if (res.type === 'images' && res.images?.length) {
+            for (const img of res.images.slice(0, 10)) {
+              await sock.sendMessage(m.chat, { image: { url: img }, caption }, { quoted: m.raw });
+              terkirim++;
+            }
+          } else if (res.video) {
+            await sock.sendMessage(m.chat, { video: { url: res.video }, caption }, { quoted: m.raw });
+            terkirim++;
+          }
+          if (!terkirim) return m.reply('Tidak ada media ditemukan di link itu.');
+        } catch (e) {
+          return m.reply(`⚠️ Gagal mengambil ${jenis}. Pastikan akun tidak privat.\n_${String(e.message).slice(0, 80)}_`);
+        }
+      }
+    },
+
     yt: {
       name: 'yt', desc: 'Download YouTube (video/mp3)', usage: 'yt <link> [mp3]',
       alias: ['youtube', 'ytdl', 'ytmp4', 'ytmp3'],

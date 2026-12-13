@@ -979,8 +979,8 @@ module.exports = {
     },
 
     cepat: {
-      name: 'cepat', desc: '⚡ Akses cepat — fitur populer & terakhir dipakai (tap)', usage: 'cepat',
-      alias: ['quick', 'aksescepat'],
+      name: 'cepat', desc: '⚡ Akses cepat — fitur populer & terakhir dipakai (tap)', alias: ['dashboard', 'quick', 'aksescepat'], usage: 'cepat',
+
       async run({ sock, m, registry, db }) {
         const panel = require('../lib/panel');
         const d = db.load();

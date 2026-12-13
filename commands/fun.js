@@ -101,7 +101,7 @@ module.exports = {
     },
 
     apakah: {
-      name: 'apakah', desc: 'Pertanyaan apakah... random', usage: 'apakah <pertanyaan>',
+      name: 'apakah', desc: 'Pertanyaan apakah... random', alias: ['bisakah'], usage: 'apakah <pertanyaan>',
       async run({ m, arg }) {
         if (!arg) return m.reply('Mau tanya apa?');
         const jawab = ['Ya, sudah pasti! ✅', 'Tidak mungkin! ❌', 'Bisa jadi... 🤔', 'Tanya ibumu 😆', 'Kemungkinan besar iya ✨', 'Lupakan saja 😅', 'Tunggu hujan dulu 🌧️'];

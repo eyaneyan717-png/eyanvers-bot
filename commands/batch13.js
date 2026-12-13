@@ -99,6 +99,49 @@ module.exports = {
     tebaklagu: bikinKuis('tebaklagu', 'tebaklagu', 'TEBAK LAGU', '🎧'),
     kuishitungan: bikinKuis('kuishitungan', 'maths', 'KUIS HITUNG CEPAT', '➗'),
 
+    /* ---------- A2. TEBAK TOKOH/TOKOH ANIME (khas Zireku, bank lokal) ---------- */
+    tekatoki: {
+      name: 'tekatoki', alias: ['tebakkarakter', 'tebaktokoh', 'tekatokoh'],
+      desc: '🎴 Tebak tokoh — siapa tokoh dari anime ini?',
+      usage: 'tekatoki', category: 'game',
+      async run({ m }) {
+        const sesi = games.get ? games.get(m.chat) : null;
+        if (sesi) return m.reply('⚠️ Masih ada permainan berjalan di chat ini. Selesaikan dulu atau ketik *.stopgame*.');
+        // bank lokal: tidak butuh API, selalu bisa dimainkan
+        const BANK = [
+          ['Anak buah Topi Jerami yang ingin jadi Raja Bajak Laut, memakai topi jerami dan makan buah Gomu Gomu.', 'luffy'],
+          ['Ninja rubah ekor sembilan dari Konoha, bercita-cita jadi Hokage.', 'naruto'],
+          ['Pembunuh iblis dengan pedang hitam, adik Nezuko, memakai kotak di punggung.', 'tanjiro'],
+          ['Murid Gojo yang memakai kapak gergaji dan tanam iblis, berambut merah muda.', 'itadori'],
+          ['Elf penyihir hidup ratusan tahun yang mengembara bersama pasukan pahlawan.', 'frieren'],
+          ['Guru penyihir bermata biru dengan penutup mata, dijuluki yang Terkuat.', 'gojo'],
+          ['Kapten Pasukan Pengintai bersayap, manusia terkuat melawan Titan.', 'levi'],
+          ['Siswa SMA yang menjadi Ksatria Naga dan menyelamatkan dunia.', 'issei'],
+          ['Iblis penyihir berambut oranye dengan topi penyihir besar, dari dunia lain.', 'megumin'],
+          ['Pembunuh iblis bertopi merah dengan epilog yang tragis, memakai katana.', 'rengoku'],
+          ['Kapten Topi Jerami berkepala tengkorak afro, ahli musik dan pedang.', 'brook'],
+          ['Ninja Uchiha pendiam yang ingin balas dendam pada kakaknya.', 'sasuke'],
+          ['Kakak Nezuko yang jadi iblis dan berkelahi dengan kipas.', 'nezuko'],
+          ['Karakter utama Death Note yang menemukan buku pembunuh.', 'light'],
+          ['Detektif jenius berambut hitam pemakan permen di Death Note.', 'l'],
+          ['Karakter utama Attack on Titan yang bertekad membalas ibunya.', 'eren'],
+          ['Karakter Sailor Moon bernama Tsukino.', 'usagi'],
+          ['Ninja medis berambut merah muda yang ahli penyembuhan.', 'sakura'],
+          ['Karakter utama Sword Art Online yang terjebak dalam game.', 'kirito'],
+          ['Karakter utama Gintama pemilik kedai Yorozuya.', 'gintoki']
+        ];
+        const [petunjuk, jawab] = BANK[Math.floor(Math.random() * BANK.length)];
+        // pakai tipe kuis TERDAFTAR (tebakkata) agar sesi + penjawaban lewat
+        // checkAnswer bekerja; soalnya diisi sendiri dari bank lokal.
+        const s = games.startQuiz(m.chat, 'tebakkata', m.sender, m.pushName || 'Pemain');
+        if (!s) return m.reply('⚠️ Gagal memulai sesi kuis. Ketik *.stopgame* dulu.');
+        s.question = { q: `🎴 *SIAPAKAH TOKOH INI?*\n\n${petunjuk}`, a: jawab };
+        games.sessions.set(m.chat, s);
+        await m.react('🎴').catch(() => {});
+        return m.reply(s.question.q + '\n\n💡 Ketik jawabanmu langsung (tanpa titik).\n⏱️ Waktu 60 detik.');
+      }
+    },
+
     /* ---------- B. Moderasi grup ---------- */
     antifoto: {
       name: 'antifoto', desc: 'Hapus otomatis foto/stiker di grup', usage: 'antifoto on/off', group: true,
