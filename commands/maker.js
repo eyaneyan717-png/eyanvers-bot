@@ -56,9 +56,9 @@ module.exports = {
   commands: {
     maker: {
       name: 'maker',
-      desc: 'Maker suite ala Zireku: IQC, IQS, FakeGC, Testi, QRIS, StokAkun, ClubQuote, SetupGaming',
+      desc: 'Maker suite: IQC, IQS, FakeGC, Testi, QRIS, StokAkun, ClubQuote, SetupGaming',
       usage: `${P}maker`,
-      alias: ['zireku', 'buat'],
+      alias: ['buat'],   // 'zireku' DIHAPUS: nama bot lain tak boleh bisa dipanggil user
       async run({ sock, m, args }) {
         // langsung ke sub-maker kalau ada argumen
         const sub = (args[0] || '').toLowerCase();
@@ -289,7 +289,7 @@ module.exports = {
 
     /* -------- MenuIOS: menu bergaya profil iOS -------- */
     menuios: {
-      name: 'menuios', desc: 'Menu bot bergaya profil iOS (ala Zireku)', usage: `${P}menuios`,
+      name: 'menuios', desc: 'Menu bot bergaya profil iOS', usage: `${P}menuios`,
       alias: ['iosmenu'],
       async run({ sock, m, registry }) {
         await m.react('🌐');

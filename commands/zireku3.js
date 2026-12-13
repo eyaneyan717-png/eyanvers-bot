@@ -225,7 +225,7 @@ module.exports = {
           await m.reply(`🌏 *GEMPA TERBARU*\n\n${g.Tanggal} ${g.Jam}\nMagnitudo: ${g.Magnitude}\nKedalaman: ${g.Kedalaman}\nPusat: ${g.Wilayah}\nPotensi: ${g.Potensi}`);
         } catch (e) { await m.reply('Gagal ambil data BMKG.'); }
       } },
-    resep2: { name: 'resep2', desc: 'Resep masakan (gaya Zireku)', alias: [], usage: `${P}resep nasi goreng`, category: 'tools',
+    resep2: { name: 'resep2', desc: 'Resep masakan rumahan', alias: [], usage: `${P}resep nasi goreng`, category: 'tools',
       async run({ m, args }) {
         const q = (args || []).join(' ') || 'nasi goreng';
         const resep = {

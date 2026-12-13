@@ -71,7 +71,7 @@ module.exports = {
       } },
 
     /* ==================== CANVAS DESAIN (nama Zireku -> maker kami) ==================== */
-    bikinqris: { name: 'bikinqris', alias: ['qrisz'], desc: 'Buat gambar QRIS (nama Zireku)', usage: `${P}bikinqris 25000`, category: 'tools',
+    bikinqris: { name: 'bikinqris', alias: ['qrisz'], desc: 'Buat gambar QRIS (nama tokomu)', usage: `${P}bikinqris 25000`, category: 'tools',
       async run({ sock, m, args }) {
         const ios = require('../lib/ios-mockup');
         const nominal = parseInt(String((args || []).join('')).replace(/\D/g, ''), 10) || 0;
@@ -80,7 +80,7 @@ module.exports = {
         const buf = await ios.qris({ merchant, kota: 'PEKANBARU', nominal, nmid: 'ID' + String(Date.now()).slice(-13), acuan: 'INV-' + String(Date.now()).slice(-6) });
         await sock.sendMessage(m.chat, { image: buf, caption: `💳 *QRIS* — ${nominal ? kur(nominal) : 'nominal bebas'}` }, { quoted: m.raw });
       } },
-    bikinstokakun: { name: 'bikinstokakun', desc: 'Katalog stok akun (nama Zireku)', usage: `${P}bikinstokakun Netflix, 35000, 4`, category: 'tools',
+    bikinstokakun: { name: 'bikinstokakun', desc: 'Katalog stok akun (nama tokomu)', usage: `${P}bikinstokakun Netflix, 35000, 4`, category: 'tools',
       async run({ sock, m, args }) {
         const ios = require('../lib/ios-mockup');
         const teks = (args || []).join(' ').trim();
@@ -89,7 +89,7 @@ module.exports = {
         const buf = await ios.stokAkun({ items, jam: new Date().toTimeString().slice(0, 5).replace(':', '.'), judul: 'STOK AKUN' });
         await sock.sendMessage(m.chat, { image: buf, caption: '📦 Katalog stok' }, { quoted: m.raw });
       } },
-    bikintesti: { name: 'bikintesti', desc: 'Kartu testimoni (nama Zireku)', usage: `${P}bikintesti Rina: mantap`, category: 'tools',
+    bikintesti: { name: 'bikintesti', desc: 'Kartu testimoni pelanggan (nama tokomu)', usage: `${P}bikintesti Rina: mantap`, category: 'tools',
       async run({ sock, m, args }) {
         const ios = require('../lib/ios-mockup');
         const teks = (args || []).join(' ').trim();
@@ -98,7 +98,7 @@ module.exports = {
         const buf = await ios.testi({ items, jam: new Date().toTimeString().slice(0, 5).replace(':', '.') });
         await sock.sendMessage(m.chat, { image: buf, caption: '✅ Testimoni' }, { quoted: m.raw });
       } },
-    clubquotes: { name: 'clubquotes', desc: 'Kutipan 4:5 (nama Zireku)', usage: `${P}clubquotes teks | tema`, category: 'tools',
+    clubquotes: { name: 'clubquotes', desc: 'Kutipan 4:5 (nama tokomu)', usage: `${P}clubquotes teks | tema`, category: 'tools',
       async run({ sock, m, args }) {
         const ios = require('../lib/ios-mockup');
         const mentah = (args || []).join(' ').trim() || 'Konsisten setiap hari mengalahkan motivasi sesaat.';
