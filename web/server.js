@@ -3,6 +3,8 @@
    (Game & fitur tetap lewat pesan interaktif WhatsApp — bukan web.)
 ========================================================== */
 'use strict';
+/* UA global (jalur yang dipakai Railway: npm run hosting) */
+try { require('../lib/ua').pasang(); } catch (_) {}
 const http = require('http');
 const fs = require('fs');
 const path = require('path');

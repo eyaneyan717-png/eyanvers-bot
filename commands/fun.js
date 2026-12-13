@@ -49,16 +49,42 @@ module.exports = {
       alias: ['neko', 'randomwaifu'],
       async run({ sock, m }) {
         await m.react('🌸');
+        /* ===== BUG YANG DIPERBAIKI =====
+           Dulu HANYA memakai api.waifu.pics, yang sudah MATI TOTAL
+           (diuji: fetch failed, baik dengan maupun tanpa User-Agent).
+           Akibatnya .waifu selalu "API waifu sedang error".
+           Sekarang mencoba beberapa sumber berurutan sampai ada yang hidup. */
+        const sumber = [
+          // nekos.best: butuh User-Agent (sudah otomatis lewat lib/ua.js)
+          async () => {
+            const r = await fetchJSON('https://nekos.best/api/v2/neko', {}, 20000);
+            return r.json?.results?.[0]?.url;
+          },
+          // waifu.pics (mungkin hidup lagi kapan-kapan)
+          async () => {
+            const r = await fetchJSON('https://api.waifu.pics/sfw/waifu', {}, 20000);
+            return r.json?.url;
+          },
+          // waifu.im
+          async () => {
+            const r = await fetchJSON('https://api.waifu.im/search?included_tags=waifu', {}, 20000);
+            return r.json?.images?.[0]?.url;
+          }
+        ];
+        let url = null, gagal = [];
+        for (const ambil of sumber) {
+          try { url = await ambil(); if (url) break; } catch (e) { gagal.push(e.message.slice(0, 30)); }
+        }
+        if (!url) {
+          return m.reply('😵 Semua sumber gambar waifu sedang tidak bisa dihubungi.\nCoba lagi nanti ya.');
+        }
         try {
-          const r = await fetchJSON('https://api.waifu.pics/sfw/waifu', {}, 30000);
-          const url = r.json?.url;
-          if (!url) return m.reply('Gagal mengambil waifu 😵');
           await sock.sendMessage(m.chat, {
             image: { url },
             caption: `🌸 *WAIFU RANDOM* 🌸\n\nCantik kan? 😍\nMau lagi? ketik *${cfg.prefix[0]}waifu*`
           }, { quoted: m.raw });
         } catch (e) {
-          await m.reply('API waifu sedang error 😵 coba lagi nanti.');
+          await m.reply('😵 Gambar gagal dikirim. Coba lagi ya.');
         }
       }
     },

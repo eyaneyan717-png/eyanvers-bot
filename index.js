@@ -1,4 +1,7 @@
 'use strict';
+/* USER-AGENT GLOBAL: pasang sekali, semua fetch() ikut (lihat lib/ua.js) */
+require('./lib/ua').pasang();
+
 /* ============================================================
    🌸 EYANVERS — WhatsApp Bot AI Interaktif
    Fitur: Game Multiplayer (Werewolf, Siapa Spy), Sticker Video+Audio,
