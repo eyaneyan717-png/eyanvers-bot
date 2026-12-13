@@ -111,10 +111,17 @@ module.exports = {
 
     siapa: {
       name: 'siapa', desc: 'Randomkan siapa di grup', usage: 'siapa <pertanyaan>', group: true,
+      /* FIX: dulu kalau daftar peserta tidak bisa dibaca (bukan grup / metadata
+         kosong), `chosen` = undefined lalu .split() melempar error sehingga bot
+         diam. Sekarang dijawab jelas. */
       async run({ sock, m, arg }) {
-        const meta = await sock.groupMetadata(m.chat);
-        const pick2 = meta.participants.map(p => p.id);
-        const chosen = pick(pick2);
+        let peserta = [];
+        try {
+          const meta = (m.groupMetadata && await m.groupMetadata()) || (sock.groupMetadata && await sock.groupMetadata(m.chat));
+          peserta = (meta && meta.participants ? meta.participants : []).map(p => p.id).filter(Boolean);
+        } catch (_) { peserta = []; }
+        if (!peserta.length) return m.reply('👥 Fitur ini hanya jalan di *grup* dan butuh minimal 1 anggota.');
+        const chosen = pick(peserta);
         await sock.sendMessage(m.chat, {
           text: `🎯 *${arg || 'SIAPA ORANG PALING...?'}*\n\nJawabannya: @${chosen.split('@')[0]}! 😆`,
           mentions: [chosen]

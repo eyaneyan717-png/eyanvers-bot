@@ -158,12 +158,27 @@ module.exports = {
 
     mulai: {
       name: 'mulai', desc: 'Mulai game (setelah join)', usage: 'mulai', hidden: true,
+      /* FIX "DIAM": dulu fungsi ini hanya menangani type 'spy'/'ww'. Untuk tipe
+         lain (quiz/mcq/family/cak) dan untuk sesi yang sudah 'playing',
+         fungsinya berakhir TANPA balasan — user mengetik .mulai lalu bot diam
+         total, dikira rusak. Sekarang SETIAP kondisi dijawab jelas. */
       async run({ sock, m }) {
         const s = games.get(m.chat);
-        if (!s) return m.reply('Tidak ada game yang dibuka!');
+        if (!s) return m.reply('Tidak ada game yang dibuka!\n\nBuka lobby dulu: *' + cfg.prefix[0] + 'siapasp* (Siapa Spy) atau *' + cfg.prefix[0] + 'werewolf*.');
         if (s.host && s.host !== m.sender && !m.isOwner) return m.reply('Hanya host yang bisa memulai!');
-        if (s.type === 'spy') return games.spyBegin(sock, m.chat);
-        if (s.type === 'ww') return games.wwBegin(sock, m.chat);
+
+        if (s.type === 'spy' || s.type === 'ww') {
+          if (s.state !== 'join') return m.reply('⚠️ Game ini sudah berjalan. Ketik *' + cfg.prefix[0] + 'stopgame* untuk mengakhiri.');
+          const jalan = s.type === 'spy' ? await games.spyBegin(sock, m.chat) : await games.wwBegin(sock, m.chat);
+          if (!jalan) return m.reply('⚠️ Game belum bisa dimulai. Pastikan pemain sudah cukup (minimal 4) lalu coba *' + cfg.prefix[0] + 'mulai* lagi.');
+          return;
+        }
+
+        /* quiz / mcq / family / cak: berjalan otomatis sejak dibuat,
+           tidak butuh perintah mulai. */
+        const namaGame = { quiz: 'kuis', mcq: 'kuis pilihan ganda', family: 'Family 100', cak: 'Cak Lontong' }[s.type] || s.type;
+        return m.reply('ℹ️ *' + String(namaGame).toUpperCase() + '* sudah berjalan otomatis — tidak perlu *' + cfg.prefix[0] + 'mulai*.\n\n' +
+          'Langsung jawab pertanyaannya, atau *' + cfg.prefix[0] + 'stopgame* untuk mengakhiri.');
       }
     },
 
@@ -178,7 +193,12 @@ module.exports = {
 
     hasilvote: {
       name: 'hasilvote', desc: 'Akhir voting Siapa Spy', usage: 'hasilvote', hidden: true,
+      /* FIX: spyReveal() mengembalikan undefined bila tidak ada sesi Siapa Spy,
+         dan dulu bot tidak mengirim apa pun. Sekarang dijawab jelas. */
       async run({ sock, m }) {
+        const s = games.get(m.chat);
+        if (!s || s.type !== 'spy') return m.reply('🕵️ Tidak ada permainan *Siapa Spy* yang berjalan.\n\nBuka dulu: *' + cfg.prefix[0] + 'siapasp*');
+        if (s.state !== 'voting') return m.reply('⏳ Voting belum dimulai. Selesaikan dulu deskripsi kata, lalu ketik *' + cfg.prefix[0] + 'hasilvote*.');
         await games.spyReveal(sock, m.chat, null);
       }
     },
