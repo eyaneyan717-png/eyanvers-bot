@@ -162,7 +162,7 @@ module.exports = {
         const d = database.load();
         d.pending = d.pending || []; d.wallet = d.wallet || {};
         const p = d.pending.find(x => x.id === args[0] && x.type === 'topup');
-        if (!p || p.status) return m.reply('Permintaan tidak ditemukan / sudah diproses.');
+        if (!p || p.status) return m.reply('📥 *PROSES PERMINTAAN*\n\n⚠️ Permintaan *' + String((args && args[0]) || '-') + '* tidak ditemukan atau sudah diproses.\n\n*Cara pakai:* *.proses <ID>* (khusus owner)\nLihat daftar menunggu: *.daftarpermintaan*');
         p.status = 'ok';
         d.wallet[p.jid] = (d.wallet[p.jid] || 0) + p.amount;
         logTx(d, 'topup', 'OWNER', p.jid, p.amount, `Top up ${p.id} dikonfirmasi`);
@@ -178,7 +178,7 @@ module.exports = {
         const d = database.load();
         d.pending = d.pending || [];
         const p = d.pending.find(x => x.id === args[0] && x.type === 'topup');
-        if (!p || p.status) return m.reply('Permintaan tidak ditemukan / sudah diproses.');
+        if (!p || p.status) return m.reply('📋 *PERMINTAAN*\n\n⚠️ Permintaan *' + String((args && args[0]) || '-') + '* tidak ditemukan atau sudah diproses.\n\n*Cara pakai:* *.' + String(m.command || 'perintah') + ' <ID>*\nContoh: *.' + String(m.command || 'perintah') + ' #1*\n\nLihat daftar: *.daftarpermintaan*');
         p.status = 'tolak';
         database.save();
         await sock.sendMessage(p.jid, { text: `❌ Top up Rp${num(p.amount)}-mu ditolak. Info: *${cfg.prefix[0]}owner*` }).catch(() => {});
@@ -197,7 +197,7 @@ module.exports = {
         if (sub === 'setuju' || sub === 'tolak') {
           if (!isOwner) return m.reply('👑 Khusus owner!');
           const p = d.pending.find(x => x.id === args[1] && x.type === 'tarik');
-          if (!p || p.status) return m.reply('Permintaan tidak ditemukan / sudah diproses.');
+          if (!p || p.status) return m.reply('📋 *PERMINTAAN*\n\n⚠️ Permintaan *' + String((args && args[0]) || '-') + '* tidak ditemukan atau sudah diproses.\n\n*Cara pakai:* *.' + String(m.command || 'perintah') + ' <ID>*\nContoh: *.' + String(m.command || 'perintah') + ' #1*\n\nLihat daftar: *.daftarpermintaan*');
           if (sub === 'setuju') {
             p.status = 'ok';
             database.save();

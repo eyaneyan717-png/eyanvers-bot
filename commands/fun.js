@@ -1055,7 +1055,7 @@ module.exports = {
             caption: `🎌 *ANIME ART*\n\nKetik *${cfg.prefix[0]}waifu* / *${cfg.prefix[0]}animequote* untuk lainnya!`
           }, { quoted: m.raw });
         } catch (e) {
-          await m.reply('Gagal mengambil gambar anime 😵');
+          await m.reply('🖼️ *GAMBAR ANIME*\n\n⚠️ Sumber gambar anime sedang tidak merespons.\n\n*Cara pakai:* *.anime* untuk gambar acak, atau *.anime <kategori>*\nContoh: *.anime neko*\n\nCoba lagi sebentar lagi ya 🙏');
         }
       }
     },

@@ -998,21 +998,61 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         await cmd.run({ sock, m, args: m.args, arg: m.arg, db, registry, cfg, games, tools, ai: aiLib });
       } catch (e) {
         console.error(`[CMD:${m.command}]`, e);
-        const msg = /ENOENT/.test(e.message) && /convert|magick/i.test(e.message)
-          ? '⚠️ Fitur ini butuh ImageMagick yang belum terpasang di server. Hubungi owner.'
-          : `⚠️ Error: ${e.message}`;
-        await m.reply(msg).catch(() => {});
+        /* BIMBINGAN OTOMATIS: dulu user hanya melihat "⚠️ Error: ..." tanpa
+           tahu cara pakai yang benar. Sekarang selalu disertai panduan. */
+        if (typeof m.bimbing === 'function' && !/ENOENT/.test(e.message)) {
+          await m.bimbing(cmd, 'Perintah ini sedang bermasalah').catch(() => {});
+        } else {
+          const msg = /ENOENT/.test(e.message) && /convert|magick/i.test(e.message)
+            ? '⚠️ Fitur ini butuh ImageMagick yang belum terpasang di server. Hubungi owner.'
+            : `⚠️ Error: ${e.message}`;
+          await m.reply(msg).catch(() => {});
+        }
       }
       return;
     }
     // command tidak ditemukan → saran
-    if (m.command.length > 2) {
-      const close = [...new Set([...registry.values()].map(c => c.name))]
-        .find(n => n.startsWith(m.command.slice(0, 3)));
-      await m.reply(`❓ Perintah *${m.prefix}${m.command}* tidak ada.${close ? `\nMungkin maksudmu: *${m.prefix}${close}*` : ''}\nKetik *${cfg.prefix[0]}menu* untuk semua fitur! 🌸`);
+    if (m.command.length > 2 && !registry.has(m.command)) {
+      /* Cari saran yang lebih pintar: awalan sama ATAU kemiripan huruf. */
+      const daftar = [...new Set([...registry.values()].map(c => c.name))];
+      /* Urutan saran: (1) sama persis, (2) nama yang MENGANDUNG ketikan,
+         (3) awalan sama, (4) jarak huruf terdekat. Versi pertama hanya
+         memakai awalan 3 huruf sehingga "stiker" disarankan "stickerwm"
+         padahal ada "sticker". */
+      const tanya = m.command;
+      let close = daftar.includes(tanya) ? tanya : null;
+      if (!close) {
+        /* Semua kandidat dinilai dengan SATU ukuran: jarak huruf. Jangan
+           memilih sekadar "namanya mengandung ketikan" karena "tranlate"
+           lalu disarankan "tr" — terlalu pendek dan tidak mirip.
+           Syarat tambahan: panjang nama tidak boleh jauh berbeda. */
+        const kandidat = daftar
+          .map(n => ({ n, d: jarakNama(n, tanya) }))
+          .filter(x => x.d <= Math.max(2, Math.floor(tanya.length / 2)) &&
+                       Math.abs(x.n.length - tanya.length) <= Math.max(2, Math.floor(tanya.length / 2)))
+          .sort((a, b) => a.d - b.d || a.n.length - b.n.length);
+        if (kandidat.length) close = kandidat[0].n;
+      }
+      let teks = `❓ Perintah *${m.prefix}${m.command}* tidak ada.`;
+      if (close) teks += `\n\n💡 Mungkin maksudmu: *${m.prefix}${close}*\nCara pakai: *${m.prefix}help ${close}*`;
+      teks += `\n\n📖 Ketik *${cfg.prefix[0]}menu* untuk semua fitur, atau *${cfg.prefix[0]}bantuan <topik>* untuk panduan.`;
+      await m.reply(teks);
     }
     return;
   }
+}
+
+/* jarak sederhana antar nama perintah (untuk saran saat salah ketik) */
+function jarakNama(a, b) {
+  a = String(a); b = String(b);
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return dp[a.length][b.length];
 }
 
 /* ---------------- JALANKAN ---------------- */

@@ -191,7 +191,7 @@ cmd.anichin = { name: 'anichin', alias: ['animecari', 'animesearch'], desc: 'Car
       }
       return m.reply('⛩️ *HASIL PENCARIAN ANIME*\n\n' + teks);
     } catch (e) {
-      return m.reply('⚠️ Gagal mencari anime: ' + String(e.message).slice(0, 80));
+      return m.reply('🔍 *CARI ANIME*\n\n⚠️ Pencarian gagal: ' + String(e.message).slice(0, 60) + '\n\n*Cara pakai:* *.anime <judul>*\nContoh: *.anime one piece*');
     }
   } };
 
@@ -252,7 +252,10 @@ cmd.animefinder = { name: 'animefinder', desc: 'Temukan anime dari genre', usage
       const list = d.Page.media || [];
       return m.reply('🎯 *ANIME GENRE ' + genre.toUpperCase() + '*\n\n' + list.map((a, i) => (i + 1) + '. ' + a.title.romaji + ' ⭐' + (a.averageScore || '-')).join('\n') +
         '\n\n_Genre lain: ' + ['Action', 'Comedy', 'Romance', 'Horror', 'Fantasy'].join(', ') + '_');
-    } catch (e) { return m.reply('⚠️ Gagal mencari anime genre itu.'); }
+    } catch (e) {
+      /* Bimbingan: sebutkan cara pakainya, bukan hanya "gagal". */
+      return m.reply('🎌 *CARI ANIME PER GENRE*\n\n⚠️ Sumber data anime sedang tidak merespons.\n\n*Cara pakai:* *.animegenre <genre>*\nContoh: *.animegenre action*\n\nCoba lagi sebentar lagi ya 🙏');
+    }
   } };
 
 /* ==================== MANGA ====================

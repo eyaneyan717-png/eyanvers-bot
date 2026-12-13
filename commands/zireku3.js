@@ -273,11 +273,17 @@ module.exports = {
     cctv: { name: 'cctv', desc: 'Cek daftar CCTV publik', usage: `${P}cctv`, category: 'tools',
       async run({ m }) {
         try {
-          const j = await fetchJson('https://cctv.balitower.co.id/api/cctv/');
+          /* Batas diperpendek: sumber ini butuh ~20 detik dan sering mati.
+             User tidak boleh menunggu selama itu untuk daftar CCTV. */
+          const j = await fetchJson('https://cctv.balitower.co.id/api/cctv/', 6000);
           const d = Array.isArray(j) ? j.slice(0, 8) : (j.data || []).slice(0, 8);
           if (!d.length) throw new Error('kosong');
           await m.reply('📹 *CCTV PUBLIK*\n\n' + d.map((x, i) => `${i + 1}. ${x.name || x.nama || 'CCTV ' + (i + 1)}`).join('\n') + `\n\n_Sumber: cctv publik Bali._`);
-        } catch (e) { await m.reply('Daftar CCTV sedang tidak tersedia.'); }
+        } catch (e) {
+          /* BUG: hanya bilang "tidak tersedia" tanpa memberi jalan keluar.
+             Sumbernya memang mati/lambat (pernah timeout 20 detik). */
+          await m.reply('📹 *CCTV PUBLIK*\n\n⚠️ Sumber daftar CCTV sedang tidak merespons.\n\n*Cara pakai:* ketik *.cctv* untuk melihat daftar, lalu *.cctv <nomor>* untuk membuka salah satunya.\n\nCoba lagi beberapa saat ya 🙏');
+        }
       } },
 
     /* ==================== STALKER ==================== */
@@ -544,7 +550,7 @@ module.exports = {
         const d = db.load(); d.toko = d.toko || { produk: [], invoice: [], task: [] };
         const id = String(args[0] || '').toUpperCase();
         const inv = (d.toko.invoice || []).find(x => x.id === id);
-        if (!inv) return m.reply('Invoice tidak ditemukan.');
+        if (!inv) return m.reply('🧾 *BAYAR INVOICE*\n\n⚠️ Invoice *' + (id || '-') + '* tidak ditemukan.\n\n*Cara pakai:* *.bayar <ID invoice>*\nContoh: *.bayar INV123456*\n\nBelum punya invoice? Lihat daftar: *.invoice* atau belanja dulu di *.toko*');
         /* ===== FIX BUG: DULU SIAPA PUN BISA MENANDAI "PAID" TANPA BAYAR =====
            Tidak ada pemotongan uang, tidak ada cek pemilik, tidak ada cek
            status -> pembeli bisa mengambil barang gratis. */
