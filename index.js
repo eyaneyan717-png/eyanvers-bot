@@ -426,7 +426,8 @@ async function handleMessage(msg) {
     }
   }
 
-  const m = serialize(sock, msg);
+  /* serialize kini async: dipakai untuk menerjemahkan tag LID -> nomor asli */
+  const m = await serialize(sock, msg);
   db.addStat('messages');
   const g = m.isGroup ? db.group(m.chat) : null;
   const settings = db.settings();

@@ -503,19 +503,24 @@ cmd.limit = { name: 'limit', alias: ['ceklimit'], desc: 'Cek sisa limit harianmu
     const u = d.user[id];
     const hari = new Date().toISOString().slice(0, 10);
     if (u.limitTgl !== hari) { u.limit = 25; u.limitTgl = hari; db.save(); }
-    const prem = d.premium && d.premium[id];
+    /* sumber kebenaran tunggal (dulu membaca d.premium[id] yang tak pernah diisi) */
+    const premAktif = require('../lib/premium').tier(m.sender) !== 'free';
     return m.reply('📊 *LIMIT ' + String(m.pushName || 'Kamu').toUpperCase() + '*\n\n┃ Sisa limit : ' + u.limit + '/25\n' +
-      '┃ Status : ' + (prem ? '👑 Premium (tanpa batas)' : 'Gratis') + '\n\n_Limit dipakai untuk fitur AI & downloader._');
+      '┃ Status : ' + (premAktif ? '👑 Premium (tanpa batas)' : 'Gratis') + '\n\n_Limit dipakai untuk fitur AI & downloader._');
   } };
 
 cmd.premium = { name: 'premium', alias: ['cekpremium', 'mypremium'], desc: 'Cek status premium', usage: P + 'premium', category: 'user',
   async run({ m }) {
-    const d = db.load();
-    const id = String(m.sender).split('@')[0];
-    const p = d.premium && d.premium[id];
-    if (!p) return m.reply('👤 Kamu *bukan* pengguna premium.\n\nBeli: *' + P + 'buyprem*');
-    const sisa = p.expired ? Math.ceil((p.expired - Date.now()) / 86400000) : '∞';
-    return m.reply('👑 *PREMIUM AKTIF*\n\n┃ Sisa hari : ' + sisa + '\n┃ Sejak : ' + (p.sejak || '-'));
+    /* BUG YANG DIPERBAIKI: perintah ini dulu membaca d.premium[id] — objek
+       yang TIDAK PERNAH diisi oleh addpremium (owner.js) maupun .buyprem.
+       Keduanya menyimpan di database.user(jid).premium. Jadi user premium
+       SELALU dijawab "bukan pengguna premium". Sekarang memakai satu sumber
+       kebenaran: lib/premium.js. */
+    const prem = require('../lib/premium');
+    const i = prem.info(m.sender);
+    if (!i.premium) return m.reply('👤 Kamu *bukan* pengguna premium.\n\nBeli: *' + P + 'buyprem*');
+    const sampai = i.sampai ? i.sampai.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
+    return m.reply('👑 *PREMIUM AKTIF*\n\n┃ Tier : ' + i.namaTier + '\n┃ Sisa hari : ' + i.sisaHari + '\n┃ Sampai : ' + sampai);
   } };
 
 cmd.mystats = { name: 'mystats', alias: ['statku'], desc: 'Statistik lengkap dirimu', usage: P + 'mystats', category: 'user',
@@ -527,7 +532,7 @@ cmd.mystats = { name: 'mystats', alias: ['statku'], desc: 'Statistik lengkap dir
     const keLevel = Math.floor((u.xp || 0) / xpPerLevel) + 1;
     return m.reply('📊 *STATISTIK ' + String(m.pushName || 'Kamu').toUpperCase() + '*\n\n' +
       '┃ Level : ' + (u.level || 1) + ' (' + (u.xp || 0) + ' XP)\n┃ Uang : ' + kur(u.uang) + '\n┃ Bank : ' + kur(u.bank) + '\n' +
-      '┃ Pokemon : ' + Object.keys(u.pokedex || {}).length + '\n┃ Status : ' + ((d.premium && d.premium[id]) ? '👑 Premium' : 'Gratis') + '\n\n' +
+      '┃ Pokemon : ' + Object.keys(u.pokedex || {}).length + '\n┃ Status : ' + (require('../lib/premium').tier(m.sender) !== 'free' ? '👑 Premium' : 'Gratis') + '\n\n' +
       '_Naik level butuh ' + xpPerLevel + ' XP per level (kerja, game, daily)._');
   } };
 

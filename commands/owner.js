@@ -85,14 +85,34 @@ module.exports = {
     },
 
     addpremium: {
-      name: 'addpremium', desc: 'Tambah user premium', usage: 'addpremium @user [hari]', owner: true,
+      name: 'addpremium', desc: 'Tambah user premium', usage: 'addpremium @user [hari] / addpremium 628xxx 30', owner: true,
       async run({ m, args, db: database }) {
-        const target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
-        if (!target) return m.reply('Tag orangnya!');
+        /* BUG YANG DIPERBAIKI — "premium jadi nomor random":
+           1. Dulu HANYA menerima tag/balasan. Kalau tag datang sebagai LID
+              (@lid), yang tersimpan adalah nomor acak panjang, sehingga
+              premium tidak pernah terbaca saat user mengirim pesan.
+           2. Sekarang menerima juga nomor yang DIKETIK (628xxx / 08xxx),
+              dan semuanya dinormalkan ke bentuk 62xxx@s.whatsapp.net.
+           3. Memakai lib/premium.js (sumber kebenaran yang juga dipakai
+              .premium, .limit, .ceksewa) — dulu menulis ke tempat lain
+              sehingga .premium selalu bilang "bukan premium". */
+        const { rapikanNomor } = require('../lib/utils');
+        let target = (m.mentions || [])[0] || (m.quoted && m.quoted.sender) || '';
+        // kalau tidak ada tag, coba baca nomor yang diketik
+        if (!target) {
+          const angka = args.find(a => /^\+?\d{8,15}$/.test(a.replace(/[\s-]/g, '')));
+          if (angka) target = rapikanNomor(angka);
+        }
+        if (!target) return m.reply('Tag orangnya, balas pesannya, atau tulis nomornya.\nContoh: *' + (require('../config').prefix[0]) + 'addpremium 6281234567890 30*');
+        target = String(target).endsWith('@s.whatsapp.net') || String(target).endsWith('@lid') ? target : rapikanNomor(target);
+        /* Kalau tag tetap berupa @lid (WhatsApp belum pernah membagikan nomor
+           aslinya ke bot), jangan simpan nomor random — suruh tulis nomornya. */
+        if (String(target).endsWith('@lid')) {
+          return m.reply('⚠️ Nomor asli orang itu belum dikenali WhatsApp (tag berupa ID internal).\n\nTulis nomornya langsung:\n*' + (require('../config').prefix[0]) + 'addpremium 6281234567890 ' + (parseInt(args.find(a => /^\d+$/.test(a)), 10) || 30) + '*');
+        }
         const days = parseInt(args.find(a => /^\d+$/.test(a)), 10) || 30;
-        const u = database.user(target);
-        u.premium = true;
-        u.premiumUntil = Date.now() + days * 864e5;
+        const prem = require('../lib/premium');
+        prem.beri(target, days, 'premium');
         database.save();
         await m.reply(`👑 @${target.split('@')[0]} jadi premium ${days} hari!`, { mentions: [target] });
       }
