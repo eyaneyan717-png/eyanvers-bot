@@ -15,9 +15,8 @@ const cfg = {
     gemini: process.env.GEMINI_API_KEY || '',
     groq: process.env.GROQ_API_KEY || '',
     openrouter: process.env.OPENROUTER_API_KEY || '',
-    /* TAMBAHAN (opsional, kuota gratis). Kosong = provider dilewati otomatis.
-       Daftar: https://cloud.cerebras.ai  &  https://console.mistral.ai */
-    cerebras: process.env.CEREBRAS_API_KEY || '',
+    /* CATATAN: Cerebras tidak dipakai — bukan gratis lagi (trial $5/30 hari
+       + wajib kartu). GitHub Models juga tidak dipakai — dimatikan Juli 2026. */
     mistral: process.env.MISTRAL_API_KEY || '',
     extra: process.env.EXTRA_API_KEY || ''
   },
