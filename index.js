@@ -304,6 +304,76 @@ async function handleMessage(msg) {
   }
 
 
+  /* ===== TAP TOMBOL (single_select / list / quick_reply) =====
+     SEBELUMNYA TIDAK ADA HANDLER SAMA SEKALI di sini: pesan poll ditangani,
+     tapi tap tombol nativeFlow / list / template dibiarkan lewat begitu saja
+     sehingga tombol terasa "mati". Sekarang ketiganya dibaca, id-nya diambil,
+     lalu perintah dijalankan persis seperti user mengetiknya.
+     (id yang dikirim panel: ".menu game", "hal:2:game", dst.) */
+  {
+    let isi = msg.message || {};
+    /* FIX: nativeFlow bisa dibungkus viewOnceMessage / ephemeral dsb.
+       Bentuk yang benar: isi.nativeFlowResponseMessage (BUKAN di dalam
+       interactiveResponseMessage) — versi pertama saya salah dan selalu null. */
+    if (isi.viewOnceMessage) isi = isi.viewOnceMessage.message || isi;
+    if (isi.ephemeralMessage) isi = isi.ephemeralMessage.message || isi;
+    if (isi.documentWithCaptionMessage) isi = isi.documentWithCaptionMessage.message || isi;
+
+    const ambilIdTombol = () => {
+      const cobaParams = (raw) => {
+        if (!raw) return null;
+        try {
+          const j = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          const v = j.id || j.selectedId || j.selectedRowId || j.buttonId || j.value;
+          return v ? String(v) : null;
+        } catch (_) { return null; }
+      };
+      // 1) nativeFlow (single_select / quick_reply dari panel)
+      const nf = isi.nativeFlowResponseMessage
+        || isi.interactiveResponseMessage?.nativeFlowResponseMessage
+        || isi.interactiveResponseMessage?.body?.text;
+      const dariNf = cobaParams(nf?.paramsJson || nf);
+      if (dariNf) return dariNf;
+      // 2) tombol legacy
+      if (isi.buttonsResponseMessage?.selectedButtonId) return String(isi.buttonsResponseMessage.selectedButtonId);
+      // 3) template button
+      if (isi.templateButtonReplyMessage?.selectedId) return String(isi.templateButtonReplyMessage.selectedId);
+      // 4) list
+      if (isi.listResponseMessage?.singleSelectReply?.selectedRowId) return String(isi.listResponseMessage.singleSelectReply.selectedRowId);
+      if (isi.listMessage?.singleSelectReply?.selectedRowId) return String(isi.listMessage.singleSelectReply.selectedRowId);
+      return null;
+    };
+    const idTombol = ambilIdTombol();
+    if (idTombol) {
+      try {
+        const pfx = require('./config').prefix || ['.'];
+        let teks = idTombol.trim();
+        if (!pfx.some(x => teks.startsWith(x))) teks = pfx[0] + teks.replace(/^[./!]+/, '');
+        const [perintah, ...args] = teks.slice(1).split(/\s+/);
+        const daftar = require('./commands');
+        const cmd = daftar.get(perintah.toLowerCase());
+        if (cmd && typeof cmd.run === 'function') {
+          const jidAsal = msg.key.remoteJid;
+          const m2 = {
+            chat: jidAsal, sender: msg.key.participant || jidAsal,
+            pushName: 'Tombol', isGroup: String(jidAsal).endsWith('@g.us'),
+            isOwner: false, mentions: [], quoted: null, msg: { message: {} }, raw: null,
+            reply: async (t, o, pk) => sock.sendMessage(jidAsal, pk || (o && o.text ? o : { text: String(t) })),
+            react: async () => {}
+          };
+          await cmd.run({
+            sock, m: m2, arg: args.join(' '), args,
+            db: require('./lib/database'), cfg: require('./config'), registry: daftar
+          });
+          console.log('[TOMBOL] tap "' + teks + '" -> $' + perintah + ' dijalankan');
+        } else {
+          console.warn('[TOMBOL] id "' + teks + '" tidak cocok perintah mana pun');
+        }
+      } catch (e) { console.warn('[TOMBOL] handler:', e.message.slice(0, 70)); }
+      return;
+    }
+  }
+
   const m = serialize(sock, msg);
   db.addStat('messages');
   const g = m.isGroup ? db.group(m.chat) : null;

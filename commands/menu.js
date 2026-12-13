@@ -720,6 +720,34 @@ module.exports = {
               console.warn('[MENU] poll kategori error, pakai panel interaktif:', e.message.slice(0, 60));
               await kirimPanelCadangan();
             }
+
+            /* =================================================================
+             * PANEL TOMBOL ASLI (permintaan user: "panel tombol masih blm muncul
+             * padahal fitur bagus berguna").
+             *
+             * Dulu: sendInteractive() SELALU mengubah select-button menjadi POLL,
+             * sehingga tombol nativeFlow tidak pernah terkirim dan tidak pernah
+             * bisa di-tap (index.js juga belum punya handler tap).
+             *
+             * Sekarang dikirim via kirimTombolAsli() yang MEMAKSA nativeFlow.
+             * Tap-nya sudah diproses index.js (handler di awal handleMessage).
+             * User jadi punya DUA cara: tap poll (selalu tampil) ATAU tap tombol.
+             * ================================================================= */
+            try {
+              await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
+                text: `📂 *BUKA MENU*\n\n` +
+                  `Tap tombol di bawah, atau tap poll di atas.\n` +
+                  `⌨️ Ketik juga bisa: ${cfg.prefix[0]}menu1 … ${cfg.prefix[0]}menu${jmlKatMain}\n` +
+                  `📖 Panduan singkat: ${cfg.prefix[0]}bantuan`,
+                footer: `${cfg.botName} BOT • ${unikMain.length} fitur • ${jmlKatMain} kategori`,
+                buttons: [{ type: 'select', title: '📂 BUKA MENU', rows: katNum.map((k, i) => ({
+                  id: k.id, title: `${i + 1}. ${k.text}`.slice(0, 24),
+                  description: `Buka kategori ${i + 1}`.slice(0, 72)
+                })) }, ...katNum.slice(0, 2).map(k => ({
+                  id: k.id, text: String(k.text).slice(0, 20)
+                }))]
+              }, m.raw);
+            } catch (e) { console.warn('[MENU] panel tombol asli gagal:', e.message.slice(0, 70)); }
           }
         } catch (e) { /* fallback: teks sudah terkirim */ }
       }
