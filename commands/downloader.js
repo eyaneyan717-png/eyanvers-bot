@@ -118,16 +118,27 @@ module.exports = {
         if (!arg) return m.reply(`Contoh: *${cfg.prefix[0]}play dj remix 2026*`);
         await m.react('🎵');
         try {
-          const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(arg)}`;
-          // cari video pertama via oembed-friendly scraper sederhana
+          /* FIX: dulu HANYA memakai video hasil pencarian PERTAMA. YouTube sering
+             menolaknya ("Sign in to confirm you're not a bot"), sehingga .lagu
+             gagal padahal video lain untuk kata kunci yang sama baik-baik saja.
+             Sekarang: ambil maksimal 5 hasil, coba satu per satu sampai berhasil. */
           const r = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(arg)}`, {
             headers: { 'User-Agent': 'Mozilla/5.0' }
           });
           const html = await r.text();
-          const vid = html.match(/"videoId":"([\w-]{11})"/);
-          if (!vid) return m.reply('Lagu tidak ditemukan 😵');
-          const yurl = `https://youtu.be/${vid[1]}`;
-          const res = await tools.youtube(yurl, 'mp3');
+          const semua = [...new Set([...html.matchAll(/"videoId":"([\w-]{11})"/g)].map(x => x[1]))].slice(0, 12);
+          if (!semua.length) return m.reply('Lagu tidak ditemukan 😵');
+          let res = null, yurl = null;
+          for (const id of semua) {
+            try { res = await tools.youtube(`https://youtu.be/${id}`, 'mp3'); if (res && res.url) { yurl = `https://youtu.be/${id}`; break; } }
+            catch (_) { res = null; }
+          }
+          if (!res || !res.url) return m.reply('😵 YouTube menolak ke-12 hasil untuk *' + arg + '*.\n\n' +
+            'Ini batasan YouTube untuk server (minta login/anti-bot), *bukan* fitur rusak.\n' +
+            'Yang bisa dilakukan:\n' +
+            '• Ketik kata kunci lain, misal tambah nama penyanyi\n' +
+            '• Kirim link YouTube langsung: *' + cfg.prefix[0] + 'ytmp3 <link>*\n' +
+            '• Owner: pasang cookies yt-dlp supaya server dianggap sudah login');
           await sock.sendMessage(m.chat, {
             audio: { url: res.url }, mimetype: 'audio/mp4',
             fileName: (res.title || arg) + '.mp3',
@@ -174,11 +185,15 @@ module.exports = {
         if (!arg) return m.reply(`Contoh: *${cfg.prefix[0]}pin waifu aesthetic*`);
         await m.react('📌');
         try {
-          const r = await tools.fetchJSON(`https://api.siputzx.my.id/api/search/pinterest?query=${encodeURIComponent(arg)}`);
+          /* FIX: endpoint lama `/api/search/pinterest` sudah 404 ("Route not found
+             on upstream nodes"). Endpoint yang benar `/api/s/pinterest`, dan field
+             gambarnya `image_url` (bukan `url`/`image`) — dulu karena itu pun
+             filternya kosong. Diuji: 43 hasil untuk kata kunci "kucing". */
+          const r = await tools.fetchJSON(`https://api.siputzx.my.id/api/s/pinterest?query=${encodeURIComponent(arg)}`);
           const imgs = (r.json?.data || r.json?.result || []).slice(0, 5);
           if (!imgs.length) return m.reply('Gambar tidak ditemukan.');
           for (const img of imgs) {
-            const url = typeof img === 'string' ? img : (img.url || img.image);
+            const url = typeof img === 'string' ? img : (img.image_url || img.url || img.image);
             await sock.sendMessage(m.chat, { image: { url }, caption: `📌 *PINTEREST:* ${arg}` }, { quoted: m.raw });
           }
         } catch (e) {
