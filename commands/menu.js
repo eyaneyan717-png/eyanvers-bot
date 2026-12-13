@@ -190,6 +190,13 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
         try { return fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg')); } catch (_) { return null; }
       }
     })(),
+    /* FIX JUDUL DOBEL + JAM '▞▞▞':
+       • `judul` sekarang dikirim -> kartu memakai JUDUL KATEGORI sebagai
+         judul besar. Banner sudah dibersihkan dari teks, jadi tidak dobel.
+       • `jam` dulu dikirim sebagai '00.06.49' dengan font MONO yang tidak
+         punya glif titik -> tampil '▞▞▞'. Sekarang pakai f.jam = null dan
+         f.target = teks biasa, jadi dirender dengan font normal. */
+    judul: 'MENU UTAMA',
     nama: `${cfg.botName.toUpperCase()} BOT`,
     sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}, mau dibantu apa hari ini?`,
     owner: cfg.ownerName,
@@ -199,7 +206,8 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
     totalFitur: String(all.length),
     runtime: runtime(process.uptime()),
     cuaca,
-    jam: jam(),
+    jam: null,                    // lihat catatan di atas: font MONO bikin '▞▞▞'
+    target: 'Siap 24 jam • ketik nomor untuk buka kategori',
     hari: tanggal().split(',')[0],
     tanggal: tanggal().split(', ')[1] || tanggal(),
     kategori: [],                 // tabel kategori DIHAPUS dari gambar (dulu penuh & angka tak cocok)
@@ -234,17 +242,27 @@ async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
      sebagai bubble pesan — bukan poster bergaris. Judul kategori tidak diulang
      (sudah ada di caption banner), jadi aman dari keluhan judul dobel. */
   try {
-    const ios = require('../lib/ios-mockup');
-    const contoh = cmds.slice(0, 7).map((c, i) => ({
-      nama: `${cfg.prefix[0]}${c.name}`,
-      teks: String(c.desc || meta.desc || '').slice(0, 70),
-      jam: jam(),
-      dariSaya: i % 2 === 1
-    }));
-    const buf = await ios.fakeGC({
-      judul: meta.title + ` — ${cmds.length} perintah`,
-      pesan: contoh,
-      jam: jam()
+    /* ROMPAK: dulu kartu kategori memakai mockup "chat grup iOS" HIJAU dengan
+       bubble palsu. Sekarang memakai kartu magenta yang sama dengan menu utama
+       (konsisten, tidak ada tombol/bubble palsu). */
+    const kartuLib = require('../lib/kartu');
+    const buf = await kartuLib.kartuMenuPro({
+      banner: null,
+      judul: String(meta.title || targetCat).toUpperCase(),
+      nama: `${cfg.botName.toUpperCase()} BOT`,
+      sapaan: `${cmds.length} perintah di kategori ini`,
+      owner: cfg.ownerName,
+      group: (db.settings().public ? 'PUBLIC' : 'SELF'),
+      ping: '-',
+      uptime: runtime(process.uptime()),
+      totalFitur: String(cmds.length),
+      jam: null,
+      target: `Balas nomornya • atau ketik ${cfg.prefix[0]}menu <kategori>`,
+      hari: tanggal().split(',')[0],
+      tanggal: tanggal().split(', ')[1] || tanggal(),
+      kategori: cmds.slice(0, 18).map(c => ({ judul: `${cfg.prefix[0]}${c.name}`, jumlah: null })),
+      labelGrid: 'PERINTAH KATEGORI INI — BALAS NOMORNYA',
+      kaki: `by ${cfg.ownerName} • ${cfg.botName}`
     });
     await sock.sendMessage(m.chat, { image: buf }, { quoted: m.raw });
     return buf;
@@ -448,42 +466,53 @@ module.exports = {
               } catch (_) {}
               return '-';
             })();
-            /* MENU ALA ZIREKU: satu kartu "Info Saluran" WhatsApp iOS —
-               status bar, avatar, 3 tombol aksi, kartu deskripsi, insight.
-               (menggantikan kartu poster yang terasa seperti iklan) */
-            const ios = require('../lib/ios-mockup');
+            /* ============ KARTU MENU UTAMA (ROMPAK) ============
+               Diganti TOTAL dari "Info Saluran" ala iOS.
+               Alasan (keluhan user, terbukti di screenshot):
+                 • mockup itu memakai palet HIJAU WhatsApp (#00a884)
+                 • berisi tombol PALSU "Teruskan / Bagikan / Cari"
+                 • menampilkan nama "HALO BOT" (bukan nama bot user)
+                 • membuat .menu mengirim 3 gambar beruntun = "masih sama saja"
+               Sekarang: satu kartu MAGENTA berisi banner anime asli + judul
+               kategori + statistik nyata + grid kategori bernomor.
+               ================================================= */
+            const kartuLib = require('../lib/kartu');
             const unikMenu = uniqueCommands(registry).filter(c => !c.hidden);
             const totalMenu = unikMenu.length;
             const jmlKat = Object.keys(CATEGORY_META).filter(k => unikMenu.some(c => c.category === k)).length;
-            const deskripsi =
-              `Saluran resmi ${cfg.botName}. ${totalMenu} fitur aktif: game papan langsung di chat, ` +
-              `AI, sticker bersuara, downloader, dan maker suite ala iOS. Ketik ${cfg.prefix[0]}menu <kategori> ` +
-              `atau tap tombol poll di bawah.`;
-            kartuBuf = await ios.infoSaluran({
+            const gridKat = katList.map(k => ({ judul: k.judul, jumlah: k.jumlah }));
+            kartuBuf = await kartuLib.kartuMenuPro({
+              banner: bannerBuf,
+              judul: 'MENU UTAMA',
               nama: `${cfg.botName.toUpperCase()} BOT`,
-              pengikut: `${totalMenu} fitur • ${jmlKat} kategori`,
-              deskripsi,
-              stat1: ['Total fitur', String(totalMenu)],
-              stat2: ['Runtime', runtime(process.uptime())],
-              jam: jam(),
-              gambar: bannerBuf,
-              tipe: 'Saluran'
+              sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}!`,
+              owner: cfg.ownerName,
+              group: (db.settings().public ? 'PUBLIC' : 'SELF'),
+              ping: pingPro,
+              uptime: runtime(process.uptime()),
+              totalFitur: String(totalMenu),
+              jam: null,
+              target: `Siap 24 jam • ketik ${cfg.prefix[0]}menu <kategori>`,
+              hari: tanggal().split(',')[0],
+              tanggal: tanggal().split(', ')[1] || tanggal(),
+              kategori: gridKat.slice(0, 18),
+              kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${jmlKat} kategori`
             });
             // simpan ringkasan di global (dipakai builder kartu statistik)
             global.__menuLast = { pingPro, cuacaPro };
           } catch (e) { console.warn('[MENU] kartu pro gagal:', e.message.slice(0, 80)); }
           if (kartuBuf) {
-            /* BANNER ANIME ASLI dulu (960x540, foto asli bukan AI), baru kartu iOS.
-               Caption singkat supaya tidak terasa dinding teks. */
+            /* FIX "3 GAMBAR BERUNTUN": dulu banner dikirim terpisah LALU kartu iOS.
+               User melihat 3 gambar (banner + kartu + panel) dan merasa menunya
+               "masih sama". Sekarang banner SUDAH menyatu di dalam kartu ->
+               cukup SATU gambar + caption singkat. */
             try {
-              const bannerMenu = fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg'));
               await sock.sendMessage(m.chat, {
-                image: bannerMenu,
-                caption: `🌸 *${cfg.botName.toUpperCase()} BOT* — ${uniqueCommands(registry).length} fitur\n` +
-                  `_Pilih kategori di poll bawah, atau ketik ${cfg.prefix[0]}menu <kategori>_`
+                image: kartuBuf,
+                caption: `🌸 *${cfg.botName.toUpperCase()}* — ${uniqueCommands(registry).length} fitur · ${Object.keys(CATEGORY_META).length} kategori\n` +
+                  `_Tap poll di bawah atau balas nomornya_`
               }, { quoted: m.raw });
             } catch (_) {}
-            try { await sock.sendMessage(m.chat, { image: kartuBuf }); } catch (_) {}
           } else {
             // fallback: banner live + teks ringkas
             try {
