@@ -173,6 +173,11 @@ module.exports = {
       async run({ sock, m, arg }) {
         const text = arg || (m.quoted && m.quoted.text) || '';
         if (!text) return m.reply(`Tulis: *${cfg.prefix[0]}qc teks quote kamu*\n💡 atau reply pesan orang lalu ketik *${cfg.prefix[0]}qc*`);
+        /* jangan kirim kartu kosong bila server tidak punya font */
+        const tgQC = require('../lib/teks-grafis');
+        if (typeof tgQC.adaFont === 'function' && !tgQC.adaFont()) {
+          return m.reply('⚠️ *QUOTE TIDAK BISA DIBUAT*\n\nServer ini belum punya font terpasang, jadi teks pada kartu tidak bisa digambar.\n\nOwner: pasang font di server (dejavu_fonts + fontconfig) — lihat nixpacks.toml.');
+        }
         await m.react('💬');
         try {
           // STIKER QUOTE ALA ZIREKU: bubble chat iOS asli (status bar, wallpaper,

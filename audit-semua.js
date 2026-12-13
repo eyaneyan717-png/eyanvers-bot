@@ -6,6 +6,10 @@
  *   - diam (tidak menjawab) atau menggantung > 10 detik
  * Jalankan: node audit-semua.js
  * ============================================================ */
+/* WAJIB: tanpa ini perintah .restart menjadwalkan process.exit(0) dan
+ * audit mati diam-diam. Dulu audit selalu berhenti di indeks ~1051
+ * (setelah .getpp), sehingga perintah 1051-1161 TIDAK PERNAH teruji. */
+process.env.AUDIT_MODE = '1';
 require(__dirname + '/lib/ua').pasang();
 const reg = require(__dirname + '/commands');
 const db = require(__dirname + '/lib/database');

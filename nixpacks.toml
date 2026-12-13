@@ -1,11 +1,33 @@
 # Konfigurasi deploy Railway (Nixpacks)
-# - ffmpeg : dari npm ffmpeg-static (tidak perlu apt)
-# - ImageMagick : DICOBA lewat nixPkgs (lebih tahan gagal daripada apt)
-#   Jika build masih gagal, hapus blok nixPkgs di bawah — fitur teks
-#   memakai fallback tanpa ImageMagick dan bot tetap jalan.
+#
+# BUG YANG DIPERBAIKI — "stiker jadi aneh / tidak sesuai deskripsi":
+#   Dulu hanya imagemagick yang dipasang, TANPA FONT.
+#   Seluruh fitur stiker teks (brat 21 varian, ttp, neon, 3d, logo,
+#   gradient, shadow, attp, dan quote card .qc) menggambar huruf lewat
+#   SVG + sharp (librsvg). librsvg mengambil huruf dari FONT SISTEM.
+#   Di image Railway yang minimal, tidak ada font sama sekali sehingga:
+#     - teks tidak muncul (stiker hanya latar warna), atau
+#     - huruf tampil sebagai kotak, atau
+#     - render gagal -> bot membalas "Gagal brat".
+#   Itulah sebabnya hasil terlihat "tidak sesuai deskripsi".
+#
+# FONT YANG DIPASANG:
+#   dejavu_fonts      -> huruf latin baku (dipakai semua stiker teks)
+#   liberation_fonts  -> cadangan bentuk Arial/Times/Courier
+#   noto_fonts        -> emoji & aksara non-latin (biar emoji tidak jadi kotak)
+#   fontconfig        -> WAJIB: tanpa ini librsvg tidak menemukan font
+#
+# ffmpeg memakai paket npm ffmpeg-static, jadi tidak perlu dipasang di sini.
 
 [phases.nix]
-nixPkgs = ["imagemagick"]
+nixPkgs = [
+  "imagemagick",
+  "fontconfig",
+  "dejavu_fonts",
+  "liberation_fonts",
+  "noto-fonts",
+  "noto-fonts-emoji",
+]
 
 [start]
 cmd = "npm run hosting"

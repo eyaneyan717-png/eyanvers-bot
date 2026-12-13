@@ -55,6 +55,11 @@ for (const [kunci, V] of Object.entries(tg.BRAT_VARIAN)) {
     async run({ sock, m, args }) {
       const teks = teksAtau(m, args);
       if (!teks) return m.reply(`Tulis teksnya:\n*${P}${kunci} halo ges*`);
+      /* Peringatan jujur: bila server TIDAK punya font, stiker akan kosong
+         tanpa huruf. Lebih baik memberi tahu daripada mengirim gambar rusak. */
+      if (typeof tg.adaFont === 'function' && !tg.adaFont()) {
+        return m.reply('⚠️ *STIKER TEKS TIDAK BISA DIBUAT*\n\nServer ini belum punya font terpasang, jadi huruf tidak bisa digambar.\n\nOwner: pasang font di server (dejavu_fonts + fontconfig) — lihat nixpacks.toml.');
+      }
       await m.react('🖌️');
       try {
         const buf = await tg.brat(teks, kunci);
