@@ -636,11 +636,26 @@ module.exports = {
           }
           const halB = Math.min(Math.max(1, halamanDiminta), jmlHalB);
           const potongB = cmdsKat.slice((halB - 1) * PER_HAL_B, halB * PER_HAL_B);
-          const teksKat = menuBot.teksKategori({
+          let teksKat = menuBot.teksKategori({
             judul: metaKat.title, emoji: metaKat.emoji,
             prefix: cfg.prefix[0], cmds: potongB,
             halaman: halB, totalHalaman: jmlHalB, ringkas: true
           });
+          /* ===== NAVIGASI TEKS (selalu terlihat) =====
+             BUG YANG DIPERBAIKI: navigasi halaman sebelumnya HANYA mengandalkan
+             tombol WhatsApp. Di banyak versi WA/tombol nativeFlow tidak tampil,
+             sehingga halaman 2 dan seterusnya tidak pernah bisa dibuka — perintah
+             di halaman itu "hilang". Sekarang perintah navigasinya DITULIS juga
+             di dalam teks menu, jadi selalu bisa dipakai. */
+          try {
+            const pfx = cfg.prefix[0];
+            const nav = [];
+            if (halB > 1) nav.push(`⬅️ *${pfx}menu ${targetCat} ${halB - 1}*`);
+            if (halB < jmlHalB) nav.push(`➡️ *${pfx}menu ${targetCat} ${halB + 1}*`);
+            if (jmlHalB > 1) nav.push(`📑 *${pfx}menu ${targetCat}* (halaman 1)`);
+            nav.push(`🏠 *${pfx}menu*`);
+            teksKat = String(teksKat) + `\n\n┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n${nav.join('  •  ')}`;
+          } catch (_) {}
           // nomor tetap bisa dibalas (jalur simpanTingkat di index.js)
           simpanTingkat(m.chat, 'kategori:' + targetCat, cmdsKat.map(c => ({
             id: `${cfg.prefix[0]}${c.name}`,
