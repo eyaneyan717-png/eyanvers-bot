@@ -647,9 +647,37 @@ module.exports = {
               .filter(k => k.jml > 0);
             simpanTingkat(m.chat, 'kategori', katNum);
             const jmlKatMain = katNum.length;
-            /* DIHAPUS: panel select "BUKA MENU" yang berubah jadi POLL kedua.
-               Kartu menu (gambar) + SATU poll sudah cukup. Petunjuk teks tetap
-               menempel sebagai caption kartu, jadi tidak ada informasi hilang. */
+            /* =================================================================
+             * KOREKSI: panel interaktif TIDAK dihapus lagi.
+             *
+             * Riwayat: panel ini + poll kategori tampil bersamaan -> dua daftar
+             * kategori kembar (keluhan "makin sulit"). Saya sempat MENGHAPUS
+             * panelnya, tapi itu salah: user kehilangan tombol yang memang
+             * sudah jalan.
+             *
+             * Solusi benar: panel dipakai sebagai CADANGAN. Poll dicoba dulu;
+             * kalau poll GAGAL terkirim (mis. server WA menolak), panel
+             * interaktif yang menggantikannya. Jadi:
+             *   • poll berhasil  -> 1 pesan tombol saja (tidak dobel)
+             *   • poll gagal     -> panel interaktif tetap ada (tombol hidup)
+             * Keduanya tidak akan pernah muncul bersamaan.
+             * ================================================================= */
+            const kirimPanelCadangan = async () => {
+              try {
+                await panel.sendInteractive(sock, m.chat, {
+                  title: `🌐 ${cfg.botName} BOT`,
+                  text: `📂 *Buka menu lewat tombol di bawah* 👇\n\n` +
+                    `┃ atau ketik ${cfg.prefix[0]}menu1 – ${cfg.prefix[0]}menu${jmlKatMain} / ${cfg.prefix[0]}menu <nama>\n` +
+                    `┃ maker suite: ${cfg.prefix[0]}maker · profil: ${cfg.prefix[0]}menuios`,
+                  footer: `${cfg.botName} BOT • ${unikMain.length} fitur`,
+                  buttons: [{ type: 'select', title: '📂 BUKA MENU', rows: katNum.map((k, i) => ({
+                    id: k.id, title: `${i + 1}. ${k.text}`.slice(0, 24),
+                    description: `Kategori ${i + 1} dari ${jmlKatMain}`.slice(0, 72)
+                  })) }]
+                }, m.raw);
+                return true;
+              } catch (_) { return false; }
+            };
             /* =================================================================
              * POLL KATEGORI — HANYA SATU (keluhan user: "interaktif kok dihapus,
              * makin sulit melihat menu").
@@ -673,16 +701,25 @@ module.exports = {
                 return `${emoji} ${judul} (${k.jml})`;
               };
               const semuaOpsi = katNum.map(k => ({ label: labelRapi(k), id: k.id, ket: 'buka' }));
+              let pollOk = null;
               if (katNum.length <= 12) {
-                await pt.kirimTombol(sock, m.chat, { judul: '📂 Pilih Kategori Menu', opsi: semuaOpsi, quoted: m.raw });
+                pollOk = await pt.kirimTombol(sock, m.chat, { judul: '📂 Pilih Kategori Menu', opsi: semuaOpsi, quoted: m.raw });
               } else {
-                await pt.kirimTombol(sock, m.chat, {
+                pollOk = await pt.kirimTombol(sock, m.chat, {
                   judul: '📂 Kategori (1/2)',
                   opsi: semuaOpsi.slice(0, 11).concat([{ label: '➡️ Halaman 2', id: `${cfg.prefix[0]}menu halaman2`, ket: 'lanjut' }]),
                   quoted: m.raw
                 });
               }
-            } catch (e) { console.warn('[MENU] poll kategori gagal:', e.message.slice(0, 60)); }
+              // CADANGAN: poll tidak terkirim -> tampilkan panel interaktif
+              if (!pollOk) {
+                console.warn('[MENU] poll kategori gagal terkirim, pakai panel interaktif');
+                await kirimPanelCadangan();
+              }
+            } catch (e) {
+              console.warn('[MENU] poll kategori error, pakai panel interaktif:', e.message.slice(0, 60));
+              await kirimPanelCadangan();
+            }
           }
         } catch (e) { /* fallback: teks sudah terkirim */ }
       }
