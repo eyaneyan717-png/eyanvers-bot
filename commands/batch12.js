@@ -93,39 +93,6 @@ module.exports = {
   },
 
   /* ================= REMOVE BG ================= */
-  removebg: {
-    name: 'removebg', desc: "Hapus latar belakang foto (butuh REMOVEBG_APIKEY)", usage: "removebg (kirim/reply foto)", group: false, category: 'tools',
-    async run({ m, sock }) {
-      const key = (cfg.api && (cfg.api.removebg || process.env.REMOVEBG_APIKEY)) || '';
-      if (!key) {
-        return m.reply('🪄 *REMOVE BG*\n\nFitur siap, tapi butuh API key remove.bg (gratis 50 gambar/bulan):\n\n1️⃣ Buka https://www.remove.bg/api → Sign up → salin API Key\n2️⃣ Isi di .env: *REMOVEBG_APIKEY=xxxxx*\n3️⃣ Restart bot, lalu kirim/reply foto + ketik *.removebg*\n\nTanpa key, bot TIDAK akan mengirim gambar palsu/korup.');
-      }
-      // ambil gambar: pesan ini sendiri atau pesan yang di-reply
-      const pesanMentah = m.msg?.message?.imageMessage ? m.msg
-        : (m.quoted?.msg || (m.msg?.message?.extendedTextMessage?.contextInfo?.quotedMessage
-            ? { key: { remoteJid: m.chat, id: m.msg.message.extendedTextMessage.contextInfo.stanzaId, participant: m.msg.message.extendedTextMessage.contextInfo.participant }, message: m.msg.message.extendedTextMessage.contextInfo.quotedMessage }
-            : null));
-      const ada = !!pesanMentah && !!(pesanMentah.message.imageMessage || pesanMentah.message?.imageMessage);
-      if (!ada) return m.reply('🖼️ Kirim atau reply *foto* dengan keterangan *.removebg*');
-      await m.reply('⏳ Memproses hapus background…');
-      try {
-        const { downloadMediaMessage } = require('@whiskeysockets/baileys');
-        const buf = await downloadMediaMessage(pesanMentah, 'buffer', {}, { logger: undefined, reuploadRequest: sock.updateMediaMessage });
-        const fd = new FormData();
-        fd.append('image_file', new Blob([buf]), 'foto.jpg');
-        fd.append('size', 'auto');
-        const res = await fetch('https://api.remove.bg/v1.0/removebg', { method: 'POST', headers: { 'X-Api-Key': key }, body: fd });
-        if (!res.ok) {
-          const t = await res.text();
-          return m.reply(`⚠️ remove.bg menolak (${res.status}): ${t.slice(0, 200)}`);
-        }
-        const out = Buffer.from(await res.arrayBuffer());
-        return m.reply('', undefined, { image: out, caption: '✅ *Latar belakang dihapus* — remove.bg' });
-      } catch (e) {
-        return m.reply(`⚠️ Gagal: ${e.message}`);
-      }
-    }
-  },
 
   /* ================= AI IMAGE ================= */
   aiimage: {

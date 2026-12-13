@@ -100,96 +100,7 @@ module.exports = {
     },
 
     /* ---------- STALK SOSMED ---------- */
-    igstalk: {
-      name: 'igstalk', desc: '📸 Info profil Instagram (multi-API + key gratis)', usage: 'igstalk <username>',
-      alias: ['stalkig', 'igprofile'],
-      async run({ sock, m, arg }) {
-        const user = (arg || '').trim().replace(/^@/, '');
-        if (!user) return m.reply(`Contoh: *${P()}igstalk jokowi*`);
-        const batas = cekLimitAtauPesan('stalk', m);
-        if (batas) return m.reply(batas);
-        await m.react('📸');
-        const { API, coba } = require('../lib/api');
-        let r;
-        try {
-          r = await coba(API.stalk.instagram(user), API.stalk.instagramAmbil, 20000);
-        } catch (_) { r = null; }
-        if (!r) {
-          const st = require('../lib/api').statusTerakhir.nexoracle;
-          if (st === 'VERIFIKASI') {
-            return m.reply(`📸 *AKUN NEXORACLE BELUM DIVERIFIKASI*\n\n` +
-              `Key sudah terpasang & valid, tapi server menolak:\n` +
-              `_"Please Verify Your Account First"_\n\n` +
-              `👉 Buka *https://api.nexoracle.com* → Login → klik avatar\n` +
-              `kanan atas → *Profile* → cari tombol *Verify* / ikuti instruksinya\n` +
-              `(biasanya verifikasi email — cek inbox & spam).\n\n` +
-              `Setelah verified, coba lagi *${P()}igstalk ${user}* langsung jalan ✅`);
-          }
-          if (st === 'KUOTA') {
-            return m.reply(`📸 *KUOTA NEXORACLE HABIS*\n\nPaket gratis = 100 request/hari.\nCoba lagi besok, atau pakai *RAPIDAPI_KEY* (500 req/bulan).\nCek: *${P()}apistatus*`);
-          }
-          return m.reply(`Profil Instagram *${user}* belum bisa diambil.\n\n` +
-            `*Kenapa?* Semua API stalk IG publik sedang membatasi akses.\n\n` +
-            `*Solusi (GRATIS):* daftar key lalu isi di *.env* → langsung hidup:\n` +
-            `• https://rapidapi.com → "Instagram Scraper API2" (500 req/bulan)\n` +
-            `   isi: *RAPIDAPI_KEY=...*\n` +
-            `• https://api.nexoracle.com/signup → 100 req/hari\n` +
-            `   isi: *NEXORACLE_API_KEY=...*\n` +
-            `Cek status: *${P()}apistatus*`);
-        }
-        const caption = `╭━〔 INSTAGRAM: @${r.username || user} 〕━⊷\n` +
-          `┃ 👤 Nama     : ${potong(r.nama || '-', 40)}\n` +
-          `┃ 📝 Bio      : ${potong(r.bio || '-', 70)}\n` +
-          `┃ 👥 Followers: ${r.followers ?? '-'}\n` +
-          `┃ 👣 Following: ${r.following ?? '-'}\n` +
-          `┃ 📸 Postingan: ${r.posts ?? '-'}\n` +
-          `┃ 🔒 Private  : ${r.private ? 'Ya' : 'Tidak'}\n` +
-          `┃ ✅ Verified : ${r.verified ? 'Ya' : 'Tidak'}\n` +
-          `┗━━━━━━━━━━━⊷`;
-        if (r.avatar) {
-          await sock.sendMessage(m.chat, { image: { url: r.avatar }, caption }, { quoted: m.raw });
-        } else await m.reply(caption);
-      }
-    },
 
-    twstalk: {
-      name: 'twstalk', desc: '🐦 Info profil Twitter/X', usage: 'twstalk <username>',
-      alias: ['stalktw', 'xstalk'],
-      async run({ m, arg }) {
-        const user = (arg || '').trim().replace(/^@/, '');
-        if (!user) return m.reply(`Contoh: *${P()}twstalk elonmusk*`);
-        const batas = cekLimitAtauPesan('stalk', m);
-        if (batas) return m.reply(batas);
-        await m.react('🐦');
-        const { API, coba } = require('../lib/api');
-        let r;
-        try {
-          r = await coba(API.stalk.twitter(user), API.stalk.twitterAmbil, 18000);
-        } catch (_) { r = null; }
-        if (!r) {
-          const st = require('../lib/api').statusTerakhir.nexoracle;
-          if (st === 'VERIFIKASI') {
-            return m.reply(`🐦 *AKUN NEXORACLE BELUM DIVERIFIKASI*\n\n` +
-              `Key valid, tapi server minta:\n_"Please Verify Your Account First"_\n\n` +
-              `👉 Login *https://api.nexoracle.com* → klik avatar (kanan atas)\n` +
-              `→ *Profile* → *Verify* (cek email termasuk spam).\n\n` +
-              `Setelah itu *${P()}twstalk ${user}* langsung jalan ✅`);
-          }
-          return m.reply(`Profil X *${user}* belum bisa diambil.\n\n` +
-            `Kemungkinan akun private/nonaktif atau API sedang down.\n` +
-            `Buka langsung: https://x.com/${user}\n\n` +
-            `_Solusi gratis: isi *NEXORACLE_API_KEY* (api.nexoracle.com/signup)_`);
-        }
-        return m.reply(`╭━〔 TWITTER/X: @${r.username || user} 〕━⊷\n` +
-          `┃ 👤 Nama     : ${potong(r.nama || '-', 40)}\n` +
-          `┃ 📝 Bio      : ${potong(r.bio || '-', 70)}\n` +
-          `┃ 👥 Followers: ${r.followers ?? '-'}\n` +
-          `┃ 👣 Following: ${r.following ?? '-'}\n` +
-          `┃ 🐦 Tweets   : ${r.tweets ?? '-'}\n` +
-          `┃ ✅ Verified : ${r.verified ? 'Ya' : 'Tidak'}\n` +
-          `┗━━━━━━━━━━━⊷`);
-      }
-    },
 
     fbstalk: {
       name: 'fbstalk', desc: '📘 Info profil Facebook', usage: 'fbstalk <username/id>',
@@ -216,29 +127,6 @@ module.exports = {
     },
 
     /* ---------- APK DOWNLOADER ---------- */
-    apk: {
-      name: 'apk', desc: '📦 Cari & download APK (via APKPure search)', usage: 'apk <nama aplikasi>',
-      alias: ['apkdl', 'caritapk'],
-      async run({ m, arg }) {
-        const q = (arg || '').trim();
-        if (!q) return m.reply(`Contoh: *${P()}apk whatsapp*`);
-        await m.react('📦');
-        try {
-          const list = await cobaApi([
-            `https://api.siputzx.my.id/api/apk/apkpure?query=${encodeURIComponent(q)}`,
-            `https://api.nexoracle.com/search/apkpure?q=${encodeURIComponent(q)}`
-          ], d => {
-            const x = d?.data || d?.result || d;
-            return (Array.isArray(x) && x.length) ? x : null;
-          });
-          if (!list) return m.reply(`APK *${q}* tidak ditemukan di API.\n\nCari manual:\nhttps://apkpure.com/search?q=${encodeURIComponent(q)}\nhttps://www.apkmirror.com/?s=${encodeURIComponent(q)}`);
-          const top5 = list.slice(0, 5).map((a, i) =>
-            `${i + 1}. *${potong(a.name || a.title, 32)}*\n   📦 ${a.size || '-'} | ⭐ ${a.rating || a.stars || '-'}\n   🔗 ${a.link || a.url || ''}`
-          ).join('\n\n');
-          return m.reply(`📦 *HASIL PENCARIAN APK: ${q}*\n\n${top5}\n\n_Link download tersedia di APKPure_`);
-        } catch (e) { return m.reply('Gagal: ' + e.message.slice(0, 80)); }
-      }
-    },
 
     /* ---------- OWNER: EVAL / EXEC (debug) ---------- */
     eval: {

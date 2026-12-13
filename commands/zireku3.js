@@ -281,12 +281,6 @@ module.exports = {
       } },
 
     /* ==================== STALKER ==================== */
-    igstalk: { name: 'igstalk', desc: 'Stalk Instagram (link profil)', usage: `${P}igstalk username`, category: 'tools',
-      async run({ m, args }) {
-        const u = String(args[0] || '').replace('@', '');
-        if (!u) return m.reply('Format: ' + P + 'igstalk username');
-        await m.reply(`📸 *INSTAGRAM*\n\nUsername: @${u}\nProfil: https://instagram.com/${u}\n\n_Detail statistik hanya bisa dengan API berbayar._`);
-      } },
     stalkgithub: { name: 'ghstalk', alias: ['stalkgithub'], desc: 'Stalk profil GitHub', usage: `${P}ghstalk torvalds`, category: 'tools',
       async run({ m, args }) {
         const u = String(args[0] || '').trim();
@@ -302,12 +296,6 @@ module.exports = {
         const u = String(args[0] || '').replace('@', '');
         if (!u) return m.reply('Format: ' + P + 'ttstalk username');
         await m.reply(`🎵 *TIKTOK*\n\nUsername: @${u}\nProfil: https://tiktok.com/@${u}`);
-      } },
-    stalktwitter: { name: 'twstalk', alias: ['stalktwitter'], desc: 'Stalk X/Twitter', usage: `${P}twstalk username`, category: 'tools',
-      async run({ m, args }) {
-        const u = String(args[0] || '').replace('@', '');
-        if (!u) return m.reply('Format: ' + P + 'twstalk username');
-        await m.reply(`🐦 *X/TWITTER*\n\n@${u}\nhttps://x.com/${u}`);
       } },
     stalkml: { name: 'mlstalk', desc: 'Cek akun Mobile Legends (ID zone)', usage: `${P}mlstalk 12345678 2063`, category: 'tools',
       async run({ m, args }) {

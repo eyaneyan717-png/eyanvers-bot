@@ -1,7 +1,5 @@
 'use strict';
 /* ================= BATCH 6: MODEL AI & UTILITAS =================
- * aimodel  -> model AI yang dipakai (per provider + tes live)
- * aimodels -> alias
  * aites    -> alias
  */
 const cfg = require('../config');
@@ -83,58 +81,6 @@ async function tesProvider(p, timeout = 12000) {
 module.exports = {
   category: 'ai',
   commands: {
-    aimodel: {
-      name: 'aimodel', desc: '🧠 Model AI yang dipakai bot (per provider + tes live)', usage: 'aimodel [tes]',
-      alias: ['modelai', 'aimodels', 'listmodel', 'aiprovider', 'aistatus', 'cekaimodel'],
-      async run({ m, arg }) {
-        const modeTes = /tes|test|cek|live/i.test(arg || '');
-        await m.react('🧠');
-
-        const baris = [];
-        let adaKey = 0;
-        for (const p of PROVIDER) {
-          if (p.key) adaKey++;
-        }
-
-        if (modeTes) {
-          // ---- MODE TES: panggil tiap provider ----
-          await m.reply('🧠 *TES MODEL AI...*\n_Menghubungi semua provider, tunggu sebentar_');
-          for (const p of PROVIDER) {
-            const h = await tesProvider(p);
-            const ikon = h.ok ? '🟢' : (p.key ? '🔴' : '⚪');
-            const info = h.ok
-              ? `aktif • ${h.ms} ms`
-              : (h.alasan || ('HTTP ' + h.status));
-            baris.push(`${ikon} *${p.nama}*\n   ┃ ${p.model.join(' → ')}\n   ┃ ${info}`);
-          }
-          return m.reply(`🧠 *HASIL TES MODEL AI*\n_${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB_\n\n${baris.join('\n\n')}\n\n` +
-            `🟢 aktif  🔴 gagal  ⚪ tanpa key\n` +
-            `Urutan pakai: Groq → OpenRouter → Gemini\n_Jika satu gagal, otomatis lompat ke berikutnya._`);
-        }
-
-        // ---- MODE INFO: tampilkan konfigurasi saja ----
-        for (const p of PROVIDER) {
-          const kunci = p.key ? `✅ ${p.key.slice(0, 4)}…${p.key.slice(-4)}` : '❌ belum diisi';
-          baris.push(`*${p.nama}* ${p.cepat ? '⚡' : ''}\n   ┃ Key: ${kunci}\n   ┃ Model:\n${p.model.map((x, i) => `   ┃   ${i + 1}. ${x}`).join('\n')}\n   ┃ _${p.catatan}_`);
-        }
-        const lain = cfg.ai.extra ? `\n\n🔑 *API tambahan*: terpasang (${cfg.ai.extra.slice(0, 4)}…${cfg.ai.extra.slice(-4)})` : '';
-
-        return m.reply(`🧠 *MODEL AI BOT — ${cfg.botName}*
-
-_Urutan fallback: kalau satu provider gagal, otomatis pindah ke berikutnya_
-
-${baris.join('\n\n')}${lain}
-
-━━━━━━━━━━━━━━
-🎙️ *Suara / VN*: Google TTS (gratis, tanpa key)
-   ┃ Bahasa: Indonesia • format ogg/opus
-👂 *Dengar suara*: Whisper via Groq
-👤 *Persona*: Eyan (asisten bot ${cfg.botName})
-
-💡 Cek status hidup: *${P()}aimodel tes*
-🧮 Total provider terpasang: *${adaKey}/${PROVIDER.length}*`);
-      }
-    },
 
     /* info singkat kualitas model (buat owner) */
     aikuota: {

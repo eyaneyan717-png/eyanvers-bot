@@ -41,62 +41,6 @@ module.exports = {
   category: 'info',
   commands: {
     /* ============ .apistatus ============ */
-    apistatus: {
-      name: 'apistatus', desc: '🔑 Status API: mana yang kosong & link daftar GRATIS', usage: 'apistatus',
-      alias: ['statusapi', 'cekapi', 'apikey', 'apakosong'],
-      async run({ m }) {
-        await m.react('🔑');
-        const ada = STATUS_KEY.filter(x => x.isi);
-        const kosong = STATUS_KEY.filter(x => !x.isi);
-
-        let out = `🔑 *STATUS API — ${cfg.botName}*\n_${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB_\n\n`;
-
-        // cek live: kalau NexOracle terpasang, apakah akun sudah diverifikasi?
-        let stNex = null;
-        const nex = STATUS_KEY.find(x => x.id === 'nexoracle');
-        if (nex && nex.isi) {
-          try {
-            const { jfetch, pesanNexOracle } = require('../lib/api');
-            const rr = await jfetch(`https://api.nexoracle.com/stalking/ip?apikey=${encodeURIComponent(nex.isi)}&q=8.8.8.8`, 12000);
-            stNex = pesanNexOracle(rr.json);
-          } catch (_) { stNex = 'JARINGAN'; }
-        }
-
-        out += `✅ *TERPASANG (${ada.length}/${STATUS_KEY.length})*\n`;
-        if (ada.length) {
-          for (const x of ada) {
-            let ikon = '🟢';
-            let catatan = '';
-            if (x.id === 'nexoracle' && stNex) {
-              if (stNex === 'VERIFIKASI') { ikon = '🟡'; catatan = '\n┃    ⚠️ *BELUM DIVERIFIKASI* — login api.nexoracle.com → avatar → Profile → Verify'; }
-              else if (stNex === 'KEY_SALAH') { ikon = '🔴'; catatan = '\n┃    ❌ key tidak valid'; }
-              else if (stNex === 'KUOTA') { ikon = '🟠'; catatan = '\n┃    ⏳ kuota harian habis (100/hari)'; }
-            }
-            out += `${ikon} *${x.nama}*\n┃    ${x.env} = ${x.isi.slice(0, 4)}…${x.isi.slice(-4)}\n┃    _${x.pakai}_${catatan}\n`;
-          }
-        } else out += `┃ _(belum ada)_\n`;
-
-        if (kosong.length) {
-          out += `\n⚠️ *KOSONG (${kosong.length})* — isi di file *.env*\n\n`;
-          for (const x of kosong) {
-            out += `⚪ *${x.nama}*\n┃ env: \`${x.env}\`\n┃ daftar GRATIS: ${x.gratis}\n┃ kegunaan: ${x.pakai}\n`;
-            if (Array.isArray(x.langkah)) out += `┃\n┃ *Cara daftar:*\n${x.langkah.map(l => '┃    ' + l).join('\n')}\n`;
-            out += `\n`;
-          }
-        } else {
-          out += `\n🎉 *Semua API sudah terpasang!*\n`;
-        }
-
-        out += `━━━━━━━━━━━━━━\n💡 *Cara isi:*\n1. Buka file *.env* di server\n2. Tambah baris: \`NAMA_KEY=nilaimu\`\n3. Simpan → bot restart\n\n`;
-        out += `⚠️ *CATATAN:* \`instagram-dm-bot.rapidapi.com\` itu BOT KIRIM DM,\n` +
-          `bukan stalker IG. Butuh akun IG kamu (berisiko dibatasi).\n` +
-          `Untuk stalk IG pakai *RAPIDAPI_KEY* (Instagram Scraper API2)\n` +
-          `atau *NEXORACLE_API_KEY* (100 req/hari gratis).\n\n`;
-        out += `🧪 Tes API publik: *${P()}apites*`;
-
-        return m.reply(out);
-      }
-    },
 
     /* ============ .apites ============ */
     apites: {
@@ -124,45 +68,6 @@ module.exports = {
     },
 
     /* ============ .apisrc ============ */
-    apisrc: {
-      name: 'apisrc', desc: '📚 Sumber & daftar API gratis yang dipakai bot', usage: 'apisrc',
-      alias: ['sumberapi', 'daftarapi', 'freeapi', 'apigratis'],
-      async run({ m }) {
-        const { coba } = require('../lib/api');
-        return m.reply(`📚 *SUMBER API GRATIS — ${cfg.botName}*
-
-*1. AI Chat (berlapis)*
-• https://aistudio.google.com/apikey — Gemini 1.500/hari
-• https://console.groq.com/keys — Groq (TERCEPAT + Whisper)
-• https://openrouter.ai/keys — ada model :free
-
-*2. Stalk Sosmed*
-• https://api.github.com — GitHub (60/jam, 5000 dgn token)
-• https://rapidapi.com — IG Scraper API2 (500/bln gratis)
-• https://nexoracle.com — IG/Twitter (gratis daftar)
-
-*3. Downloader*
-• https://tikwm.com/api — TikTok (gratis)
-• https://rapidapi.com — IG Downloader
-
-*4. Tanpa key sama sekali*
-• https://api.siputzx.my.id — 197 endpoint (primbon, brat, berita, anime)
-• https://wttr.in — cuaca
-• https://open.er-api.com — kurs
-• https://api.github.com — github
-• https://registry.npmjs.org — npm
-• https://id.wikipedia.org — wikipedia
-• https://wikidata.org — data pejabat live
-• https://translate.google.com — TTS & translate
-• https://apkpure.com — situs APK
-
-*📂 Satu tempat ganti URL:* \`lib/api.js\`
-Semua endpoint ada di file itu — kalau satu mati, ganti 1 baris saja.
-
-💡 *${P()}apistatus* — cek key kosong
-💡 *${P()}apites* — tes hidup/tidak`);
-      }
-    },
 
     /* ============ .apitest <nama> ============ */
     berita: {

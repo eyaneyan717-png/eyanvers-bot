@@ -185,31 +185,11 @@ cmd.imdb = { name: 'imdb', alias: ['film'], desc: 'Cari info film di IMDb', usag
     } catch (e) { return m.reply('⚠️ Gagal mencari di IMDb: ' + String(e.message).slice(0, 70)); }
   } };
 
-/* ==================== AI (19) ==================== */
-const AI_LOKAL = {
-  gemini: 'Google Gemini', bard: 'Google Bard', copilot: 'Microsoft Copilot', blackbox: 'Blackbox AI',
-  llama: 'Meta Llama', deepseek: 'DeepSeek', dalle: 'DALL·E', midjourney: 'Midjourney', stablediffusion: 'Stable Diffusion'
-};
-for (const [nama, label] of Object.entries(AI_LOKAL)) {
-  const gambar = /dalle|midjourney|stablediffusion/i.test(nama);
-  cmd[nama] = {
-    name: nama, desc: 'Tanya ' + label, usage: P + nama + (gambar ? ' <deskripsi gambar>' : ' <pertanyaan>'), category: 'ai',
-    async run({ m }) {
-      const tanya = String(m.arg || '').trim();
-      if (!tanya) return m.reply('🤖 Contoh: *' + P + nama + ' ' + (gambar ? 'kucing astronot' : 'jelaskan fotosintesis') + '*');
-      try { await m.react('🤖'); } catch (_) {}
-      try {
-        const ai = require('../lib/ai');
-        // semua model diarahkan ke mesin AI bot (multi-provider + fallback)
-        const jawab = await ai.chatAI(tanya, { model: nama });
-        if (!jawab) return m.reply('⚠️ ' + label + ' tidak merespons. Coba lagi.');
-        return m.reply('🤖 *' + label.toUpperCase() + '*\n\n' + String(jawab).slice(0, 3500));
-      } catch (e) {
-        return m.reply('⚠️ ' + label + ' sedang tidak tersedia: ' + String(e.message).slice(0, 70) + '\nCoba: *' + P + 'ai ' + tanya + '*');
-      }
-    }
-  };
-}
+/* CATATAN (permintaan user): 9 perintah "model AI" (gemini, bard, copilot,
+ * blackbox, llama, deepseek, dalle, midjourney, stablediffusion) DIHAPUS.
+ * Alasannya: itu BUKAN model asli — semuanya cuma nyamar memanggil mesin AI
+ * bot yang sama. Untuk bertanya ke AI tetap ada satu pintu: .ai
+ */
 
 cmd.topixar = { name: 'topixar', desc: 'Foto jadi gaya Pixar 3D', usage: P + 'topixar (reply foto)', category: 'ai',
   async run({ m }) {
@@ -256,18 +236,6 @@ cmd.txt2img = { name: 'txt2img', alias: ['bikinfoto', 'imagine'], desc: 'Buat ga
   } };
 
 cmd.bikinfoto = cmd.txt2img;
-
-cmd.faceswap = { name: 'faceswap', desc: 'Tukar wajah 2 foto', usage: P + 'faceswap (reply foto target)', category: 'ai',
-  async run({ m }) {
-    return m.reply('🔄 *FACESWAP*\n\n' +
-      'Face swap butuh model AI khusus (face detection + blending) yang belum tersedia di server ini.\n\n' +
-      '✅ Alternatif yang SUDAH jalan:\n' +
-      '┃ *' + P + 'toanime* — foto jadi anime\n' +
-      '┃ *' + P + 'topixar* — gaya 3D Pixar\n' +
-      '┃ *' + P + 'toanimeghibli* — gaya Ghibli\n' +
-      '┃ *' + P + 'glitch / cartoon / oilpaint* — efek foto\n\n' +
-      '_Kalau kamu punya API key (mis. Replicate/RapidAPI face-swap), kirim ke owner agar saya sambungkan._');
-  } };
 
 cmd.suno = { name: 'suno', desc: 'Buat lirik lagu dengan AI', usage: P + 'suno <tema>', category: 'ai',
   async run({ m }) {
