@@ -121,14 +121,14 @@ module.exports = {
         'Lupa bawa HP padahal HP yang mau dipakai buat bayar.', 'Baterai 1% dan powerbank juga habis.',
         'Kirim voice note salah grup, langsung hapus — tetap kelihatan.',
         'Jalan jauh ke minimarket, ternyata dompet ketinggalan.'])); } },
-    galauquote: { name: 'dilan', desc: 'Kata-kata gaya Dilan', usage: `${P}dilan`, category: 'fun',
+    galauquote: { name: 'dilan', hidden: true, desc: 'Kata-kata gaya Dilan', usage: `${P}dilan`, category: 'fun',
       async run({ m }) { await m.reply('☔ ' + acak([
         'Jangan rindu, rindu itu berat. Kamu saja, aku tidak akan kuat.',
         'Kamunya jangan kangen, nanti kamunya baper sendiri.',
         'Aku tidak pandai menulis puisi, tapi aku pandai menunggumu.'])) ; } },
 
     /* ---------- Islami ---------- */
-    asmaulhusna: { name: 'asmaulhusna', desc: 'Asmaul Husna', usage: `${P}asmaulhusna`, category: 'islami',
+    asmaulhusna: { name: 'asmaulhusna', hidden: true, desc: 'Asmaul Husna', usage: `${P}asmaulhusna`, category: 'islami',
       async run({ m }) { await m.reply('☪️ *ASMAUL HUSNA*\n\n' + ASMAUL.map((a, i) => `${i + 1}. ${a}`).join('\n')); } },
     ayatkursi: { name: 'ayatkursi', desc: 'Ayat Kursi', usage: `${P}ayatkursi`, category: 'islami',
       async run({ m }) { await m.reply('📖 *SURAT AL-BAQARAH: 255*\n\n' + AYATKURSI); } },
@@ -147,7 +147,7 @@ module.exports = {
         if (!niat[n]) return m.reply('Pilih: *' + Object.keys(niat).join(' / ') + '*\nContoh: ' + P + 'niatsholat maghrib');
         await m.reply(`🕌 *NIAT SHOLAT ${n.toUpperCase()}*\n\nArab: _diucapkan di dalam hati_\n${niat[n]}\n\n_Artinya: Aku niat sholat fardhu ${n} karena Allah Ta’ala._`);
       } },
-    kisahnabi: { name: 'kisahnabi', desc: 'Kisah 25 nabi (ringkas)', usage: `${P}kisahnabi nuh`, category: 'islami',
+    kisahnabi: { name: 'kisahnabi', hidden: true, desc: 'Kisah 25 nabi (ringkas)', usage: `${P}kisahnabi nuh`, category: 'islami',
       async run({ m, args }) {
         const daftar = {
           adam: 'Nabi Adam — manusia pertama, diciptakan dari tanah, tinggal di surga lalu diturunkan ke bumi.',
@@ -579,7 +579,14 @@ module.exports = {
       async run({ m }) { await m.reply('🏆 *TOP TRADER*\n\n1. whale_eth\n2. moon_boy\n3. satsetking\n4. holderkuat\n5. kamu? (' + P + 'portfolio)'); } },
     exit: { name: 'exit-trading', alias: ['exittrade'], desc: 'Keluar dari posisi (tutup semua)', usage: `${P}exit-trading`, category: 'ekonomi',
       async run({ m }) { const { u, simpan } = dompet(m); const n = (u.order || []).length; u.order = []; simpan(); await m.reply(`🚪 ${n} posisi ditutup.`); } },
-    order: { name: 'order', desc: 'Order beli cepat', usage: `${P}order BTC 1000`, category: 'ekonomi', async run({ m, args }) { await commands.spotbuy.run({ m, args }); } },
+    /* FIX REQ-85: dulu memanggil `commands.spotbuy` -- variabel `commands` tidak
+       ada di file ini -> ReferenceError. Sekarang memakai registry. */
+    order: { name: 'order', hidden: true, desc: 'Order beli cepat (saham kripto)', usage: `${P}order BTC 1000`, category: 'ekonomi',
+      async run({ sock, m, args, registry }) {
+        const spotbuy = registry && registry.get ? registry.get('spotbuy') : null;
+        if (!spotbuy) return m.reply('⚠️ Fitur order saham sedang tidak tersedia.');
+        return spotbuy.run({ sock, m, args, registry });
+      } },
     deposit: { name: 'deposit', desc: 'Deposit ke dompet bot', alias: ['deposit-help'], usage: `${P}deposit`, category: 'ekonomi',
       async run({ m }) { await m.reply(`💳 *DEPOSIT*\n\nHubungi owner untuk deposit uang bot.\nOwner: ${cfg.ownerName}\n\nSaldo saat ini bisa dicek ${P}balance.`); } },
     withdraw: { name: 'withdraw', desc: 'Tarik saldo', usage: `${P}withdraw 5000`, category: 'ekonomi',
@@ -598,7 +605,7 @@ module.exports = {
         u.uang -= jml; u.bank += jml; simpan();
         await m.reply(`🏦 ${kur(jml)} dipindah ke bank.`);
       } },
-    redeem: { name: 'redeem', desc: 'Tukar kode', alias: ['redeemcode'], usage: `${P}redeem KODE`, category: 'ekonomi',
+    redeem: { name: 'redeem', hidden: true, desc: 'Tukar kode', alias: ['redeemcode'], usage: `${P}redeem KODE`, category: 'ekonomi',
       async run({ m, args }) {
         const kode = String(args[0] || '').toUpperCase();
         if (!kode) return m.reply('Format: ' + P + 'redeem <kode>');

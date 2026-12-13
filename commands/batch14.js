@@ -211,7 +211,7 @@ module.exports = {
 
     /* ================= SHORTLINK & TOURL ================= */
     shortlink: {
-      name: 'shortlink', desc: 'Pendekkan URL dengan TinyURL', usage: 'shortlink https://example.com/panjang', group: false,
+      name: 'shortlink', hidden: true, desc: 'Pendekkan URL dengan TinyURL', usage: 'shortlink https://example.com/panjang', group: false,
       alias: ['pendeklink', 'perpendek'],
       async run({ m, arg }) {
         const url = (arg || '').match(/https?:\/\/\S+/)?.[0];
@@ -228,7 +228,7 @@ module.exports = {
     },
 
     tourl: {
-      name: 'tourl', desc: 'Unggah media ke URL publik', usage: 'tourl (reply gambar/video)', group: false,
+      name: 'tourl', hidden: true, desc: 'Unggah media ke URL publik', usage: 'tourl (reply gambar/video)', group: false,
       async run({ m, sock }) {
         const msg = m.msg;
         const mm = msg?.message || {};

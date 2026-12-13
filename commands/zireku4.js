@@ -217,7 +217,7 @@ module.exports = {
           await sock.sendMessage(m.chat, { video: gif, mimetype: 'video/mp4', caption: '🎬 Video' }, { quoted: m.raw });
         } catch (e) { await m.reply('Gagal: bukan stiker animasi.'); }
       } },
-    topng: { name: 'topng', desc: 'Gambar apa pun → PNG', usage: `${P}topng (reply foto/stiker)`, category: 'sticker',
+    topng: { name: 'topng', hidden: true, desc: 'Gambar apa pun → PNG', usage: `${P}topng (reply foto/stiker)`, category: 'sticker',
       async run({ sock, m }) {
         const md = await ambilMedia(m);
         if (!md) return m.reply('Reply foto lalu ketik ' + P + 'topng');
@@ -399,7 +399,7 @@ module.exports = {
           await sock.sendMessage(m.chat, { audio: fs.readFileSync(out), mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: m.raw });
         } catch (_) { await m.reply('Gagal.'); } finally { try { fs.unlinkSync(inp); fs.unlinkSync(out); } catch (_) {} }
       } },
-    reverse: { name: 'reverse', desc: 'Putar audio terbalik', usage: `${P}reverse (reply audio)`, category: 'tools',
+    reverse: { name: 'reverse', hidden: true, desc: 'Putar audio terbalik', usage: `${P}reverse (reply audio)`, category: 'tools',
       async run({ sock, m }) {
         const md = await ambilMedia(m); if (!md) return m.reply('Reply audio lalu ' + P + 'reverse');
         const fs = require('fs'), inp = tmp('in'), out = tmp('ogg'); fs.writeFileSync(inp, md.buf);

@@ -97,7 +97,11 @@ for (const mod of modules) {
         // Skor: utamakan implementasi yang memakai panel interaktif (tombol hidup),
         // baru kemudian panjang kode sebagai penanda kelengkapan.
         const pakaiPanel = (c) => /sendInteractive|kirimTombol|kirimSebagaiPoll|panel\./.test(String(c.run)) ? 1 : 0;
-        const skor = (c) => pakaiPanel(c) * 100000 + String(c.run).length;
+        /* FIX REQ-85: salinan yang ditandai `hidden` (duplikat) tidak boleh
+           mengalahkan implementasi nyata. Dulu skor hanya melihat panjang kode,
+           sehingga duplikat bisa menang dan perintah asli jadi tak terpakai. */
+        // hidden = salinan duplikat: skor -Infinity supaya TIDAK PERNAH menang
+        const skor = (c) => c.hidden ? -Infinity : pakaiPanel(c) * 100000 + String(c.run).length;
         const pemenang = skor(cmd) > skor(lama) ? cmd : lama;
         const kalah = pemenang === cmd ? lama : cmd;
         // alias dari yang kalah tetap hidup, diarahkan ke pemenang

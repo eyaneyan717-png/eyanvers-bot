@@ -65,6 +65,37 @@ for (const [kunci, V] of Object.entries(tg.BRAT_VARIAN)) {
 }
 
 /* =====================================================================
+ * ALIAS NAMA KATALOG ZIREKU -> varian brat yang ada (stiker)
+ * Dibuat objek STATIS supaya tetap terdaftar walau varian dasarnya kalah
+ * skor dari perintah lain di file berbeda (dulu alias ikut hilang).
+ * ===================================================================== */
+function stikerBratAlias(nama, kunci) {
+  return {
+    name: nama, desc: `Stiker brat gaya *${nama}*`, usage: `${P}${nama} <teks>`,
+    category: 'sticker',
+    async run({ sock, m, args }) {
+      const teks = (args || []).join(' ').trim() || (m.quoted && m.quoted.text) || '';
+      if (!teks) return m.reply(`Tulis teksnya:\n*${P}${nama} halo ges*`);
+      await m.react('🖌️');
+      try {
+        const buf = await tg.brat(teks, kunci);
+        await kirimStiker(sock, m, buf);
+      } catch (e) { await m.reply('Gagal brat 😵 ' + e.message.slice(0, 60)); }
+    }
+  };
+}
+Object.assign(commands, {
+  brathitam: stikerBratAlias('brathitam', 'bratblack'),
+  bratputih: stikerBratAlias('bratputih', 'bratwhite'),
+  bratkunyit: stikerBratAlias('bratkunyit', 'brat2'),
+  bratcherry: stikerBratAlias('bratcherry', 'brat3'),
+  bratcoklat: stikerBratAlias('bratcoklat', 'bratv4'),
+  bratvintage: stikerBratAlias('bratvintage', 'bratvermail'),
+  bratemoji: stikerBratAlias('bratemoji', 'bratgojo'),
+  bratgif: stikerBratAlias('bratgif', 'brat2')
+});
+
+/* =====================================================================
  * TEKS GRAFIS 17 GAYA (gambar 720x480)
  * ===================================================================== */
 for (const [gaya, G] of Object.entries(tg.GAYA_TEKS)) {

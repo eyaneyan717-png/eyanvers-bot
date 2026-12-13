@@ -168,7 +168,7 @@ module.exports = {
 
     /* ---------- NULIS (buku) ---------- */
     nulis: {
-      name: 'nulis', desc: '📖 Tulis teks di kertas buku bergaris', usage: 'nulis <teks>',
+      name: 'nulis', hidden: true, desc: '📖 Tulis teks di kertas buku bergaris', usage: 'nulis <teks>',
       alias: ['tulisbuku', 'bukunulis'],
       async run({ sock, m, arg }) {
         if (!arg) return m.reply(`Contoh: *${P()}nulis halo, ini tulisan di buku*`);

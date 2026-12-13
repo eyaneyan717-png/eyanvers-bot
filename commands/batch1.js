@@ -191,7 +191,7 @@ module.exports = {
   commands: {
     /* ---------- STALK ---------- */
     ghstalk: {
-      name: 'ghstalk', desc: '👤 Info profil GitHub user', usage: 'ghstalk <username>',
+      name: 'ghstalk', hidden: true, desc: '👤 Info profil GitHub user', usage: 'ghstalk <username>',
       alias: ['githubstalk', 'ghuser'],
       async run({ sock, m, arg }) {
         const user = (arg || '').trim().replace(/^@/, '');

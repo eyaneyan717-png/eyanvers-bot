@@ -1186,7 +1186,7 @@ module.exports = {
         const panel = require('../lib/panel');
         const u = db.user(m.sender);
         u.items = u.items || {};
-        u.pet = u.pet || { name: 'Mochi', level: 1, exp: 0, kenyang: 70, senang: 70 };
+        u.pet = u.pet || { name: 'Mochi', hidden: true, level: 1, exp: 0, kenyang: 70, senang: 70 };
         const p = u.pet;
         const sub = (args[0] || '').toLowerCase();
         const bar = v => '🟩'.repeat(Math.round(v / 20)) + '⬜'.repeat(5 - Math.round(v / 20));
@@ -1581,7 +1581,7 @@ module.exports = {
     },
 
     fakta: {
-      name: 'fakta', desc: '💡 Fakta unik dunia — makin tahu makin keren!', usage: 'fakta',
+      name: 'fakta', hidden: true, desc: '💡 Fakta unik dunia — makin tahu makin keren!', usage: 'fakta',
       alias: ['faktaunik', 'didyouknow', 'tahukah'],
       async run({ sock, m }) {
         const panel = require('../lib/panel');

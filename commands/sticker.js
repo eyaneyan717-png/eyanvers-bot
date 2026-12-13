@@ -120,7 +120,7 @@ module.exports = {
     },
 
     toimg: {
-      name: 'toimg', desc: 'Stiker jadi gambar', usage: 'toimg (reply stiker)',
+      name: 'toimg', hidden: true, desc: 'Stiker jadi gambar', usage: 'toimg (reply stiker)',
       alias: ['toimage', 'tosticker'],
       async run({ sock, m }) {
         const media = await getMedia(m);

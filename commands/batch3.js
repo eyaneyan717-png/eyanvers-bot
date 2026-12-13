@@ -89,12 +89,16 @@ module.exports = {
     brat: {
       name: 'brat', desc: '🖤 Stiker teks ala Brat (hitam putih)', usage: 'brat <teks>',
       alias: ['bratstiker', 'bratgen'],
+      hidden: true,   // FIX REQ-85: implementasi utama ada di zireku1 (14 varian, kirim STIKER)
       async run({ sock, m, arg }) {
         if (!arg) return m.reply(`Contoh:\n${P()}brat halo dunia`);
         await m.react('🖤');
         try {
+          // FIX REQ-85: dulu mengirim GAMBAR + caption. Brat itu STIKER.
           const png = await bratPng(arg);
-          await sock.sendMessage(m.chat, { image: png, caption: `🖤 *BRAT*` }, { quoted: m.raw });
+          const tools = require('../lib/tools');
+          const webp = await tools.imageToSticker(png);
+          await sock.sendMessage(m.chat, { sticker: webp }, { quoted: m.raw });
         } catch (e) { return m.reply('Gagal render: ' + e.message.slice(0, 80)); }
       }
     },

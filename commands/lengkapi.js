@@ -71,7 +71,7 @@ const commands = {
     },
 
     mediafire: {
-      name: 'mediafire', desc: '📦 Info & Link File MediaFire — tempel link!', usage: 'mediafire <url>',
+      name: 'mediafire', hidden: true, desc: '📦 Info & Link File MediaFire — tempel link!', usage: 'mediafire <url>',
       category: 'downloader',
       alias: ['mfdl', 'mediafiredl'],
       async run({ sock, m, args }) {

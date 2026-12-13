@@ -504,7 +504,7 @@ module.exports = {
     },
 
     gempa: {
-      name: 'gempa', desc: '🌋 Info Gempa Terkini — data BMKG langsung!', usage: 'gempa',
+      name: 'gempa', hidden: true, desc: '🌋 Info Gempa Terkini — data BMKG langsung!', usage: 'gempa',
       alias: ['gempaterkini', 'infogempa', 'bmkg'],
       async run({ sock, m }) {
         try {

@@ -8,6 +8,14 @@
 const cfg = require('../config');
 const P = cfg.prefix[0];
 const tg = require('../lib/teks-grafis');
+const tools = require('../lib/tools');
+
+/* FIX REQ-85: brat dulu dikirim sebagai GAMBAR + caption. Brat itu STIKER,
+   jadi sekarang dikirim sebagai stiker sungguhan (sama seperti zireku1). */
+async function kirimStiker(sock, m, buf) {
+  const webp = await tools.imageToSticker(buf);
+  return sock.sendMessage(m.chat, { sticker: webp }, { quoted: m.raw });
+}
 
 const ALIAS_NAMA = {
   // nama katalog Zireku -> kunci varian di lib/teks-grafis
@@ -23,39 +31,15 @@ function ambilTeks(m, args) {
 
 const cmd = {};
 
-/* ============ SEMUA VARIAN BRAT (stiker teks) ============ */
-for (const [kunci, gaya] of Object.entries(tg.BRAT_VARIAN || {})) {
-  const nama = kunci;
-  cmd[nama] = {
-    name: nama,
-    desc: 'Stiker teks brat varian ' + nama,
-    usage: P + nama + ' <teks>',
-    category: 'sticker',
-    async run({ sock, m, args }) {
-      const teks = ambilTeks(m, args);
-      if (!teks) return m.reply('🖤 Contoh: *' + P + nama + ' halo dunia*');
-      try { await m.react('🖤'); } catch (_) {}
-      try {
-        const png = await tg.brat(teks.slice(0, 200), gaya);
-        // lib/teks-grafis mengembalikan PNG (tampil persis desain brat)
-        await sock.sendMessage(m.chat, { image: png, caption: '🖤 ' + nama }, { quoted: m.raw });
-        await m.react('✅');
-      } catch (e) {
-        return m.reply('⚠️ Gagal membuat brat: ' + String(e.message).slice(0, 70));
-      }
-    }
-  };
-}
-
-/* alias nama katalog -> pakai implementasi varian yang ada */
-for (const [aliasNama, kunciAsli] of Object.entries(ALIAS_NAMA)) {
-  if (cmd[aliasNama]) continue;
-  const dasar = cmd[kunciAsli];
-  if (!dasar) continue;
-  cmd[aliasNama] = Object.assign({}, dasar, { name: aliasNama, desc: 'Stiker teks brat varian ' + aliasNama });
-}
+/* Brat SUDAH dipindah sepenuhnya ke zireku1.js (mengirim STIKER sungguhan).
+   FIX REQ-85: sebelumnya modul ini juga mendaftarkan 14 varian brat yang sama
+   -> dua perintah bernama sama, dan yang di sini salah jenis (gambar+caption).
+   Alias nama katalog (brathitam/bratputih/...) diberikan di zireku1. */
 
 /* ============ SEMUA GAYA TEKS GRAFIS ============ */
+/* FIX REQ-85: nama polos (mirror/glitch/neon/...) sudah didaftarkan zireku1
+   sebagai perintah nyata. Di sini pakai akhiran 'text' agar TIDAK membuat
+   dua perintah berbeda dengan nama sama. */
 for (const kunci of Object.keys(tg.GAYA_TEKS || {})) {
   const nama = kunci + 'text';
   cmd[nama] = {
@@ -135,8 +119,8 @@ for (const kunci of Object.keys(tg.EFEK_GAMBAR || {})) {
 }
 
 /* ============ DAFTAR LENGKAP (diperbarui) ============ */
-cmd.bratlist = {
-  name: 'bratlist', desc: 'Daftar semua varian brat & efek foto', usage: P + 'bratlist', category: 'sticker',
+cmd.bratlist2 = {
+  name: 'bratlist2', desc: 'Daftar varian brat & efek foto (lengkap)', usage: P + 'bratlist', category: 'sticker',
   async run({ m }) {
     const b = Object.keys(tg.BRAT_VARIAN || {}).map(x => '• ' + P + x).join('\n');
     const t = Object.keys(tg.GAYA_TEKS || {}).map(x => '• ' + P + x + 'text').join('\n');

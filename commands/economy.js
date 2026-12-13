@@ -474,7 +474,7 @@ module.exports = {
     },
 
     referral: {
-      name: 'referral', desc: '🔗 Undang teman — kalian berdua dapat bonus!', usage: 'referral / referral claim <nomor_teman>',
+      name: 'referral', hidden: true, desc: '🔗 Undang teman — kalian berdua dapat bonus!', usage: 'referral / referral claim <nomor_teman>',
       alias: ['undang', 'ref'],
       async run({ sock, m, args, db: database }) {
         const panel = require('../lib/panel');
