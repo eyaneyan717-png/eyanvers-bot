@@ -399,18 +399,32 @@ module.exports = {
         const catBersih = cat.replace(/[^a-z0-9 ]/g, '').trim();
         // HALAMAN 2: sisa kategori lewat poll (karena poll maks 12 opsi)
         if (cat === 'halaman2' || cat === 'hal2' || cat === '2') {
-          const pt = require('../lib/poll-tombol');
+          /* DIUBAH: poll -> tombol interaktif (daftar pilihan) */
           const unikH = uniqueCommands(registry).filter(c => !c.hidden);
           const katH = Object.entries(CATEGORY_META)
             .map(([c2, meta]) => ({ cat: c2, meta, jml: unikH.filter(c => c.category === c2).length }))
             .filter(k => k.jml > 0);
           const sisa = katH.slice(11);
           if (!sisa.length) return m.reply('Tidak ada kategori lain di halaman 2.');
-          return pt.kirimTombol(sock, m.chat, {
-            judul: '📂 Kategori (2/2)',
-            opsi: sisa.map(k => ({ label: `${k.cat} (${k.jml})`, id: `${cfg.prefix[0]}menu ${k.cat}`, ket: k.meta.emoji })),
-            quoted: m.raw
-          });
+          try {
+            await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
+              text: '📂 *KATEGORI LAINNYA* (2/2)\n\nPilih dari daftar, atau tap tombol navigasi.',
+              footer: `${cfg.botName} • ${sisa.length} kategori`,
+              buttons: [
+                { type: 'select', title: '📂 PILIH KATEGORI', sectionTitle: 'Sisa kategori',
+                  rows: sisa.map(k => ({
+                    id: `${cfg.prefix[0]}menu ${k.cat}`,
+                    title: `${k.meta.emoji} ${k.meta.title}`.slice(0, 24),
+                    description: `${k.jml} perintah`.slice(0, 72)
+                  })) },
+                { type: 'reply', title: '⬅️ SEBELUM', id: `${cfg.prefix[0]}menu` },
+                { type: 'reply', title: '🏠 MENU UTAMA', id: `${cfg.prefix[0]}menu` }
+              ]
+            }, m.raw);
+            return;
+          } catch (_) {
+            return m.reply('📂 Kategori lain:\n' + sisa.map(k => `${k.meta.emoji} *${cfg.prefix[0]}menu ${k.cat}* — ${k.jml}`).join('\n'));
+          }
         }
         // ALIAS kata tunggal -> kunci META ('spesial' -> '🌟 Fitur Spesial', 'main' -> 'utama')
         const KATA_ALIAS = { spesial: 'fitur spesial', fiturspesial: 'fitur spesial', spesialfitur: 'fitur spesial',
@@ -603,7 +617,7 @@ module.exports = {
               await sock.sendMessage(m.chat, {
                 image: kartuBuf,
                 caption: `🌸 *${cfg.botName.toUpperCase()}* — ${uniqueCommands(registry).length} fitur · ${Object.keys(CATEGORY_META).length} kategori\n` +
-                  `_Tap poll di bawah atau balas nomornya_`
+                  `_Tap tombol di bawah atau balas nomornya_`
               }, { quoted: m.raw });
             } catch (_) {}
           } else {
@@ -690,13 +704,29 @@ module.exports = {
             }
             pilihan.length = 0;
             pilihan.push(...unik.slice(0, 3));
+            /* ===== DIUBAH: POLL -> TOMBOL INTERAKTIF =====
+               Sebelumnya blok ini hanya mengirim 3 tombol navigasi (BERIKUT/
+               MENU/kategori lain). Tidak ada DAFTAR PERINTAH yang bisa di-tap —
+               user harus mengetik manual. Sekarang dikirim TOMBOL DAFTAR
+               (single_select) berisi perintah di halaman ini, plus tombol
+               navigasi halaman. Tidak ada poll sama sekali. */
+            const tombolHal = [
+              {
+                type: 'select',
+                title: `📋 PILIH PERINTAH (${halB}/${jmlHalB})`,
+                sectionTitle: `${metaKat.title} — hal ${halB}`,
+                rows: potongB.map((c, i) => ({
+                  id: `${cfg.prefix[0]}${c.name}`,
+                  title: `${(halB - 1) * potongB.length + i + 1}. ${cfg.prefix[0]}${c.name}`.slice(0, 24),
+                  description: String(c.desc || '').replace(/\n/g, ' ').slice(0, 72)
+                }))
+              },
+              ...pilihan.map(k => ({ type: 'reply', title: String(k.judul).slice(0, 20), id: k.id }))
+            ];
             await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
-              text: `📂 *${metaKat.emoji} ${metaKat.title}* — ${cmdsKat.length} perintah\n\n_Tap tombol atau balas nomornya._`,
+              text: `📂 *${metaKat.emoji} ${metaKat.title}* — ${cmdsKat.length} perintah\n\n_Pilih dari daftar, tap tombol halaman, atau balas nomornya._`,
               footer: `${cfg.botName} • halaman ${halB}/${jmlHalB}`,
-              buttons: pilihan.map(k => ({
-                type: 'reply', title: String(k.judul).slice(0, 20),
-                id: k.id
-              }))
+              buttons: tombolHal
             }, m.raw);
           } catch (e) { console.warn('[MENU] tombol kategori gagal:', e.message.slice(0, 60)); }
           return;
@@ -727,26 +757,45 @@ module.exports = {
                Nomor yang ditampilkan SAMA dengan nomor balasan angka supaya user
                bisa tap poll ATAU balas angkanya. */
             const PER_HAL = 10;
-            let pt = null;
-            try { pt = require('../lib/poll-tombol'); } catch (_) {}
             const cmdsTap = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
             const jmlHal = Math.max(1, Math.ceil(cmdsTap.length / PER_HAL));
             const hal = Math.min(Math.max(1, halamanDiminta), jmlHal);
             const potong = cmdsTap.slice((hal - 1) * PER_HAL, hal * PER_HAL);
             const nomorAwal = (hal - 1) * PER_HAL;
-            if (pt && potong.length) {
-              const opsiNav = potong.map((c, i) => {
-                const no = nomorAwal + i + 1;
-                return { label: `${no}. ${cfg.prefix[0]}${c.name}`, id: `${cfg.prefix[0]}${c.name}`, ket: String(c.desc || '').split(' ').slice(0, 3).join(' ') };
-              });
-              if (hal < jmlHal) opsiNav.push({ label: '➡️ Halaman berikutnya', id: `hal:${hal + 1}:${targetCat}`, ket: `${hal + 1}/${jmlHal}` });
-              if (hal > 1) opsiNav.push({ label: '⬅️ Halaman sebelumnya', id: `hal:${hal - 1}:${targetCat}`, ket: `${hal - 1}/${jmlHal}` });
-              opsiNav.push({ label: '🔙 Semua kategori', id: `${cfg.prefix[0]}menu`, ket: 'kembali' });
-              await pt.kirimTombol(sock, m.chat, {
-                judul: `⚡ ${CATEGORY_META[targetCat].title} — hal ${hal}/${jmlHal} (${cmdsTap.length} perintah)`,
-                opsi: opsiNav.slice(0, 12),
-                quoted: m.raw
-              });
+            /* ===== DIUBAH: POLL -> TOMBOL INTERAKTIF =====
+               Sebelumnya tiap kategori mengirim POLL berisi maksimal 12 opsi
+               (10 perintah + navigasi). Atas permintaan, sekarang memakai tombol
+               interaktif nativeFlow:
+                 • SINGLE_SELECT (daftar) berisi perintah halaman ini -> bias
+                   digulir, tidak terpotong seperti poll yang mentok 12 baris.
+                 • QUICK_REPLY untuk navigasi halaman (⬅️/➡️/🔙).
+               Poll tetap ada sebagai cadangan di panel bila tombol gagal total. */
+            if (potong.length) {
+              const panelBtn = require('../lib/panel');
+              const judulSel = `⚡ ${CATEGORY_META[targetCat].title} — hal ${hal}/${jmlHal}`;
+              const tombolNav = [];
+              if (hal < jmlHal) tombolNav.push({ type: 'reply', title: '➡️ BERIKUT', id: `hal:${hal + 1}:${targetCat}` });
+              if (hal > 1) tombolNav.push({ type: 'reply', title: '⬅️ SEBELUM', id: `hal:${hal - 1}:${targetCat}` });
+              tombolNav.push({ type: 'reply', title: '🔙 MENU', id: `${cfg.prefix[0]}menu` });
+              try {
+                await panelBtn.kirimTombolAsli(sock, m.chat, {
+                  text: `⚡ *${CATEGORY_META[targetCat].title}* — halaman ${hal}/${jmlHal}\n` +
+                        `${cmdsTap.length} perintah • pilih dari daftar di bawah atau tap tombol navigasi`,
+                  footer: `${cfg.botName} • ${(hal - 1) * PER_HAL + 1}-${nomorAwal + potong.length} dari ${cmdsTap.length}`,
+                  buttons: [
+                    {
+                      type: 'select', title: '📋 PILIH PERINTAH',
+                      sectionTitle: `Hal ${hal}/${jmlHal}`,
+                      rows: potong.map((c, i) => ({
+                        id: `${cfg.prefix[0]}${c.name}`,
+                        title: `${nomorAwal + i + 1}. ${cfg.prefix[0]}${c.name}`.slice(0, 24),
+                        description: String(c.desc || '').replace(/\n/g, ' ').slice(0, 72)
+                      }))
+                    },
+                    ...tombolNav
+                  ]
+                }, m.raw);
+              } catch (eB) { console.warn('[MENU] tombol perintah gagal:', eB.message.slice(0,80)); }
               // daftar bernomor untuk BALAS ANGKA (jalur index.js) — semua perintah kategori ini
               simpanTingkat(m.chat, 'kategori:' + targetCat, cmdsTap.map(c => ({ id: `${cfg.prefix[0]}${c.name}`, text: `${cfg.prefix[0]}${c.name}` })));
             }
@@ -772,7 +821,7 @@ module.exports = {
             // hanya ringkasan jumlah + contoh perintah
             const teksRingkas =
               `┃ ${cmdNum.length} perintah tersedia` +
-              (sisa > 0 ? ` · *+${sisa}* di halaman berikutnya (tap ➡️ di poll)` : '') + '\n' +
+              (sisa > 0 ? ` · *+${sisa}* di halaman berikutnya (tap ➡️ BERIKUT)` : '') + '\n' +
               baris.join('\n') + '\n' +
               `┃ _ketuk tombol di bawah atau balas nomornya_`;
             /* CATATAN REQ-83: poll bertingkat di atas SUDAH berisi seluruh perintah
