@@ -1078,9 +1078,16 @@ cmd.removebg = {
     await m.react('🪄').catch(() => {});
 
     // ---------- 1) LOKAL (tanpa key) ----------
+    // BUG YANG DIPERBAIKI: removeBackground() mengunduh model AI (~80 MB) dari CDN
+    // pada pemakaian pertama dan TIDAK punya timeout -> perintah menggantung
+    // selamanya (dites: >25 dtk tanpa hasil, bot terlihat "hang").
+    // Sekarang dibatasi 25 dtk; kalau lewat, jatuh ke jalur 2 / pesan jujur.
     try {
       const { removeBackground } = require('@imgly/background-removal-node');
-      const hasil = await removeBackground(new Blob([buf], { type: 'image/png' }));
+      const hasil = await Promise.race([
+        removeBackground(new Blob([buf], { type: 'image/png' })),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout-model')), 25000))
+      ]);
       const png = Buffer.from(await hasil.arrayBuffer());
       if (png.length > 500) {
         return sock.sendMessage(m.chat, { image: png, caption: '🪄 Latar belakang dihapus (lokal, tanpa API)' }, { quoted: m.raw });
@@ -1106,7 +1113,7 @@ cmd.removebg = {
 
     // ---------- 3) jujur ----------
     return m.reply('⚠️ Gagal menghapus latar.\n\n' +
-      '• Mesin lokal (@imgly/background-removal-node) belum terpasang — jalankan *npm install* di server.\n' +
+      '• Mesin lokal butuh unduhan model AI ~80 MB sekali saja dan tidak selesai dalam 25 dtk.\n' +
       '• Atau isi REMOVEBG_KEY di .env sebagai cadangan.\n\n' +
       '💡 Alternatif yang pasti jalan: *' + P + 'hitamputih*, *' + P + 'blur2*, *' + P + 'sticker*.');
   }

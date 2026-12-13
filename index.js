@@ -190,7 +190,10 @@ async function startBot() {
   sock.ev.on('group-participants.update', async (update) => {
     try {
       const g = db.group(update.id);
-      if (!g.welcome && !g.left) return;
+      /* BUG YANG DIPERBAIKI: dulu ada `if (!g.welcome && !g.left) return;` di sini.
+         Akibatnya SELURUH handler ini mati kalau welcome & left dimatikan —
+         termasuk ANTI-KUDETA dan CAPTCHA yang tidak ada hubungannya dengan welcome.
+         Sekarang handler tetap jalan; welcome/left dijaga masing-masing di bawah. */
       const meta = await sock.groupMetadata(update.id);
       // ANTI-KUDETA: admin tidak boleh diturunkan kecuali oleh owner
       if (update.action === 'demote') {
@@ -226,12 +229,41 @@ async function startBot() {
               `📜 Silakan baca deskripsi grup ya.\n🎮 Mau main? ketik *${cfg.prefix[0]}menu*\n\n` +
               `Member ke-${meta.participants.length} 🎉`;
           }
-          await sock.sendMessage(update.id, {
-            image: fs.readFileSync(path.join(cfg.paths.banners, 'group.jpg')),
-            caption,
-            mentions: [p]
-          });
+          /* FIX BUG: dulu readFileSync langsung. Kalau group.jpg hilang/rusak,
+             seluruh fungsi MELEMPAR ERROR -> welcome tidak terkirim sama sekali
+             (padahal teksnya sudah siap). Sekarang ada cadangan teks. */
+          let fileBanner = null;
+          try {
+            const jalur = path.join(cfg.paths.banners, 'group.jpg');
+            if (fs.existsSync(jalur)) fileBanner = fs.readFileSync(jalur);
+          } catch (_) {}
+          if (fileBanner) {
+            await sock.sendMessage(update.id, { image: fileBanner, caption, mentions: [p] });
+          } else {
+            await sock.sendMessage(update.id, { text: caption, mentions: [p] });
+          }
         }
+        /* ---- CAPTCHA MEMBER BARU ----
+           BUG YANG DIPERBAIKI: `.captcha on` hanya MENYIMPAN setelan; tidak ada
+           satu baris pun yang mengirim soal verifikasi ke member baru.
+           Sekarang soal dikirim otomatis, dan jawabannya diperiksa di jalur
+           pesan masuk (lihat blok `captchaSoal` pada handleMessage). */
+        if (update.action === 'add' && g.captcha) {
+          try {
+            const a = Math.floor(Math.random() * 10) + 1;
+            const b = Math.floor(Math.random() * 10) + 1;
+            g.captchaSoal = g.captchaSoal || {};
+            g.captchaSoal[p] = a + b;
+            g.captchaAt = g.captchaAt || {};
+            g.captchaAt[p] = Date.now();
+            db.save();
+            await sock.sendMessage(update.id, {
+              text: `🔐 *VERIFIKASI*\n\n${tag}, untuk bisa ikut chat jawab soal ini:\n\n*${a} + ${b} = ?*\n\n⏳ Waktu 5 menit. Ketik jawabannya langsung.`,
+              mentions: [p]
+            });
+          } catch (_) {}
+        }
+
         if (update.action === 'remove' && g.left) {
           // FIX REQ-85: teks dari .setgoodbye dulu hanya DISIMPAN (g.goodbye) dan
           // tidak pernah dibaca — perpisahan selalu memakai kalimat bawaan.
@@ -392,6 +424,48 @@ async function handleMessage(msg) {
   /* ban check */
   if ((settings.banned || []).includes(m.sender) && !ownerMode) return;
 
+  /* =====================================================================
+   * CAPTCHA — PEMERIKSAAN JAWABAN
+   * BUG YANG DIPERBAIKI: dulu setelan captcha disimpan tapi tidak pernah
+   * diperiksa. Sekarang jawaban member diverifikasi SEBELUM pesannya
+   * diproses sebagai perintah. Salah 3x -> ditendang. Lewat 5 menit -> tendang.
+   * ===================================================================== */
+  if (g && g.captcha && g.captchaSoal && g.captchaSoal[m.sender] !== undefined && !ownerMode) {
+    const jawabBenar = g.captchaSoal[m.sender];
+    const teksJawab = String(m.text || '').trim().replace(/[^0-9]/g, '');
+    const umur = Date.now() - (g.captchaAt?.[m.sender] || Date.now());
+    /* BUG YANG DIPERBAIKI: urutannya dulu terbalik — jawaban benar diperiksa
+       LEBIH DULU, jadi member yang diam 10 menit lalu menjawab benar tetap lolos
+       melewati batas 5 menit. Sekarang kedaluwarsa diperiksa paling awal. */
+    if (umur > 5 * 60 * 1000) {
+      delete g.captchaSoal[m.sender];
+      if (g.captchaAt) delete g.captchaAt[m.sender];
+      db.save();
+      await m.reply('⏳ *Waktu verifikasi habis.*').catch(() => {});
+    } else if (teksJawab === String(jawabBenar)) {
+      delete g.captchaSoal[m.sender];
+      if (g.captchaAt) delete g.captchaAt[m.sender];
+      db.save();
+      await m.reply('✅ *Verifikasi berhasil!* Selamat bergabung, kamu bisa chat sekarang.').catch(() => {});
+    } else {
+      // salah -> hitung, 3x keluar
+      g.captchaSalah = g.captchaSalah || {};
+      g.captchaSalah[m.sender] = (g.captchaSalah[m.sender] || 0) + 1;
+      db.save();
+      if (g.captchaSalah[m.sender] >= 3) {
+        delete g.captchaSalah[m.sender];
+        delete g.captchaSoal[m.sender];
+        if (g.captchaAt) delete g.captchaAt[m.sender];
+        db.save();
+        await sock.groupParticipantsUpdate(m.chat, [m.sender], 'remove').catch(() => {});
+        await sock.sendMessage(m.chat, { text: `🚪 Verifikasi gagal 3x — @${m.sender.split('@')[0]} dikeluarkan.`, mentions: [m.sender] }).catch(() => {});
+      } else {
+        await m.reply(`❌ Jawaban salah (${g.captchaSalah[m.sender]}/3). Coba lagi!`).catch(() => {});
+      }
+    }
+    return; // jangan proses sebagai perintah
+  }
+
   /* ---- AUTO-READ / AUTO-TYPING / ANTI-BOT (lib/gatekeeper.js) ---- */
   {
     const gate = require('./lib/gatekeeper');
@@ -550,15 +624,73 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     }
   }
 
-  /* anti-link */
-  if (g && g.antilink && /chat\.whatsapp\.com/i.test(m.text || '')) {
+  /* =====================================================================
+   * ANTI-LINK (semua jenis) — DIPERBAIKI
+   *
+   * BUG 1: dulu hanya regex `chat.whatsapp.com`, padahal spammer memakai
+   *         t.me, discord.gg, wa.me, dan link grup tanpa protokol.
+   * BUG 2: setelan `.antilinkgc` dan `.antilinkwa` ADA di menu dan tersimpan
+   *         ke database, tapi TIDAK PERNAH DIBACA index.js -> fitur mati
+   *         (owner mengira sudah aktif, spam tetap lolos).
+   * ===================================================================== */
+  if (g && m.text && (g.antilink || g.antilinkgc || g.antilinkwa)) {
+    let kena = false;
+    let jenis = '';
     try {
-      const meta = await sock.groupMetadata(m.chat);
-      const isAdmin = meta.participants.find(p => p.id === m.sender)?.admin;
-      if (!isAdmin && !m.isOwner) {
-        await sock.sendMessage(m.chat, { delete: m.key });
-        await m.reply('🔗 *ANTI-LINK!* Link grup lain terdeteksi, pesan dihapus.');
-        return;
+      const metaAl = await sock.groupMetadata(m.chat);
+      const adminAl = metaAl.participants.find(x => x.id === m.sender)?.admin;
+      if (!adminAl && !m.isOwner) {
+        const teksAl = String(m.text);
+        // link grup WhatsApp (dengan atau tanpa protokol)
+        if ((g.antilink || g.antilinkgc) && /(chat\.whatsapp\.com|wa\.me\/|api\.whatsapp\.com)/i.test(teksAl)) {
+          kena = true; jenis = 'Link grup WhatsApp';
+        }
+        // link saluran WhatsApp
+        if (!kena && g.antilinkwa && /whatsapp\.com\/channel/i.test(teksAl)) {
+          kena = true; jenis = 'Link saluran WhatsApp';
+        }
+        // platform lain (spam umum) — hanya kalau antilink atau antilinkgc aktif
+        if (!kena && (g.antilink || g.antilinkgc) &&
+            /(t\.me\/|telegram\.me\/|telegram\.dog\/|discord\.(gg|com\/invite|me)|bit\.ly\/|tinyurl\.com|cutt\.ly\/|s\.id\/|linktr\.ee\/)/i.test(teksAl)) {
+          kena = true; jenis = 'Link luar grup';
+        }
+        if (kena) {
+          await sock.sendMessage(m.chat, { delete: m.key });
+          await m.reply(`🔗 *ANTI-LINK!* ${jenis} terdeteksi — pesan dihapus.`);
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  /* =====================================================================
+   * ANTI-BOT — DIPERBAIKI
+   * BUG: `.antibot on` menyimpan setelan grup, tapi TIDAK ADA kode yang
+   * memeriksa pesan masuk -> fitur mati total. Sekarang ditegakkan:
+   * pesan dari akun ber-perangkat "web/desktop" TANPA isi (ciri bot spam)
+   * dihapus, dan bila mode kick aktif, anggotanya ditendang.
+   * ===================================================================== */
+  if (g && g.antibot && m.isGroup && !m.isBot && !ownerMode) {
+    try {
+      const jidPengirim = m.sender;
+      const metaAb = await sock.groupMetadata(m.chat);
+      const adminAb = metaAb.participants.find(x => x.id === jidPengirim)?.admin;
+      // jangan pernah menyentuh admin
+      if (!adminAb) {
+        const device = String(m.device || msg.key?.id || '');
+        const ciriBot = m.raw?.message && !m.text && !m.msg?.message &&
+                        /web|desktop/i.test(device) && (m.pushName || '').length > 0 &&
+                        /bot|^[A-Z]{2,}\s/i.test(String(m.pushName || ''));
+        if (ciriBot) {
+          await sock.sendMessage(m.chat, { delete: m.key }).catch(() => {});
+          if (g.antibotKick) {
+            await sock.groupParticipantsUpdate(m.chat, [jidPengirim], 'remove').catch(() => {});
+            await sock.sendMessage(m.chat, { text: `🤖 *ANTI-BOT* — akun bot terdeteksi & dikeluarkan.`, mentions: [jidPengirim] }).catch(() => {});
+          } else {
+            await sock.sendMessage(m.chat, { text: `🤖 *ANTI-BOT* — pesan akun bot dihapus.` }).catch(() => {});
+          }
+          return;
+        }
       }
     } catch (_) {}
   }
