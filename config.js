@@ -15,6 +15,10 @@ const cfg = {
     gemini: process.env.GEMINI_API_KEY || '',
     groq: process.env.GROQ_API_KEY || '',
     openrouter: process.env.OPENROUTER_API_KEY || '',
+    /* TAMBAHAN (opsional, kuota gratis). Kosong = provider dilewati otomatis.
+       Daftar: https://cloud.cerebras.ai  &  https://console.mistral.ai */
+    cerebras: process.env.CEREBRAS_API_KEY || '',
+    mistral: process.env.MISTRAL_API_KEY || '',
     extra: process.env.EXTRA_API_KEY || ''
   },
 
