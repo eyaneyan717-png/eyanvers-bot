@@ -58,7 +58,7 @@ function fx(nama, desc, fn) {
       try {
         const out = await fn(SHARP(buf).rotate());
         const png = await out.png().toBuffer();
-        await m.sock.sendMessage(m.chat, { image: png, caption: '🎨 ' + nama }, { quoted: m.raw });
+        await sock.sendMessage(m.chat, { image: png, caption: '🎨 ' + nama }, { quoted: m.raw });
       } catch (e) { return m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 70)); }
     } };
 }
@@ -75,7 +75,7 @@ function fxAudio(nama, desc, argsFF) {
         await ff(['-i', masuk].concat(argsFF, [keluar]));
         const buf = fs.readFileSync(keluar);
         if (!buf.length) throw new Error('kosong');
-        await m.sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: nama + '.mp3' }, { quoted: m.raw });
+        await sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: nama + '.mp3' }, { quoted: m.raw });
       } catch (e) { await m.reply('⚠️ Gagal memproses audio: ' + String(e.message).slice(0, 80)); }
       finally { try { fs.unlinkSync(masuk); } catch (_) {} try { fs.unlinkSync(keluar); } catch (_) {} }
     } };
@@ -111,7 +111,7 @@ cmd.soundcloud = dlGeneric('soundcloud', 'Unduh lagu dari SoundCloud', 'https://
   const r = await fetch(st.url, { signal: AbortSignal.timeout(90000) });
   const buf = Buffer.from(await r.arrayBuffer());
   if (buf.length < 10000) throw new Error('file terlalu kecil');
-  await m.sock.sendMessage(m.chat, {
+  await sock.sendMessage(m.chat, {
     audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: judul.slice(0, 40) + '.mp3',
     contextInfo: { externalAdReply: { title: judul.slice(0, 60), mediaType: 1, mediaUrl: url, sourceUrl: url, body: cfg.botName } }
   }, { quoted: m.raw });
@@ -126,7 +126,7 @@ cmd.capcut = dlGeneric('capcut', 'Hapus watermark video CapCut', 'https://www.ca
   const v = await fetch(vid.replace(/\\u002F/g, '/'), { headers: HEADER, signal: AbortSignal.timeout(90000) });
   const buf = Buffer.from(await v.arrayBuffer());
   if (buf.length < 5000) return m.reply('⚠️ Video kosong/tidak bisa diambil.');
-  return m.sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ CapCut (tanpa watermark bila tersedia)' }, { quoted: m.raw });
+  return sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ CapCut (tanpa watermark bila tersedia)' }, { quoted: m.raw });
 });
 
 cmd.snackvideo = dlGeneric('snackvideo', 'Unduh video Snack Video', 'https://s.snackvideo.com/...', async (m, url) => {
@@ -136,7 +136,7 @@ cmd.snackvideo = dlGeneric('snackvideo', 'Unduh video Snack Video', 'https://s.s
   if (!vid) return m.reply('⚠️ Video tidak ditemukan. Pastikan link share publik.');
   const v = await fetch(String(vid).replace(/\\u002F/g, '/').replace(/\\\//g, '/'), { headers: HEADER, signal: AbortSignal.timeout(90000) });
   const buf = Buffer.from(await v.arrayBuffer());
-  await m.sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ Snack Video' }, { quoted: m.raw });
+  await sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ Snack Video' }, { quoted: m.raw });
 });
 
 cmd.douyin = dlGeneric('douyin', 'Unduh video Douyin (TikTok China)', 'https://v.douyin.com/...', async (m, url) => {
@@ -150,7 +150,7 @@ cmd.douyin = dlGeneric('douyin', 'Unduh video Douyin (TikTok China)', 'https://v
   const vurl = (item.video.play_addr.url_list[0] || '').replace('playwm', 'play');
   const v = await fetch(vurl, { headers: HEADER, signal: AbortSignal.timeout(90000) });
   const buf = Buffer.from(await v.arrayBuffer());
-  return m.sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ Douyin — ' + (item.desc || '').slice(0, 80) }, { quoted: m.raw });
+  return sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ Douyin — ' + (item.desc || '').slice(0, 80) }, { quoted: m.raw });
 });
 
 cmd.likee = dlGeneric('likee', 'Unduh video Likee', 'https://likee.video/...', async (m, url) => {
@@ -160,11 +160,11 @@ cmd.likee = dlGeneric('likee', 'Unduh video Likee', 'https://likee.video/...', a
   if (!vid) return m.reply('⚠️ Video Likee tidak ditemukan. Pastikan link publik.');
   const v = await fetch(String(vid).replace(/\\u002F/g, '/').replace(/\\\//g, '/'), { headers: HEADER, signal: AbortSignal.timeout(90000) });
   const buf = Buffer.from(await v.arrayBuffer());
-  await m.sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ Likee' }, { quoted: m.raw });
+  await sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ Likee' }, { quoted: m.raw });
 });
 
 cmd.imdb = { name: 'imdb', alias: ['film'], desc: 'Cari info film di IMDb', usage: P + 'imdb <judul film>', category: 'downloader',
-  async run({ m }) {
+  async run({ sock, m }) {
     const q = String(m.arg || '').trim();
     if (!q) return m.reply('🎬 Contoh: *' + P + 'imdb inception*');
     try {
@@ -178,7 +178,7 @@ cmd.imdb = { name: 'imdb', alias: ['film'], desc: 'Cari info film di IMDb', usag
         try {
           const r = await fetch(img, { signal: AbortSignal.timeout(20000) });
           const buf = Buffer.from(await r.arrayBuffer());
-          return m.sock.sendMessage(m.chat, { image: buf, caption: '🎬 *IMDb: ' + q + '*\n\n' + teks }, { quoted: m.raw });
+          return sock.sendMessage(m.chat, { image: buf, caption: '🎬 *IMDb: ' + q + '*\n\n' + teks }, { quoted: m.raw });
         } catch (_) {}
       }
       return m.reply('🎬 *IMDb: ' + q + '*\n\n' + teks);
@@ -192,7 +192,7 @@ cmd.imdb = { name: 'imdb', alias: ['film'], desc: 'Cari info film di IMDb', usag
  */
 
 cmd.topixar = { name: 'topixar', desc: 'Foto jadi gaya Pixar 3D', usage: P + 'topixar (reply foto)', category: 'ai',
-  async run({ m }) {
+  async run({ sock, m }) {
     if (!SHARP) return m.reply('⚠️ sharp tidak tersedia.');
     const buf = await ambilGambar(m);
     if (!buf) return m.reply('🧸 Reply foto dengan *' + P + 'topixar*');
@@ -201,12 +201,12 @@ cmd.topixar = { name: 'topixar', desc: 'Foto jadi gaya Pixar 3D', usage: P + 'to
       // gaya 3D ala Pixar: warna cerah, kontras lembut, tepi halus, sedikit sharpen
       const out = await SHARP(buf).rotate().modulate({ saturation: 1.55, brightness: 1.08 }).blur(0.8)
         .sharpen({ sigma: 1.8 }).linear(1.1, -8).png().toBuffer();
-      return m.sock.sendMessage(m.chat, { image: out, caption: '🧸 *PIXAR STYLE*\n_Warna cerah + tepi halus ala animasi 3D._' }, { quoted: m.raw });
+      return sock.sendMessage(m.chat, { image: out, caption: '🧸 *PIXAR STYLE*\n_Warna cerah + tepi halus ala animasi 3D._' }, { quoted: m.raw });
     } catch (e) { return m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 70)); }
   } };
 
 cmd.toanimeghibli = { name: 'toanimeghibli', alias: ['ghibli'], desc: 'Foto gaya anime Studio Ghibli', usage: P + 'toanimeghibli (reply foto)', category: 'ai',
-  async run({ m }) {
+  async run({ sock, m }) {
     if (!SHARP) return m.reply('⚠️ sharp tidak tersedia.');
     const buf = await ambilGambar(m);
     if (!buf) return m.reply('🌸 Reply foto dengan *' + P + 'toanimeghibli*');
@@ -215,12 +215,12 @@ cmd.toanimeghibli = { name: 'toanimeghibli', alias: ['ghibli'], desc: 'Foto gaya
       // gaya Ghibli: pastel hangat, saturasi lembut, sedikit kabur (watercolor feel)
       const out = await SHARP(buf).rotate().modulate({ saturation: 1.25, brightness: 1.06 })
         .tint({ r: 255, g: 245, b: 225 }).blur(1.1).median(3).png().toBuffer();
-      return m.sock.sendMessage(m.chat, { image: out, caption: '🌸 *GHIBLI STYLE*\n_Nuansa pastel hangat ala animasi Ghibli._' }, { quoted: m.raw });
+      return sock.sendMessage(m.chat, { image: out, caption: '🌸 *GHIBLI STYLE*\n_Nuansa pastel hangat ala animasi Ghibli._' }, { quoted: m.raw });
     } catch (e) { return m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 70)); }
   } };
 
 cmd.txt2img = { name: 'txt2img', alias: ['bikinfoto', 'imagine'], desc: 'Buat gambar dari deskripsi teks', usage: P + 'txt2img <deskripsi>', category: 'ai',
-  async run({ m }) {
+  async run({ sock, m }) {
     const prompt = String(m.arg || '').trim();
     if (!prompt) return m.reply('🎨 Contoh: *' + P + 'txt2img kucing astronot di bulan*');
     try { await m.react('🎨'); } catch (_) {}
@@ -231,7 +231,7 @@ cmd.txt2img = { name: 'txt2img', alias: ['bikinfoto', 'imagine'], desc: 'Buat ga
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const buf = Buffer.from(await r.arrayBuffer());
       if (buf.length < 5000) throw new Error('gambar kosong');
-      return m.sock.sendMessage(m.chat, { image: buf, caption: '🎨 *' + prompt.slice(0, 120) + '*\n_AI image (pollinations)_' }, { quoted: m.raw });
+      return sock.sendMessage(m.chat, { image: buf, caption: '🎨 *' + prompt.slice(0, 120) + '*\n_AI image (pollinations)_' }, { quoted: m.raw });
     } catch (e) { return m.reply('⚠️ Gagal membuat gambar: ' + String(e.message).slice(0, 70)); }
   } };
 
@@ -299,7 +299,7 @@ cmd.transcribe = { name: 'transcribe', alias: ['audio2text'], desc: 'Ubah suara 
   } };
 
 cmd.summarize = { name: 'summarize', alias: ['ringkas'], desc: 'Ringkas teks panjang jadi poin', usage: P + 'summarize <teks>', category: 'ai',
-  async run({ m }) {
+  async run({ sock, m }) {
     const teks = String(m.arg || (m.quoted ? m.quoted.text : '') || '').trim();
     if (!teks || teks.length < 40) return m.reply('📝 Kirim teks (minimal ~40 karakter): *' + P + 'summarize <teks panjang>*');
     try {
@@ -332,7 +332,7 @@ for (const [nama, k] of Object.entries(KARAKTER)) {
             '<text x="60" y="290" fill="#ffffff" font-size="28" font-family="sans-serif" font-style="italic">"' + acak(k.kutip) + '"</text>' +
             '<text x="60" y="' + (H - 50) + '" fill="#9a86c0" font-size="20" font-family="sans-serif">' + cfg.botName + ' • kartu karakter anime</text></svg>';
           const buf = await SHARP(Buffer.from(svg)).png().toBuffer();
-          return m.sock.sendMessage(m.chat, { image: buf, caption: '⛩️ *' + k.nama + '* — ' + k.asal }, { quoted: m.raw });
+          return sock.sendMessage(m.chat, { image: buf, caption: '⛩️ *' + k.nama + '* — ' + k.asal }, { quoted: m.raw });
         } catch (_) {}
       }
       return m.reply('⛩️ *' + k.nama + '* — ' + k.asal + '\n\n💬 "' + acak(k.kutip) + '"');
@@ -363,12 +363,12 @@ cmd.getexif = { name: 'getexif', desc: 'Lihat metadata stiker (pack, author)', u
   } };
 
 cmd.stickerwm = { name: 'stickerwm', alias: ['wmstiker'], desc: 'Beri watermark nama di stiker', usage: P + 'stickerwm Nama|Author (reply)', category: 'sticker',
-  async run({ m }) {
+  async run({ sock, m }) {
     const md = await ambilMedia(m);
     if (!md) return m.reply('🏷️ Reply stiker dengan *' + P + 'stickerwm Nama|Author*');
     const [pack, author] = String(m.arg || '').split('|').map(x => (x || '').trim());
     try {
-      await m.sock.sendMessage(m.chat, { sticker: md.buf, packname: pack || cfg.botName, author: author || cfg.ownerName }, { quoted: m.raw });
+      await sock.sendMessage(m.chat, { sticker: md.buf, packname: pack || cfg.botName, author: author || cfg.ownerName }, { quoted: m.raw });
     } catch (e) { return m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 60)); }
   } };
 
@@ -408,7 +408,7 @@ cmd.stikerpack = { name: 'stikerpack', desc: 'Info & unduh stiker dari Link Stic
 
 /* ==================== KONVERTER AUDIO (19) ==================== */
 cmd.toptt = { name: 'toptt', desc: 'Audio apa pun jadi voice note (PTT)', usage: P + 'toptt (reply audio)', category: 'tools',
-  async run({ m }) {
+  async run({ sock, m }) {
     const md = await ambilMedia(m);
     if (!md || !/audio|video|voice|document/i.test(md.type)) return m.reply('🎙️ Reply audio dengan *' + P + 'toptt*');
     const masuk = tmpf('in'), keluar = tmpf('ogg');
@@ -416,7 +416,7 @@ cmd.toptt = { name: 'toptt', desc: 'Audio apa pun jadi voice note (PTT)', usage:
       fs.writeFileSync(masuk, md.buf);
       await ff(['-i', masuk, '-c:a', 'libopus', '-b:a', '32k', '-vbr', 'off', '-ar', '48000', '-ac', '1', keluar]);
       const buf = fs.readFileSync(keluar);
-      await m.sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: m.raw });
+      await sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: m.raw });
     } catch (e) { await m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 70)); }
     finally { try { fs.unlinkSync(masuk); } catch (_) {} try { fs.unlinkSync(keluar); } catch (_) {} }
   } };
@@ -434,7 +434,7 @@ cmd.totext = { name: 'totext', desc: 'Audio jadi transkrip teks', usage: P + 'to
   } };
 
 cmd.tomp4 = { name: 'tomp4', desc: 'Audio/stiker jadi video MP4', usage: P + 'tomp4 (reply audio/stiker)', category: 'tools',
-  async run({ m }) {
+  async run({ sock, m }) {
     const md = await ambilMedia(m);
     if (!md) return m.reply('🎬 Reply audio/stiker/gambar dengan *' + P + 'tomp4*');
     const masuk = tmpf('in'), keluar = tmpf('mp4');
@@ -448,14 +448,14 @@ cmd.tomp4 = { name: 'tomp4', desc: 'Audio/stiker jadi video MP4', usage: P + 'to
           '-map', '0:v', '-map', '1:a', '-pix_fmt', 'yuv420p', keluar]);
       }
       const buf = fs.readFileSync(keluar);
-      await m.sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '🎬 MP4 (5 detik)' }, { quoted: m.raw });
+      await sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '🎬 MP4 (5 detik)' }, { quoted: m.raw });
     } catch (e) { await m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 70)); }
     finally { try { fs.unlinkSync(masuk); } catch (_) {} try { fs.unlinkSync(keluar); } catch (_) {} }
   } };
 
 cmd['8d'] = fxAudio('8d', 'Efek suara berputar 8D', ['-af', 'apulsator=hz=0.1']);
 cmd.pitch = { name: 'pitch', desc: 'Naik/turunkan nada suara', usage: P + 'pitch 1.3 (reply audio)', category: 'tools',
-  async run({ m }) {
+  async run({ sock, m }) {
     const md = await ambilMedia(m);
     if (!md) return m.reply('🎚️ Contoh: *' + P + 'pitch 1.3 (reply audio)*\nNilai < 1 = turun, > 1 = naik');
     const rasio = Math.min(3, Math.max(0.4, parseFloat(m.arg) || 1.3));
@@ -465,13 +465,13 @@ cmd.pitch = { name: 'pitch', desc: 'Naik/turunkan nada suara', usage: P + 'pitch
       const sr = Math.round(44100 * rasio);
       await ff(['-i', masuk, '-af', 'asetrate=' + sr + ',aresample=44100', keluar]);
       const buf = fs.readFileSync(keluar);
-      await m.sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: 'pitch-' + rasio + '.mp3' }, { quoted: m.raw });
+      await sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: 'pitch-' + rasio + '.mp3' }, { quoted: m.raw });
     } catch (e) { await m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 70)); }
     finally { try { fs.unlinkSync(masuk); } catch (_) {} try { fs.unlinkSync(keluar); } catch (_) {} }
   } };
 
 cmd.audiojoin = { name: 'audiojoin', desc: 'Gabung audio yang di-reply + audio baru', usage: P + 'audiojoin (reply 2 audio berurutan)', category: 'tools',
-  async run({ m }) {
+  async run({ sock, m }) {
     const md = await ambilMedia(m);
     if (!md) return m.reply('🔗 Reply audio pertama, lalu kirim audio kedua sambil reply *' + P + 'audiojoin*.\n\n_Untuk beberapa file, kirim satu per satu: hasil tiap penggabungan disimpan lalu ulangi._');
     try {
@@ -486,13 +486,13 @@ cmd.audiojoin = { name: 'audiojoin', desc: 'Gabung audio yang di-reply + audio b
       fs.writeFileSync(list, 'file \'' + f1 + '\'\nfile \'' + f2 + '\'\n');
       await ff(['-f', 'concat', '-safe', '0', '-i', list, '-c:a', 'libmp3lame', keluar]);
       const buf = fs.readFileSync(keluar);
-      await m.sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: 'gabungan.mp3' }, { quoted: m.raw });
+      await sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: 'gabungan.mp3' }, { quoted: m.raw });
       [f1, f2, keluar, list].forEach(f => { try { fs.unlinkSync(f); } catch (_) {} });
     } catch (e) { await m.reply('⚠️ Gagal menggabung: ' + String(e.message).slice(0, 70)); }
   } };
 
 cmd.audiosplit = { name: 'audiosplit', desc: 'Potong audio jadi beberapa bagian', usage: P + 'audiosplit 30 (reply audio)', category: 'tools',
-  async run({ m }) {
+  async run({ sock, m }) {
     const md = await ambilMedia(m);
     if (!md) return m.reply('✂️ Reply audio dengan *' + P + 'audiosplit 30* (potong tiap 30 detik)');
     const detik = Math.min(300, Math.max(10, parseInt(m.arg, 10) || 30));
@@ -506,7 +506,7 @@ cmd.audiosplit = { name: 'audiosplit', desc: 'Potong audio jadi beberapa bagian'
       if (!bagian.length) throw new Error('tidak ada hasil');
       for (const f of bagian.slice(0, 5)) {
         const buf = fs.readFileSync(path.join(dir, f));
-        await m.sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: f }, { quoted: m.raw });
+        await sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: f }, { quoted: m.raw });
       }
       await m.reply('✂️ Dipecah jadi ' + bagian.length + ' bagian (dikirim maksimal 5 pertama).');
       bagian.forEach(f => { try { fs.unlinkSync(path.join(dir, f)); } catch (_) {} });
@@ -547,7 +547,7 @@ cmd.fade = { name: 'fade', desc: 'Fade in + fade out', usage: P + 'fade (reply a
   } };
 
 cmd.loop = { name: 'loop', desc: 'Putar audio 2x', usage: P + 'loop (reply audio)', category: 'tools',
-  async run({ m }) {
+  async run({ sock, m }) {
     const md = await ambilMedia(m);
     if (!md) return m.reply('🔁 Reply audio dengan *' + P + 'loop*');
     const masuk = tmpf('in'), keluar = tmpf('mp3');
@@ -555,7 +555,7 @@ cmd.loop = { name: 'loop', desc: 'Putar audio 2x', usage: P + 'loop (reply audio
       fs.writeFileSync(masuk, md.buf);
       await ff(['-stream_loop', '1', '-i', masuk, '-c:a', 'libmp3lame', keluar]);
       const buf = fs.readFileSync(keluar);
-      await m.sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: 'loop.mp3' }, { quoted: m.raw });
+      await sock.sendMessage(m.chat, { audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: 'loop.mp3' }, { quoted: m.raw });
     } catch (e) { await m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 70)); }
     finally { try { fs.unlinkSync(masuk); } catch (_) {} try { fs.unlinkSync(keluar); } catch (_) {} }
   } };
@@ -961,7 +961,7 @@ cmd.stalktt = { name: 'stalktt', alias: ['ttstalk', 'stalktiktok'], desc: 'Info 
   } };
 
 cmd.stalkgh = { name: 'stalkgh', alias: ['ghstalk', 'githubstalk'], desc: 'Info profil GitHub', usage: P + 'stalkgh <username>', category: 'tools',
-  async run({ m }) {
+  async run({ sock, m }) {
     const user = String(m.arg || '').trim().replace(/^@/, '');
     if (!user) return m.reply('🐙 Contoh: *' + P + 'stalkgh torvalds*');
     try {
@@ -975,7 +975,7 @@ cmd.stalkgh = { name: 'stalkgh', alias: ['ghstalk', 'githubstalk'], desc: 'Info 
         try {
           const r = await fetch(d.avatar_url, { signal: AbortSignal.timeout(20000) });
           const buf = Buffer.from(await r.arrayBuffer());
-          return m.sock.sendMessage(m.chat, { image: buf, caption: teks }, { quoted: m.raw });
+          return sock.sendMessage(m.chat, { image: buf, caption: teks }, { quoted: m.raw });
         } catch (_) {}
       }
       return m.reply(teks);

@@ -233,10 +233,17 @@ async function startBot() {
           });
         }
         if (update.action === 'remove' && g.left) {
-          await sock.sendMessage(update.id, {
-            text: `👋 ${tag} keluar dari grup.\nSemoga cepat kembali! 🌸`,
-            mentions: [p]
-          });
+          // FIX REQ-85: teks dari .setgoodbye dulu hanya DISIMPAN (g.goodbye) dan
+          // tidak pernah dibaca — perpisahan selalu memakai kalimat bawaan.
+          // Sekarang teks kustom benar-benar dipakai, dengan placeholder {nama}/{grup}.
+          let teksKeluar = `👋 ${tag} keluar dari grup.\nSemoga cepat kembali! 🌸`;
+          if (g.goodbye && String(g.goodbye).trim()) {
+            teksKeluar = String(g.goodbye)
+              .replace(/\{nama\}/gi, tag)
+              .replace(/\{grup\}/gi, meta.subject)
+              .replace(/@user/gi, tag);
+          }
+          await sock.sendMessage(update.id, { text: teksKeluar, mentions: [p] });
         }
       }
     } catch (e) { console.error('[GROUP EVENT]', e.message); }

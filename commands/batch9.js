@@ -132,7 +132,7 @@ module.exports = {
     ipstalk: {
       name: 'ipstalk', desc: '🌐 Info alamat IP (negara, ISP, lokasi)', usage: 'ipstalk <ip>',
       alias: ['ipinfo', 'cekip', 'infotip'],
-      async run({ m, arg }) {
+      async run({ sock, m, arg }) {
         const ip = (arg || '').trim();
         if (!ip) return m.reply(`Contoh: *${P()}ipstalk 8.8.8.8*`);
         await m.react('🌐');
@@ -148,9 +148,10 @@ module.exports = {
 ┃ 🏢 Organisasi: ${potong(d.org || d.as || '-', 40)}
 ┃ 🕐 Zona waktu: ${d.timezone || '-'}
 ┃ 📍 Koordinat: ${d.lat || '-'}, ${d.lon || '-'}`;
-          if (bendera && m.sock) {
+          if (bendera && sock) {
+            // FIX REQ-85: m.sock tidak pernah ada; pakai sock dari context.
             try {
-              return await m.sock.sendMessage(m.chat, { image: { url: bendera }, caption: isi }, { quoted: m.raw });
+              return await sock.sendMessage(m.chat, { image: { url: bendera }, caption: isi }, { quoted: m.raw });
             } catch (_) {}
           }
           return m.reply(isi);

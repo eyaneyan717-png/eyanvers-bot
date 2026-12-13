@@ -53,7 +53,7 @@ async function jalankanEfek(m, args, nama, fn) {
   try {
     const keluar = await fn(SHARP(buf).rotate());
     const png = await keluar.png().toBuffer();
-    await m.sock.sendMessage(m.chat, { image: png, caption: '🎨 ' + nama }, { quoted: m.raw });
+    await sock.sendMessage(m.chat, { image: png, caption: '🎨 ' + nama }, { quoted: m.raw });
   } catch (e) {
     await m.reply('⚠️ Gagal memproses gambar: ' + String(e.message).slice(0, 80));
   }
@@ -75,7 +75,7 @@ function buatAudio(nama, desc, argsFF, ext) {
         await ff(['-i', masuk].concat(argsFF, [keluar]));
         const hasil = fs.readFileSync(keluar);
         if (!hasil.length) throw new Error('kosong');
-        await m.sock.sendMessage(m.chat, {
+        await sock.sendMessage(m.chat, {
           audio: hasil, mimetype: ext === 'mp3' ? 'audio/mpeg' : 'audio/' + ext, ptt: false, fileName: nama + '.' + ext
         }, { quoted: m.raw });
       } catch (e) {
@@ -251,29 +251,29 @@ cmd.kaca = { name: 'kaca', desc: 'Efek kaca/glass', usage: P + 'kaca (reply foto
     });
   } };
 cmd.compress = { name: 'compress', desc: 'Kecilkan ukuran foto', usage: P + 'compress (reply foto)', category: 'tools',
-  async run({ m, args }) {
+  async run({ sock, m, args }) {
     if (!SHARP) return m.reply('⚠️ sharp tidak tersedia.');
     const buf = await ambilGambar(m, args);
     if (!buf) return m.reply('🗜️ Reply foto dengan *' + P + 'compress*' + TIPS('compress'));
     const out = await SHARP(buf).resize(1080, null, { withoutEnlargement: true }).jpeg({ quality: 45 }).toBuffer();
     const turun = Math.max(0, Math.round((1 - out.length / buf.length) * 100));
-    await m.sock.sendMessage(m.chat, { image: out, caption: '🗜️ ' + (buf.length / 1024).toFixed(0) + 'KB → ' + (out.length / 1024).toFixed(0) + 'KB (−' + turun + '%)' }, { quoted: m.raw });
+    await sock.sendMessage(m.chat, { image: out, caption: '🗜️ ' + (buf.length / 1024).toFixed(0) + 'KB → ' + (out.length / 1024).toFixed(0) + 'KB (−' + turun + '%)' }, { quoted: m.raw });
   } };
 cmd.tojpeg = { name: 'tojpeg', desc: 'Ubah gambar/stiker jadi JPEG', usage: P + 'tojpeg (reply)', category: 'tools',
-  async run({ m, args }) {
+  async run({ sock, m, args }) {
     if (!SHARP) return m.reply('⚠️ sharp tidak tersedia.');
     const buf = await ambilGambar(m, args);
     if (!buf) return m.reply('🖼️ Reply gambar/stiker dulu.');
     const out = await SHARP(buf).flatten({ background: '#fff' }).jpeg({ quality: 92 }).toBuffer();
-    await m.sock.sendMessage(m.chat, { image: out, caption: '✅ JPEG siap' }, { quoted: m.raw });
+    await sock.sendMessage(m.chat, { image: out, caption: '✅ JPEG siap' }, { quoted: m.raw });
   } };
 cmd.topng = { name: 'topng', desc: 'Ubah gambar/stiker jadi PNG', usage: P + 'topng (reply)', category: 'tools',
-  async run({ m, args }) {
+  async run({ sock, m, args }) {
     if (!SHARP) return m.reply('⚠️ sharp tidak tersedia.');
     const buf = await ambilGambar(m, args);
     if (!buf) return m.reply('🖼️ Reply gambar/stiker dulu.');
     const out = await SHARP(buf).png().toBuffer();
-    await m.sock.sendMessage(m.chat, { image: out, caption: '✅ PNG siap' }, { quoted: m.raw });
+    await sock.sendMessage(m.chat, { image: out, caption: '✅ PNG siap' }, { quoted: m.raw });
   } };
 cmd.fotinfo = { name: 'fotinfo', desc: 'Info detail foto (dimensi, ukuran)', usage: P + 'fotinfo (reply foto)', category: 'tools',
   async run({ m, args }) {
@@ -285,7 +285,7 @@ cmd.fotinfo = { name: 'fotinfo', desc: 'Info detail foto (dimensi, ukuran)', usa
     } catch (e) { return m.reply('Gagal membaca foto.'); }
   } };
 cmd.gridfoto2 = { name: 'gridfoto2', desc: 'Buat kolase grid 2x2 dari foto', usage: P + 'gridfoto2 (reply foto)', category: 'tools',
-  async run({ m, args }) {
+  async run({ sock, m, args }) {
     if (!SHARP) return m.reply('⚠️ sharp tidak tersedia.');
     const buf = await ambilGambar(m, args);
     if (!buf) return m.reply('🖼️ Reply foto dulu — dibuat kolase 2x2' + TIPS('gridfoto2'));
@@ -294,7 +294,7 @@ cmd.gridfoto2 = { name: 'gridfoto2', desc: 'Buat kolase grid 2x2 dari foto', usa
       { input: potong, left: 0, top: 0 }, { input: potong, left: 404, top: 0 },
       { input: potong, left: 0, top: 404 }, { input: potong, left: 404, top: 404 }
     ]).png().toBuffer();
-    await m.sock.sendMessage(m.chat, { image: out, caption: '🧩 Kolase 2x2' }, { quoted: m.raw });
+    await sock.sendMessage(m.chat, { image: out, caption: '🧩 Kolase 2x2' }, { quoted: m.raw });
   } };
 cmd.blurten = { name: 'blurten', desc: 'Blur lembut (efek bokeh)', usage: P + 'blurten (reply foto)', category: 'tools',
   async run({ m, args }) { return jalankanEfek(m, args, 'bokeh', (s) => s.blur(3).modulate({ brightness: 1.05 })); } };

@@ -80,7 +80,7 @@ ${prem.teksPaket()}
     order: {
       name: 'order', desc: '🛒 Buat pesanan paket langganan', usage: 'order <id-paket>',
       alias: ['belipaket', 'pesanpaket', 'upgrade'],
-      async run({ m, arg }) {
+      async run({ sock, m, arg }) {
         const id = (arg || '').toLowerCase().trim();
         const p = prem.PAKET.find(x => x.id === id);
         if (!p) {
@@ -115,7 +115,9 @@ ${prem.teksPaket()}
         // notifikasi owner
         try {
           const oJid = cfg.ownerNumber + '@s.whatsapp.net';
-          await m.sock?.sendMessage?.(oJid, {
+          // FIX REQ-85: dulu m.sock?.sendMessage?.() -- m.sock tidak pernah ada,
+          // jadi notifikasi pesanan ke owner DIAM-DIAM tidak pernah terkirim.
+          await sock.sendMessage(oJid, {
             text: `💰 *PESANAN BARU*\n\nID: ${idOrder}\nDari: ${m.pushName || '-'} (@${m.sender.split('@')[0]})\nPaket: ${p.nama}\nNominal: ${rp(p.harga)}\n\nKonfirmasi:\n✅ *${P()}setujui ${idOrder}*\n❌ *${P()}tolak ${idOrder}*`,
             mentions: [m.sender]
           });

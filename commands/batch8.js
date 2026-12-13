@@ -77,7 +77,7 @@ ${g.Dirasakan ? `📳 *Dirasakan:* ${g.Dirasakan}` : ''}${peringatan}
     negara: {
       name: 'negara', desc: '🌍 Info lengkap negara (ibu kota, luas, tetangga)', usage: 'negara <nama>',
       alias: ['countryinfo', 'country', 'infonegara'],
-      async run({ m, arg }) {
+      async run({ sock, m, arg }) {
         const q = (arg || '').trim();
         if (!q) return m.reply(`Contoh: *${P()}negara indonesia*`);
         await m.react('🌍');
@@ -99,9 +99,11 @@ ${g.Dirasakan ? `📳 *Dirasakan:* ${g.Dirasakan}` : ''}${peringatan}
 ┃ 🎯 Terkenal   : ${potong(d.famousFor || '-', 80)}
 ┃ 📍 Koordinat  : ${d.coordinates?.latitude?.toFixed(2) || '-'}, ${d.coordinates?.longitude?.toFixed(2) || '-'}
 ${d.googleMapsLink ? `\n🗺️ ${d.googleMapsLink}` : ''}`;
-          if (d.flag) {
+          if (d.flag && sock) {
+            // FIX REQ-85: dulu memakai m.sock yang TIDAK PERNAH diisi serialize.js
+            // -> crash "Cannot read properties of undefined". Socket ada di context run().
             try {
-              return await m.sock.sendMessage(m.chat, { image: { url: d.flag }, caption: isi }, { quoted: m.raw });
+              return await sock.sendMessage(m.chat, { image: { url: d.flag }, caption: isi }, { quoted: m.raw });
             } catch (_) {}
           }
           return m.reply(isi);

@@ -57,7 +57,7 @@ module.exports = {
           return m.reply('Game ludo sedang berjalan! Tunggu atau *stopgame*.');
         }
 
-        const mentions = m.mentions.concat(m.quoted ? [m.quoted.sender] : []);
+        const mentions = (m.mentions || []).concat(m.quoted ? [m.quoted.sender] : []);
         const players = [m.sender, ...mentions.filter(j => j !== m.sender)].slice(0, 4);
         if (players.length < 2) return m.reply(`🎲 *LUDO + POWER-UP*\n\nMulai: *ludo @user1 @user2* (2-4 pemain)\n\n🔥 Power-up:\n🔥 turbo — maju +6\n🛡️ shield — kebal 3 giliran\n💣 bomb — hancurkan pion lawan\n🎲 lucky — dadu ulang`);
         const g = games2.ludo.start(m.chat, players, sock);
@@ -87,7 +87,7 @@ module.exports = {
           return m.reply('Game ular tangga sedang berjalan!');
         }
 
-        const mentions = m.mentions.concat(m.quoted ? [m.quoted.sender] : []);
+        const mentions = (m.mentions || []).concat(m.quoted ? [m.quoted.sender] : []);
         const players = [m.sender, ...mentions.filter(j => j !== m.sender)].slice(0, 4);
         if (players.length < 2) return m.reply(`🐍🪜 *ULAR TANGGA + POWER-UP*\n\nMulai: *ut @user1 @user2* (2-4 pemain)\n\n🚀 rocket — +15\n🪜 tangga mini — +10\n🛡️ anti-snake — kebal ular sekali\n🎲 reroll — dadu ulang`);
         const g = games2.ut.start(m.chat, players, sock);

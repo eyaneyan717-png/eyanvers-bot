@@ -29,7 +29,7 @@ const cmd = {};
 
 /* ==================== DOWNLOADER TAMBAHAN ==================== */
 cmd.tiktokaudio = { name: 'tiktokaudio', alias: ['ttaudio'], desc: 'Ambil audio dari video TikTok', usage: P + 'tiktokaudio <link tiktok>', category: 'downloader',
-  async run({ m }) {
+  async run({ sock, m }) {
     const url = ekstrakUrl(m, []);
     if (!url) return m.reply('🎵 Kirim link TikTok.\nContoh: *' + P + 'tiktokaudio https://vt.tiktok.com/xxx*');
     try { await m.react('🎵'); } catch (_) {}
@@ -41,7 +41,7 @@ cmd.tiktokaudio = { name: 'tiktokaudio', alias: ['ttaudio'], desc: 'Ambil audio 
       const link = typeof audio === 'string' ? audio : (audio.url || audio.downloadUrl);
       const r = await fetch(link, { signal: AbortSignal.timeout(45000), headers: HDR });
       const buf = Buffer.from(await r.arrayBuffer());
-      const keluar = await m.sock.sendMessage(m.chat, {
+      const keluar = await sock.sendMessage(m.chat, {
         audio: buf, mimetype: 'audio/mpeg', ptt: false, fileName: 'tiktok-audio.mp3',
         contextInfo: { externalAdReply: { title: d.title || 'TikTok Audio', mediaType: 1, mediaUrl: url, sourceUrl: url, body: cfg.botName } }
       }, { quoted: m.raw });
@@ -52,7 +52,7 @@ cmd.tiktokaudio = { name: 'tiktokaudio', alias: ['ttaudio'], desc: 'Ambil audio 
   } };
 
 cmd.videy = { name: 'videy', desc: 'Unduh video dari videy.co', usage: P + 'videy <link videy>', category: 'downloader',
-  async run({ m }) {
+  async run({ sock, m }) {
     const url = ekstrakUrl(m, []);
     if (!url) return m.reply('📥 Kirim link videy.co\nContoh: *' + P + 'videy https://videy.co/v?id=xxxxx*');
     const id = (url.match(/[?&]id=([a-zA-Z0-9]+)/) || [])[1] || (url.match(/\/([a-zA-Z0-9]+)$/) || [])[1];
@@ -66,7 +66,7 @@ cmd.videy = { name: 'videy', desc: 'Unduh video dari videy.co', usage: P + 'vide
         const b = await fetch(l, { signal: AbortSignal.timeout(60000) });
         const buf = Buffer.from(await b.arrayBuffer());
         if (buf.length < 5000) continue;
-        return m.sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ Videy ' + id }, { quoted: m.raw });
+        return sock.sendMessage(m.chat, { video: buf, mimetype: 'video/mp4', caption: '✅ Videy ' + id }, { quoted: m.raw });
       } catch (_) {}
     }
     return m.reply('⚠️ Video tidak bisa diunduh (mungkin sudah dihapus/privat).');
@@ -98,19 +98,52 @@ cmd.gdrive = { name: 'gdrive', alias: ['gd'], desc: 'Ambil link download file Go
     return m.reply('📁 *GOOGLE DRIVE*\n\n┃ ID : ' + id + '\n┃ Unduh langsung :\n' + langsung + '\n┃ Pratinjau :\n' + buka + '\n\n_Tips: file > 100MB perlu konfirmasi di browser._');
   } };
 
-cmd.imgsearch = { name: 'imgsearch', alias: ['gimg'], desc: 'Cari gambar di Google Images', usage: P + 'imgsearch <kata kunci>', category: 'downloader',
-  async run({ m }) {
+cmd.imgsearch = { name: 'imgsearch', alias: ['gimg'], desc: 'Cari gambar nyata sesuai kata kunci', usage: P + 'imgsearch <kata kunci>', category: 'downloader',
+  async run({ sock, m }) {
     const q = String(m.arg || '').trim();
     if (!q) return m.reply('🔍 Contoh: *' + P + 'imgsearch naruto*');
-    const kar = Math.floor(Math.random() * 900) + 100;
-    const url = 'https://source.unsplash.com/1024x768/?' + encodeURIComponent(q) + '&sig=' + kar;
+    /* FIX REQ-85: source.unsplash.com SUDAH DIMATIKAN Unsplash (2024), jadi perintah
+       ini dulu SELALU gagal. Sekarang memakai Openverse (Creative Commons):
+       benar-benar mencari foto sesuai kata kunci, tanpa API key. */
+    const sumber = [
+      async () => {
+        const r = await fetch('https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) +
+          '&page_size=10&license_type=all', { signal: AbortSignal.timeout(25000), headers: HDR });
+        if (!r.ok) throw new Error('openverse ' + r.status);
+        const j = await r.json();
+        return (j.results || []).map(x => x.url).filter(Boolean);
+      },
+      async () => {
+        const api = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search' +
+          '&gsrsearch=' + encodeURIComponent(q) + '&gsrnamespace=6&gsrlimit=10' +
+          '&prop=imageinfo&iiprop=url&iiurlwidth=1024&format=json&origin=*';
+        const r = await fetch(api, { signal: AbortSignal.timeout(20000), headers: HDR });
+        if (!r.ok) throw new Error('commons ' + r.status);
+        const j = await r.json();
+        return Object.values(j?.query?.pages || {})
+          .map(p => p.imageinfo?.[0]?.thumburl || p.imageinfo?.[0]?.url)
+          .filter(u => u && /\.(jpe?g|png|webp)(\?|$)/i.test(u));
+      }
+    ];
     try {
-      const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(30000), headers: HDR });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const buf = Buffer.from(await r.arrayBuffer());
-      return m.sock.sendMessage(m.chat, { image: buf, caption: '🔍 Hasil gambar: *' + q + '*' }, { quoted: m.raw });
+      let kandidat = [];
+      for (const ambil of sumber) {
+        try { kandidat = await ambil(); } catch (_) { kandidat = []; }
+        if (kandidat.length) break;
+      }
+      // coba beberapa gambar: sebagian sumber memblokir hotlink
+      for (const pilih of kandidat.sort(() => Math.random() - 0.5).slice(0, 8)) {
+        try {
+          const img = await fetch(pilih, { signal: AbortSignal.timeout(25000), headers: HDR });
+          if (!img.ok) continue;
+          const buf = Buffer.from(await img.arrayBuffer());
+          if (buf.length < 3000 || buf.length > 8e6) continue;
+          return sock.sendMessage(m.chat, { image: buf, caption: '🔍 Hasil gambar: *' + q + '*' }, { quoted: m.raw });
+        } catch (_) { /* lanjut kandidat berikutnya */ }
+      }
+      throw new Error('tidak ada gambar yang bisa diunduh');
     } catch (e) {
-      return m.reply('⚠️ Gagal mengambil gambar. Coba kata kunci lain.');
+      return m.reply('⚠️ Gagal mengambil gambar (' + String(e.message).slice(0, 40) + '). Coba lagi nanti.');
     }
   } };
 
@@ -135,7 +168,7 @@ async function anilist(query, variables) {
 const Q_CARI = 'query($q:String,$n:Int){Page(perPage:$n){media(search:$q,type:ANIME,sort:SEARCH_MATCH){title{romaji english native}episodes averageScore seasonYear status description(asHtml:false) genres siteUrl coverImage{large}}}}';
 
 cmd.anichin = { name: 'anichin', alias: ['animecari', 'animesearch'], desc: 'Cari anime (judul, skor, episode)', usage: P + 'anichin <judul>', category: 'anime',
-  async run({ m }) {
+  async run({ sock, m }) {
     const q = String(m.arg || '').trim();
     if (!q) return m.reply('⛩️ Contoh: *' + P + 'anichin jujutsu kaisen*');
     try { await m.react('⛩️'); } catch (_) {}
@@ -153,7 +186,7 @@ cmd.anichin = { name: 'anichin', alias: ['animecari', 'animesearch'], desc: 'Car
         try {
           const r = await fetch(cover, { signal: AbortSignal.timeout(20000) });
           const buf = Buffer.from(await r.arrayBuffer());
-          return m.sock.sendMessage(m.chat, { image: buf, caption: '⛩️ *HASIL PENCARIAN ANIME*\n\n' + teks }, { quoted: m.raw });
+          return sock.sendMessage(m.chat, { image: buf, caption: '⛩️ *HASIL PENCARIAN ANIME*\n\n' + teks }, { quoted: m.raw });
         } catch (_) {}
       }
       return m.reply('⛩️ *HASIL PENCARIAN ANIME*\n\n' + teks);
@@ -264,7 +297,7 @@ async function anilistMangaPopuler(jenis, n) {
   return list;
 }
 cmd.mangasearch = { name: 'mangasearch', alias: ['manga'], desc: 'Cari manga/manhwa/manhua', usage: P + 'mangasearch <judul>', category: 'anime',
-  async run({ m }) {
+  async run({ sock, m }) {
     const q = String(m.arg || '').trim();
     if (!q) return m.reply('📚 Contoh: *' + P + 'mangasearch solo leveling*');
     try { await m.react('📚'); } catch (_) {}
@@ -293,7 +326,7 @@ cmd.mangasearch = { name: 'mangasearch', alias: ['manga'], desc: 'Cari manga/man
       try {
         const r = await fetch(img, { signal: AbortSignal.timeout(20000) });
         const buf = Buffer.from(await r.arrayBuffer());
-        return m.sock.sendMessage(m.chat, { image: buf, caption: judulPesan }, { quoted: m.raw });
+        return sock.sendMessage(m.chat, { image: buf, caption: judulPesan }, { quoted: m.raw });
       } catch (_) {}
     }
     return m.reply(judulPesan);
@@ -386,7 +419,7 @@ cmd.mangachapter = { name: 'mangachapter', desc: 'Info chapter manga', usage: P 
 
 /* ==================== POKEDEX (PokeAPI) ==================== */
 cmd.pokedex = { name: 'pokedex', alias: ['pokeinfo', 'pokemoninfo'], desc: 'Data lengkap pokemon dari PokeAPI', usage: P + 'pokedex pikachu', category: 'pokemon',
-  async run({ m }) {
+  async run({ sock, m }) {
     const q = String(m.arg || '').trim().toLowerCase() || 'pikachu';
     try { await m.react('🔴'); } catch (_) {}
     try {
@@ -404,7 +437,7 @@ cmd.pokedex = { name: 'pokedex', alias: ['pokeinfo', 'pokemoninfo'], desc: 'Data
         try {
           const r = await fetch(img, { signal: AbortSignal.timeout(20000) });
           const buf = Buffer.from(await r.arrayBuffer());
-          return m.sock.sendMessage(m.chat, { image: buf, caption: teks }, { quoted: m.raw });
+          return sock.sendMessage(m.chat, { image: buf, caption: teks }, { quoted: m.raw });
         } catch (_) {}
       }
       return m.reply(teks);
@@ -538,11 +571,11 @@ cmd.wame = { name: 'wame', desc: 'Ambil link wa.me dari nomor/reply', usage: P +
   } };
 
 cmd.revoke = { name: 'revoke', desc: 'Ganti link grup (reset invite)', usage: P + 'revoke', category: 'grup', group: true, admin: true, botAdmin: true,
-  async run({ m }) {
+  async run({ sock, m }) {
     if (!m.isGroup) return m.reply('Perintah ini hanya untuk grup.');
     try {
-      await m.sock.groupRevokeInvite(m.chat);
-      const kode = await m.sock.groupInviteCode(m.chat);
+      await sock.groupRevokeInvite(m.chat);
+      const kode = await sock.groupInviteCode(m.chat);
       return m.reply('🔗 Link grup sudah direset.\n\nLink baru:\nhttps://chat.whatsapp.com/' + kode);
     } catch (e) { return m.reply('⚠️ Gagal mereset link: ' + String(e.message).slice(0, 70)); }
   } };
@@ -608,8 +641,9 @@ cmd.hapussewa = { name: 'hapussewa', desc: 'Hapus masa sewa user', usage: P + 'h
 
 cmd.antilinkgc = { name: 'antilinkgc', alias: ['antilinkgrup'], desc: 'Anti link grup lain (on/off)', usage: P + 'antilinkgc on|off', category: 'grup', group: true,
   async run({ m }) {
-    const d = db.load(); d.grup = d.grup || {}; d.grup[m.chat] = d.grup[m.chat] || {};
-    const g = d.grup[m.chat];
+    // FIX REQ-85: dulu menulis ke d.grup[] padahal database memakai d.groups[]
+    // (db.group()) -> setelan TERSIMPAN tapi TIDAK PERNAH terbaca sistem.
+    const g = db.group(m.chat);
     const aksi = String(m.arg || '').toLowerCase();
     if (!/^(on|off)$/.test(aksi)) return m.reply('Anti-link grup: *' + (g.antilinkgc ? 'ON' : 'OFF') + '*\nUbah: *' + P + 'antilinkgc on*');
     g.antilinkgc = aksi === 'on'; db.save();
@@ -618,8 +652,9 @@ cmd.antilinkgc = { name: 'antilinkgc', alias: ['antilinkgrup'], desc: 'Anti link
 
 cmd.antilinkwa = { name: 'antilinkwa', desc: 'Anti link saluran/channel WhatsApp (on/off)', usage: P + 'antilinkwa on|off', category: 'grup', group: true,
   async run({ m }) {
-    const d = db.load(); d.grup = d.grup || {}; d.grup[m.chat] = d.grup[m.chat] || {};
-    const g = d.grup[m.chat];
+    // FIX REQ-85: dulu menulis ke d.grup[] padahal database memakai d.groups[]
+    // (db.group()) -> setelan TERSIMPAN tapi TIDAK PERNAH terbaca sistem.
+    const g = db.group(m.chat);
     const aksi = String(m.arg || '').toLowerCase();
     if (!/^(on|off)$/.test(aksi)) return m.reply('Anti-link WhatsApp: *' + (g.antilinkwa ? 'ON' : 'OFF') + '*\nUbah: *' + P + 'antilinkwa on*');
     g.antilinkwa = aksi === 'on'; db.save();
@@ -627,34 +662,38 @@ cmd.antilinkwa = { name: 'antilinkwa', desc: 'Anti link saluran/channel WhatsApp
   } };
 
 cmd.setopen = { name: 'setopen', desc: 'Buka grup (semua bisa kirim pesan)', usage: P + 'setopen', category: 'grup', group: true, admin: true, botAdmin: true,
-  async run({ m }) {
+  async run({ sock, m }) {
     if (!m.isGroup) return m.reply('Hanya untuk grup.');
-    try { await m.sock.groupSettingUpdate(m.chat, 'not_announcement'); return m.reply('🔓 Grup dibuka — semua anggota bisa mengirim pesan.'); }
+    try { await sock.groupSettingUpdate(m.chat, 'not_announcement'); return m.reply('🔓 Grup dibuka — semua anggota bisa mengirim pesan.'); }
     catch (e) { return m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 60)); }
   } };
 
 cmd.setclose = { name: 'setclose', desc: 'Tutup grup (hanya admin)', usage: P + 'setclose', category: 'grup', group: true, admin: true, botAdmin: true,
-  async run({ m }) {
+  async run({ sock, m }) {
     if (!m.isGroup) return m.reply('Hanya untuk grup.');
-    try { await m.sock.groupSettingUpdate(m.chat, 'announcement'); return m.reply('🔒 Grup ditutup — hanya admin yang bisa kirim pesan.'); }
+    try { await sock.groupSettingUpdate(m.chat, 'announcement'); return m.reply('🔒 Grup ditutup — hanya admin yang bisa kirim pesan.'); }
     catch (e) { return m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 60)); }
   } };
 
 cmd.setgoodbye = { name: 'setgoodbye', desc: 'Atur pesan perpisahan grup', usage: P + 'setgoodbye <teks>', category: 'grup', group: true, admin: true,
   async run({ m }) {
     const teks = String(m.arg || '').trim();
-    const d = db.load(); d.grup = d.grup || {}; d.grup[m.chat] = d.grup[m.chat] || {};
-    if (!teks) return m.reply('Pesan goodbye sekarang:\n' + (d.grup[m.chat].goodbye || '_(belum diatur)_') +
+    const g = db.group(m.chat);
+    if (!teks) return m.reply('Pesan goodbye sekarang:\n' + (g.goodbye || '_(belum diatur)_') +
       '\n\nAtur: *' + P + 'setgoodbye Selamat jalan @user 👋*');
-    d.grup[m.chat].goodbye = teks.slice(0, 300); db.save();
-    return m.reply('✅ Pesan goodbye disimpan.');
+    g.goodbye = teks.slice(0, 300); db.save();
+    const aktif = !!g.left;
+    return m.reply('✅ Pesan goodbye disimpan.' +
+      (aktif ? '\nPesan ini akan dikirim saat member keluar.' :
+        '\n⚠️ Pesan perpisahan masih NONAKTIF — nyalakan dulu: *' + P + 'left on*') +
+      '\n💡 Placeholder: {nama} = member, {grup} = nama grup');
   } };
 
 cmd.reject = { name: 'reject', alias: ['tolakjoin'], desc: 'Tolak permintaan join grup', usage: P + 'reject (reply kartu join)', category: 'grup', group: true, admin: true, botAdmin: true,
-  async run({ m }) {
+  async run({ sock, m }) {
     const kode = (String(m.arg || '').match(/\d{6,}|[A-Za-z0-9]{15,}/) || [])[0];
     if (!kode) return m.reply('Reply kartu permintaan join dengan *' + P + 'reject*');
-    try { await m.sock.groupRequestParticipantsUpdate(m.chat, [kode + '@s.whatsapp.net'], 'reject'); return m.reply('❌ Permintaan join ditolak.'); }
+    try { await sock.groupRequestParticipantsUpdate(m.chat, [kode + '@s.whatsapp.net'], 'reject'); return m.reply('❌ Permintaan join ditolak.'); }
     catch (e) { return m.reply('⚠️ Gagal: ' + String(e.message).slice(0, 70)); }
   } };
 
