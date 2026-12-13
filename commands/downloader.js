@@ -190,6 +190,7 @@ module.exports = {
              gambarnya `image_url` (bukan `url`/`image`) — dulu karena itu pun
              filternya kosong. Diuji: 43 hasil untuk kata kunci "kucing". */
           const r = await tools.fetchJSON(`https://api.siputzx.my.id/api/s/pinterest?query=${encodeURIComponent(arg)}`);
+          const R = (r && (r.json || r));   // fetchJSON mengembalikan {ok,status,json,text}
           const imgs = (r.json?.data || r.json?.result || []).slice(0, 5);
           if (!imgs.length) return m.reply('Gambar tidak ditemukan.');
           for (const img of imgs) {

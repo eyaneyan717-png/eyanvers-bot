@@ -853,6 +853,7 @@ Tepat dan cepat! ✨`);
         try {
           const surah = args[0] ? parseInt(args[0], 10) : Math.floor(Math.random() * 114) + 1;
           const r = await tools.fetchJSON(`https://api.alquran.cloud/v1/surah/${surah}/en.asad`);
+          const R = (r && (r.json || r));   // fetchJSON mengembalikan {ok,status,json,text}
           const d = r.json?.data;
           if (!d) throw new Error('not found');
           const ayah = d.ayahs[Math.floor(Math.random() * d.ayahs.length)];

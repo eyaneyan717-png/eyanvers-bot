@@ -19,15 +19,30 @@ const PANTUN = [
   'Buah mangga manis rasanya,\nDimakan siang di atas kursi,\nKalau kamu merasa sendirianya,\nIngat ada aku yang selalu abadi'
 ];
 
-function dlPanel(sock, m, judul, teks) {
-  return panel.sendInteractive(sock, m.chat, {
-    title: judul,
-    text: teks,
-    buttons: [
-      { id: `${cfg.prefix[0]}menu downloader`, text: '📥 Menu Downloader' },
-      { id: `${cfg.prefix[0]}ping`, text: '⚡ Cek Koneksi' }
-    ]
-  }, m.raw);
+/* FIX BUG: dulu panel ini bergantung penuh pada sendInteractive (poll-first).
+   Kalau poll ditolak server, TIDAK ADA pesan sama sekali -> user melihat bot
+   DIAM setelah menunggu ±14 detik. Sekarang: kirim teks dulu (selalu sampai),
+   tombol menyusul sebagai pelengkap. */
+async function dlPanel(sock, m, judul, teks) {
+  const isi = `╭─〔 ${judul} 〕─⬣\n\n${teks}\n\n╰────────────⬣`;
+  let terkirim = false;
+  try {
+    await sock.sendMessage(m.chat, { text: isi }, { quoted: m.raw });
+    terkirim = true;
+  } catch (_) {}
+  if (!terkirim) { try { await m.reply(isi); terkirim = true; } catch (_) {} }
+  // tombol pelengkap (kalau gagal, teks di atas sudah terkirim)
+  try {
+    await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
+      text: '📥 *NAVIGASI*',
+      footer: cfg.botName,
+      buttons: [
+        { type: 'reply', title: '📥 Menu Downloader', id: `${cfg.prefix[0]}menu downloader` },
+        { type: 'reply', title: '⚡ Cek Koneksi', id: `${cfg.prefix[0]}ping` }
+      ]
+    }, m.raw);
+  } catch (_) {}
+  return true;
 }
 
 const commands = {
@@ -41,7 +56,8 @@ const commands = {
         if (!url) return dlPanel(sock, m, '🐦 DOWNLOADER TWITTER', `Tempel link Twitter/X!\nContoh: *${cfg.prefix[0]}twitter https://x.com/user/status/123*`);
         try {
           const r = await tools.fetchJSON(`https://api.siputzx.my.id/api/d/twitter?url=${encodeURIComponent(url)}`);
-          const d = r.data || r.result || r;
+          const R = (r && (r.json || r));   // fetchJSON mengembalikan {ok,status,json,text}
+          const d = R.data || R.result || R;
           const video = d.url || d.video || d.media || (Array.isArray(d) ? d[0] : null);
           if (!video) throw new Error('no media');
           await sock.sendMessage(m.chat, { video: { url: video }, caption: '🐦 *Twitter/X Download* ✅' }, { quoted: m.raw });
@@ -60,7 +76,8 @@ const commands = {
         if (!url) return dlPanel(sock, m, '📘 DOWNLOADER FACEBOOK', `Tempel link video Facebook!\nContoh: *${cfg.prefix[0]}facebook https://fb.watch/xxx*`);
         try {
           const r = await tools.fetchJSON(`https://api.siputzx.my.id/api/d/facebook?url=${encodeURIComponent(url)}`);
-          const d = r.data || r.result || r;
+          const R = (r && (r.json || r));   // fetchJSON mengembalikan {ok,status,json,text}
+          const d = R.data || R.result || R;
           const video = d.url || d.video || d.hd || d.sd || (Array.isArray(d) ? d[0] : null);
           if (!video) throw new Error('no media');
           await sock.sendMessage(m.chat, { video: { url: video }, caption: '📘 *Facebook Download* ✅' }, { quoted: m.raw });
@@ -79,7 +96,8 @@ const commands = {
         if (!url) return dlPanel(sock, m, '📦 MEDIAFIRE DOWNLOADER', `Tempel link MediaFire!\nContoh: *${cfg.prefix[0]}mediafire https://www.mediafire.com/file/xxx*`);
         try {
           const r = await tools.fetchJSON(`https://api.siputzx.my.id/api/d/mediafire?url=${encodeURIComponent(url)}`);
-          const d = r.data || r.result || r;
+          const R = (r && (r.json || r));   // fetchJSON mengembalikan {ok,status,json,text}
+          const d = R.data || R.result || R;
           if (!d || (!d.url && !d.link)) throw new Error('no data');
           return dlPanel(sock, m, '📦 FILE MEDIAFIRE DITEMUKAN', `📄 Nama: *${d.filename || d.name || 'file'}*\n📦 Ukuran: *${d.size || '?'}*\n\n🔗 Link unduh langsung:\n${d.url || d.link}`);
         } catch {
@@ -97,7 +115,8 @@ const commands = {
         if (!url) return dlPanel(sock, m, '🧵 DOWNLOADER THREADS', `Tempel link postingan Threads!\nContoh: *${cfg.prefix[0]}threads https://www.threads.net/@user/post/xxx*`);
         try {
           const r = await tools.fetchJSON(`https://api.siputzx.my.id/api/d/threads?url=${encodeURIComponent(url)}`);
-          const d = r.data || r.result || r;
+          const R = (r && (r.json || r));   // fetchJSON mengembalikan {ok,status,json,text}
+          const d = R.data || R.result || R;
           const video = d.url || d.video || d.media || (Array.isArray(d) ? d[0] : null);
           if (!video) throw new Error('no media');
           await sock.sendMessage(m.chat, { video: { url: video }, caption: '🧵 *Threads Download* ✅' }, { quoted: m.raw });
