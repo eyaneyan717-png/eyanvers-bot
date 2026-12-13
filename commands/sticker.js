@@ -112,7 +112,19 @@ module.exports = {
             await m.reply(`🔊 *STIKER BERSUARA* — suara asli menempel di stiker!\n⏱️ ${hasil.detik} detik • ${Math.round(hasil.ogg / 1024)} KB audio`);
             return;
           } catch (eAudio) {
-            console.warn('[SVA] stiker audio ditolak server, pakai cadangan:', eAudio.message.slice(0, 80));
+            /* Jangan kirim "stiker bersuara" palsu. Bedakan penyebabnya:
+               - video memang TIDAK punya jalur audio  -> beri tahu user
+               - gagal teknis/lainnya                  -> pakai cadangan video */
+            const tanpaAudio = /tidak punya jalur audio|tanpa suara|audionya kosong/i.test(eAudio.message);
+            console.warn('[SAUDIO]', tanpaAudio ? 'video tanpa audio' : 'gagal:', eAudio.message.slice(0, 100));
+            if (tanpaAudio) {
+              await m.reply(
+                `⚠️ *VIDEO INI TIDAK PUNYA SUARA*\n\n` +
+                `Stiker bersuara butuh video yang *ada audionya*.\n\n` +
+                `💡 Kalau ingin stiker biasa (tanpa suara), gunakan *${cfg.prefix[0]}s*.`
+              );
+              return;
+            }
           }
           // CADANGAN: video 512px (rasio asli) + stiker webp transparan
           const { webp, mp4 } = await tools.videoAudioToSticker(media.buf);
