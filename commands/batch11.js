@@ -33,7 +33,11 @@ async function ambilAdmin(sock, chat, pi) {
 
 /* ---------- ffmpeg helper untuk media ---------- */
 const tmpf = ext => path.join(os.tmpdir(), 'b11-' + Date.now() + '-' + Math.floor(Math.random() * 1e6) + '.' + ext);
-const ff = args => new Promise((ok, no) => execFile('ffmpeg', args, { timeout: 120000, maxBuffer: 20 * 1024 * 1024 }, e => (e ? no(e) : ok())));
+/* FIX: dulu memanggil 'ffmpeg' telanjang dari PATH. Bila sistem tak punya
+   ffmpeg, semua fitur media di batch ini mati. Sekarang pakai ffmpeg-static
+   (sudah jadi dependency npm) supaya tidak butuh instalasi sistem. */
+const FF_BIN = (() => { try { return require('ffmpeg-static'); } catch (_) { return 'ffmpeg'; } })();
+const ff = args => new Promise((ok, no) => execFile(FF_BIN, args, { timeout: 120000, maxBuffer: 20 * 1024 * 1024 }, e => (e ? no(e) : ok())));
 
 module.exports = {
   category: 'grup',

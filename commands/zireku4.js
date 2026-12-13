@@ -26,9 +26,14 @@ const POKE = {
 async function ambilMedia(m) {
   const t = m.quoted || m;
   const type = String(t.type || '');
-  if (!/audio|video|voice|document|image/i.test(type)) return null;
+  /* FIX BUG: dulu regex ini TIDAK memuat 'sticker', padahal .togif/.tovideo
+     justru meminta "reply stiker". Akibatnya keduanya SELALU menolak stiker
+     animasi dengan pesan "Reply stiker lalu ketik .togif" -- mustahil dipakai.
+     Tambahkan 'sticker' + ambil dari quoted.type bila m.type = 'extendedTextMessage'. */
+  const tipeEfektif = (m.quoted && m.quoted.type) ? String(m.quoted.type) : type;
+  if (!/audio|video|voice|document|image|sticker/i.test(tipeEfektif)) return null;
   const buf = m.quoted ? await m.quoted.download() : await m.download();
-  return { buf, type };
+  return { buf, type: tipeEfektif };
 }
 
 function tmp(ext) { const os = require('os'), path = require('path'); return path.join(os.tmpdir(), 'z4-' + Date.now() + '-' + Math.floor(Math.random() * 1e6) + '.' + ext); }

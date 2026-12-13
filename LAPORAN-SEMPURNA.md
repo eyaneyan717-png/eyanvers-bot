@@ -169,3 +169,91 @@ Yang **perlu kamu tahu** (bukan error, tapi belum sempurna):
    (API mati). `removebg` sudah TIDAK termasuk — sekarang jalan lokal tanpa key.
 
 4. **19 commit belum di-push** — butuh PAT dari kamu.
+
+---
+
+# BAB 2: "SEMPURNAKAN" — 3 BUG ASLI LAGI DITEMUKAN & DIPERBAIKI
+
+Perintah user: *"Sempurna kan"*. Dari 4 sisa masalah yang saya sebut, dua
+ternyata menyembunyikan bug yang lebih serius.
+
+## a) `.togif` & `.tovideo` MUSTAHIL DIPAKAI ❗ (bug terparah)
+
+`commands/zireku4.js` punya `ambilMedia()` dengan filter tipe:
+
+```js
+if (!/audio|video|voice|document|image/i.test(type)) return null;   // ← 'sticker' TIDAK ADA
+```
+
+Padahal `.togif` dan `.tovideo` meminta **"Reply stiker lalu ketik .togif"**.
+Hasilnya: keduanya **selalu** menolak stiker dengan pesan yang sama, selamanya.
+Fitur mati total, tapi tampil normal di menu.
+
+Diperbaiki → `sticker` ditambahkan + pakai `quoted.type`.
+Diuji dengan stiker animasi 62 KB: **keduanya sekarang keluar video** ✅
+
+## b) `.beli` menjalankan hal yang salah
+
+`.beli` diarahkan ke `.paket` yang cuma **menampilkan daftar harga** —
+tidak membeli apa pun. Sekarang `.beli` → `.buy` (toko RPG, benar-benar membeli).
+Alias `beli` dicabut dari `.paket`.
+
+## c) `.verifikasi` menjalankan hal yang salah
+
+`.verifikasi` diarahkan ke `.captcha` (kirim captcha ke member baru), padahal
+kata "verifikasi" paling wajar berarti memverifikasi klaim/fakta.
+Sekarang `.verifikasi` → `.cekfakta`. Alias dicabut dari `.captcha`.
+
+## d) ffmpeg ternyata TIDAK dibutuhkan
+
+`ffmpeg-static` (7.0.2) **sudah terpasang** sebagai dependency npm dan sudah
+dipakai 8 file. Hanya `batch11.js` yang memanggil `'ffmpeg'` telanjang dari PATH
+— itu yang bikin fitur bisa mati. Sekarang semua pakai `ffmpeg-static`.
+
+Diuji dengan audio sungguhan:
+```
+.tomp3  ✅ audio 32.3KB      .tovn   ✅ audio 13.8KB
+.toogg  ✅ audio  6.9KB      .toptt  ✅ audio  8.2KB
+```
+
+**Jadi kamu TIDAK perlu `pkg install ffmpeg`.**
+
+## e) 26 alias ganda — diperiksa satu-satu
+
+Semuanya **tetap menjawab**. Setelah ditinjau, **24 sudah benar** (pemenangnya
+memang lebih tepat), 2 salah → diperbaiki di (b) dan (c).
+Sekarang: **26/26 menunjuk perintah yang masuk akal**.
+
+## f) Duplikat fungsional — diperiksa
+
+- `.caklontong` vs `.family100`: sempat dikira kembar, ternyata **hanya
+  boilerplate awal yang sama**; badan fungsinya beda (`startCaklontong` vs
+  `startFamily`). **Aman.**
+- `.pin` vs `.pinterest`: dua implementasi berbeda API → deskripsi dibedakan.
+- 14 "kelompok kembar fungsi" lainnya = **factory** (satu generator, beda
+  parameter) seperti 14 varian brat, 24 efek teks, 31 efek foto. **Normal.**
+
+---
+
+# HASIL AKHIR BAB 2
+
+| Uji | Hasil |
+|---|---|
+| 1170 perintah dijalankan | **1170 menjawab · 0 diam · 0 rusak · 0 error** |
+| 31 efek foto DENGAN ImageMagick | **31/31** |
+| 31 efek foto TANPA ImageMagick | **31/31** |
+| `.togif` / `.tovideo` | **✅ keduanya keluar video** |
+| 4 konverter audio | **✅ semua keluar file** |
+| Alias penting (beli/verifikasi/top/kuis/ular/masak) | **6/6 tepat** |
+| Nama bot lain di menu | **0** |
+| usage/desc/kategori lengkap | **1170/1170** |
+| Deskripsi kembar | **0** |
+| Smoke audit | **10.530 / 0 bermasalah** |
+
+## Sisa yang masih perlu kamu (dan hanya ini)
+
+1. **20 commit belum di-push** — butuh PAT.
+2. Kalau mau **setiap** alias ganda menunjuk perintah berbeda, itu keputusan
+   produk yang harus kamu tentukan (24 saat ini menunjuk perintah yang benar,
+   hanya bertopik mirip).
+3. 13 nama Zireku tetap tidak diambil (9 palsu, 3 butuh API berbayar, 1 API mati).

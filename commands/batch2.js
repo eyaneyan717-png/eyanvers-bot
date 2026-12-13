@@ -241,7 +241,7 @@ module.exports = {
     /* ================= GRUP: CAPTCHA / VERIFY ================= */
     captcha: {
       name: 'captcha', desc: '🔐 Kirim captcha verifikasi ke member baru', usage: 'captcha on/off | captcha <@user>',
-      alias: ['verifikasi', 'verify'],
+      alias: ['verify'],   // 'verifikasi' DIHAPUS: .verifikasi harus ke cekfakta (memverifikasi klaim), bukan captcha member baru
       group: true,
       async run({ sock, m, args, isAdmin }) {
         if (!isAdmin && !(isOwner(m.sender, cfg) || m.isOwner)) return m.reply('Khusus admin grup / owner');

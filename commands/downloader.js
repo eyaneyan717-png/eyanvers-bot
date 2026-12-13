@@ -168,7 +168,7 @@ module.exports = {
     },
 
     pin: {
-      name: 'pin', desc: 'Cari gambar Pinterest', usage: 'pin <keyword>',
+      name: 'pin', desc: '📌 Cari & kirim gambar Pinterest langsung', usage: 'pin <keyword>',
       alias: ['pinterest', 'gambar'],
       async run({ sock, m, arg }) {
         if (!arg) return m.reply(`Contoh: *${cfg.prefix[0]}pin waifu aesthetic*`);

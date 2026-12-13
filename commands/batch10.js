@@ -51,7 +51,7 @@ ${i.tier === 'free'
     /* ============ DAFTAR PAKET ============ */
     paket: {
       name: 'paket', desc: '💰 Daftar paket & harga langganan', usage: 'paket',
-      alias: ['harga', 'pricelist', 'listharga', 'daftarharga', 'beli'],
+      alias: ['harga', 'pricelist', 'listharga', 'daftarharga'],   // 'beli' DIHAPUS: paket hanya MENAMPILKAN harga, tidak membeli. .beli harus ke toko RPG (.buy)
       async run({ m }) {
         await m.react('💰');
         return m.reply(`💰 *PAKET ${cfg.botName.toUpperCase()}*
