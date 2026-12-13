@@ -17,6 +17,7 @@ const modules = [
   require('./zireku5'),
   require('./zireku6'),
   require('./zireku7'),
+  require('./zireku8'),
   require('./saluran'),
   require('./sticker2'),
   require('./downloader'),

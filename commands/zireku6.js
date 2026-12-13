@@ -499,6 +499,36 @@ cmd.runtimeup = { name: 'runtimeup', alias: ['uptimebot'], desc: 'Lama bot berja
     return m.reply('⏱️ *RUNTIME BOT*\n\n┃ ' + (h ? h + ' jam ' : '') + (mn ? mn + ' menit ' : '') + dt + ' detik\n┃ Memori : ' + Math.round(process.memoryUsage().rss / 1048576) + ' MB');
   } };
 
+cmd.runtime = { name: 'runtime', alias: ['uptime'], desc: 'Lama bot berjalan (runtime)', usage: P + 'runtime', category: 'info',
+  async run({ m }) {
+    const s = Math.floor(process.uptime());
+    const h = Math.floor(s / 3600), mn = Math.floor((s % 3600) / 60), dt = s % 60;
+    const mem = process.memoryUsage();
+    return m.reply('⏱️ *RUNTIME BOT*\n\n┃ Aktif : ' + (h ? h + ' jam ' : '') + (mn ? mn + ' menit ' : '') + dt + ' detik' +
+      '\n┃ Memori : ' + Math.round(mem.rss / 1048576) + ' MB (heap ' + Math.round(mem.heapUsed / 1048576) + ' MB)' +
+      '\n┃ Node : v' + process.version.replace('v', '') + '\n┃ Platform : ' + process.platform + ' ' + process.arch);
+  } };
+
+cmd.listprem = { name: 'listprem', alias: ['listpremium2'], desc: 'Daftar pengguna premium', usage: P + 'listprem', category: 'info',
+  async run({ m }) {
+    const d = db.load();
+    const prem = Object.entries(d.premium || {});
+    if (!prem.length) return m.reply('👑 *DAFTAR PREMIUM*\n\n_Belum ada pengguna premium._\n\nTambah: *' + P + 'addpremium <nomor> <hari>*');
+    return m.reply('👑 *DAFTAR PREMIUM (' + prem.length + ')*\n\n' + prem.map(([id, v], i) => {
+      const sisa = v && v.expired ? Math.ceil((v.expired - Date.now()) / 86400000) : '∞';
+      return (i + 1) + '. +' + id + ' — sisa ' + sisa + ' hari';
+    }).join('\n'));
+  } };
+
+cmd.listmod = { name: 'listmod', desc: 'Daftar moderator bot', usage: P + 'listmod', category: 'info',
+  async run({ m }) {
+    const d = db.load();
+    const mod = (d.moderator || d.mod || []);
+    const arr = Array.isArray(mod) ? mod : Object.keys(mod);
+    if (!arr.length) return m.reply('🛡️ *DAFTAR MODERATOR*\n\n_Belum ada moderator._\n\nTambah: *' + P + 'addmod <nomor>*');
+    return m.reply('🛡️ *MODERATOR (' + arr.length + ')*\n\n' + arr.map((x, i) => (i + 1) + '. +' + String(x).split('@')[0]).join('\n'));
+  } };
+
 cmd.wame = { name: 'wame', desc: 'Ambil link wa.me dari nomor/reply', usage: P + 'wame (reply / ketik nomor)', category: 'grup',
   async run({ m }) {
     const target = (m.mentionedJid && m.mentionedJid[0]) || (m.quoted && m.quoted.sender) || String(m.arg || '').replace(/[^0-9]/g, '');
