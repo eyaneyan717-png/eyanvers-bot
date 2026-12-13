@@ -413,7 +413,7 @@ module.exports = {
         const dbSize = ukuran('./database/db.json');
         await m.reply(`💾 *STORAGE*\n\ndatabase.json: ${Math.round(dbSize / 1024)} KB\nRAM proses: ${Math.round(process.memoryUsage().rss / 1048576)} MB`);
       } },
-    checkapi: { name: 'checkapi', desc: 'Cek status API bot', usage: `${P}checkapi`, category: 'info',
+    checkapi: { name: 'checkapi', desc: 'Cek status API bot', usage: `${P}checkapi`, alias: ['apikey', 'cekapi'], category: 'info',
       async run({ m }) {
         const hasil = [];
         const uji = async (nama, url) => {

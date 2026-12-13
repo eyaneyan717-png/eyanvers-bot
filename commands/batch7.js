@@ -45,7 +45,7 @@ module.exports = {
     /* ============ .apites ============ */
     apites: {
       name: 'apites', desc: '🧪 Tes hidup semua API publik bot (tanpa key)', usage: 'apites',
-      alias: ['tesapi', 'healtapi', 'apihidup'],
+      alias: ['tesapi', 'healtapi', 'apihidup', 'apistatus'],
       async run({ m }) {
         await m.react('🧪');
         await m.reply(`🧪 *TES API PUBLIK*\n_Menghubungi ${PUBLIK.length} endpoint..._`);

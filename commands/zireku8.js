@@ -1048,6 +1048,55 @@ cmd.detail = { name: 'detail', desc: 'Detail pesanan/invoice kamu', usage: P + '
       '\n┃ Total : ' + kur(p.total || 0) + '\n┃ Status : ' + (p.status || 'baru') + '\n┃ Dibuat : ' + (p.dibuat || '-'));
   } };
 
+/* =====================================================================
+ * REMOVE BACKGROUND (REMOVEBG) — dipulihkan dari katalog Zireku.
+ * Zireku butuh API key berbayar; kita pakai key OPSIONAL: kalau
+ * REMOVEBG_KEY diisi, perintah benar-benar menghapus latar. Kalau kosong,
+ * bot JUJUR bahwa butuh key — bukan pura-pura berhasil.
+ * ===================================================================== */
+cmd.removebg = {
+  name: 'removebg', alias: ['hapuslatar', 'nobg'],
+  desc: '🪄 Hapus latar belakang foto (butuh REMOVEBG_KEY)', usage: P + 'removebg (reply foto)',
+  category: 'tools',
+  async run({ sock, m, args }) {
+    const key = (process.env.REMOVEBG_KEY || cfg.api?.removebg || '').trim();
+    let buf = null;
+    try {
+      const media = m.quoted || m;
+      if (/image|sticker/i.test(String(media.type || ''))) buf = m.quoted ? await m.quoted.download() : await m.download();
+    } catch (_) {}
+    if (!buf && m.arg && /^https?:\/\//i.test(m.arg.trim())) {
+      try {
+        const r = await fetch(m.arg.trim(), { signal: AbortSignal.timeout(20000) });
+        if (r.ok) buf = Buffer.from(await r.arrayBuffer());
+      } catch (_) {}
+    }
+    if (!buf) return m.reply('🪄 Reply foto dulu dengan *' + P + 'removebg* (atau kirim link gambar).');
+    if (!key) {
+      return m.reply('🪄 *HAPUS LATAR BELAKANG*\n\n' +
+        'Fitur ini butuh API key berbayar (remove.bg / RapidAPI) yang belum diisi.\n\n' +
+        '💡 Alternatif gratis yang sudah jalan: *' + P + 'sticker* (jadi stiker), *' +
+        P + 'blur2* (buramkan latar), *' + P + 'hitamputih* (latar jadi hitam putih).\n\n' +
+        '_Owner bisa mengisi REMOVEBG_KEY di .env untuk mengaktifkan._');
+    }
+    try {
+      await m.react('🪄');
+      const bentuk = new FormData();
+      bentuk.append('image_file', new Blob([buf]), 'foto.jpg');
+      bentuk.append('size', 'auto');
+      const r = await fetch('https://api.remove.bg/v1.0/removebg', {
+        method: 'POST', headers: { 'X-Api-Key': key }, body: bentuk,
+        signal: AbortSignal.timeout(45000)
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const hasil = Buffer.from(await r.arrayBuffer());
+      return sock.sendMessage(m.chat, { image: hasil, caption: '🪄 Latar belakang dihapus' }, { quoted: m.raw });
+    } catch (e) {
+      return m.reply('⚠️ Gagal menghapus latar: ' + String(e.message).slice(0, 90));
+    }
+  }
+};
+
 module.exports = { category: 'tools', commands: cmd };
 
 
