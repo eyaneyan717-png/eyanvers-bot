@@ -62,7 +62,25 @@ module.exports = {
         const kata = String(arg || '').trim().toLowerCase();
         if (!kata) return m.reply('Mau cari apa? Contoh: *kbbi bahagia*');
         try {
-          const r = await fetch('https://kbbi.kemdikbud.go.id/entri/' + encodeURIComponent(kata), { headers: { 'User-Agent': 'Mozilla/5.0' } });
+          /* BUG: kbbi.kemdikbud.go.id TIDAK BISA DIHUBUNGI SAMA SEKALI
+             (DNS gagal, diuji berulang) -> .kbbi selalu error tak jelas.
+             Sekarang: kalau situs resmi mati, arti diambil dari AI bot
+             (sudah hidup & cepat), dengan penanda sumber yang jujur. */
+          let r = null;
+          try {
+            r = await fetch('https://kbbi.kemdikbud.go.id/entri/' + encodeURIComponent(kata), { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(12000) });
+          } catch (_) { r = null; }
+          if (!r || !r.ok) {
+            const ai = require('../lib/ai');
+            const artiAi = await ai.chatAI(
+              `Jelaskan arti kata "${kata}" dalam bahasa Indonesia seperti kamus (KBBI). ` +
+              `Balas singkat: arti + 1 contoh kalimat. Tanpa basa-basi.`, { maxTokens: 300 });
+            if (artiAi && String(artiAi).trim()) {
+              return m.reply('📖 *' + kata.toUpperCase() + '*\n\n' + String(artiAi).trim() +
+                '\n\n_kamus resmi sedang tidak bisa dihubungi — arti disusun AI_');
+            }
+            return m.reply('⚠️ Kamus KBBI resmi sedang tidak bisa dihubungi dan AI juga belum bisa menjawab. Coba lagi nanti.');
+          }
           const html = await r.text();
           const ol = html.match(/<ol[^>]*>([\s\S]*?)<\/ol>/);
           if (!ol) {
