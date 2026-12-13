@@ -348,6 +348,15 @@ async function handleMessage(msg) {
       try {
         const pfx = require('./config').prefix || ['.'];
         let teks = idTombol.trim();
+
+        /* ===== FIX BUG: TOMBOL NAVIGASI HALAMAN MATI =====
+           Panel mengirim id "hal:2:game" (halaman berikutnya) untuk tombol
+           ⬅️/➡️. Tanpa penerjemahan di sini, id itu dicari sebagai perintah
+           bernama "hal:2:game" -> tak ada -> handler diam total, user merasa
+           tombolnya rusak. Sekarang diterjemahkan jadi ".menu <kategori> <hal>". */
+        const mHal = teks.match(/^hal:(\d+):(.+)$/);
+        if (mHal) teks = `${pfx[0]}menu ${mHal[2].trim()} ${mHal[1]}`;
+
         if (!pfx.some(x => teks.startsWith(x))) teks = pfx[0] + teks.replace(/^[./!]+/, '');
         const [perintah, ...args] = teks.slice(1).split(/\s+/);
         const daftar = require('./commands');
@@ -760,13 +769,42 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         uu.pins = uu.pins || [];
       } catch (_) {}
       if (cmd.owner && !ownerMode) return m.reply('👑 Perintah ini khusus owner!');
+
+      /* ===== FIX BUG: MODE "ONLYADMIN" TIDAK PERNAH DIPAKSA =====
+         Perintah .onlyadmin menyimpan setelan, tapi tidak ada kode yang
+         MEMBACANYA -> fiturnya seakan tidak ada. Sekarang ditegakkan di sini. */
+      if (m.isGroup && !ownerMode && !String(cmd.name).startsWith('onlyadmin')) {
+        try {
+          const d0 = db.load();
+          if (d0.onlyAdmin && d0.onlyAdmin[m.chat]) {
+            const meta0 = await sock.groupMetadata(m.chat).catch(() => null);
+            const admin0 = !!meta0?.participants.find(p => p.id === m.sender)?.admin;
+            if (!admin0) return m.reply('🔒 Grup ini dalam *mode hanya-admin*. Hanya admin yang bisa memakai perintah.');
+          }
+        } catch (_) {}
+      }
       if (cmd.group && !m.isGroup) return m.reply('👥 Perintah ini hanya untuk grup!');
       if (cmd.group && m.isGroup) {
         const meta = await sock.groupMetadata(m.chat).catch(() => null);
         const isAdmin = !!meta?.participants.find(p => p.id === m.sender)?.admin;
+        /* ===== FIX BUG: 19 PERINTAH GRUP BISA DIJALANKAN ANGGOTA BIASA =====
+           Daftar adminOnly hanya memuat 20 nama; `revoke`, `antilinkgc`,
+           `pushkontak`, `setelan`, `antidelete`, `antibot`, dst. TIDAK ada di
+           sana -> anggota biasa bisa mengubah setelan grup atau mencabut link.
+           Sekarang: semua perintah bergrup=true wajib admin, kecuali yang
+           memang murni informatif (info/link/list). */
         const adminOnly = ['promote', 'demote', 'kick', 'add', 'hidetag', 'tagall', 'open', 'close',
           'setname', 'setdesc', 'warn', 'delwarn', 'welcome', 'antilink', 'antispam',
-          'autotr', 'autosticker', 'mutegrup', 'adzan', 'event'];
+          'autotr', 'autosticker', 'mutegrup', 'adzan', 'event',
+          'groupinfo', 'revoke', 'antilinkgc', 'antilinkwa', 'setopen', 'setclose',
+          'setgoodbye', 'reject', 'onlyadmin', 'antidesah', 'blocksticker',
+          'antidelete', 'antiviewonce', 'antiedit', 'setelan', 'setdesk',
+          'antibot', 'pushkontak'];
+        // perintah grup yang AMAN untuk anggota biasa (hanya membaca data)
+        const grupAman = ['linkgc', 'listadmin', 'getbio', 'cekabsen', 'absen', 'piket', 'listpiket'];
+        if (m.isGroup && cmd.group && !grupAman.includes(cmd.name) && !isAdmin && !ownerMode) {
+          return m.reply('🛡️ Khusus admin grup!');
+        }
         if (adminOnly.includes(cmd.name) && !isAdmin && !ownerMode) {
           return m.reply('🛡️ Khusus admin grup!');
         }

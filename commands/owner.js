@@ -227,6 +227,11 @@ module.exports = {
     leave: {
       name: 'leave', desc: 'Bot keluar dari grup ini', usage: 'leave', owner: true, group: true,
       async run({ sock, m }) {
+        // pengaman: jangan pernah memanggil groupLeave di chat pribadi
+        if (!m.isGroup) return m.reply('❌ Perintah ini hanya bisa dipakai di dalam grup.');
+        if (typeof sock.groupLeave !== 'function') {
+          return m.reply('⚠️ Fitur keluar-grup tidak tersedia di sesi ini.');
+        }
         await m.reply('👋 Bye! Bot keluar dari grup.');
         await sock.groupLeave(m.chat);
       }

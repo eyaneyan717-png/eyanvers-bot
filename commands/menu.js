@@ -36,9 +36,6 @@ function pilihAngka(chat, angka, sender) {
 function blokNomor(items, judul, footer) {
   return '\n' + daftarNomor(items.map(it => ({ text: it.text })), { judul, footer });
 }
-module.exports._menuAngka = menuAngka;
-module.exports.tingkatMenu = tingkatMenu;
-module.exports.pilihAngka = pilihAngka;
 const fs = require('fs');
 const path = require('path');
 const cfg = require('../config');
@@ -628,6 +625,15 @@ module.exports = {
           const cmdsKat = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
           const PER_HAL_B = 22;
           const jmlHalB = Math.max(1, Math.ceil(cmdsKat.length / PER_HAL_B));
+          /* FIX: halaman di luar jangkauan dulu di-clamp DIAM-DIAM, jadi user
+             yang minta hal 14 dari 13 tetap melihat hal 13 dan mengira tombol
+             rusak. Sekarang diberi tahu. */
+          if (halamanDiminta > jmlHalB) {
+            return m.reply(
+              `📄 Kategori *${metaKat.title}* hanya punya *${jmlHalB} halaman*.\n\n` +
+              (jmlHalB > 1 ? `Buka halaman terakhir: *${cfg.prefix[0]}menu ${targetCat} ${jmlHalB}*` : `Ketik *${cfg.prefix[0]}menu ${targetCat}*`)
+            );
+          }
           const halB = Math.min(Math.max(1, halamanDiminta), jmlHalB);
           const potongB = cmdsKat.slice((halB - 1) * PER_HAL_B, halB * PER_HAL_B);
           const teksKat = menuBot.teksKategori({
@@ -654,8 +660,21 @@ module.exports = {
             if (halB < jmlHalB) pilihan.push({ cat: 'nav', judul: '➡️ HALAMAN BERIKUT', id: `${cfg.prefix[0]}menu ${targetCat} ${halB + 1}` });
             if (halB > 1) pilihan.push({ cat: 'nav', judul: '⬅️ HALAMAN SEBELUM', id: `${cfg.prefix[0]}menu ${targetCat} ${halB - 1}` });
             pilihan.push({ cat: 'utama', judul: '🔙 MENU UTAMA', id: `${cfg.prefix[0]}menu` });
-            if (pilihan.length < 3) pilihan.push({ ...semuaKat[0], id: `${cfg.prefix[0]}menu ${semuaKat[0].cat}` });
-            pilihan.splice(3);
+            /* FIX BUG: dulu di halaman 1/terakhir tombol ketiga diisi semuaKat[0]
+               yang kebetulan "MENU UTAMA" juga -> muncul DUA tombol MENU UTAMA.
+               Sekarang ambil kategori lain yang benar-benar berbeda. */
+            if (pilihan.length < 3) {
+              const lain = semuaKat.find(k => k.cat !== 'utama' && k.cat !== targetCat);
+              if (lain) pilihan.push({ ...lain, id: `${cfg.prefix[0]}menu ${lain.cat}` });
+            }
+            // buang duplikat judul/id, maksimal 3 tombol (batas WhatsApp)
+            const unik = [];
+            for (const p2 of pilihan) {
+              const kunci = String(p2.judul).replace(/[^A-Za-z ]/g, '').trim().toLowerCase();
+              if (!unik.some(u => String(u.judul).replace(/[^A-Za-z ]/g, '').trim().toLowerCase() === kunci)) unik.push(p2);
+            }
+            pilihan.length = 0;
+            pilihan.push(...unik.slice(0, 3));
             await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
               text: `📂 *${metaKat.emoji} ${metaKat.title}* — ${cmdsKat.length} perintah\n\n_Tap tombol atau balas nomornya._`,
               footer: `${cfg.botName} • halaman ${halB}/${jmlHalB}`,
@@ -2108,5 +2127,6 @@ module.exports = {
 
 // helper untuk stopgame: bersihkan sesi tebakfitur
 module.exports._stopFitur = (chat) => fiturSessions.delete(chat);
+module.exports._menuAngka = menuAngka;
 module.exports.tingkatMenu = tingkatMenu;
 module.exports.pilihAngka = pilihAngka;
