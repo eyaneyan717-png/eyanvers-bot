@@ -198,7 +198,7 @@ module.exports = {
       async run({ sock, m }) {
         const meta = await sock.groupMetadata(m.chat);
         const g = db.group(m.chat);
-        await m.reply(`🏘️ *INFO GRUP*\n\n📌 Nama: ${meta.subject}\n🆔 ID: ${meta.id}\n👥 Member: ${meta.participants.length}\n👑 Admin: ${meta.participants.filter(p => p.admin).length}\n📅 Dibuat: ${new Date(meta.creation * 1000).toLocaleDateString('id-ID')}\n\n*Pengaturan Bot:*\n👋 Welcome: ${g.welcome ? 'ON' : 'OFF'}\n🔗 Anti-link: ${g.antilink ? 'ON' : 'OFF'}\n🛡️ Anti-spam: ${g.antispam ? 'ON' : 'OFF'}\n🕌 Adzan: ${g.adzan ? 'ON (' + g.city + ')' : 'OFF'}`);
+        await m.reply(`🏘️ *INFO GRUP*\n\n📌 Nama: ${meta.subject}\n🆔 ID: ${meta.id || m.chat}\n👥 Member: ${meta.participants.length}\n👑 Admin: ${meta.participants.filter(p => p.admin).length}\n📅 Dibuat: ${new Date(meta.creation * 1000).toLocaleDateString('id-ID')}\n\n*Pengaturan Bot:*\n👋 Welcome: ${g.welcome ? 'ON' : 'OFF'}\n🔗 Anti-link: ${g.antilink ? 'ON' : 'OFF'}\n🛡️ Anti-spam: ${g.antispam ? 'ON' : 'OFF'}\n🕌 Adzan: ${g.adzan ? 'ON (' + g.city + ')' : 'OFF'}`);
       }
     },
 

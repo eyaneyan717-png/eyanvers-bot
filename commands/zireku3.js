@@ -335,9 +335,25 @@ module.exports = {
         } catch (e) { await m.reply('Avatar tidak tersedia (privasi).'); }
       } },
     couple: { name: 'couple', desc: 'Cek persentase kecocokan', usage: `${P}couple @a @b`, category: 'grup',
-      async run({ m }) {
-        const a = (m.mentionedJid || [])[0] || m.sender;
-        const b = (m.mentionedJid || [])[1] || m.chat;
+      async run({ sock, m }) {
+        /* BUG YANG DIPERBAIKI: dulu orang kedua diambil dari m.chat.
+           Di grup, m.chat adalah ID GRUP (120363...@g.us), sehingga yang
+           tampil adalah deretan angka acak, bukan nama orang.
+           Sekarang: pakai tag ke-2, kalau tidak ada ambil peserta grup lain;
+           kalau tetap tidak ada (chat pribadi), minta tag. */
+        const tag = (m.mentions && m.mentions.length ? m.mentions : (m.mentionedJid || []));
+        const a = tag[0] || m.sender;
+        let b = tag[1];
+        if (!b && m.isGroup) {
+          try {
+            const meta = await sock.groupMetadata(m.chat);
+            const lain = (meta.participants || []).map(x => x.id).filter(id => id && id !== a);
+            b = lain[Math.floor(Math.random() * lain.length)];
+          } catch (_) {}
+        }
+        if (!b) {
+          return m.reply('💞 *COUPLE*\n\nTag dua orang atau tag satu orang untuk dipasangkan denganmu.\nContoh: *.couple @628xxx*');
+        }
         const n = (String(a) + String(b)).split('').reduce((x, c) => x + c.charCodeAt(0), 0);
         const persen = (n % 60) + 40;
         await m.reply(`💞 *COUPLE*\n\n@${String(a).split('@')[0]} ❤️ @${String(b).split('@')[0]}\n\nKecocokan: *${persen}%* ${persen > 80 ? '🔥 jodoh!' : persen > 60 ? '😍 cocok' : '🙂 lumayan'}`);
