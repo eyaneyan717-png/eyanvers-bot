@@ -363,6 +363,12 @@ module.exports = {
         const d = db.load();
         const sub = (args[0] || '').toLowerCase();
         if (sub === 'off') {
+          if (m.isGroup) {
+            const gM = db.group(m.chat);
+            gM.mentionReply = null;
+            db.save();
+            return m.reply('🔕 Balasan mention untuk grup ini dimatikan.');
+          }
           d.mentionReply = null;
           db.save();
           return m.reply('🔕 Balasan mention dimatikan.');
@@ -371,6 +377,15 @@ module.exports = {
           return m.reply(`📣 Balasan mention saat ini:\n${d.mentionReply ? `"${d.mentionReply}"` : '(belum diatur / nonaktif)'}\n\nAtur: *${cfg.prefix[0]}setmention Halo! Ada yang bisa dibantu?*`);
         }
         if (!arg) return m.reply(`Atur balasan otomatis saat bot di-mention!\nContoh: *${cfg.prefix[0]}setmention Halo! Ketik .menu ya!*\nMatikan: *${cfg.prefix[0]}setmention off*`);
+        /* Kalau dijalankan DI GRUP, simpan khusus grup itu supaya tiap grup
+           bisa punya balasan sendiri (dulu selalu global -> setelan satu grup
+           menimpa grup lain). Di chat pribadi tetap global. */
+        if (m.isGroup) {
+          const gM = db.group(m.chat);
+          gM.mentionReply = arg;
+          db.save();
+          return m.reply(`📣 Balasan mention grup ini diatur:\n"${arg}"\n\nSaat bot di-tag di grup ini, bot membalas itu.\nMatikan: *${cfg.prefix[0]}setmention off*`);
+        }
         d.mentionReply = arg;
         db.save();
         return panel.sendInteractive(sock, m.chat, {
