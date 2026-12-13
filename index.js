@@ -902,6 +902,15 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
       } catch (_) {}
       if (cmd.owner && !ownerMode) return m.reply('👑 Perintah ini khusus owner!');
 
+      /* ===== MODE PERAWATAN — PENEGAKAN =====
+         BUG YANG DIPERBAIKI: `.maintenance on` dulu hanya menyimpan setelan
+         (bahkan ke objek yang salah), tanpa satu baris pun yang menegakkannya.
+         Sekarang: saat maintenance ON, SEMUA perintah non-owner diblokir
+         kecuali `.maintenance off` supaya owner tetap bisa mematikan. */
+      if (settings.maintenance && !ownerMode && cmd.name !== 'maintenance') {
+        return m.reply('🔧 *MODE PERAWATAN*\n\nBot sedang diperbaiki. Coba lagi nanti ya 🙏');
+      }
+
       /* ===== FIX BUG: MODE "ONLYADMIN" TIDAK PERNAH DIPAKSA =====
          Perintah .onlyadmin menyimpan setelan, tapi tidak ada kode yang
          MEMBACANYA -> fiturnya seakan tidak ada. Sekarang ditegakkan di sini. */

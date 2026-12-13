@@ -580,30 +580,43 @@ cmd.revoke = { name: 'revoke', desc: 'Ganti link grup (reset invite)', usage: P 
     } catch (e) { return m.reply('⚠️ Gagal mereset link: ' + String(e.message).slice(0, 70)); }
   } };
 
+/* BUG YANG DIPERBAIKI: ketiga perintah ini menulis ke `db.setting` (TUNGGAL),
+   padahal seluruh bot membaca `db.settings` (JAMAK) lewat db.settings().
+   Akibatnya nama bot / nama owner / mode perawatan tersimpan ke objek yang
+   tidak pernah dibaca siapa pun -> perintah terasa "tidak berefek".
+   Sekarang ditulis ke settings() yang benar, lalu diterapkan ke cfg.runtime. */
 cmd.setbotname = { name: 'setbotname', desc: 'Ubah nama bot', usage: P + 'setbotname <nama>', category: 'owner', owner: true,
   async run({ m }) {
     const nama = String(m.arg || '').trim();
     if (!nama) return m.reply('Contoh: *' + P + 'setbotname Zireku Bot*');
-    const d = db.load(); d.setting = d.setting || {};
-    d.setting.botName = nama.slice(0, 30); db.save();
-    return m.reply('✅ Nama bot diubah jadi *' + d.setting.botName + '* (aktif setelah restart).');
+    const st = db.settings();
+    st.botName = nama.slice(0, 30);
+    db.save();
+    cfg.botName = st.botName; // langsung berlaku, tidak perlu restart
+    return m.reply('✅ Nama bot diubah jadi *' + st.botName + '*.');
   } };
 
 cmd.setownername = { name: 'setownername', desc: 'Ubah nama owner bot', usage: P + 'setownername <nama>', category: 'owner', owner: true,
   async run({ m }) {
     const nama = String(m.arg || '').trim();
     if (!nama) return m.reply('Contoh: *' + P + 'setownername Eyan*');
-    const d = db.load(); d.setting = d.setting || {};
-    d.setting.ownerName = nama.slice(0, 30); db.save();
-    return m.reply('✅ Nama owner diubah jadi *' + d.setting.ownerName + '*.');
+    const st = db.settings();
+    st.ownerName = nama.slice(0, 30);
+    db.save();
+    cfg.ownerName = st.ownerName;
+    return m.reply('✅ Nama owner diubah jadi *' + st.ownerName + '*.');
   } };
 
 cmd.maintenance = { name: 'maintenance', desc: 'Mode perawatan bot (on/off)', usage: P + 'maintenance on|off', category: 'owner', owner: true,
   async run({ m }) {
-    const d = db.load(); d.setting = d.setting || {};
+    // BUG YANG DIPERBAIKI: dulu menulis ke db.setting (tunggal) -> tidak pernah
+    // dibaca, sekaligus TIDAK ADA penegakan sama sekali. Sekarang tersimpan di
+    // db.settings dan benar-benar memblokir perintah non-owner (lihat index.js).
+    const st = db.settings();
     const mode = String(m.arg || '').toLowerCase();
-    if (!/^(on|off)$/.test(mode)) return m.reply('Status: *' + (d.setting.maintenance ? 'ON' : 'OFF') + '*\nUbah: *' + P + 'maintenance on* / *off*');
-    d.setting.maintenance = mode === 'on'; db.save();
+    if (!/^(on|off)$/.test(mode)) return m.reply('Status: *' + (st.maintenance ? 'ON' : 'OFF') + '*\nUbah: *' + P + 'maintenance on* / *off*');
+    st.maintenance = mode === 'on';
+    db.save();
     return m.reply(mode === 'on' ? '🔧 Mode perawatan *AKTIF* — perintah non-owner dimatikan.' : '✅ Mode perawatan *NONAKTIF*.');
   } };
 
