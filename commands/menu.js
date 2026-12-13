@@ -113,17 +113,30 @@ async function kirimBanner(sock, m, cat, text) {
     sisa = caption.slice(potong).trim();
     caption = caption.slice(0, potong).trim();
   }
-  const live = bannerLivePath(cat);
-  if (live) {
-    try {
-      await sock.sendMessage(m.chat, {
-        video: fs.readFileSync(live), caption,
-        gifPlayback: true, mimetype: 'video/mp4'
-      }, { quoted: m.raw });
+  /* =====================================================================
+   * BANNER FOTO KARAKTER ANIME (bukan video lagi, permintaan user).
+   * Tiap kategori memakai salah satu dari 4 foto anime asli 16:9.
+   * Semua file di assets/banners-anime/ — JANGAN pakai .mp4 di sini.
+   * ===================================================================== */
+  const FOTO_ANIME = {
+    utama: 'karakter.jpg', ai: 'kota-malam.jpg', game: 'kota-malam.jpg',
+    sticker: 'sakura.jpg', downloader: 'senja-jepang.jpg', tools: 'sakura.jpg',
+    grup: 'karakter.jpg', ekonomi: 'kota-malam.jpg', rpg: 'senja-jepang.jpg',
+    pokemon: 'sakura.jpg', islami: 'senja-jepang.jpg', anime: 'karakter.jpg',
+    fun: 'sakura.jpg', user: 'karakter.jpg', toko: 'kota-malam.jpg',
+    owner: 'senja-jepang.jpg', info: 'karakter.jpg'
+  };
+  const kunciAnime = (CATEGORY_ALIAS[cat] || cat);
+  const namaFile = FOTO_ANIME[kunciAnime] || 'karakter.jpg';
+  const jalurFoto = path.join(__dirname, '..', 'assets', 'banners-anime', namaFile);
+  try {
+    if (fs.existsSync(jalurFoto)) {
+      await sock.sendMessage(m.chat, { image: fs.readFileSync(jalurFoto), caption }, { quoted: m.raw });
       if (sisa) await m.reply(sisa);
       return true;
-    } catch (_) {}
-  }
+    }
+  } catch (_) {}
+
   const img = loadBanner(cat);
   if (img) {
     await sock.sendMessage(m.chat, { image: img, caption }, { quoted: m.raw });
@@ -466,28 +479,50 @@ module.exports = {
             // 1) video live (kalau ada) / gambar banner 16:9
             let terkirimMedia = false;
             try {
-              const vidPath = bannerLivePath('utama');
-              if (vidPath) {
-                await sock.sendMessage(m.chat, { video: fs.readFileSync(vidPath), gifPlayback: true, caption: teks }, { quoted: m.raw });
+              /* FOTO BANNER KARAKTER ANIME (permintaan user: ganti banner live
+                 dengan foto banner karakter anime). Tidak ada .mp4 lagi. */
+              const fotoAnime = path.join(__dirname, '..', 'assets', 'banners-anime', 'karakter.jpg');
+              const dipakai = fs.existsSync(fotoAnime) ? fotoAnime : null;
+              if (dipakai) {
+                await sock.sendMessage(m.chat, { image: fs.readFileSync(dipakai), caption: teks }, { quoted: m.raw });
                 terkirimMedia = true;
               } else {
-                const img = loadBanner('utama');           // sudah Buffer
+                const img = loadBanner('utama');
                 if (img) { await sock.sendMessage(m.chat, { image: img, caption: teks }, { quoted: m.raw }); terkirimMedia = true; }
               }
             } catch (_) {}
             if (!terkirimMedia) await m.reply(teks);
 
-            // 2) TOMBOL quick-reply (bukan poll) — kategori populer
+            /* =================================================================
+             * PANEL "📂 BUKA MENU" — KONSEP AWAL (dari screenshot user)
+             *
+             * Bentuk yang diinginkan: judul "📂 BUKA MENU", subjudul
+             * "Pilih salah satu", lalu daftar kategori bernomor dengan radio
+             * button, dan tombol "Pilih" di bawah.
+             *
+             * TIDAK BOLEH dobel: selectButton() kini mengosongkan `header`,
+             * jadi tiap baris hanya tampil SEKALI (dulu header=title ->
+             * WA merender dua baris untuk kategori yang sama).
+             * ================================================================= */
             try {
               await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
-                text: `📂 *BUKA KATEGORI*\n\nTap salah satu tombol, atau balas nomornya (1–${daftarKat.length}).`,
-                footer: `${cfg.botName} • ${unikBot.length} fitur • ${daftarKat.length} kategori`,
-                buttons: menuBot.tombolKategori(
-                  daftarKat.filter(k => ['game', 'sticker', 'ai'].includes(k.cat)).concat(daftarKat),
-                  cfg.prefix[0]
-                )
+                /* JUDUL HANYA SEKALI: judul ada di `title` tombol select
+                   ("📂 BUKA MENU"). Teks ini TIDAK mengulang judul dan TIDAK
+                   mengulang "Pilih salah satu" (itu sectionTitle). */
+                text: '👇 Ketuk lalu pilih kategori yang ingin dibuka.',
+                footer: `${cfg.botName} • ${unikBot.length} fitur`,
+                buttons: [{
+                  type: 'select',
+                  title: '📂 BUKA MENU',
+                  sectionTitle: 'Pilih salah satu',
+                  rows: daftarKat.map((k, i) => ({
+                    id: `${cfg.prefix[0]}menu ${k.cat}`,
+                    title: `${i + 1}. ${menuBot.EMOJI_KAT[k.cat] || '📁'} ${k.judul}${k.jumlah != null ? ' (' + k.jumlah + ')' : ''}`,
+                    description: `Kategori ${i + 1} dari ${daftarKat.length}`
+                  }))
+                }]
               }, m.raw);
-            } catch (_) {}
+            } catch (e) { console.warn('[MENU] panel buka menu gagal:', e.message.slice(0, 70)); }
             return;
           }
           if (gayaMenu === 'teks') {
@@ -583,6 +618,54 @@ module.exports = {
             } catch (_) {}
             if (!liveOk) await m.reply(buildMenuRingkas(registry, null));
           }
+        } else if ((db.settings().menuStyle || 'bot') === 'bot' ||
+                   ['empatbot', '4bot'].includes(db.settings().menuStyle)) {
+          /* ===== GAYA 4 BOT UNTUK SATU KATEGORI =====
+             Dulu jalur ini selalu jatuh ke "banner + kartu" = DUA gambar
+             (keluhan: ".menu game" kirim 2 gambar). Sekarang: SATU foto
+             anime + teks daftar perintah bernomor + tombol quick-reply. */
+          const metaKat = CATEGORY_META[targetCat];
+          const cmdsKat = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
+          const PER_HAL_B = 22;
+          const jmlHalB = Math.max(1, Math.ceil(cmdsKat.length / PER_HAL_B));
+          const halB = Math.min(Math.max(1, halamanDiminta), jmlHalB);
+          const potongB = cmdsKat.slice((halB - 1) * PER_HAL_B, halB * PER_HAL_B);
+          const teksKat = menuBot.teksKategori({
+            judul: metaKat.title, emoji: metaKat.emoji,
+            prefix: cfg.prefix[0], cmds: potongB,
+            halaman: halB, totalHalaman: jmlHalB, ringkas: true
+          });
+          // nomor tetap bisa dibalas (jalur simpanTingkat di index.js)
+          simpanTingkat(m.chat, 'kategori:' + targetCat, cmdsKat.map(c => ({
+            id: `${cfg.prefix[0]}${c.name}`,
+            text: `${cfg.prefix[0]}${c.name} — ${(c.desc || '').slice(0, 32)}`
+          })));
+          try {
+            await kirimBanner(sock, m, targetCat, teksKat);
+          } catch (_) { await m.reply(teksKat); }
+          // tombol kategori populer (quick-reply) — 1 pesan, tanpa poll
+          try {
+            const semuaKat = Object.entries(CATEGORY_META)
+              .map(([cat, meta2]) => ({ cat, judul: meta2.title,
+                jumlah: uniqueCommands(registry).filter(c => c.category === cat && !c.hidden).length }))
+              .filter(k => k.jumlah > 0 && k.cat !== targetCat);
+            // tombol: navigasi halaman (bila ada) + kembali ke menu utama
+            const pilihan = [];
+            if (halB < jmlHalB) pilihan.push({ cat: 'nav', judul: '➡️ HALAMAN BERIKUT', id: `${cfg.prefix[0]}menu ${targetCat} ${halB + 1}` });
+            if (halB > 1) pilihan.push({ cat: 'nav', judul: '⬅️ HALAMAN SEBELUM', id: `${cfg.prefix[0]}menu ${targetCat} ${halB - 1}` });
+            pilihan.push({ cat: 'utama', judul: '🔙 MENU UTAMA', id: `${cfg.prefix[0]}menu` });
+            if (pilihan.length < 3) pilihan.push({ ...semuaKat[0], id: `${cfg.prefix[0]}menu ${semuaKat[0].cat}` });
+            pilihan.splice(3);
+            await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
+              text: `📂 *${metaKat.emoji} ${metaKat.title}* — ${cmdsKat.length} perintah\n\n_Tap tombol atau balas nomornya._`,
+              footer: `${cfg.botName} • halaman ${halB}/${jmlHalB}`,
+              buttons: pilihan.map(k => ({
+                type: 'reply', title: String(k.judul).slice(0, 20),
+                id: k.id
+              }))
+            }, m.raw);
+          } catch (e) { console.warn('[MENU] tombol kategori gagal:', e.message.slice(0, 60)); }
+          return;
         } else {
           // banner live (video) + ringkasan teks singkat
           const banner = loadBanner(targetCat);
