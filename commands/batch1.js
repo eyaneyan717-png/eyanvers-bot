@@ -345,20 +345,18 @@ module.exports = {
 
     fakechat: {
       name: 'fakechat', desc: '💬 Buat screenshot chat palsu iOS', usage: 'fakechat <nama>|<pesan>',
-      alias: ['iqc', 'chatpalsu'],
+      alias: ['chatpalsu'],
       async run({ sock, m, arg }) {
         if (!arg) return m.reply(`Contoh:\n${P()}fakechat Budi|Halo, apa kabar?`);
         const [nama, ...sisa] = arg.split('|');
         const pesan = sisa.join('|').trim() || 'Halo';
         await m.react('💬');
         try {
-          const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
-          const buf = await teksKePng({
-            judul: potong((nama || 'Chat').trim(), 20),
-            isi: `${potong(pesan, 200)}\n\n${jam} ✓✓`,
-            warna: '#0b1220', aksen: '#25d366', lebar: 720, tinggi: 420
-          });
-          await sock.sendMessage(m.chat, { image: buf, caption: `💬 *FAKE CHAT*` }, { quoted: m.raw });
+          /* TUGAS 25: dulu kartu SVG gradient -> sekarang screenshot chat iOS
+             asli dari engine zireku-canvas (bubble + jam + wallpaper). */
+          const ios = require('../lib/ios-mockup');
+          const buf = await ios.iqc({ teks: potong(pesan, 300), jam: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(':', '.') });
+          await sock.sendMessage(m.chat, { image: buf, caption: `💬 *FAKE CHAT* — ${potong((nama || 'Chat').trim(), 20)}` }, { quoted: m.raw });
         } catch (e) { return m.reply('Gagal render: ' + e.message.slice(0, 80)); }
       }
     },

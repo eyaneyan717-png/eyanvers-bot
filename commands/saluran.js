@@ -205,7 +205,8 @@ module.exports = {
         let gambar = null;
         try { gambar = fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg')); } catch (_) {}
         const kartu = await ios.infoSaluran({
-          nama: s.nama, pengikut: 'Saluran WhatsApp resmi',
+          nama: s.nama, pengikut: '',
+          subtitle: 'Saluran WhatsApp resmi · dikelola ' + (cfg.botName || 'bot'),
           deskripsi: `Ikuti saluran resmi ${cfg.botName} untuk pengumuman fitur baru, update, dan tips pemakaian bot.`,
           stat1: ['Fitur', String([...new Set([...require('./index').values()].map(c => c.name))].length)],
           stat2: ['Status', 'Aktif'],

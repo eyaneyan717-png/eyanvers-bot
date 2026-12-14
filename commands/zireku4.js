@@ -8,6 +8,13 @@ const db = require('../lib/database');
 const P = cfg.prefix[0];
 const kur = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 const acak = (a) => a[Math.floor(Math.random() * a.length)];
+/* nomor WA & @sosmed untuk slot kontak di template poster (QRIS/StokAkun/Testi) */
+const nomorWA = () => {
+  const n = String(cfg.ownerNumber || '').replace(/\D/g, '');
+  if (n.length < 10) return '';
+  return n.startsWith('62') ? `+62 ${n.slice(2, 5)}-${n.slice(5, 9)}-${n.slice(9)}` : '+' + n;
+};
+const sosmedBot = () => cfg.sosmed || process.env.SOSMED || ('@' + String(cfg.botName || 'eyanvers').toLowerCase());
 
 function dompet(m) {
   const d = db.load();
@@ -82,7 +89,7 @@ module.exports = {
         const nominal = parseInt(String((args || []).join('')).replace(/\D/g, ''), 10) || 0;
         const merchant = ((args || []).filter(a => /[a-zA-Z]/.test(a)).join(' ') || cfg.botName).toUpperCase();
         await m.react('💳');
-        const buf = await ios.qris({ merchant, kota: 'PEKANBARU', nominal, nmid: 'ID' + String(Date.now()).slice(-13), acuan: 'INV-' + String(Date.now()).slice(-6) });
+        const buf = await ios.qris({ merchant, kota: (cfg.kota || 'PEKANBARU').toUpperCase(), nominal, nmid: 'ID' + String(Date.now()).slice(-13), acuan: 'INV-' + String(Date.now()).slice(-6), nomor: nomorWA(), sosmed: sosmedBot() });
         await sock.sendMessage(m.chat, { image: buf, caption: `💳 *QRIS* — ${nominal ? kur(nominal) : 'nominal bebas'}` }, { quoted: m.raw });
       } },
     bikinstokakun: { name: 'bikinstokakun', desc: 'Katalog stok akun (nama tokomu)', usage: `${P}bikinstokakun Netflix, 35000, 4`, category: 'tools',
@@ -91,7 +98,7 @@ module.exports = {
         const teks = (args || []).join(' ').trim();
         if (!teks) return m.reply('Format: ' + P + 'bikinstokakun Netflix, 35000, 4');
         const items = teks.split(/\n|\|/).map(b => { const p = b.split(',').map(x => x.trim()); return { nama: p[0] || '-', harga: p[1] ? kur(String(p[1]).replace(/\D/g, '')) : '-', stok: parseInt(p[2], 10) || 0 }; });
-        const buf = await ios.stokAkun({ items, jam: new Date().toTimeString().slice(0, 5).replace(':', '.'), judul: 'STOK AKUN' });
+        const buf = await ios.stokAkun({ items, jam: new Date().toTimeString().slice(0, 5).replace(':', '.'), judul: 'STOK AKUN', toko: (cfg.botName || 'STORE').toUpperCase() + ' STORE', nomor: nomorWA(), sosmed: sosmedBot() });
         await sock.sendMessage(m.chat, { image: buf, caption: '📦 Katalog stok' }, { quoted: m.raw });
       } },
     bikintesti: { name: 'bikintesti', desc: 'Kartu testimoni pelanggan (nama tokomu)', usage: `${P}bikintesti Rina: mantap`, category: 'tools',
@@ -100,7 +107,7 @@ module.exports = {
         const teks = (args || []).join(' ').trim();
         if (!teks) return m.reply('Format: ' + P + 'bikintesti Rina: mantap | Budi: aman');
         const items = teks.split('|').map(x => { const c = x.match(/^([^:]{1,20}):\s*(.+)$/); return c ? { nama: c[1], isi: c[2], rating: '5.0', tanggal: 'baru saja' } : { nama: 'Pembeli', isi: x.trim(), rating: '5.0', tanggal: 'baru saja' }; });
-        const buf = await ios.testi({ items, jam: new Date().toTimeString().slice(0, 5).replace(':', '.') });
+        const buf = await ios.testi({ items, jam: new Date().toTimeString().slice(0, 5).replace(':', '.'), nomor: nomorWA(), nama: sosmedBot(), web: sosmedBot() });
         await sock.sendMessage(m.chat, { image: buf, caption: '✅ Testimoni' }, { quoted: m.raw });
       } },
     clubquotes: { name: 'clubquotes', desc: 'Kutipan 4:5 (nama tokomu)', usage: `${P}clubquotes teks | tema`, category: 'tools',
@@ -111,46 +118,84 @@ module.exports = {
         const buf = await ios.clubQuote({ teks: mentah.replace(/\b(hijau|biru|ungu|emas|merah)\b/gi, '').trim(), penulis: m.pushName || cfg.ownerName, klub: cfg.botName.toUpperCase(), jam: new Date().toTimeString().slice(0, 5).replace(':', '.'), tema });
         await sock.sendMessage(m.chat, { image: buf, caption: `🏆 Club Quote (${tema})` }, { quoted: m.raw });
       } },
-    fakechios: { name: 'fakechios', alias: ['fakech'], desc: 'Chat pribadi iOS palsu', usage: `${P}fakechios Rina: halo | Budi: hai`, category: 'tools',
+    fakechios: { name: 'fakechios', alias: ['fakech'], desc: 'Screenshot chat pribadi iOS (banyak bubble)', usage: `${P}fakechios Rina: halo | Budi: hai`, category: 'tools',
       async run({ sock, m, args }) {
         const ios = require('../lib/ios-mockup');
         const teks = (args || []).join(' ').trim();
         if (!teks) return m.reply('Format: ' + P + 'fakechios Rina: halo | Budi: hai');
-        const pesan = teks.split('|').map((x, i) => { const c = x.match(/^([^:]{1,20}):\s*(.+)$/); return c ? { nama: c[1], teks: c[2], jam: '21.' + String(20 + i) } : { dariSaya: i % 2 === 1, teks: x.trim(), jam: '21.' + String(20 + i) }; });
-        const buf = await ios.fakeGC({ judul: 'Chat Pribadi', pesan, jam: '21.20' });
+        const bagian = teks.split('|').map(x => x.trim()).filter(Boolean).slice(0, 10);
+        const SAYA = /^(saya|aku|gue|gw|me|bot|admin)$/i;
+        const pesan = bagian.map((x, i) => {
+          const c = x.match(/^([^:]{1,20}):\s*(.+)$/);
+          if (c) return SAYA.test(c[1].trim()) ? { dariSaya: true, teks: c[2], jam: '21.' + String(20 + i) } : { nama: c[1], teks: c[2], jam: '21.' + String(20 + i) };
+          return { dariSaya: i % 2 === 1, teks: x, jam: '21.' + String(20 + i) };
+        });
+        const lawan = (pesan.find(p => p.nama) || {}).nama || (m.pushName || 'Kontak');
+        const buf = await ios.chatHP({ judul: lawan, sub: 'online', grup: false, pesan, jam: '21.20' });
         await sock.sendMessage(m.chat, { image: buf, caption: '💬 Chat iOS' }, { quoted: m.raw });
       } },
-    fakegcios: { name: 'fakegcios', alias: ['fakegc2'], desc: 'Chat grup iOS palsu', usage: `${P}fakegcios Rina: halo | Budi: hai`, category: 'tools',
+    fakegcios: { name: 'fakegcios', alias: ['fakegc2'], desc: 'Screenshot chat grup iOS (banyak bubble)', usage: `${P}fakegcios Rina: halo | Budi: hai`, category: 'tools',
       async run({ sock, m, args }) {
         const ios = require('../lib/ios-mockup');
         const teks = (args || []).join(' ').trim();
         if (!teks) return m.reply('Format: ' + P + 'fakegcios Rina: halo | Budi: hai');
-        const pesan = teks.split('|').map((x, i) => { const c = x.match(/^([^:]{1,20}):\s*(.+)$/); return c ? { nama: c[1], teks: c[2], jam: '21.' + String(20 + i) } : { dariSaya: i % 2 === 1, teks: x.trim(), jam: '21.' + String(20 + i) }; });
-        const buf = await ios.fakeGC({ judul: 'Grup ' + cfg.botName, pesan, jam: '21.20' });
+        const bagian = teks.split('|').map(x => x.trim()).filter(Boolean).slice(0, 10);
+        const SAYA = /^(saya|aku|gue|gw|me|bot|admin)$/i;
+        const pesan = bagian.map((x, i) => {
+          const c = x.match(/^([^:]{1,20}):\s*(.+)$/);
+          if (c) return SAYA.test(c[1].trim()) ? { dariSaya: true, teks: c[2], jam: '21.' + String(20 + i) } : { nama: c[1], teks: c[2], jam: '21.' + String(20 + i) };
+          return { dariSaya: i % 2 === 1, teks: x, jam: '21.' + String(20 + i) };
+        });
+        const buf = await ios.chatHP({ judul: 'Grup ' + cfg.botName, sub: 'Grup WhatsApp', grup: true, pesan, jam: '21.20' });
         await sock.sendMessage(m.chat, { image: buf, caption: '👥 Chat grup iOS' }, { quoted: m.raw });
       } },
-    fakettvt: { name: 'fakettv', alias: ['fakettvt'], desc: 'Tangkapan layar siaran TV', usage: `${P}fakettv <judul> | <isi berita>`, category: 'tools',
+    fakettvt: { name: 'fakettvt', alias: ['fakettv', 'faketiktok'], desc: 'Mockup video TikTok (avatar, like, komentar, caption)', usage: `${P}fakettvt @nama | caption  (atau reply foto/video)`, category: 'tools',
       async run({ sock, m, args }) {
         const ios = require('../lib/ios-mockup');
-        const teks = (args || []).join(' ').trim() || 'BREAKING NEWS | Bot WhatsApp kini punya 865 fitur.';
-        const [judul, isi] = teks.split('|').map(x => (x || '').trim());
-        const buf = await ios.kartuIOS({
-          judul: 'Siaran TV', avatarNama: judul || 'BREAKING NEWS', subjudul: 'LIVE • ' + new Date().toTimeString().slice(0, 5),
-          barisInfo: [['Berita', (isi || teks).slice(0, 40)]],
-          jam: new Date().toTimeString().slice(0, 5).replace(':', '.')
+        const teks = (args || []).join(' ').trim();
+        const [namaRaw, ...sisa] = teks.split('|');
+        let nama = (namaRaw || '').trim(), caption = sisa.join('|').trim();
+        if (!teks.includes('|')) {
+          // tanpa "|": "@handle" sendirian → nama; selain itu seluruh teks jadi caption
+          if (/^@\w+$/.test(nama)) caption = ''; else { caption = nama; nama = ''; }
+        }
+        if (!nama) nama = '@' + String(m.pushName || cfg.ownerName || 'eyanvers').toLowerCase().replace(/\s+/g, '');
+        if (!caption) caption = 'setup gaming aesthetic 2026 #fyp';
+        let video = null;
+        try {
+          const md = await ambilMedia(m);
+          if (md && /image/i.test(md.type)) video = md.buf;
+          else if (md && /video/i.test(md.type)) {
+            // ambil 1 frame dari video via ffmpeg
+            const fs = require('fs'), inp = tmp('mp4'), out = tmp('png');
+            fs.writeFileSync(inp, md.buf);
+            try { await ff(['-i', inp, '-frames:v', '1', '-vf', 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280', out]); video = fs.readFileSync(out); }
+            catch (_) {} finally { try { fs.unlinkSync(inp); } catch (_) {} try { fs.unlinkSync(out); } catch (_) {} }
+          }
+        } catch (_) {}
+        const buf = await ios.fakeTT({
+          video, teks: caption, nama,
+          suka: String(1200 + Math.floor(Math.random() * 90000)),
+          komentar: String(40 + Math.floor(Math.random() * 900)),
+          bagikan: String(10 + Math.floor(Math.random() * 400)),
+          avatar: null
         });
-        await sock.sendMessage(m.chat, { image: buf, caption: '📺 Siaran TV' }, { quoted: m.raw });
+        await sock.sendMessage(m.chat, { image: buf, caption: '📱 Mockup TikTok' }, { quoted: m.raw });
       } },
-    iqontact: { name: 'iqontact', alias: ['iqcontact'], desc: 'Kartu kontak iOS', usage: `${P}iqontact 6281234`, category: 'tools',
+    iqontact: { name: 'iqontact', alias: ['iqcontact'], desc: 'Layar Info Kontak iOS (nama + nomor)', usage: `${P}iqontact Dimas 6281234567890`, category: 'tools',
       async run({ sock, m, args }) {
         const ios = require('../lib/ios-mockup');
-        const nomor = String((args || []).join('')).replace(/\D/g, '') || String(m.sender).split('@')[0];
-        const buf = await ios.infoSaluran({
-          nama: '+' + (nomor.startsWith('0') ? '62' + nomor.slice(1) : nomor), pengikut: 'Kontak WhatsApp',
-          deskripsi: 'Kartu kontak dibuat oleh ' + cfg.botName, stat1: ['Status', 'Aktif'], stat2: ['Sumber', 'WhatsApp'],
-          jam: new Date().toTimeString().slice(0, 5).replace(':', '.'), tipe: 'Kontak'
-        });
-        await sock.sendMessage(m.chat, { image: buf, caption: '📇 Kartu kontak' }, { quoted: m.raw });
+        const mentah = (args || []).join(' ').trim();
+        const digit = mentah.replace(/\D/g, '');
+        const namaArg = mentah.replace(/[\d+\-()]/g, ' ').replace(/\s+/g, ' ').trim();
+        const nomor = (digit || String(m.sender || '').split('@')[0].split(':')[0] || '').replace(/\D/g, '');
+        const nomorTampil = nomor ? (nomor.startsWith('0') ? '62' + nomor.slice(1) : nomor) : '';
+        let tampil = nomorTampil;
+        if (tampil.startsWith('62')) tampil = `+62 ${tampil.slice(2, 5)}-${tampil.slice(5, 9)}-${tampil.slice(9)}`;
+        else if (tampil) tampil = '+' + tampil;
+        const nama = namaArg || (m.pushName && mentah.includes('@') ? m.pushName : '') || (m.pushName && !digit ? m.pushName : '') || 'Kontak';
+        const buf = await ios.iqontact({ nama, nomor: tampil, jam: new Date().toTimeString().slice(0, 5).replace(':', '.') });
+        await sock.sendMessage(m.chat, { image: buf, caption: `📇 Kontak — ${nama}` }, { quoted: m.raw });
       } },
 
     /* ==================== CONVERTER & AUDIO ==================== */
@@ -469,31 +514,27 @@ module.exports = {
       } },
     'fakecall': { name: 'fakecall', desc: 'Tangkapan layar panggilan masuk palsu', usage: `${P}fakecall <nama>`, category: 'tools',
       async run({ sock, m, args }) {
-        const nama = (args || []).join(' ') || 'Eyan';
+        const nama = (args || []).join(' ').trim() || 'Eyan';
         const ios = require('../lib/ios-mockup');
-        const buf = await ios.kartuIOS({
-          judul: 'Panggilan Masuk', avatarNama: nama, subjudul: 'panggilan WhatsApp…',
-          barisInfo: [['Durasi', '00:00'], ['Jaringan', 'WiFi']],
-          jam: new Date().toTimeString().slice(0, 5).replace(':', '.')
-        });
+        const buf = await ios.panggilan({ nama, jam: new Date().toTimeString().slice(0, 5).replace(':', '.') });
         await sock.sendMessage(m.chat, { image: buf, caption: '📞 Panggilan masuk' }, { quoted: m.raw });
       } },
     'fakebankjago': { name: 'fakebankjago', desc: 'Tangkapan transfer bank (hiburan)', usage: `${P}fakebankjago 50000`, category: 'toko',
       async run({ sock, m, args }) {
-        const nominal = parseInt(args[0], 10) || 50000;
+        const nominal = parseInt(String((args || []).join('')).replace(/\D/g, ''), 10) || 50000;
         const ios = require('../lib/ios-mockup');
-        const buf = await ios.testi({
-          judul: 'TRANSFER BERHASIL', bintang: 5,
-          items: [{ nama: 'Bank Jago', isi: `Transfer keluar ${kur(nominal)} berhasil. Saldo terpotong ${kur(nominal)}.`, rating: '5.0', tanggal: 'baru saja' }],
-          jam: new Date().toTimeString().slice(0, 5).replace(':', '.')
+        const buf = await ios.transfer({
+          bank: 'Bank Jago', nominal, penerima: (cfg.botName || 'STORE').toUpperCase(),
+          pengirim: m.pushName || cfg.ownerName || 'Pengirim',
+          acuan: 'INV-' + String(Date.now()).slice(-6), jam: new Date().toTimeString().slice(0, 5).replace(':', '.')
         });
         await sock.sendMessage(m.chat, { image: buf, caption: '💸 (hiburan — bukan bukti nyata)' }, { quoted: m.raw });
       } },
-    'fakeswwa': { name: 'fakeswwa', desc: 'Tangkapan status WhatsApp palsu', usage: `${P}fakeswwa teks`, category: 'tools',
+    'fakeswwa': { name: 'fakeswwa', desc: 'Tangkapan status WhatsApp palsu (balasan status)', usage: `${P}fakeswwa teks`, category: 'tools',
       async run({ sock, m, args }) {
-        const t = (args || []).join(' ') || 'Status hari ini';
+        const t = (args || []).join(' ').trim() || 'Status hari ini';
         const ios = require('../lib/ios-mockup');
-        const buf = await ios.bubbleChat({ teks: t, nama: m.pushName || 'Ewan', jam: new Date().toTimeString().slice(0, 5).replace(':', '.'), judul: 'Status Saya', botName: cfg.botName });
+        const buf = await ios.iqs({ teks: t, jam: new Date().toTimeString().slice(0, 5).replace(':', '.') });
         await sock.sendMessage(m.chat, { image: buf, caption: '📸 Status WA' }, { quoted: m.raw });
       } },
     'recordweb': { name: 'recordweb', desc: 'Tautan rekaman layar', usage: `${P}recordweb`, category: 'tools',

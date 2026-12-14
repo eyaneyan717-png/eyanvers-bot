@@ -1,7 +1,9 @@
 'use strict';
 /**
  * MAKER SUITE ala Zireku (isi, bukan cuma desain).
- * Semua kartu digambar sendiri lewat lib/ios-mockup (SVG + ImageMagick).
+ * Semua kartu dirender engine zireku-canvas (MIT) via lib/ios-mockup:
+ *   IQC/IQS = screenshot chat/status iOS, FakeGC/FakeCH = layar info iOS,
+ *   IQontact = Info Kontak, Testi/QRIS/StokAkun/ClubQuote/SetupGaming = poster.
  * Semua pemilihan memakai POLL = tombol yang benar-benar bisa diklik di WA.
  */
 const cfg = require('../config');
@@ -10,9 +12,20 @@ const pt = require('../lib/poll-tombol');
 
 const P = cfg.prefix[0];
 const jamSekarang = () => {
-  const d = new Date();
-  return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
+  try {
+    return new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', '.');
+  } catch (_) {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
+  }
 };
+/* nomor WA & @sosmed untuk slot kontak di template (QRIS, StokAkun, Testi, dst) */
+const nomorWA = () => {
+  const n = String(cfg.ownerNumber || '').replace(/\D/g, '');
+  if (n.length < 10) return '';
+  return n.startsWith('62') ? `+62 ${n.slice(2, 5)}-${n.slice(5, 9)}-${n.slice(9)}` : '+' + n;
+};
+const sosmedBot = () => cfg.sosmed || process.env.SOSMED || ('@' + String(cfg.botName || 'eyanvers').toLowerCase());
 
 const DAFTAR = [
   { id: 'iqc', ket: 'chat iOS palsu', label: '💬 IQC — Chat Quote iOS' },
@@ -105,10 +118,7 @@ module.exports = {
       async run({ sock, m, args }) {
         const teks = ambilTeks(m, args) || 'Halo, ini contoh quote bergaya chat iPhone.';
         await m.react('💬');
-        const buf = await ios.bubbleChat({
-          teks, nama: m.pushName || 'Anon', jam: jamSekarang(),
-          judul: 'Quote', botName: cfg.botName
-        });
+        const buf = await ios.iqc({ teks, jam: jamSekarang() });
         await kirim(sock, m, buf, `💬 *IQC* — quote ala chat iOS\n_oleh ${m.pushName || 'Anon'}_`);
       }
     },
@@ -119,15 +129,12 @@ module.exports = {
       async run({ sock, m, args }) {
         const teks = ambilTeks(m, args) || 'Satu langkah kecil hari ini lebih baik dari rencana besar besok.';
         await m.react('📸');
-        const buf = await ios.bubbleChat({
-          teks, nama: m.pushName || 'Anon', jam: jamSekarang(),
-          judul: 'Status', botName: cfg.botName
-        });
+        const buf = await ios.iqs({ teks, jam: jamSekarang() });
         await kirim(sock, m, buf, `📸 *IQS* — quote status\n_oleh ${m.pushName || 'Anon'}_`);
       }
     },
 
-    /* -------- FakeGC: percakapan grup -------- */
+    /* -------- FakeGC: percakapan grup (layar chat penuh) -------- */
     fakegc: {
       name: 'fakegc', desc: 'Buat tampilan chat grup (pisahkan pesan dengan |)', usage: `${P}fakegc A: halo | B: hai`,
       alias: ['fch', 'fakechatgc'],
@@ -135,21 +142,29 @@ module.exports = {
         let teks = ambilTeks(m, args);
         if (!teks) return m.reply(`Kirim teks dengan format:\n*${P}fakegc* Nama: pesan | Nama: pesan\n\nContoh:\n*${P}fakegc* Rina: halo semua | Budi: hai rin`);
         // parse "Nama: pesan" dipisah |
-        const bagian = teks.split('|').map(s => s.trim()).filter(Boolean).slice(0, 8);
+        const bagian = teks.split('|').map(s => s.trim()).filter(Boolean).slice(0, 10);
+        const SAYA = /^(saya|aku|gue|gw|me|bot|admin)$/i;
         const pesan = bagian.map((p, i) => {
           const cocok = p.match(/^([^:]{1,20}):\s*(.+)$/);
-          if (cocok) return { nama: cocok[1].trim(), teks: cocok[2].trim(), jam: jamSekarang() };
+          if (cocok) {
+            const nm = cocok[1].trim();
+            // "Saya: ..." = pengirim bot -> bubble hijau kanan
+            if (SAYA.test(nm)) return { dariSaya: true, teks: cocok[2].trim(), jam: jamSekarang() };
+            return { nama: nm, teks: cocok[2].trim(), jam: jamSekarang() };
+          }
           return { dariSaya: i % 2 === 1, teks: p, jam: jamSekarang() };
         });
+        const adaNama = pesan.some(p => p.nama);
         await m.react('👥');
-        const buf = await ios.fakeGC({
-          judul: 'Grup ' + (cfg.botName || 'WA'), pesan, jam: jamSekarang()
+        const buf = await ios.chatHP({
+          judul: 'Grup ' + (cfg.botName || 'WA'),
+          sub: 'Grup WhatsApp', grup: true, pesan, jam: jamSekarang()
         });
-        await kirim(sock, m, buf, `👥 *FAKE GC* — ${pesan.length} pesan`);
+        await kirim(sock, m, buf, `👥 *FAKE GC* — ${pesan.length} pesan${adaNama ? '' : ''}`);
       }
     },
 
-    /* -------- Testi -------- */
+    /* -------- Testi: poster 2 layar HP (bukti transfer + chat) -------- */
     testi: {
       name: 'testi', desc: 'Kartu testimoni pembeli (Nama: isi | Nama: isi)', usage: `${P}testi Rina: mantap | Budi: aman`,
       alias: ['testimoni', 'ulasan'],
@@ -162,12 +177,12 @@ module.exports = {
                    : { nama: 'Pembeli', isi: p, rating: '5.0', tanggal: 'baru saja' };
         });
         await m.react('✅');
-        const buf = await ios.testi({ items, jam: jamSekarang() });
+        const buf = await ios.testi({ items, jam: jamSekarang(), nomor: nomorWA(), nama: sosmedBot(), web: sosmedBot() });
         await kirim(sock, m, buf, `✅ *TESTIMONI* — ${items.length} ulasan`);
       }
     },
 
-    /* -------- QRIS -------- */
+    /* -------- QRIS: poster QRIS (payload EMVCo asli) -------- */
     qris: {
       name: 'qris', desc: 'Buat gambar QRIS (opsional nominal)', usage: `${P}qris 25000`,
       alias: ['qrpay', 'buatqris'],
@@ -199,13 +214,14 @@ module.exports = {
         }
         const buf = await ios.qris({
           merchant, kota: (cfg.kota || 'PEKANBARU').toUpperCase(), nominal,
-          nmid: 'ID' + String(Date.now()).slice(-13), acuan: 'INV-' + String(Date.now()).slice(-6)
+          nmid: 'ID' + String(Date.now()).slice(-13), acuan: 'INV-' + String(Date.now()).slice(-6),
+          nomor: nomorWA(), sosmed: sosmedBot(), template: 1
         });
         await kirim(sock, m, buf, `💳 *QRIS* — ${keterangan}\n_Merchant: ${merchant}_`);
       }
     },
 
-    /* -------- StokAkun -------- */
+    /* -------- StokAkun: poster toko + gambar katalog akun -------- */
     stokakun: {
       name: 'stokakun', desc: 'Katalog stok akun (Nama, Harga, Stok)', usage: `${P}stokakun Netflix, 35000, 4`,
       alias: ['stok', 'katalog'],
@@ -223,12 +239,15 @@ module.exports = {
           return { nama: p[0] || '-', harga: p[1] ? (/^rp/i.test(p[1]) ? p[1] : 'Rp ' + Number(String(p[1]).replace(/[^\d]/g, '') || 0).toLocaleString('id-ID')) : '-', stok: parseInt(p[2], 10) || 0 };
         });
         await m.react('📦');
-        const buf = await ios.stokAkun({ items, jam: jamSekarang(), judul: 'STOK AKUN' });
+        const buf = await ios.stokAkun({
+          items, jam: jamSekarang(), judul: 'STOK AKUN',
+          toko: (cfg.botName || 'STORE').toUpperCase() + ' STORE', nomor: nomorWA(), sosmed: sosmedBot()
+        });
         await kirim(sock, m, buf, `📦 *KATALOG STOK* — ${items.length} produk`);
       }
     },
 
-    /* -------- ClubQuote -------- */
+    /* -------- ClubQuote: poster kutipan (foto club malam) -------- */
     clubquote: {
       name: 'clubquote', desc: 'Kartu kutipan 4:5 (tema: hijau/biru/ungu/emas/merah)', usage: `${P}clubquote <teks> | tema`,
       alias: ['kutipan', 'quoteclub'],
@@ -237,12 +256,12 @@ module.exports = {
         const tema = ['hijau', 'biru', 'ungu', 'emas', 'merah'].find(t => new RegExp('\\b' + t + '\\b', 'i').test(mentah)) || 'hijau';
         const teks = mentah.replace(/\b(hijau|biru|ungu|emas|merah)\b/gi, '').trim();
         await m.react('🏆');
-        const buf = await ios.clubQuote({ teks, penulis: m.pushName || cfg.ownerName, klub: (cfg.botName || 'CLUB').toUpperCase(), jam: jamSekarang(), tema });
-        await kirim(sock, m, buf, `🏆 *CLUB QUOTE* — tema ${tema}`);
+        const buf = await ios.clubQuote({ teks, template: 1 });
+        await kirim(sock, m, buf, `🏆 *CLUB QUOTE* — poster kutipan`);
       }
     },
 
-    /* -------- SetupGaming -------- */
+    /* -------- SetupGaming: foto meja + layar spesifikasi 3D -------- */
     setupgaming: {
       name: 'setupgaming', desc: 'Kartu spesifikasi setup gaming', usage: `${P}setupgaming CPU: Ryzen 7`,
       alias: ['setup', 'spekpc'],
@@ -263,12 +282,12 @@ module.exports = {
           ];
         }
         await m.react('🖥️');
-        const buf = await ios.setupGaming({ spek, jam: jamSekarang(), judul: 'SETUP GAMING', sub: m.pushName ? 'punya ' + m.pushName : 'spesifikasi & gear' });
+        const buf = await ios.setupGaming({ spek, judul: 'SETUP GAMING', sub: m.pushName ? 'punya ' + m.pushName : 'spesifikasi & gear' });
         await kirim(sock, m, buf, `🖥️ *SETUP GAMING* — ${spek.length} komponen`);
       }
     },
 
-    /* -------- Kontak: profil iOS -------- */
+    /* -------- Kontak: layar Info Kontak iOS -------- */
     kontak: {
       name: 'kontak', desc: 'Kartu profil kontak iOS untuk nomor apa pun', usage: `${P}kontak 6281234567890`,
       alias: ['profil', 'vcard'],
@@ -277,17 +296,17 @@ module.exports = {
         const nomor = teks || String(m.sender || '').split('@')[0].split(':')[0];
         if (!nomor || nomor.length < 8) return m.reply(`Kirim nomor: *${P}kontak 6281234567890*`);
         await m.react('📇');
-        const tampil = '+' + (nomor.startsWith('0') ? '62' + nomor.slice(1) : nomor);
-        const buf = await ios.infoSaluran({
-          nama: tampil, pengikut: 'Kontak WhatsApp', gambar: null,
-          deskripsi: `Nomor ini terdaftar di WhatsApp. Generated by ${cfg.botName}.`,
-          stat1: ['Pesan', '—'], stat2: ['Status', 'Aktif'], jam: jamSekarang(), tipe: 'Kontak'
-        });
+        let digit = nomor.startsWith('0') ? '62' + nomor.slice(1) : nomor;
+        // format cantik +62 812-3456-7890 (dulu dobel "+6281234567890" tanpa spasi)
+        const tampil = digit.startsWith('62')
+          ? `+62 ${digit.slice(2, 5)}-${digit.slice(5, 9)}-${digit.slice(9)}`
+          : '+' + digit;
+        const buf = await ios.iqontact({ nama: tampil, nomor: '', jam: jamSekarang() });
         await kirim(sock, m, buf, `📇 *KONTAK* — ${tampil}`);
       }
     },
 
-    /* -------- MenuIOS: menu bergaya profil iOS -------- */
+    /* -------- MenuIOS: layar Info Saluran berisi ringkasan menu -------- */
     menuios: {
       name: 'menuios', desc: 'Menu bot bergaya profil iOS', usage: `${P}menuios`,
       alias: ['iosmenu'],
@@ -297,12 +316,12 @@ module.exports = {
         const semua = unik(registry);
         const kat = {};
         for (const c of semua) { if (c.hidden) continue; kat[c.category || 'lainnya'] = (kat[c.category || 'lainnya'] || 0) + 1; }
-        const barisInfo = Object.entries(kat).slice(0, 8).map(([k, v]) => [k.toUpperCase(), String(v) + ' fitur']);
-        const buf = await ios.kartuIOS({
-          judul: 'Menu Profil', avatarNama: cfg.botName, subjudul: `${semua.length} fitur aktif`,
-          barisInfo,
-          statistik: [['Kategori', String(Object.keys(kat).length)], ['Fitur', String(semua.length)], ['Owner', String(cfg.ownerName).split(' ')[0]]],
-          jam: jamSekarang(), botName: cfg.botName
+        const deskripsi = Object.entries(kat).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k.toUpperCase()}: ${v} fitur`).join('\n');
+        /* subtitle: angka "1,2 rb pengikut" milik template diganti label fitur */
+        const buf = await ios.fakeCH({
+          nama: cfg.botName + ' Menu', pengikut: semua.length,
+          subtitle: `${semua.length} fitur aktif · ${Object.keys(kat).length} kategori`,
+          deskripsi, jam: jamSekarang()
         });
         await kirim(sock, m, buf, `🌐 *MENU iOS* — ${semua.length} fitur\n\n_tap ${P}maker untuk maker suite_`);
       }

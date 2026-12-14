@@ -168,27 +168,21 @@ module.exports = {
     },
 
     qc: {
-      name: 'qc', desc: 'Quote chat jadi stiker kartu', usage: 'qc <teks> (atau reply)',
+      name: 'qc', desc: 'Quote chat jadi stiker gelembung pesan (transparan)', usage: 'qc <teks> (atau reply)',
       alias: ['quotely', 'quoted'],
       async run({ sock, m, arg }) {
         const text = arg || (m.quoted && m.quoted.text) || '';
         if (!text) return m.reply(`Tulis: *${cfg.prefix[0]}qc teks quote kamu*\n💡 atau reply pesan orang lalu ketik *${cfg.prefix[0]}qc*`);
-        /* jangan kirim kartu kosong bila server tidak punya font */
-        const tgQC = require('../lib/teks-grafis');
-        if (typeof tgQC.adaFont === 'function' && !tgQC.adaFont()) {
-          return m.reply('⚠️ *QUOTE TIDAK BISA DIBUAT*\n\nServer ini belum punya font terpasang, jadi teks pada kartu tidak bisa digambar.\n\nOwner: pasang font di server (dejavu_fonts + fontconfig) — lihat nixpacks.toml.');
-        }
+        /* Font quote sekarang DIBAWA di repo (assets/zireku/font) — tidak lagi
+           bergantung pada font sistem, jadi gerbang "server tak punya font" dihapus. */
         await m.react('💬');
         try {
-          // STIKER QUOTE ALA ZIREKU: bubble chat iOS asli (status bar, wallpaper,
-          // bubble membungkus teks, jam di pojok) — bukan kotak gradient polos.
+          /* STIKER QUOTE = GELEMBUNG CHAT iOS TRANSPARAN (bukan kartu/screenshot
+             penuh). Latar transparan -> di WA tampak seperti balon pesan asli.
+             Keluhan "qc kok kayak gambar bukan pesan" selesai di sini. */
           const ios = require('../lib/ios-mockup');
-          const namaQC = (m.quoted && m.quoted.pushName) || m.pushName || 'Anon';
           const jamQC = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(':', '.');
-          const png = await ios.bubbleChat({
-            teks: text, nama: namaQC, jam: jamQC,
-            judul: 'Quote', botName: cfg.botName
-          });
+          const png = await ios.bubbleChat({ teks: text, jam: jamQC, stiker: true });
           const webp = await tools.imageToSticker(png);
           await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
         } catch (e) {
