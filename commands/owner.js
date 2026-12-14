@@ -84,6 +84,16 @@ module.exports = {
       }
     },
 
+    addpesan: {
+      name: 'addpesan', desc: '📨 Kirim pesan teks langsung ke chat ini (khusus owner)', usage: 'addpesan <teks>', owner: true,
+      async run({ sock, m, arg }) {
+        const teks = String(arg || '').trim();
+        if (!teks) return m.reply(`📨 *KIRIM PESAN OWNER*\n\nTeks yang kamu tulis akan dikirim langsung oleh bot ke chat ini.\n\nContoh: *${cfg.prefix[0]}addpesan Halo semua, ada info penting!*`);
+        if (teks.length > 4000) return m.reply('⚠️ Pesan terlalu panjang. Batas perintah ini 4.000 karakter.');
+        return sock.sendMessage(m.chat, { text: teks });
+      }
+    },
+
     addpremium: {
       name: 'addpremium', desc: 'Tambah user premium', usage: 'addpremium @user [hari] / addpremium 628xxx 30', owner: true,
       async run({ m, args, db: database }) {
@@ -501,6 +511,7 @@ Cek yang sudah baca: laporan otomatis dikirim ke owner.`);
                 { id: `${cfg.prefix[0]}mati`, title: '🛑 Matikan Bot', description: 'Bot diam total (khusus owner tetap dilayani)' },
                 { id: `${cfg.prefix[0]}hidup`, title: '🟢 Hidupkan Bot', description: 'Nyalakan lagi setelah .mati' },
                 { id: `${cfg.prefix[0]}bubblechat`, title: '💬 Bubble Mengetik', description: 'Toggle bubble "mengetik…" (on/off)' },
+                { id: `${cfg.prefix[0]}addpesan`, title: '📨 Kirim Pesan Owner', description: 'Lihat cara kirim pesan: .addpesan <teks>' },
                 { id: `${cfg.prefix[0]}listban`, title: '🚫 Daftar Ban', description: 'Lihat user ter-ban' },
                 { id: `${cfg.prefix[0]}listpremium`, title: '💎 Daftar Premium', description: 'Lihat user premium' },
                 { id: `${cfg.prefix[0]}mode`, title: '🔁 Ganti Mode Bot', description: 'mode public/self' },
