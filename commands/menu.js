@@ -51,6 +51,23 @@ const CATEGORY_ALIAS = {
   user: 'user', toko: 'toko', '🌟 Fitur Spesial': 'spesial'
 };
 
+/* =====================================================================
+ * ID KATEGORI UNTUK TOMBOL / POLL — TANPA SPASI & TANPA EMOJI.
+ *
+ * BUG YANG DIPERBAIKI: dulu id tombol dibangun dari kunci mentah kategori:
+ *   id = ".menu 🌟 Fitur Spesial"
+ * Parser tombol (index.js + poll-tombol.js) memecah id per SPASI, jadi yang
+ * sampai ke perintah .menu cuma args[0] = "🌟" -> bot membalas
+ * "❓ Kategori *🌟* belum ada". Artinya tombol kategori ke-18 MATI, di semua
+ * jalur: panel BUKA MENU, poll .menulist, statistik, panel cadangan, navigasi
+ * halaman (hal:N:...), dan balasan nomor "18".
+ * Sekarang semua id memakai slug satu kata ("spesial") yang memang dikenali
+ * perintah .menu lewat KATA_ALIAS.
+ * ===================================================================== */
+const SLUG_KAT = { '🌟 Fitur Spesial': 'spesial' };
+function slugKat(cat) { return SLUG_KAT[cat] || cat; }
+function idKat(cat) { return `${cfg.prefix[0]}menu ${slugKat(cat)}`; }
+
 const BANNERS = {
   utama: 'menu.jpg', ai: 'ai.jpg', game: 'game.jpg', sticker: 'sticker.jpg',
   downloader: 'downloader.jpg', tools: 'tools.jpg', grup: 'grup.jpg',
@@ -63,7 +80,7 @@ const CATEGORY_META = {
   utama: { emoji: '🏠', title: 'MENU UTAMA', desc: 'Navigasi & info bot' },
   ai: { emoji: '🤖', title: 'AI & KECERDASAN', desc: 'Chat AI, roleplay, voice, translate' },
   game: { emoji: '🎮', title: 'GAME CENTER', desc: 'Kuis, game papan, RPG, battle & arena' },
-  sticker: { emoji: '🎨', title: 'STICKER LAB', desc: 'Sticker bersuara, brat 14 gaya, teks grafis, efek foto 31' },
+  sticker: { emoji: '🎨', title: 'STICKER LAB', desc: 'Sticker bersuara, brat 18 gaya, teks grafis, efek foto 31' },
   downloader: { emoji: '🌐', title: 'DOWNLOADER', desc: 'TikTok, IG, YouTube, Spotify' },
   tools: { emoji: '🛠️', title: 'MAKER & TOOLS', desc: 'Maker iOS (IQC/IQS/FakeGC/QRIS), utilitas, konverter, audio' },
   grup: { emoji: '👥', title: 'GRUP MANAGER', desc: 'Admin tools, anti-spam, welcome, absen' },
@@ -221,7 +238,7 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
   })();
   // tips acak ala RIXX
   const TIPS = [
-    'ketik .menu1 … .menu14 untuk buka kategori tertentu',
+    'ketik .menu1 … .menu18 untuk buka kategori tertentu',
     'ketik .menu game untuk semua game arcade',
     '.rp rem halo — ngobrol karakter anime, dibalas suara asli!',
     '.sticker — ubah foto/video jadi stiker',
@@ -266,7 +283,7 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
     kategori: [],                 // tabel kategori DIHAPUS dari gambar (dulu penuh & angka tak cocok)
     tips: pick(TIPS),
     prefix: cfg.prefix[0],
-    jmlKat: Math.max(14, Object.keys(CATEGORY_META).length),
+    jmlKat: Math.max(18, Object.keys(CATEGORY_META).length),
     // banner TIDAK ditanam di kartu (bikin PNG 1,1 MB); dikirim sebagai foto terpisah
     banner: null,
     kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${cfg.edition}`
@@ -325,6 +342,36 @@ async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
   }
 }
 
+/* =====================================================================
+ * URUTAN TAMPIL KATEGORI — SEBARKAN "KELUARGA" PERINTAH BESAR.
+ *
+ * BUG YANG DIPERBAIKI: di STICKER LAB ada 25 perintah berawalan "brat"
+ * (brat, brat2, brat3, ... bratvintage). Karena urutan pendaftaran, halaman 1
+ * (22 baris) terisi 16 varian brat berturut-turut — sementara 107 perintah
+ * sticker lain (neon, 3d, logo, glitchtext, dll) tenggelam di halaman 2+.
+ * User yang buka ".menu sticker" mengira isi STICKER LAB cuma varian brat.
+ *
+ * Solusi: perintah dengan awalan keluarga sama (>= 6 anggota) disisihkan
+ * ke halaman belakang; 22 slot halaman 1 diisi perintah yang BERAGAM dulu
+ * (urutan asli dipertahankan), baru sisanya varian keluarga.
+ * ===================================================================== */
+function urutkanTampil(cmds, ambang = 6) {
+  const hit = {};
+  for (const c of cmds) {
+    const p = String(c.name || '').slice(0, 4).toLowerCase();
+    hit[p] = (hit[p] || 0) + 1;
+  }
+  const besar = new Set(Object.keys(hit).filter(p => hit[p] >= ambang && p.length === 4));
+  const utama = [], keluarga = [], sudah = new Set();
+  for (const c of cmds) {
+    const p = String(c.name || '').slice(0, 4).toLowerCase();
+    if (!besar.has(p)) { utama.push(c); continue; }
+    if (!sudah.has(p)) { sudah.add(p); utama.push(c); }   // wakil pertama keluarga tetap di depan
+    else keluarga.push(c);
+  }
+  return [...utama, ...keluarga];
+}
+
 const SARAN_LIST = [
   '♟️ Tantang teman main *chess* dengan power-up bom & shield!',
   '🎲 Main *ludo* bareng — pakai 🔥 turbo dan 💣 bomb biar seru!',
@@ -351,7 +398,7 @@ function uniqueCommands(registry) {
 /* Menu RINGKAS: WA memotong caption > 1024 karakter & tombol select
  * dibatasi ~10 section. Detail penuh tetap ada di picker tap / .menulist. */
 function buildMenuRingkas(registry, category) {
-  const total = uniqueCommands(registry).length;
+  const total = uniqueCommands(registry).filter(c => !c.hidden).length;
   let out = `✨ *${cfg.botName.toUpperCase()}* ✨\n`;
   out += `_${cfg.edition} • ${tanggal()}_\n`;
   out += `🧩 ${total} perintah • 📂 ${Object.keys(CATEGORY_META).length} kategori\n`;
@@ -433,7 +480,21 @@ module.exports = {
     menu: {
       name: 'menu', desc: 'Menu lengkap semua fitur', usage: 'menu [kategori]',
       async run({ sock, m, registry, args }) {
-        const cat = (args[0] || '').toLowerCase().trim();
+        /* Gabungkan SEMUA argumen supaya kategori multi-kata yang diketik
+           manual ("🌟 Fitur Spesial", "fitur spesial") tetap dikenali.
+           Dulu hanya args[0] yang dibaca -> ".menu 🌟 Fitur Spesial"
+           menghasilkan cat = "🌟" -> "Kategori 🌟 belum ada". */
+        const argSemua = (args || []).map(x => String(x)).join(' ').trim();
+        let sisaArg = argSemua;
+        let halamanDariArg = null;
+        if ((args || []).length > 1) {
+          const mHalArg = sisaArg.match(/(?:^|\s)(?:halaman|hal)?\s*(\d{1,2})$/i);
+          if (mHalArg) {
+            halamanDariArg = mHalArg[1];
+            sisaArg = sisaArg.slice(0, mHalArg.index).trim();
+          }
+        }
+        const cat = sisaArg.toLowerCase().trim();
         // PERBAIKAN: kategori berhuruf besar ('🌟 Fitur Spesial') dulu tidak pernah
         // cocok karena argumen di-lowercase sedangkan kunci META tidak.
         // Sekarang dibandingkan lowercase di kedua sisi, plus dukungan tanpa emoji.
@@ -454,7 +515,7 @@ module.exports = {
               buttons: [
                 { type: 'select', title: '📂 PILIH KATEGORI', sectionTitle: 'Sisa kategori',
                   rows: sisa.map(k => ({
-                    id: `${cfg.prefix[0]}menu ${k.cat}`,
+                    id: idKat(k.cat),
                     title: `${k.meta.emoji} ${k.meta.title}`.slice(0, 24),
                     description: `${k.jml} perintah`.slice(0, 72)
                   })) },
@@ -464,7 +525,7 @@ module.exports = {
             }, m.raw);
             return;
           } catch (_) {
-            return m.reply('📂 Kategori lain:\n' + sisa.map(k => `${k.meta.emoji} *${cfg.prefix[0]}menu ${k.cat}* — ${k.jml}`).join('\n'));
+            return m.reply('📂 Kategori lain:\n' + sisa.map(k => `${k.meta.emoji} *${idKat(k.cat)}* — ${k.jml}`).join('\n'));
           }
         }
         // ALIAS kata tunggal -> kunci META ('spesial' -> '🌟 Fitur Spesial', 'main' -> 'utama')
@@ -483,13 +544,13 @@ module.exports = {
         });
         // PERBAIKAN: dulu ".menu xxx" (kategori tak ada) diam-diam menampilkan MENU UTAMA
         // lengkap -> user melihat judul campur/berulang. Sekarang beri tahu dengan sopan.
-        if (args[0] && !validCat) {
+        if (argSemua && !validCat) {
           const daftar = Object.keys(CATEGORY_META).map(k => CATEGORY_META[k].title).join(' • ');
-          return m.reply(`❓ Kategori *${String(args[0]).slice(0, 20)}* belum ada.\n\n📂 Yang tersedia:\n${daftar}\n\nContoh: *${cfg.prefix[0]}menu game*`);
+          return m.reply(`❓ Kategori *${String(argSemua).slice(0, 24)}* belum ada.\n\n📂 Yang tersedia:\n${daftar}\n\nContoh: *${cfg.prefix[0]}menu game*`);
         }
-        const targetCat = args[0] && validCat ? validCat : null;
+        const targetCat = argSemua && validCat ? validCat : null;
         // HALAMAN: ".menu game 2" -> daftar perintah game halaman 2 (dipakai navigasi poll)
-        const halamanDiminta = Number(String(args[1] || '').replace(/[^0-9]/g, '')) || 1;
+        const halamanDiminta = Number(String(halamanDariArg || args[1] || '').replace(/[^0-9]/g, '')) || 1;
 
         if (!targetCat) {
           // ===== MENU UTAMA: ikut pilihan .setmenu (kartu / live / teks) =====
@@ -526,7 +587,7 @@ module.exports = {
               ]
             });
             // simpan daftar bernomor supaya "balas angka" tetap jalan
-            simpanTingkat(m.chat, 'kategori', daftarKat.map(k => ({ id: `${cfg.prefix[0]}menu ${k.cat}`, text: k.judul })));
+            simpanTingkat(m.chat, 'kategori', daftarKat.map(k => ({ id: idKat(k.cat), text: k.judul })));
 
             /* ==================================================================
              * BUG YANG DIPERBAIKI — "menu aneh dan jelek":
@@ -621,7 +682,7 @@ module.exports = {
                 title: '📂 BUKA MENU',
                 sectionTitle: 'Pilih salah satu',
                 rows: daftarKat.map((k, i) => ({
-                  id: `${cfg.prefix[0]}menu ${k.cat}`,
+                  id: idKat(k.cat),
                   title: `${i + 1}. ${menuBot.EMOJI_KAT[k.cat] || '📁'} ${k.judul}${k.jumlah != null ? ' (' + k.jumlah + ')' : ''}`,
                   description: `Kategori ${i + 1} dari ${daftarKat.length}`
                 }))
@@ -720,14 +781,14 @@ module.exports = {
             try {
               await sock.sendMessage(m.chat, {
                 image: kartuBuf,
-                caption: `🌸 *${cfg.botName.toUpperCase()}* — ${uniqueCommands(registry).length} fitur · ${Object.keys(CATEGORY_META).length} kategori\n` +
+                caption: `🌸 *${cfg.botName.toUpperCase()}* — ${uniqueCommands(registry).filter(c => !c.hidden).length} fitur · ${Object.keys(CATEGORY_META).length} kategori\n` +
                   `_Tap tombol di bawah atau balas nomornya_`
               }, { quoted: m.raw });
             } catch (_) {}
           } else {
             // fallback: banner live + teks ringkas
             try {
-              const teksLive = `🧩 *${uniqueCommands(registry).length} fitur* siap dipakai\n` +
+              const teksLive = `🧩 *${uniqueCommands(registry).filter(c => !c.hidden).length} fitur* siap dipakai\n` +
                 `ketik ${cfg.prefix[0]}menu1 – ${cfg.prefix[0]}menu${Object.keys(CATEGORY_META).length} · ${cfg.prefix[0]}menulist`;
               liveOk = await kirimBanner(sock, m, 'utama', teksLive);
             } catch (_) {}
@@ -740,7 +801,7 @@ module.exports = {
              (keluhan: ".menu game" kirim 2 gambar). Sekarang: SATU foto
              anime + teks daftar perintah bernomor + tombol quick-reply. */
           const metaKat = CATEGORY_META[targetCat];
-          const cmdsKat = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
+          const cmdsKat = urutkanTampil(uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden));
           const PER_HAL_B = 22;
           const jmlHalB = Math.max(1, Math.ceil(cmdsKat.length / PER_HAL_B));
           /* FIX: halaman di luar jangkauan dulu di-clamp DIAM-DIAM, jadi user
@@ -749,7 +810,7 @@ module.exports = {
           if (halamanDiminta > jmlHalB) {
             return m.reply(
               `📄 Kategori *${metaKat.title}* hanya punya *${jmlHalB} halaman*.\n\n` +
-              (jmlHalB > 1 ? `Buka halaman terakhir: *${cfg.prefix[0]}menu ${targetCat} ${jmlHalB}*` : `Ketik *${cfg.prefix[0]}menu ${targetCat}*`)
+              (jmlHalB > 1 ? `Buka halaman terakhir: *${cfg.prefix[0]}menu ${slugKat(targetCat)} ${jmlHalB}*` : `Ketik *${cfg.prefix[0]}menu ${slugKat(targetCat)}*`)
             );
           }
           const halB = Math.min(Math.max(1, halamanDiminta), jmlHalB);
@@ -768,9 +829,9 @@ module.exports = {
           try {
             const pfx = cfg.prefix[0];
             const nav = [];
-            if (halB > 1) nav.push(`⬅️ *${pfx}menu ${targetCat} ${halB - 1}*`);
-            if (halB < jmlHalB) nav.push(`➡️ *${pfx}menu ${targetCat} ${halB + 1}*`);
-            if (jmlHalB > 1) nav.push(`📑 *${pfx}menu ${targetCat}* (halaman 1)`);
+            if (halB > 1) nav.push(`⬅️ *${pfx}menu ${slugKat(targetCat)} ${halB - 1}*`);
+            if (halB < jmlHalB) nav.push(`➡️ *${pfx}menu ${slugKat(targetCat)} ${halB + 1}*`);
+            if (jmlHalB > 1) nav.push(`📑 *${pfx}menu ${slugKat(targetCat)}* (halaman 1)`);
             nav.push(`🏠 *${pfx}menu*`);
             teksKat = String(teksKat) + `\n\n──────────────\n${nav.join('   •   ')}`;
           } catch (_) {}
@@ -820,8 +881,8 @@ module.exports = {
               ).join('\n');
               const pfx2 = cfg.prefix[0];
               const nav2 = [];
-              if (halB > 1) nav2.push(`⬅️ *${pfx2}menu ${targetCat} ${halB - 1}*`);
-              if (halB < jmlHalB) nav2.push(`➡️ *${pfx2}menu ${targetCat} ${halB + 1}*`);
+              if (halB > 1) nav2.push(`⬅️ *${pfx2}menu ${slugKat(targetCat)} ${halB - 1}*`);
+              if (halB < jmlHalB) nav2.push(`➡️ *${pfx2}menu ${slugKat(targetCat)} ${halB + 1}*`);
               nav2.push(`🏠 *${pfx2}menu*`);
               await sock.sendMessage(m.chat, {
                 image: kartuKat,
@@ -843,15 +904,15 @@ module.exports = {
               .filter(k => k.jumlah > 0 && k.cat !== targetCat);
             // tombol: navigasi halaman (bila ada) + kembali ke menu utama
             const pilihan = [];
-            if (halB < jmlHalB) pilihan.push({ cat: 'nav', judul: '➡️ HALAMAN BERIKUT', id: `${cfg.prefix[0]}menu ${targetCat} ${halB + 1}` });
-            if (halB > 1) pilihan.push({ cat: 'nav', judul: '⬅️ HALAMAN SEBELUM', id: `${cfg.prefix[0]}menu ${targetCat} ${halB - 1}` });
+            if (halB < jmlHalB) pilihan.push({ cat: 'nav', judul: '➡️ HALAMAN BERIKUT', id: `${cfg.prefix[0]}menu ${slugKat(targetCat)} ${halB + 1}` });
+            if (halB > 1) pilihan.push({ cat: 'nav', judul: '⬅️ HALAMAN SEBELUM', id: `${cfg.prefix[0]}menu ${slugKat(targetCat)} ${halB - 1}` });
             pilihan.push({ cat: 'utama', judul: '🔙 MENU UTAMA', id: `${cfg.prefix[0]}menu` });
             /* FIX BUG: dulu di halaman 1/terakhir tombol ketiga diisi semuaKat[0]
                yang kebetulan "MENU UTAMA" juga -> muncul DUA tombol MENU UTAMA.
                Sekarang ambil kategori lain yang benar-benar berbeda. */
             if (pilihan.length < 3) {
               const lain = semuaKat.find(k => k.cat !== 'utama' && k.cat !== targetCat);
-              if (lain) pilihan.push({ ...lain, id: `${cfg.prefix[0]}menu ${lain.cat}` });
+              if (lain) pilihan.push({ ...lain, id: idKat(lain.cat) });
             }
             // buang duplikat judul/id, maksimal 3 tombol (batas WhatsApp)
             const unik = [];
@@ -899,7 +960,7 @@ module.exports = {
           // KARTU GAMBAR kategori (ala referensi) — visual lengkap + 12 perintah teratas
           try {
             const meta2 = CATEGORY_META[targetCat];
-            const cmds2 = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
+            const cmds2 = urutkanTampil(uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden));
             await kirimKartuKategori(sock, m, targetCat, cmds2, meta2);
           } catch (_) {}
         }
@@ -914,7 +975,7 @@ module.exports = {
                Nomor yang ditampilkan SAMA dengan nomor balasan angka supaya user
                bisa tap poll ATAU balas angkanya. */
             const PER_HAL = 10;
-            const cmdsTap = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
+            const cmdsTap = urutkanTampil(uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden));
             const jmlHal = Math.max(1, Math.ceil(cmdsTap.length / PER_HAL));
             const hal = Math.min(Math.max(1, halamanDiminta), jmlHal);
             const potong = cmdsTap.slice((hal - 1) * PER_HAL, hal * PER_HAL);
@@ -931,8 +992,8 @@ module.exports = {
               const panelBtn = require('../lib/panel');
               const judulSel = `⚡ ${CATEGORY_META[targetCat].title} — hal ${hal}/${jmlHal}`;
               const tombolNav = [];
-              if (hal < jmlHal) tombolNav.push({ type: 'reply', title: '➡️ BERIKUT', id: `hal:${hal + 1}:${targetCat}` });
-              if (hal > 1) tombolNav.push({ type: 'reply', title: '⬅️ SEBELUM', id: `hal:${hal - 1}:${targetCat}` });
+              if (hal < jmlHal) tombolNav.push({ type: 'reply', title: '➡️ BERIKUT', id: `hal:${hal + 1}:${slugKat(targetCat)}` });
+              if (hal > 1) tombolNav.push({ type: 'reply', title: '⬅️ SEBELUM', id: `hal:${hal - 1}:${slugKat(targetCat)}` });
               tombolNav.push({ type: 'reply', title: '🔙 MENU', id: `${cfg.prefix[0]}menu` });
               try {
                 await panelBtn.kirimTombolAsli(sock, m.chat, {
@@ -958,7 +1019,7 @@ module.exports = {
             }
             // kategori terpilih: daftar perintahnya bisa di-tap
             const meta = CATEGORY_META[targetCat];
-            const cmds = uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden);
+            const cmds = urutkanTampil(uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden));
             const cmdNum = cmds.map(c => ({ id: `${cfg.prefix[0]}${c.name}`, text: `${cfg.prefix[0]}${c.name} — ${(c.desc || '').slice(0, 32)}` }));
             simpanTingkat(m.chat, 'kategori:' + targetCat, cmdNum);
             // ===== DAFTAR RINGKAS (perbaikan "menu lurus ke bawah tipis") =====
@@ -1026,7 +1087,7 @@ module.exports = {
             const katNum = Object.entries(CATEGORY_META)
               .map(([cat, meta]) => {
                 const jml = unikMain.filter(c => c.category === cat).length;
-                return { id: `${cfg.prefix[0]}menu ${cat}`, text: `${meta.emoji} ${meta.title} (${jml})`, cat, jml };
+                return { id: idKat(cat), text: `${meta.emoji} ${meta.title} (${jml})`, cat, jml };
               })
               .filter(k => k.jml > 0);
             simpanTingkat(m.chat, 'kategori', katNum);
@@ -1153,19 +1214,40 @@ module.exports = {
         const kat = Object.entries(CATEGORY_META)
           .map(([cat, meta]) => ({ cat, meta, jml: unik.filter(c => c.category === cat).length }))
           .filter(k => k.jml > 0);
+        /* Poll WA maksimal 12 opsi, sedangkan kategori ada 18 -> dulu 6 kategori
+           terakhir (terutama 🌟 FITUR SPESIAL) TIDAK PERNAH muncul di poll dan
+           tidak ada tombol "halaman 2". Sekarang: 11 kategori + opsi "➡️ Halaman 2". */
+        const PESAN_P2 = (sisa) => m.reply(
+          `📂 *KATEGORI LAINNYA* (2/2)\n\n` +
+          sisa.map((k, i) => `${k.meta.emoji} *${cfg.prefix[0]}menu ${slugKat(k.cat)}* — ${k.meta.title} (${k.jml})`).join('\n') +
+          `\n\n_Ketik salah satunya, atau:_ *${cfg.prefix[0]}menu <nama>*`
+        );
         await m.reply(
           `📋 *MENU LENGKAP ${cfg.botName}* — ${unik.length} fitur\n\n` +
-          `Semua fitur bisa diakses lewat *tombol poll* di bawah (per kategori).\n` +
+          `Pilih kategori lewat *poll* di bawah (11 kategori utama + ➡️ Halaman 2).\n` +
           `Tap kategori → daftar perintah + contoh pemakaian langsung dikirim.\n\n` +
           `_Cari cepat: ${cfg.prefix[0]}cari <kata kunci>_`
         );
-        await pt.kirimTombol(sock, m.chat, {
-          judul: '📂 Pilih Kategori (semua fitur)',
-          opsi: kat.slice(0, 12).map(k => ({
-            label: `${k.cat} (${k.jml})`, id: `${cfg.prefix[0]}menu ${k.cat}`, ket: k.meta.emoji
-          })),
-          quoted: m.raw
-        });
+        if (kat.length <= 12) {
+          await pt.kirimTombol(sock, m.chat, {
+            judul: '📂 Pilih Kategori (semua fitur)',
+            opsi: kat.map(k => ({
+              label: `${k.meta.title} (${k.jml})`, id: idKat(k.cat), ket: k.meta.emoji
+            })),
+            quoted: m.raw
+          });
+        } else {
+          const opsiHal2 = await pt.kirimTombol(sock, m.chat, {
+            judul: '📂 Pilih Kategori (1/2)',
+            opsi: kat.slice(0, 11).map(k => ({
+              label: `${k.meta.title} (${k.jml})`, id: idKat(k.cat), ket: k.meta.emoji
+            })).concat([{
+              label: '➡️ Halaman 2', id: `${cfg.prefix[0]}menu halaman2`, ket: 'kategori lainnya'
+            }]),
+            quoted: m.raw
+          });
+          if (!opsiHal2) await PESAN_P2(kat.slice(11));
+        }
       }
     },
 
@@ -1474,14 +1556,14 @@ module.exports = {
         const rows = Object.entries(CATEGORY_META).map(([cat, meta]) => {
           const n = all.filter(c => c.category === cat && !c.hidden).length;
           return {
-            id: `${cfg.prefix[0]}menu ${cat}`,
+            id: idKat(cat),
             title: `${meta.emoji} ${meta.title}`,
             description: `${n} fitur — ketuk untuk buka`
           };
         });
         return panel.sendInteractive(sock, m.chat, {
           title: `📊 STATISTIK ${cfg.botName}`,
-          text: `🕒 Uptime: *${runtime(process.uptime())}*\n📦 Total fitur: *${all.length}*\n🖥️ Node.js ${process.version}\n📱 Ketuk kategori untuk drill-down 👇`,
+          text: `🕒 Uptime: *${runtime(process.uptime())}*\n📦 Total fitur: *${all.filter(c => !c.hidden).length}*\n🖥️ Node.js ${process.version}\n📱 Ketuk kategori untuk drill-down 👇`,
           buttons: [
             { type: 'select', title: '📂 Kategori Fitur', rows },
             { id: `${cfg.prefix[0]}cepat`, text: '📊 Dashboard' },
@@ -2345,6 +2427,34 @@ module.exports = {
     },
   }
 };
+
+/* =====================================================================
+ * PINTASAN .menu1 … .menu18  (mis. .menu3 = .menu game)
+ *
+ * BUG YANG DIPERBAIKI: kartu & panduan menu MENYEBUT "ketik .menu1 …
+ * .menu18", tapi perintah bernama menu1..menu18 TIDAK PERNAH TERDAFTAR.
+ * User yang mengikuti petunjuk itu dibalas "❓ Perintah .menu18 tidak ada".
+ * Sekarang ke-18 pintasan benar-benar ada dan membuka kategori sesuai
+ * urutan CATEGORY_META (yang tampil di menu).
+ * ===================================================================== */
+(function daftarkanPintasan() {
+  const cmds = module.exports.commands;
+  /* urutan SAMA persis dengan daftar yang ditampilkan menu utama
+     (lihat katNum di handler .menu: Object.entries(CATEGORY_META)) */
+  const urut = Object.keys(CATEGORY_META);
+  urut.forEach((cat, i) => {
+    const meta = CATEGORY_META[cat];
+    const nama = 'menu' + (i + 1);
+    cmds[nama] = {
+      name: nama, desc: `Pintasan: buka ${meta.title}`, usage: `menu${i + 1}`, hidden: true,
+      async run(ctx) {
+        // delegasikan ke .menu <kategori> yang sudah ada
+        const argu = [slugKat(cat), ...(ctx.args || []).slice(1)];
+        return cmds.menu.run({ ...ctx, args: argu, arg: argu.join(' ') });
+      }
+    };
+  });
+})();
 
 // helper untuk stopgame: bersihkan sesi tebakfitur
 module.exports._stopFitur = (chat) => fiturSessions.delete(chat);

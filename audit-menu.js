@@ -103,6 +103,51 @@ async function jalankanMenu(arg) {
     cek('banner berteks tidak dipakai: ' + f2, !adaDiBersih);
   }
 
+  console.log('\n== 4. TOMBOL & PINTASAN ==');
+  /* Semua id tombol kategori TIDAK BOLEH mengandung spasi/emoji: parser
+     tombol memecah id per spasi -> ".menu 🌟 Fitur Spesial" jadi args[0]
+     "🌟" -> "Kategori 🌟 belum ada" (tombol ke-18 mati). */
+  const tombolUtama = utama.filter(o => o.jenis === 'tombol').map(o => o.p._native || '');
+  const idRows = [];
+  for (const s of tombolUtama) {
+    try {
+      const j = JSON.parse(s);
+      const msg1 = j.viewOnceMessage?.message || j;
+      const tombol = msg1.interactiveMessage?.nativeFlowMessage?.buttons || [];
+      for (const b of tombol) {
+        const pj = JSON.parse(b.buttonParamsJson || '{}');
+        for (const sec of pj.sections || []) for (const r of sec.rows || []) if (r.id) idRows.push(String(r.id));
+      }
+    } catch (_) {
+      // fallback regex kalau bentuk pesan berbeda
+      for (const m of s.matchAll(/"id\\?":\\?"([^"\\]*menu[^"\\]*)"/g)) idRows.push(m[1]);
+    }
+  }
+  const idSpasi = [...new Set(idRows)].filter(x => (x.trim().match(/\s/g) || []).length > 1);
+  cek('id tombol menu tanpa spasi ganda', idRows.length > 0 && idSpasi.length === 0, idSpasi.slice(0, 2).join(' | ') || (idRows.length + ' id bersih'));
+  cek('id kategori ke-18 = .menu spesial', idRows.includes('.menu spesial'), idRows.filter(x => /spesial/i.test(x)).join(' | ') || 'tidak ada');
+
+  /* pintasan .menu1..menu18 yang disebut kartu menu HARUS ada di registry */
+  const hilangPintas = [];
+  for (let i = 1; i <= 18; i++) if (!reg.has('menu' + i)) hilangPintas.push('menu' + i);
+  cek('pintasan .menu1–.menu18 terdaftar', hilangPintas.length === 0, hilangPintas.join(', ') || '18/18 ada');
+  cek('.menu18 membuka FITUR SPESIAL', reg.get('menu18') && /FITUR SPESIAL/i.test(reg.get('menu18').desc || ''), reg.get('menu18') && reg.get('menu18').desc);
+
+  /* .menu dengan kategori multi-kata (dikirim tombol lama / diketik manual) */
+  const hSpesial = await jalankanMenu('🌟 Fitur Spesial').catch(() => []);
+  const capSpesial = String((hSpesial[0] && (hSpesial[0].p.caption || hSpesial[0].p.text)) || '');
+  cek('.menu 🌟 Fitur Spesial tetap terbuka', /FITUR SPESIAL/i.test(capSpesial), capSpesial.split('\n')[0].slice(0, 45));
+
+  /* halaman 1 STICKER LAB tidak boleh dibanjiri keluarga brat */
+  const hStiker = await jalankanMenu('sticker').catch(() => []);
+  const capStiker = String((hStiker[0] && (hStiker[0].p.caption || hStiker[0].p.text)) || '');
+  const barisStiker = capStiker.split('\n').filter(l => /^\d+\. \*\./.test(l));
+  const jumlahBrat = barisStiker.filter(l => /^\d+\. \*\.brat/.test(l)).length;
+  cek('halaman 1 sticker tidak didominasi brat', jumlahBrat <= 6, jumlahBrat + ' dari ' + barisStiker.length + ' baris');
+
+  /* tidak ada angka "14 gaya" basi di desc kategori */
+  cek('desc sticker: brat 18 gaya', /brat 18 gaya/.test(kodeMenu), (kodeMenu.match(/brat \d+ gaya/) || [''])[0]);
+
   console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
   process.exit(gagal === 0 ? 0 : 1);
 })();
