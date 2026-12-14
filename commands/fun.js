@@ -45,30 +45,45 @@ module.exports = {
   category: 'fun',
   commands: {
     waifu: {
-      name: 'waifu', desc: 'Waifu random (API nekos)', usage: 'waifu',
+      name: 'waifu', desc: 'Waifu random (anime cewek)', usage: 'waifu',
       alias: ['neko', 'randomwaifu'],
       async run({ sock, m }) {
         await m.react('🌸');
-        /* ===== BUG YANG DIPERBAIKI =====
-           Dulu HANYA memakai api.waifu.pics, yang sudah MATI TOTAL
-           (diuji: fetch failed, baik dengan maupun tanpa User-Agent).
-           Akibatnya .waifu selalu "API waifu sedang error".
-           Sekarang mencoba beberapa sumber berurutan sampai ada yang hidup. */
-        const sumber = [
-          // nekos.best: butuh User-Agent (sudah otomatis lewat lib/ua.js)
+        /* ===== BUG YANG DIPERBAIKI (2) — "waifu kok selalu kucing" =====
+           Versi sebelumnya SELALU mengambil dari endpoint /api/v2/NEKO
+           (nekos.best) sebagai sumber pertama. "neko" = KUCING, jadi hasil
+           .waifu dan .neko sama-sama kucing (catgirl), dan sumber waifu
+           (waifu.pics / waifu.im) tidak pernah sempat dicoba karena
+           sumber pertama sudah berhasil.
+           Sekarang ditentukan oleh perintah yang dipakai:
+             .waifu / .randomwaifu -> endpoint WAIFU (anime cewek)
+             .neko                 -> endpoint NEKO (kucing), tetap ada
+           Masing-masing punya daftar sumber cadangan sendiri. */
+        const mauNeko = m.command === 'neko';
+        const sumber = mauNeko ? [
           async () => {
             const r = await fetchJSON('https://nekos.best/api/v2/neko', {}, 20000);
-            return r.json?.results?.[0]?.url;
+            return r.ok ? r.json?.results?.[0]?.url : null;
+          },
+          async () => {
+            const r = await fetchJSON('https://api.waifu.pics/sfw/neko', {}, 20000);
+            return r.ok ? r.json?.url : null;
+          }
+        ] : [
+          // nekos.best — endpoint WAIFU (bukan neko!)
+          async () => {
+            const r = await fetchJSON('https://nekos.best/api/v2/waifu', {}, 20000);
+            return r.ok ? r.json?.results?.[0]?.url : null;
           },
           // waifu.pics (mungkin hidup lagi kapan-kapan)
           async () => {
             const r = await fetchJSON('https://api.waifu.pics/sfw/waifu', {}, 20000);
-            return r.json?.url;
+            return r.ok ? r.json?.url : null;
           },
-          // waifu.im
+          // waifu.im (sfw saja)
           async () => {
-            const r = await fetchJSON('https://api.waifu.im/search?included_tags=waifu', {}, 20000);
-            return r.json?.images?.[0]?.url;
+            const r = await fetchJSON('https://api.waifu.im/search?included_tags=waifu&is_nsfw=false', {}, 20000);
+            return r.ok ? r.json?.images?.[0]?.url : null;
           }
         ];
         let url = null, gagal = [];
@@ -76,12 +91,14 @@ module.exports = {
           try { url = await ambil(); if (url) break; } catch (e) { gagal.push(e.message.slice(0, 30)); }
         }
         if (!url) {
-          return m.reply('😵 Semua sumber gambar waifu sedang tidak bisa dihubungi.\nCoba lagi nanti ya.');
+          return m.reply(`😵 Semua sumber gambar ${mauNeko ? 'neko' : 'waifu'} sedang tidak bisa dihubungi.\nCoba lagi nanti ya.`);
         }
         try {
           await sock.sendMessage(m.chat, {
             image: { url },
-            caption: `🌸 *WAIFU RANDOM* 🌸\n\nCantik kan? 😍\nMau lagi? ketik *${cfg.prefix[0]}waifu*`
+            caption: mauNeko
+              ? `🐱 *NEKO RANDOM* 🐱\n\nLucu kan? 😺\nMau lagi? ketik *${cfg.prefix[0]}neko*\nMau anime cewek? ketik *${cfg.prefix[0]}waifu*`
+              : `🌸 *WAIFU RANDOM* 🌸\n\nCantik kan? 😍\nMau lagi? ketik *${cfg.prefix[0]}waifu*`
           }, { quoted: m.raw });
         } catch (e) {
           await m.reply('😵 Gambar gagal dikirim. Coba lagi ya.');
