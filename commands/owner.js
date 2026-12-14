@@ -459,6 +459,26 @@ Cek yang sudah baca: laporan otomatis dikirim ke owner.`);
       }
     },
 
+    bubblechat: {
+      name: 'bubblechat', desc: '💬 Bubble "sedang mengetik…" sebelum bot mengirim pesan (on/off)', usage: 'bubblechat on/off', owner: true,
+      alias: ['bubble', 'typingbubble', 'mengetik'],
+      async run({ m, args }) {
+        const on = /^(on|1|aktif|nyala)$/i.test(args[0] || '');
+        const off = /^(off|0|mati|nonaktif)$/i.test(args[0] || '');
+        if (!on && !off) {
+          const status = db.settings().typingBubble !== false ? 'AKTIF ✅' : 'NONAKTIF 🛑';
+          return m.reply(`💬 *BUBBLE MENGETIK* — status sekarang: *${status}*\n\nSaat aktif, setiap kali bot mau mengirim pesan, di chat muncul gelembung "mengetik…" dulu, baru pesannya masuk.\n\nPakai: *${cfg.prefix[0]}bubblechat on* / *off*`);
+        }
+        if (process.env.AUDIT_MODE || process.env.SMOKE_TEST) return m.reply(`💬 (audit) sakelar bubble ${on ? 'on' : 'off'} tidak diubah`);
+        const st = db.settings();
+        st.typingBubble = on;
+        db.save();
+        return m.reply(on
+          ? '💬 *BUBBLE MENGETIK DIAKTIFKAN* ✅\n\nBot akan menampilkan gelembung "mengetik…" dulu sebelum mengirim pesan.'
+          : '🛑 *BUBBLE MENGETIK DIMATIKAN*\n\nPesan bot akan langsung terkirim tanpa bubble mengetik.');
+      }
+    },
+
     panelowner: {
       name: 'panelowner', desc: '⚙️ Panel kontrol owner (semua aksi bisa di-tap)', usage: 'panelowner', owner: true,
       alias: ['opanel', 'ownermenu2'],
@@ -480,6 +500,7 @@ Cek yang sudah baca: laporan otomatis dikirim ke owner.`);
                 { id: `${cfg.prefix[0]}editbot`, title: '✏️ Edit Pesan Bot', description: 'Edit teks pesan bot (contoh: .editbot teks baru)' },
                 { id: `${cfg.prefix[0]}mati`, title: '🛑 Matikan Bot', description: 'Bot diam total (khusus owner tetap dilayani)' },
                 { id: `${cfg.prefix[0]}hidup`, title: '🟢 Hidupkan Bot', description: 'Nyalakan lagi setelah .mati' },
+                { id: `${cfg.prefix[0]}bubblechat`, title: '💬 Bubble Mengetik', description: 'Toggle bubble "mengetik…" (on/off)' },
                 { id: `${cfg.prefix[0]}listban`, title: '🚫 Daftar Ban', description: 'Lihat user ter-ban' },
                 { id: `${cfg.prefix[0]}listpremium`, title: '💎 Daftar Premium', description: 'Lihat user premium' },
                 { id: `${cfg.prefix[0]}mode`, title: '🔁 Ganti Mode Bot', description: 'mode public/self' },

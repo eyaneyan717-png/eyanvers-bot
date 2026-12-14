@@ -118,6 +118,13 @@ async function startBot() {
      bot terakhir tanpa harus me-reply-nya. */
   try { require('./lib/pesan-bot').pasang(sock); } catch (_) {}
 
+  /* ===== BUBBLE "MENGETIK…" SEBELUM BOT MENGIRIM PESAN =====
+     Membungkus sock.sendMessage: sebelum tiap pesan keluar, presence
+     'composing' dikirim ke chat tujuan (bubble "sedang mengetik…" muncul),
+     jeda singkat, lalu pesan dikirim; 'paused' otomatis setelahnya.
+     Matikan lewat .bubblechat off (khusus owner). Logika: lib/bubble.js */
+  try { require('./lib/bubble').pasang(sock); } catch (_) {}
+
   /* ---- PAIRING CODE: HANYA saat diminta lewat tombol di web (tidak ada permintaan otomatis,
      karena WhatsApp membatasi permintaan kode per nomor dan kode baru membatalkan yang lama). ---- */
   const mySock = sock;
