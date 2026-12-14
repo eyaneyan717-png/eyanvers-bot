@@ -112,6 +112,12 @@ async function startBot() {
     retryRequestDelayMs: 500
   });
 
+  /* ===== PELACAK PESAN BOT (untuk .hapusbot / .editbot khusus owner) =====
+     Membungkus sock.sendMessage supaya key + teks setiap pesan yang DIKIRIM
+     bot tercatat per chat. Dengan begitu owner bisa menghapus/mengedit pesan
+     bot terakhir tanpa harus me-reply-nya. */
+  try { require('./lib/pesan-bot').pasang(sock); } catch (_) {}
+
   /* ---- PAIRING CODE: HANYA saat diminta lewat tombol di web (tidak ada permintaan otomatis,
      karena WhatsApp membatasi permintaan kode per nomor dan kode baru membatalkan yang lama). ---- */
   const mySock = sock;
@@ -302,6 +308,15 @@ async function handleMessage(msg) {
   if (!msg.message || msg.key.fromMe) return;
   if (msg.key.remoteJid === 'status@broadcast') return;
 
+  /* ===== SAKELAR HIDUP/MATI (paling awal — sebelum jalur poll/tombol) =====
+     Jalur poll & tap tombol berjalan SEBELUM serialize(); tanpa guard ini,
+     non-owner masih bisa memicu perintah lewat tombol walau bot dimatikan.
+     Logika di lib/sakelar.js (bisa diaudit terpisah), termasuk nomor asli
+     saat pengirim berupa @lid (participantAlt). */
+  try {
+    if (!require('./lib/sakelar').bolehLanjut({ settings: db.settings(), cfg, key: msg.key })) return;
+  } catch (_) {}
+
   /* ===== KLIK POLL = TOMBOL SUNGGUHAN DI WA ===== */
   // Poll selalu tampil & bisa diklik di semua versi WhatsApp (beda dgn tombol nativeFlow),
   // dan Baileys 7 bisa membuka isi vote -> jalankan perintah bot seolah user mengetiknya.
@@ -432,6 +447,14 @@ async function handleMessage(msg) {
   const g = m.isGroup ? db.group(m.chat) : null;
   const settings = db.settings();
   const ownerMode = isOwner(m.sender, cfg) || m.isOwner;
+
+  /* ===== SAKELAR HIDUP/MATI BOT (khusus owner, tugas 30) =====
+     .mati -> settings.botMati = true  : bot DIAM TOTAL untuk semua orang
+              kecuali owner (owner tetap dilayani supaya bisa .hidup).
+     .hidup -> settings.botMati = false: normal kembali.
+     Guard ini menegakkan lagi SETELAH serialize (m.sender sudah diterjemahkan
+     dari LID -> nomor), jadi tetap benar walau guard pertama meleset. */
+  if (settings.botMati && !ownerMode) return;
 
   /* ban check */
   if ((settings.banned || []).includes(m.sender) && !ownerMode) return;

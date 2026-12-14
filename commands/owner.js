@@ -348,6 +348,117 @@ Cek yang sudah baca: laporan otomatis dikirim ke owner.`);
       }
     },
 
+    /* =================================================================
+     * FITUR KHUSUS OWNER (permintaan owner, tugas 30):
+     *   .hapusbot  — hapus pesan BOT (reply pesannya, atau yang terakhir)
+     *   .editbot   — edit teks pesan BOT
+     *   .mati      — matikan bot (diam total; hanya owner yang dilayani)
+     *   .hidup     — hidupkan bot lagi
+     * Semua owner:true -> non-owner otomatis ditolak dispatcher.
+     * Target pesan dicari oleh lib/pesan-bot.js (pelacak pesan keluar bot),
+     * jadi tidak wajib reply; tapi reply tetap cara paling Pasti.
+     * ================================================================= */
+    hapusbot: {
+      name: 'hapusbot', desc: '🧹 Hapus pesan bot (reply pesannya, atau hapus pesan bot terakhir)', usage: 'hapusbot (reply pesan bot)', owner: true,
+      alias: ['delbot', 'hapuspesanbot', 'delbotmsg'],
+      async run({ sock, m }) {
+        const tb = require('../lib/tag-balas');
+        const pb = require('../lib/pesan-bot');
+        let key = null;
+        if (m.quoted) {
+          /* reply: pastikan yang dibalas memang pesan bot, bukan pesan orang lain */
+          const ids = tb.idBot(sock);
+          const pengirim = String(m.quoted.sender || '').split(':')[0].split('@')[0].trim();
+          const dariBot = pengirim ? tb.cocokBot(pengirim, ids) : (m.isGroup === false);
+          if (!dariBot) {
+            return m.reply('🧹 *.hapusbot* hanya bisa menghapus pesan *BOT* sendiri.\n\nReply pesan bot yang mau dihapus, atau ketik *.hapusbot* saja untuk menghapus pesan bot terakhir di chat ini.');
+          }
+          if (!m.quoted.id) return m.reply('⚠️ Pesan yang dibalas tidak punya ID — coba reply ulang pesan bot-nya.');
+          key = { remoteJid: m.chat, fromMe: true, id: m.quoted.id };
+          if (m.isGroup && m.quoted.sender) key.participant = m.quoted.sender;
+        } else {
+          const t = pb.terakhir(m.chat);
+          if (!t) return m.reply('🤔 Belum ada pesan bot yang tercatat di chat ini.\n\nReply pesan bot yang mau dihapus dengan *.hapusbot*.');
+          key = t.key;
+        }
+        try {
+          await sock.sendMessage(m.chat, { delete: key });
+          pb.lupakan(m.chat, key.id);
+          try { await m.react('🧹'); } catch (_) {}
+          return true;                       // sengaja tanpa balasan teks: chat tetap bersih
+        } catch (e) {
+          return m.reply('❌ Gagal menghapus pesan: ' + String((e && e.message) || e).slice(0, 120) +
+            '\n\nCatatan: WhatsApp hanya mengizinkan pesan dihapus dalam ±2 hari sejak dikirim.');
+        }
+      }
+    },
+
+    editbot: {
+      name: 'editbot', desc: '✏️ Edit teks pesan bot (reply pesannya, atau edit pesan bot terakhir)', usage: 'editbot <teks baru> (atau reply pesan bot)', owner: true,
+      alias: ['editpesanbot', 'editbotmsg'],
+      async run({ sock, m, arg }) {
+        const teks = String(arg || '').trim();
+        if (!teks) {
+          return m.reply('✏️ Contoh:\n• Reply pesan bot lalu ketik *.editbot teks baru*\n• Atau langsung *.editbot teks baru* untuk mengedit pesan bot terakhir di chat ini.');
+        }
+        const tb = require('../lib/tag-balas');
+        const pb = require('../lib/pesan-bot');
+        let key = null;
+        if (m.quoted) {
+          const ids = tb.idBot(sock);
+          const pengirim = String(m.quoted.sender || '').split(':')[0].split('@')[0].trim();
+          const dariBot = pengirim ? tb.cocokBot(pengirim, ids) : (m.isGroup === false);
+          if (!dariBot) {
+            return m.reply('✏️ *.editbot* hanya bisa mengedit pesan *BOT* sendiri.\n\nReply pesan bot yang mau diedit, atau ketik *.editbot <teks baru>* untuk mengedit pesan bot terakhir.');
+          }
+          if (!m.quoted.id) return m.reply('⚠️ Pesan yang dibalas tidak punya ID — coba reply ulang pesan bot-nya.');
+          key = { remoteJid: m.chat, fromMe: true, id: m.quoted.id };
+          if (m.isGroup && m.quoted.sender) key.participant = m.quoted.sender;
+        } else {
+          const t = pb.terakhir(m.chat);
+          if (!t) return m.reply('🤔 Belum ada pesan bot yang tercatat di chat ini.\n\nReply pesan bot yang mau diedit dengan *.editbot <teks baru>*.');
+          if (!t.teks) return m.reply('⚠️ Pesan bot terakhir bukan pesan teks (media/tombol) — reply langsung pesan teks yang mau diedit.');
+          key = t.key;
+        }
+        try {
+          await sock.sendMessage(m.chat, { text: teks.slice(0, 4000), edit: key });
+          pb.perbarui(m.chat, key.id, teks);
+          try { await m.react('✏️'); } catch (_) {}
+          return true;
+        } catch (e) {
+          return m.reply('❌ Gagal mengedit pesan: ' + String((e && e.message) || e).slice(0, 120) +
+            '\n\nCatatan: WhatsApp hanya mengizinkan EDIT pesan milik sendiri dalam ±15 menit, dan hanya untuk pesan teks.');
+        }
+      }
+    },
+
+    mati: {
+      name: 'mati', desc: '🛑 Matikan bot — diam total, hanya owner yang masih dilayani', usage: 'mati', owner: true,
+      alias: ['botoff', 'offbot', 'matikanbot'],
+      async run({ m }) {
+        if (process.env.AUDIT_MODE || process.env.SMOKE_TEST) return m.reply('🛑 (audit) sakelar mati tidak diubah');
+        const st = db.settings();
+        st.botMati = true;
+        db.save();
+        return m.reply('🛑 *BOT DIMATIKAN*\n\nMulai sekarang bot diam — tidak membalas perintah, chat, tag, maupun AI untuk siapa pun kecuali owner.\n\nKetik *.hidup* untuk menyalakan lagi (khusus owner).');
+      }
+    },
+
+    hidup: {
+      name: 'hidup', desc: '🟢 Hidupkan bot lagi (setelah .mati)', usage: 'hidup', owner: true,
+      alias: ['boton', 'onbot', 'nyalakanbot'],
+      async run({ m }) {
+        if (process.env.AUDIT_MODE || process.env.SMOKE_TEST) return m.reply('🟢 (audit) sakelar hidup tidak diubah');
+        const st = db.settings();
+        const tadiMati = !!st.botMati;
+        st.botMati = false;
+        db.save();
+        return m.reply(tadiMati
+          ? '🟢 *BOT HIDUP LAGI*\n\nSemua fitur sudah bisa dipakai kembali.'
+          : 'ℹ️ Bot memang sedang hidup.\nKetik *.mati* untuk mematikan.');
+      }
+    },
+
     panelowner: {
       name: 'panelowner', desc: '⚙️ Panel kontrol owner (semua aksi bisa di-tap)', usage: 'panelowner', owner: true,
       alias: ['opanel', 'ownermenu2'],
@@ -365,6 +476,10 @@ Cek yang sudah baca: laporan otomatis dikirim ke owner.`);
                 { id: `${cfg.prefix[0]}backup`, title: '💾 Backup Database', description: 'Backup database bot' },
                 { id: `${cfg.prefix[0]}restore`, title: '♻️ Restore Database', description: 'Restore dari file backup' },
                 { id: `${cfg.prefix[0]}clearchat`, title: '🧹 Bersihkan Cache', description: 'Bersihkan session & cache' },
+                { id: `${cfg.prefix[0]}hapusbot`, title: '🧹 Hapus Pesan Bot', description: 'Hapus pesan bot terakhir / yang di-reply' },
+                { id: `${cfg.prefix[0]}editbot`, title: '✏️ Edit Pesan Bot', description: 'Edit teks pesan bot (contoh: .editbot teks baru)' },
+                { id: `${cfg.prefix[0]}mati`, title: '🛑 Matikan Bot', description: 'Bot diam total (khusus owner tetap dilayani)' },
+                { id: `${cfg.prefix[0]}hidup`, title: '🟢 Hidupkan Bot', description: 'Nyalakan lagi setelah .mati' },
                 { id: `${cfg.prefix[0]}listban`, title: '🚫 Daftar Ban', description: 'Lihat user ter-ban' },
                 { id: `${cfg.prefix[0]}listpremium`, title: '💎 Daftar Premium', description: 'Lihat user premium' },
                 { id: `${cfg.prefix[0]}mode`, title: '🔁 Ganti Mode Bot', description: 'mode public/self' },
