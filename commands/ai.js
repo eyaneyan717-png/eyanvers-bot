@@ -476,6 +476,35 @@ _Bot memerankan karakter, jawabannya dikirim sebagai VOICE NOTE_ 🎙️
       }
     },
 
+    cariweb: {
+      name: 'cariweb', desc: '🌐 Cari informasi terkini di internet (berita, harga, skor)', usage: 'cariweb <pertanyaan>',
+      alias: ['websearch', 'googling', 'carinet', 'infoterbaru'],
+      async run({ sock, m, arg }) {
+        const q = String(arg || (m.quoted && m.quoted.text) || '').trim();
+        if (!q) return m.reply(`🌐 Contoh: *${cfg.prefix[0]}cariweb harga emas hari ini*\n*${cfg.prefix[0]}cariweb berita teknologi terbaru*`);
+        await m.react('🌐');
+        const cw = require('../lib/cari-web');
+        let h = null;
+        try { h = await cw.cariWeb(q); } catch (_) {}
+        if (!h || !h.teks) {
+          return m.reply(`🔍 Tidak ada hasil untuk *${q.slice(0, 60)}*.\n\nCoba pakai kata kunci lain, atau tanya langsung: *${cfg.prefix[0]}ai ${q.slice(0, 40)}*`);
+        }
+        const judul = `🌐 *HASIL PENCARIAN: ${q.slice(0, 80)}*\n_${h.jumlah} hasil • ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB_\n\n`;
+        const baris = h.teks.split('\n').slice(0, 8).map((b, i) => `${i + 1}. ${b.replace(/^- /, '')}`).join('\n');
+        await m.reply((judul + baris).slice(0, 3500));
+        // tawarkan ringkasan AI — WAJIB memakai hasil pencarian yang sama
+        try {
+          const ringkas = await ai.chatAI(`Pertanyaan: ${q}\n\nHasil pencarian web:\n${h.teks}\n\nRingkas jadi 3-4 poin penting dalam bahasa Indonesia santai, sebutkan angka/fakta dari hasil di atas.`, {
+            system: 'Kamu asisten ringkas. Jawab 3-4 poin pendek berdasarkan HASIL PENCARIAN yang diberikan, tanpa markdown berat, tanpa mengarang.',
+            maxTokens: 350, faktual: false
+          });
+          if (ringkas && String(ringkas).trim()) {
+            await m.reply(`🤖 *RINGKASAN EYAN*\n\n${String(ringkas).trim().slice(0, 1200)}`);
+          }
+        } catch (_) {}
+      }
+    },
+
     wiki: {
       name: 'wiki', desc: '🔎 Cari fakta terbaru dari Wikipedia (bebas basi!)', usage: 'wiki <topik>',
       alias: ['cariwiki', 'fakta'],
