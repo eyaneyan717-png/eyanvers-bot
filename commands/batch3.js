@@ -51,9 +51,8 @@ async function jfetch(url, timeout = 12000) {
 }
 
 /* render teks ke PNG (gaya brat: latar putih, teks hitam tebal) */
-/* TUGAS 24: dulu bratPng menggambar teks hitam di latar PUTIH dengan huruf
-   kecil di tengah — bukan Brat. Sekarang delegasi ke lib/teks-grafis:
-   #8ACE00, huruf kecil sempit MEMENUHI bingkai, blur halus. */
+/* Delegasi ke lib/teks-grafis. Permintaan owner: latar PUTIH + teks hitam,
+   huruf kecil sempit MEMENUHI bingkai, blur halus (hijau ada di .bratgreen). */
 async function bratPng(teks) {
   const tg = require('../lib/teks-grafis');
   return tg.brat(String(teks || '').slice(0, 90), 'brat');
@@ -64,7 +63,7 @@ module.exports = {
   commands: {
     /* ---------- BRAT STIKER ---------- */
     brat: {
-      name: 'brat', desc: '🟢 Stiker teks ala Brat (hijau #8ACE00)', usage: 'brat <teks>',
+      name: 'brat', desc: '⚪ Stiker teks ala Brat (putih)', usage: 'brat <teks>',
       alias: ['bratstiker', 'bratgen'],
       hidden: true,   // FIX REQ-85: implementasi utama ada di zireku1 (14 varian, kirim STIKER)
       async run({ sock, m, arg }) {

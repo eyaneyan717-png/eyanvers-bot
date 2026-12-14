@@ -245,9 +245,8 @@ module.exports = {
         const frames = [];
         try {
           const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'bratv-'));
-          /* TUGAS 24: dulu latar PUTIH + teks kecil (bukan Brat). Sekarang
-             Brat asli (#8ACE00, huruf kecil memenuhi bingkai, blur halus)
-             yang di-zoom pelan frame demi frame. */
+          /* Brat versi owner: latar PUTIH, teks hitam kecil memenuhi bingkai
+             (tg.brat 'brat'), di-zoom pelan frame demi frame. */
           const tg = require('../lib/teks-grafis');
           const sharpM = require('sharp');
           const dasar = await tg.brat(teks, 'brat');
