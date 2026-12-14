@@ -182,7 +182,21 @@ module.exports = {
              Keluhan "qc kok kayak gambar bukan pesan" selesai di sini. */
           const ios = require('../lib/ios-mockup');
           const jamQC = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(':', '.');
-          const png = await ios.bubbleChat({ teks: text, jam: jamQC, stiker: true });
+          /* Mode reply: bila ada teks yang dibalas -> bubble WA dengan blok
+             kutipan di atas (persis balasan WA). Tanpa reply -> bubble hijau
+             biasa. Nama pengirim dari pushName (tampil bila chat grup).        */
+          let kutip = null;
+          if (m.quoted && m.quoted.text && arg) {
+            kutip = {
+              nama: (m.quoted.pushName || m.pushName || 'Pesan'),
+              teks: String(m.quoted.text).slice(0, 220)
+            };
+          }
+          const png = await ios.bubbleChat({
+            teks: text, jam: jamQC, stiker: true,
+            nama: (m.isGroup && m.pushName) ? m.pushName : '',
+            kutip
+          });
           const webp = await tools.imageToSticker(png);
           await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
         } catch (e) {
