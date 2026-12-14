@@ -92,6 +92,26 @@ async function ujiTag() {
   const hJapri = await tb.tangani({ sock: sockLid, m: mJapri, msg: { key: {} }, db, aiLib: aiPalsu('Jawaban japri.'), g: null }).catch(() => false);
   cek('chat pribadi: balas pesan bot (sender kosong) -> dijawab AI', hJapri === true);
 
+  /* FIX laporan owner: jawaban balas-bot harus NYAMBUNG —
+     pesan bot yang dikutip + riwayat chat harus ikut dikirim ke AI. */
+  {
+    const rekam = [];
+    const aiRekam = { chatAI: async (prompt, opts) => { rekam.push({ prompt, history: opts.history || [] }); return 'Jawaban sadar konteks.'; } };
+    const sock2 = { user: { id: BOT + ':5@s.whatsapp.net' }, sendMessage: async () => ({ key: { id: 'x' } }) };
+    const mkM = (text, quoted) => ({ chat: '120363000@g.us', sender: JID, fromMe: false, isGroup: true, text, mentions: [], quoted, prefix: '', reply: async () => {}, react: async () => {}, raw: { key: {} } });
+    tb.hapusRiwayat('120363000@g.us');
+    delete global.__tagJeda;
+    await tb.tangani({ sock: sock2, m: mkM('maksudnya gimana?', { sender: BOT + '@s.whatsapp.net', text: 'Fitur AI aktif untuk semua member premium' }), msg: { key: {} }, db, aiLib: aiRekam, g: null });
+    const r1 = rekam[0] || { history: [], prompt: '' };
+    cek('balas bot: teks kutipan dikirim ke AI', /Fitur AI aktif untuk semua member premium/.test(r1.prompt) && r1.history.some(h => h.role === 'assistant' && /Fitur AI/.test(h.content)));
+    delete global.__tagJeda;
+    const m3 = mkM('kalau yang gratis dapat apa?', null); m3.mentions = [BOT + '@s.whatsapp.net'];
+    await tb.tangani({ sock: sock2, m: m3, msg: { key: {} }, db, aiLib: aiRekam, g: null });
+    const r2 = rekam[1] || { history: [] };
+    cek('tanya lanjutan: riwayat percakapan ikut', r2.history.length >= 3 && r2.history.some(h => /maksudnya gimana/.test(h.content)));
+    tb.hapusRiwayat('120363000@g.us');
+  }
+
   /* anti-banjir */
   const b = buatPesan('tanya pertama', { mention: true });
   delete global.__tagJeda;
