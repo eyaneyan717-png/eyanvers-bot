@@ -1318,6 +1318,38 @@ module.exports = {
           S.hint = true; S.at = Date.now();
           return m.reply(`💡 *PETUNJUK:* ${S.petunjuk}\nHuruf pertama: *${S.kata[0]}* (${S.kata.length} huruf)`);
         }
+        /* ==================================================================
+         * BUG YANG DIPERBAIKI — "jawaban susunkata tidak dibalas bot".
+         * Dulu HANYA bentuk *.susunkata jawab <kata>* yang diterima.
+         * User yang menjawab polos ("mobil") mendapat DIAM total karena
+         * perintah ini memakai sesi sendiri (kataSessions), bukan sesi
+         * lib/games, sehingga jalur jawaban-tanpa-prefix tidak mengenalnya.
+         * Sekarang jawaban polos juga dinilai.
+         * ================================================================== */
+        if (S && sub && sub !== 'jawab' && sub !== 'hint' && sub !== 'skip') {
+          const jawaban = args.join(' ').toUpperCase().replace(/[^A-Z]/g, '');
+          if (jawaban && jawaban === S.kata) {
+            const hadiah = S.hint ? 60 : 120;
+            u.money += hadiah; u.menang = (u.menang || 0) + 1; db.save();
+            kataSessions.set(m.chat, soalBaru());
+            const next = kataSessions.get(m.chat);
+            try { require('../lib/games').sessions.set(m.chat, { type: 'susunkata', chat: m.chat, question: { q: next.teracak, a: next.kata }, player: m.sender, created: Date.now() }); } catch (_) {}
+            await m.reply(`🎉 *BENAR!* ${jawaban}\n+*$${hadiah}* ${S.hint ? '(pakai hint)' : '(tanpa hint!)'} 💰`);
+            return panel.sendInteractive(sock, m.chat, {
+              title: '🧩 SUSUN KATA — LAGI!',
+              text: `Susun huruf ini jadi kata:\n\n*${next.teracak.split('').join(' ')}*\n(${next.kata.length} huruf)\n\nKetik jawabanmu langsung, minta 💡 Hint, atau lewati!`,
+              buttons: [
+                { id: `${cfg.prefix[0]}susunkata hint`, text: '💡 Petunjuk' },
+                { id: `${cfg.prefix[0]}susunkata skip`, text: '⏭️ Soal Lain' },
+                { id: `${cfg.prefix[0]}gamecenter`, text: '🎮 Game Lain' }
+              ]
+            }, m.raw);
+          }
+          /* bukan jawaban benar: beri tahu, tapi jangan diam */
+          if (jawaban === S.kata.toUpperCase()) return; // (sudah ditangani di atas)
+          await m.reply(`❌ *SALAH!* Coba lagi, atau ketik *${cfg.prefix[0]}susunkata hint* untuk petunjuk.`);
+          return;
+        }
         if (sub === 'jawab' && S) {
           const jwb = (args[1] || '').toUpperCase().replace(/[^A-Z]/g, '');
           if (jwb === S.kata) {
@@ -1342,6 +1374,14 @@ module.exports = {
           kataSessions.set(m.chat, soalBaru());
           S = kataSessions.get(m.chat);
         }
+        try { require('../lib/games').sessions.set(m.chat, { type: 'susunkata', chat: m.chat, question: { q: S.teracak, a: S.kata }, player: m.sender, created: Date.now() }); } catch (_) {}
+        /* daftarkan ke lib/games supaya jalur jawaban-tanpa-prefix tahu ada
+           permainan berjalan di chat ini (tanpa ini jawaban polos diabaikan
+           oleh index.js karena games.get() mengembalikan null). */
+        try {
+          const gLib = require('../lib/games');
+          gLib.sessions.set(m.chat, { type: 'susunkata', chat: m.chat, question: { q: S.teracak, a: S.kata }, player: m.sender, created: Date.now() });
+        } catch (_) {}
         return panel.sendInteractive(sock, m.chat, {
           title: '🧩 SUSUN KATA',
           text: `Susun huruf ini jadi kata:\n\n*${S.teracak.split('').join(' ')}*\n(${S.kata.length} huruf)\n\nKetik *susunkata jawab <kata>* atau minta petunjuk 👇`,

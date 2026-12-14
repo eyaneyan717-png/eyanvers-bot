@@ -893,35 +893,25 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     }
   }
 
-  /* ---- BALASAN OTOMATIS SAAT DI-MENTION (.setmention) ----
-     BUG YANG DIPERBAIKI:
-     1) `x.includes(botNum)` mencocokkan SUBSTRING, bukan nomor utuh.
-        Bot 628123456789 di-mention "6281234567890" (nomor orang lain yang
-        lebih panjang) tetap dianggap "bot di-tag" -> balasan nyasar.
-     2) Tidak ada pengecualian saat pesan itu ALREADY membalas bot.
-        Jadi saat Anda reply bot, bot membalas LAGI -> terasa spam.
-     3) Tidak ada jeda antrean: 5 orang mention bersamaan = 5 balasan sekaligus.
-     Sekarang: cocokkan nomor utuh, jangan balas kalau sedang membalas bot,
-     dan jeda 1x per chat tiap 3 detik. */
+  /* ==================================================================
+   * BALASAN SAAT DI-TAG / DITANYA
+   *
+   * BUG YANG DIPERBAIKI: dulu blok ini hanya mengirim template statis
+   * (.setmention), dan hanya berjalan di japri karena referensi grup
+   * sering null. Di grup bot DIAM walau di-tag, dan saat ditanya bot
+   * tidak pernah menjawab isi pertanyaannya.
+   *
+   * Logikanya kini ada di lib/tag-balas.js (bisa diuji terpisah):
+   *   di-tag / di-reply + ada pertanyaan -> dijawab AI
+   *   di-tag / di-reply tanpa pertanyaan -> salam + menu
+   * ================================================================== */
   try {
-    const dLoad = db.load();
-    // balasan per-grup diutamakan; kalau kosong pakai setelan global
-    const teksMention = (m.isGroup && g && g.mentionReply) ? g.mentionReply : dLoad.mentionReply;
-    if (teksMention && Array.isArray(m.mentions) && m.mentions.length) {
-      const nomorBot = String(sock.user?.id || '').split(':')[0].split('@')[0];
-      const sadarDiTag = nomorBot && m.mentions.some(j => String(j).split('@')[0].split(':')[0] === nomorBot);
-      const lagiBalasBot = !!(m.quoted && String(m.quoted.sender || '').split('@')[0] === nomorBot);
-      if (sadarDiTag && !lagiBalasBot) {
-        // jeda per chat supaya tidak membanjiri grup
-        global.__mentionJeda = global.__mentionJeda || {};
-        const sekarang = Date.now();
-        if (!global.__mentionJeda[m.chat] || sekarang - global.__mentionJeda[m.chat] > 3000) {
-          global.__mentionJeda[m.chat] = sekarang;
-          await sock.sendMessage(m.chat, { text: teksMention }, { quoted: m.raw });
-        }
-      }
-    }
-  } catch (_) {}
+    const sudah = await require('./lib/tag-balas').tangani({
+      sock, m, msg, db, g,
+      aiLib: require('./lib/ai')
+    });
+    if (sudah) return;                 // sudah dijawab, jangan lanjut jalur lain
+  } catch (e) { console.error('[TAG]', String((e && e.message) || e).slice(0, 110)); }
 
   /* ---- dispatch command ---- */
   if (m.prefix && m.command) {

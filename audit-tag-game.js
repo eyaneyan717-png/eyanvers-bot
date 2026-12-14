@@ -1,0 +1,137 @@
+/* =====================================================================
+ * AUDIT DUA PERILAKU YANG PERNAH RUSAK
+ *   1. Balasan saat bot DI-TAG / DI-REPLY (lib/tag-balas.js)
+ *   2. Jawaban game yang harus DIRESPON bot (lib/games.js checkAnswer)
+ *
+ * Jalankan: node audit-tag-game.js
+ * Keluar dengan kode 1 bila ada yang gagal (bisa dipakai CI).
+ * ===================================================================== */
+process.env.AUDIT_MODE = '1';
+require(__dirname + '/lib/ua').pasang();
+
+const tb = require(__dirname + '/lib/tag-balas');
+const serialize = require(__dirname + '/lib/serialize');
+const reg = require(__dirname + '/commands');
+const games = require(__dirname + '/lib/games');
+const db = require(__dirname + '/lib/database');
+const cfg = require(__dirname + '/config');
+const tools = require(__dirname + '/lib/tools');
+const ai = require(__dirname + '/lib/ai');
+
+const BOT = '628999000111';
+const GRUP = '120363999@g.us';
+const JID = '6281234@s.whatsapp.net';
+let gagal = 0;
+
+function cek(nama, kondisi, detail) {
+  console.log((kondisi ? '  OK   ' : '  GAGAL') + ' | ' + nama + (detail ? '  <' + String(detail).slice(0, 60) + '>' : ''));
+  if (!kondisi) gagal++;
+}
+
+function buatPesan(teks, { mention = true, quoted = null, prefix = '', chat = GRUP } = {}) {
+  const log = [];
+  const sock = {
+    user: { id: BOT + ':5@s.whatsapp.net' },
+    sendMessage: async (c, p) => { log.push(p.react ? '[reaksi]' : String(p.text || p.caption || '[media]')); return { key: { id: 'x' } }; },
+    updateMediaMessage: async () => ({}), relayMessage: async () => ({}),
+    groupMetadata: async () => ({ participants: [] })
+  };
+  const m = {
+    chat, sender: JID, isGroup: String(chat).endsWith('@g.us'), fromMe: false,
+    text: teks, prefix, mentions: mention ? [BOT + '@s.whatsapp.net'] : [], quoted,
+    raw: { key: {} }, pushName: 'Uji', msg: { message: {} }, key: {},
+    reply: async (t) => { log.push('JAWABAN: ' + String(t)); }, react: async () => {}
+  };
+  return { m, sock, log };
+}
+
+async function ujiTag() {
+  console.log('\n== 1. BALASAN SAAT DI-TAG / DITANYA ==');
+  const aiPalsu = (jawaban) => ({ chatAI: async () => jawaban });
+
+  const kasus = [
+    ['di-tag + pertanyaan -> dijawab', 'apa itu gravitasi?', { mention: true }, aiPalsu('Gravitasi adalah gaya tarik antar massa.')],
+    ['di-reply bot -> dijawab', 'jam berapa di jakarta?', { mention: false, quoted: { sender: BOT + '@s.whatsapp.net' } }, aiPalsu('Sekitar pukul 08.00 WIB.')],
+    ['di-tag tanpa isi -> salam', '', { mention: true }, aiPalsu('x')],
+    ['AI mati -> tetap salam', 'siapa presiden pertama?', { mention: true }, { chatAI: async () => { throw new Error('mati'); } }]
+  ];
+  for (const [nama, teks, opsi, aiLib] of kasus) {
+    const { m, sock, log } = buatPesan(teks, opsi);
+    delete global.__tagJeda;
+    const hasil = await tb.tangani({ sock, m, msg: { key: {} }, db, aiLib, g: null }).catch(() => false);
+    cek(nama, hasil === true && log.length > 0, log.join(' '));
+  }
+
+  /* yang TIDAK boleh ditelan jalur tag */
+  for (const [nama, teks, opsi] of [
+    ['perintah ber-prefix tidak ditelan', '.menu', { mention: true, prefix: '.' }],
+    ['angka menu tidak ditelan', '3', { mention: true }]
+  ]) {
+    const { m, sock } = buatPesan(teks, opsi);
+    delete global.__tagJeda;
+    const hasil = await tb.tangani({ sock, m, msg: { key: {} }, db, aiLib: aiPalsu('x'), g: null }).catch(() => null);
+    cek(nama, hasil === false);
+  }
+
+  /* pesan tanpa tag tidak boleh dibalas jalur ini */
+  const polos = buatPesan('halo semua', { mention: false });
+  delete global.__tagJeda;
+  cek('pesan biasa tidak dibalas', (await tb.tangani({ sock: polos.sock, m: polos.m, msg: { key: {} }, db, aiLib: aiPalsu('x'), g: null }).catch(() => null)) === false);
+
+  /* anti-banjir */
+  const b = buatPesan('tanya pertama', { mention: true });
+  delete global.__tagJeda;
+  const p1 = await tb.tangani({ sock: b.sock, m: b.m, msg: { key: {} }, db, aiLib: aiPalsu('ok'), g: null });
+  const p2 = await tb.tangani({ sock: b.sock, m: b.m, msg: { key: {} }, db, aiLib: aiPalsu('ok'), g: null });
+  cek('anti-banjir 4 detik', p1 === true && p2 === false, `pertama=${p1} kedua=${p2}`);
+}
+
+async function ujiGame() {
+  console.log('\n== 2. JAWABAN GAME HARUS DIRESPON ==');
+  const daftar = ['quiz', 'kuispg', 'caklontong', 'family100', 'asahotak', 'tekateki',
+    'tebaktebakan', 'tebaklirik', 'tebakkartun', 'tebaklogo', 'tebakwarna', 'tebaklagu',
+    'kuishitungan', 'siapakahaku', 'tebakgame', 'tebakkalimat', 'susunkata'];
+  const CHAT = '628777@s.whatsapp.net';
+
+  for (const nama of daftar) {
+    const cmd = reg.get(nama);
+    if (!cmd) { cek(nama, false, 'perintah tidak ada'); continue; }
+    const log = [];
+    const sock = {
+      sendMessage: async (c, p) => { log.push(p.text !== undefined ? String(p.text) : '[media]'); return { key: { id: 'x' } }; },
+      updateMediaMessage: async () => ({}), relayMessage: async () => ({}), groupMetadata: async () => ({ participants: [] })
+    };
+    games.sessions.clear();
+    const m = { chat: CHAT, sender: CHAT, isGroup: false, fromMe: false, prefix: '.', text: '.' + nama,
+      args: [], arg: '', mentions: [], quoted: null, msg: { message: {} }, raw: { key: {} }, key: {},
+      pushName: 'Uji', reply: async (t) => { log.push(String(t)); }, react: async () => {} };
+    try {
+      await Promise.race([cmd.run({ sock, m, arg: '', args: [], db, cfg, registry: reg, games, tools, ai }),
+        new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 25000))]);
+    } catch (_) {}
+
+    const s = games.get(CHAT);
+    if (!s) { cek(nama + ' -> sesi dibuat', false, 'tidak ada sesi'); continue; }
+
+    let jawab = '';
+    if (s.type === 'quiz') jawab = Array.isArray(s.question.a) ? s.question.a[0] : String(s.question.a);
+    else if (s.type === 'mcq') jawab = ['a', 'b', 'c', 'd'][s.question.a];
+    else if (s.type === 'cak') jawab = String(s.question.a);
+    else if (s.type === 'family') jawab = s.question.a[0];
+    else if (s.type === 'susunkata') jawab = s.question.a;
+
+    const sebelum = log.length;
+    const consumed = await games.checkAnswer(sock, CHAT, CHAT, jawab).catch(() => false);
+    const baru = log.slice(sebelum).join(' ');
+    cek(nama + ' (' + s.type + ') dijawab "' + String(jawab).slice(0, 10) + '"',
+      consumed === true && baru.length > 0, baru);
+    games.sessions.clear();
+  }
+}
+
+(async () => {
+  await ujiTag();
+  await ujiGame();
+  console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
+  process.exit(gagal === 0 ? 0 : 1);
+})();
