@@ -7,6 +7,9 @@ const os = require('os');
 const path = require('path');
 const { execFile } = require('child_process');
 const execFileP = require('util').promisify(execFile);
+const tg = require('../lib/teks-grafis');   // TUGAS 24: render SVG harus lewat sharp (librsvg).
+/* convert MSVG (tanpa rsvg) MENGABAIKAN url(#gradient) -> kartu jadi hitam pekat.
+   sharp memakai librsvg yang mendukung gradien, rgba(), dst. */
 
 async function getMedia(m) {
   const target = m.quoted || m;
@@ -99,10 +102,7 @@ module.exports = {
         const mulai = 256 - Math.floor((baris.length - 1) * step / 2);
         const teksSvg = baris.map((b, i) => '<text x=\"256\" y=\"' + (mulai + i * step) + '\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"44\" font-weight=\"bold\" fill=\"white\" stroke=\"black\" stroke-width=\"1.5\" text-anchor=\"middle\">' + esc(b) + '</text>').join('');
         const svg = '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"' + c1 + '\"/><stop offset=\"1\" stop-color=\"' + c2 + '\"/></linearGradient></defs><rect width=\"512\" height=\"512\" rx=\"36\" fill=\"url(#g)\"/><circle cx=\"60\" cy=\"60\" r=\"26\" fill=\"rgba(255,255,255,0.25)\"/><circle cx=\"452\" cy=\"452\" r=\"34\" fill=\"rgba(255,255,255,0.18)\"/>' + teksSvg + '</svg>';
-        const inp = tmp('svg'); fs.writeFileSync(inp, svg);
-        const out = tmp('png');
-        const png = await convert([inp, out]);
-        fs.unlinkSync(inp);
+        const png = await tg.svgKePng(svg);
         await keStiker(sock, m, png);
       }
     },
@@ -116,10 +116,7 @@ module.exports = {
         const mulai = 256 - Math.floor((baris.length - 1) * step / 2);
         const teksSvg = baris.map((b, i) => '<text x=\"256\" y=\"' + (mulai + i * step) + '\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"34\" fill=\"#2d3436\" text-anchor=\"middle\">' + esc(b) + '</text>').join('');
         const svg = '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#dfe6e9\"/><stop offset=\"1\" stop-color=\"#ffeaa7\"/></linearGradient></defs><rect width=\"512\" height=\"512\" rx=\"30\" fill=\"url(#g)\"/><rect x=\"24\" y=\"24\" width=\"464\" height=\"464\" rx=\"22\" fill=\"none\" stroke=\"#fdcb6e\" stroke-width=\"5\"/><text x=\"256\" y=\"86\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"46\" fill=\"#e17055\" text-anchor=\"middle\">&#10077;</text>' + teksSvg + '<text x=\"256\" y=\"452\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"26\" fill=\"#636e72\" font-style=\"italic\" text-anchor=\"middle\">- ' + esc(by) + ' -</text></svg>';
-        const inp = tmp('svg'); fs.writeFileSync(inp, svg);
-        const out = tmp('png');
-        const png = await convert([inp, out]);
-        fs.unlinkSync(inp);
+        const png = await tg.svgKePng(svg);
         await keStiker(sock, m, png);
       }
     },
@@ -197,10 +194,7 @@ module.exports = {
         const mulai = 250 - Math.floor((baris.length - 1) * step / 2);
         const teksSvg = baris.map((b, i) => '<text x=\"256\" y=\"' + (mulai + i * step) + '\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"58\" font-weight=\"bold\" fill=\"white\" stroke=\"' + c2 + '\" stroke-width=\"2.5\" text-anchor=\"middle\">' + esc(b) + '</text>').join('');
         const svg = '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"' + c1 + '\"/><stop offset=\"1\" stop-color=\"' + c2 + '\"/></linearGradient></defs><rect width=\"512\" height=\"512\" rx=\"40\" fill=\"url(#g)\"/>' + '<path d=\"M80 80 l12 26 28 4 -20 20 5 28 -25 -13 -25 13 5 -28 -20 -20 28 -4z\" fill=\"rgba(255,255,255,0.7)\"/><path d=\"M430 400 l10 22 24 3 -17 17 4 24 -21 -11 -21 11 4 -24 -17 -17 24 -3z\" fill=\"rgba(255,255,255,0.55)\"/>' + teksSvg + '<text x=\"256\" y=\"462\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"22\" fill=\"rgba(255,255,255,0.85)\" text-anchor=\"middle\">~ made by EYANVERS ~</text></svg>';
-        const inp = tmp('svg'); fs.writeFileSync(inp, svg);
-        const out = tmp('png');
-        const png = await convert([inp, out]);
-        fs.unlinkSync(inp);
+        const png = await tg.svgKePng(svg);
         await keStiker(sock, m, png);
       }
     },
@@ -278,10 +272,7 @@ module.exports = {
         } else {
           svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">' + style + '<rect width="512" height="512" fill="#2c3e50"/><rect x="30" y="360" width="452" height="120" rx="12" fill="#74b9ff"/><text x="256" y="430" text-anchor="middle" fill="#fff"><tspan x="256">' + esc(t2) + '</tspan></text><circle cx="256" cy="190" r="80" fill="#fdcb6e"/><circle cx="256" cy="120" r="54" fill="#ffeaa7"/><circle cx="256" cy="70" r="34" fill="#fff"/><text x="256" y="320" text-anchor="middle" fill="#fff"><tspan x="256">' + esc(t1) + '</tspan></text></svg>';
         }
-        const inp = tmp('svg'); fs.writeFileSync(inp, svg);
-        const out = tmp('png');
-        const png = await convert([inp, out]);
-        fs.unlinkSync(inp);
+        const png = await tg.svgKePng(svg);
         await keStiker(sock, m, png);
       }
     },

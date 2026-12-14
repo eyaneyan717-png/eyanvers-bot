@@ -22,14 +22,12 @@ async function jfetch(url, timeout = 15000) {
   } finally { clearTimeout(t); }
 }
 
+/* TUGAS 24: dulu SVG dirender `convert` (MSVG internal) yang MENGABAIKAN
+   gradien url(#g) -> kartu ppcouple/attp/fakethumbnail/nulis tampil gelap
+   polos. Sekarang lewat sharp (librsvg) yang mendukung gradien penuh. */
 async function svgKePng(svg, lebar = 900, tinggi = 800) {
-  const ti = path.join(os.tmpdir(), 'b5-' + Date.now() + '-' + Math.floor(Math.random() * 1e6) + '.svg');
-  const to = ti.replace('.svg', '.png');
-  fs.writeFileSync(ti, svg);
-  await new Promise((ok, no) => execFile('convert', [ti, '-depth', '8', '-strip', to], { timeout: 25000 }, e => (e ? no(e) : ok())));
-  const buf = fs.readFileSync(to);
-  try { fs.unlinkSync(ti); fs.unlinkSync(to); } catch (_) {}
-  return buf;
+  const tg = require('../lib/teks-grafis');
+  return tg.svgKePng(svg);
 }
 
 /* teks jadi stiker ala attp: 4 frame animasi warna berputar */
@@ -247,20 +245,25 @@ module.exports = {
         const frames = [];
         try {
           const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'bratv-'));
+          /* TUGAS 24: dulu latar PUTIH + teks kecil (bukan Brat). Sekarang
+             Brat asli (#8ACE00, huruf kecil memenuhi bingkai, blur halus)
+             yang di-zoom pelan frame demi frame. */
+          const tg = require('../lib/teks-grafis');
+          const sharpM = require('sharp');
+          const dasar = await tg.brat(teks, 'brat');
           const total = 6;
           for (let i = 0; i < total; i++) {
-            const zoom = 1 + i * 0.03;
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
-  <rect width="512" height="512" fill="#ffffff"/>
-  <text x="256" y="272" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="${Math.round(34 * zoom)}" font-weight="bold" fill="#111111" opacity="${0.55 + i * 0.07}">${esc(potong(teks, 24))}</text>
-</svg>`;
+            const skala = 1 + i * 0.03;                     // 1.00 -> 1.15 (zoom pelan)
+            const ukuran = Math.round(512 * skala);
+            const zoomBuf = await sharpM(dasar).resize(ukuran, ukuran, { fit: 'fill' }).toBuffer();
+            const geser = Math.round((ukuran - 512) / 2);
+            const frame = await sharpM(zoomBuf).extract({ left: geser, top: geser, width: 512, height: 512 }).png().toBuffer();
             const png = path.join(tmpdir, `f${i}.png`);
-            fs.writeFileSync(png.replace('.png', '.svg'), svg);
-            await new Promise((ok, no) => execFile('convert', [png.replace('.png', '.svg'), '-depth', '8', png], { timeout: 15000 }, e => (e ? no(e) : ok())));
+            fs.writeFileSync(png, frame);
             frames.push(png);
           }
           const webp = path.join(tmpdir, 'o.webp');
-          await new Promise((ok, no) => execFile('convert', ['-delay', '18', '-loop', '0', ...frames, '-quality', '75', webp], { timeout: 30000 }, e => (e ? no(e) : ok())));
+          await new Promise((ok, no) => execFile('convert', ['-delay', '20', '-loop', '0', ...frames, '-quality', '80', webp], { timeout: 30000 }, e => (e ? no(e) : ok())));
           const buf = fs.readFileSync(webp);
           try { fs.rmSync(tmpdir, { recursive: true, force: true }); } catch (_) {}
           return sock.sendMessage(m.chat, { sticker: buf }, { quoted: m.raw });

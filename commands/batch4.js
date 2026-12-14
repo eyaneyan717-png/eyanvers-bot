@@ -54,13 +54,8 @@ async function testimoniPng({ nama, pesan, bintang, produk }) {
   <text x="70" y="${tinggi - 80}" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="bold" fill="#a78bfa">— ${esc(potong(nama || 'Pelanggan', 24))}</text>
   <text x="70" y="${tinggi - 42}" font-family="DejaVu Sans, sans-serif" font-size="22" fill="#7dd3fc">${esc(potong(produk || 'eyanvers store', 40))}</text>
   </svg>`;
-  const tmpIn = path.join(os.tmpdir(), 'tes-' + Date.now() + '.svg');
-  const tmpOut = tmpIn.replace('.svg', '.png');
-  fs.writeFileSync(tmpIn, svg);
-  await new Promise((ok, no) => execFile('convert', [tmpIn, '-depth', '8', '-strip', tmpOut], { timeout: 20000 }, e => (e ? no(e) : ok())));
-  const buf = fs.readFileSync(tmpOut);
-  try { fs.unlinkSync(tmpIn); fs.unlinkSync(tmpOut); } catch (_) {}
-  return buf;
+  /* TUGAS 24: SVG lewat sharp/librsvg agar gradien & rgba tampil benar */
+  return require('../lib/teks-grafis').svgKePng(svg);
 }
 
 /* OCR sederhana via API publik (tesseract online) */
@@ -136,12 +131,7 @@ module.exports = {
   <text x="450" y="486" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="28" fill="#a5f3fc">${esc(sr)}</text>
   <text x="450" y="530" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="20" fill="#d8b4fe">eyanvers • anime corner</text>
 </svg>`;
-          const ti = path.join(os.tmpdir(), 'hb-' + Date.now() + '.svg');
-          const to = ti.replace('.svg', '.png');
-          fs.writeFileSync(ti, svg);
-          await new Promise((ok, no) => execFile('convert', [ti, '-depth', '8', '-strip', to], { timeout: 20000 }, e => (e ? no(e) : ok())));
-          const buf = fs.readFileSync(to);
-          try { fs.unlinkSync(ti); fs.unlinkSync(to); } catch (_) {}
+          const buf = await require('../lib/teks-grafis').svgKePng(svg);
           return sock.sendMessage(m.chat, { image: buf, caption: `💙 *HUSBU RANDOM*\n\n*${nm}*\n_${sr}_` }, { quoted: m.raw });
         } catch (_) {
           return m.reply(`💙 *HUSBU RANDOM*\n\n*${nm}*\n_${sr}_\n\n_(server gambar sedang sibuk, ini versi teks)_`);

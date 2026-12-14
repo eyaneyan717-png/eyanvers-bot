@@ -51,35 +51,12 @@ async function jfetch(url, timeout = 12000) {
 }
 
 /* render teks ke PNG (gaya brat: latar putih, teks hitam tebal) */
+/* TUGAS 24: dulu bratPng menggambar teks hitam di latar PUTIH dengan huruf
+   kecil di tengah — bukan Brat. Sekarang delegasi ke lib/teks-grafis:
+   #8ACE00, huruf kecil sempit MEMENUHI bingkai, blur halus. */
 async function bratPng(teks) {
-  const { execFile } = require('child_process');
-  const fs = require('fs');
-  const os = require('os');
-  const path = require('path');
-  const isi = String(teks || '').slice(0, 120);
-  const baris = [];
-  let cur = '';
-  for (const kata of isi.split(/\s+/)) {
-    if ((cur + ' ' + kata).trim().length > 18) { if (cur) baris.push(cur); cur = kata; }
-    else cur = (cur + ' ' + kata).trim();
-  }
-  if (cur) baris.push(cur);
-  const tinggi = Math.max(400, 120 + baris.length * 74);
-  let body = '';
-  baris.slice(0, 10).forEach((b, i) => {
-    body += `<text x="500" y="${110 + i * 74}" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="58" font-weight="bold" fill="#111111">${esc(b)}</text>`;
-  });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${tinggi}">
-    <rect width="1000" height="${tinggi}" fill="#ffffff"/>
-    ${body}
-  </svg>`;
-  const tmpIn = path.join(os.tmpdir(), 'brat-' + Date.now() + '.svg');
-  const tmpOut = tmpIn.replace('.svg', '.png');
-  fs.writeFileSync(tmpIn, svg);
-  await new Promise((ok, no) => execFile('convert', ['-background', 'white', tmpIn, '-depth', '8', '-blur', '0x0.6', tmpOut], { timeout: 20000 }, e => (e ? no(e) : ok())));
-  const buf = fs.readFileSync(tmpOut);
-  try { fs.unlinkSync(tmpIn); fs.unlinkSync(tmpOut); } catch (_) {}
-  return buf;
+  const tg = require('../lib/teks-grafis');
+  return tg.brat(String(teks || '').slice(0, 90), 'brat');
 }
 
 module.exports = {

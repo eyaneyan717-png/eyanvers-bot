@@ -101,7 +101,7 @@ Object.assign(commands, {
 });
 
 /* =====================================================================
- * TEKS GRAFIS 17 GAYA (gambar 720x480)
+ * TEKS GRAFIS 24 GAYA (gambar 720x480) — TUGAS 24: digambar ulang ala textpro
  * ===================================================================== */
 for (const [gaya, G] of Object.entries(tg.GAYA_TEKS)) {
   /* FIX REQ-85: jalankanEfek zireku5 sudah memakai nama polos 'mirror' & 'glitch'

@@ -176,13 +176,8 @@ async function teksKePng({ judul, isi, warna = '#0f172a', aksen = '#22d3ee', leb
     ${body}
     <text x="${lebar - 40}" y="${tinggi - 26}" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="20" fill="#9ca3af">${esc(cfg.botName)}</text>
   </svg>`;
-  const tmpIn = path.join(os.tmpdir(), 'maker-' + Date.now() + '.svg');
-  const tmpOut = tmpIn.replace('.svg', '.png');
-  fs.writeFileSync(tmpIn, svg);
-  await new Promise((ok, no) => execFile('convert', ['-background', 'none', tmpIn, '-depth', '8', tmpOut], { timeout: 20000 }, e => (e ? no(e) : ok())));
-  const buf = fs.readFileSync(tmpOut);
-  try { fs.unlinkSync(tmpIn); fs.unlinkSync(tmpOut); } catch (_) {}
-  return buf;
+  /* TUGAS 24: SVG harus lewat sharp/librsvg — convert MSVG mengabaikan gradien */
+  return require('../lib/teks-grafis').svgKePng(svg);
 }
 
 /* ================= EKSPOR COMMAND ================= */

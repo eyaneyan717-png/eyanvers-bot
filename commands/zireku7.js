@@ -1,8 +1,8 @@
 'use strict';
 /**
  * ISI ZIREKU — BAGIAN 7 (REQ-83)
- * TEMUAN AUDIT: lib/teks-grafis.js sudah punya 14 varian brat + 16 gaya teks +
- * 30 efek gambar, TAPI hanya `.bratlist` yang bisa dipakai user. Modul ini
+ * TEMUAN AUDIT: lib/teks-grafis.js sudah punya 14 varian brat + 24 gaya teks +
+ * 31 efek gambar, TAPI hanya `.bratlist` yang bisa dipakai user. Modul ini
  * membuka SEMUA varian itu jadi perintah nyata (bukan daftar teks kosong).
  */
 const cfg = require('../config');
