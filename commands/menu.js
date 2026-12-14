@@ -80,14 +80,55 @@ const CATEGORY_META = {
   '🌟 Fitur Spesial': { emoji: '🌟', title: 'FITUR SPESIAL', desc: 'Niche kreatif, hiburan ekstra, game baru & kuis tap' }
 };
 
+/* =====================================================================
+ * BANNER — akar keluhan "menu aneh dan jelek".
+ *
+ * assets/banners/*.jpg (21 berkas) SUDAH PUNYA TEKS TERCETAK DI GAMBAR:
+ *   "GAME CENTER" / "STICKER LAB" / "165 game: papan, kuis, RPG...",
+ *   garis aksen hijau, dan "EYANVERS BOT".
+ * Akibatnya setiap menu kategori menampilkan:
+ *   1) JUDUL DOBEL  — teks di banner + judul di kartu di bawahnya
+ *   2) ANGKA BASI   — "165 game" padahal kenyataannya 176 perintah
+ *      ("STICKER LAB" inilah yang dikira nama menu oleh user)
+ *   3) garis hijau  — keluar dari palet magenta kartu
+ *
+ * Menghapus teks dari foto itu tidak bisa bersih (sudah dicoba: blur dan
+ * gradien sama-sama meninggalkan bekas garis). Karena itu sekarang DIPAKAI
+ * gambar yang memang bersih dari teks (assets/banners-anime), dipilih
+ * bergilir per kategori supaya tiap kategori tetap punya nuansa berbeda.
+ * ===================================================================== */
+const BANNER_BERSIH = ['karakter.jpg', 'kota-malam.jpg', 'sakura.jpg', 'senja-jepang.jpg'];
+const URUTAN_KAT = ['utama', 'ai', 'game', 'sticker', 'downloader', 'tools', 'grup', 'ekonomi',
+  'anime', 'fun', 'owner', 'info', 'rpg', 'pokemon', 'islami', 'user', 'toko', '🌟 Fitur Spesial'];
+
+function bannerBersih(cat) {
+  const sirip = path.join(__dirname, '..', 'assets', 'banners-anime');
+  if (!fs.existsSync(sirip)) return null;
+  const idx = Math.max(0, URUTAN_KAT.indexOf(cat));
+  const nama = BANNER_BERSIH[idx % BANNER_BERSIH.length];
+  const p = path.join(sirip, nama);
+  if (fs.existsSync(p)) return p;
+  /* cadangan: berkas bersih apa pun yang tersedia */
+  for (const n2 of BANNER_BERSIH) {
+    const q = path.join(sirip, n2);
+    if (fs.existsSync(q)) return q;
+  }
+  return null;
+}
+
 function bannerPath(cat) {
+  /* utamakan gambar BERSIH dari teks */
+  const bersih = bannerBersih(cat);
+  if (bersih) return bersih;
+  /* cadangan terakhir: banner lama (berteks) hanya bila folder bersih tidak ada */
   const p = path.join(cfg.paths.banners, BANNERS[cat] || 'menu.jpg');
   return fs.existsSync(p) ? p : null;
 }
 
 function loadBanner(cat) {
   const p = bannerPath(cat);
-  return p ? fs.readFileSync(p) : null;
+  if (!p) return null;
+  try { return fs.readFileSync(p); } catch (_) { return null; }
 }
 
 /* Banner LIVE: video mp4 pendek (dibuat dari GIF anime asli, loop).
@@ -487,21 +528,72 @@ module.exports = {
             // simpan daftar bernomor supaya "balas angka" tetap jalan
             simpanTingkat(m.chat, 'kategori', daftarKat.map(k => ({ id: `${cfg.prefix[0]}menu ${k.cat}`, text: k.judul })));
 
-            // 1) video live (kalau ada) / gambar banner 16:9
+            /* ==================================================================
+             * BUG YANG DIPERBAIKI — "menu aneh dan jelek":
+             *
+             * Dulu menu utama mengirim FOTO ANIME MENTAH (1280x720, tanpa
+             * branding sama sekali) dengan caption teks ASCII penuh kotak
+             * "╭─〔 HALO 〕─⬣". Ditambah nama bot terbaca "HALO BOT" karena
+             * BOT_NAME di .env bernilai "halo". Hasilnya terlihat seperti
+             * poster tempelan, bukan menu bot modern.
+             *
+             * Sekarang: SATU kartu rapi (lib/kartu.kartuMenuPro) berisi
+             *   banner + logo + judul + statistik nyata + grid kategori
+             *   bernomor, dengan caption pendek yang bersih.
+             * Ini desain yang sejak awal disiapkan untuk .menu tetapi tidak
+             * pernah dipanggil di cabang ini.
+             * ================================================================== */
             let terkirimMedia = false;
             try {
-              /* FOTO BANNER KARAKTER ANIME (permintaan user: ganti banner live
-                 dengan foto banner karakter anime). Tidak ada .mp4 lagi. */
-              const fotoAnime = path.join(__dirname, '..', 'assets', 'banners-anime', 'karakter.jpg');
-              const dipakai = fs.existsSync(fotoAnime) ? fotoAnime : null;
-              if (dipakai) {
-                await sock.sendMessage(m.chat, { image: fs.readFileSync(dipakai), caption: teks }, { quoted: m.raw });
-                terkirimMedia = true;
-              } else {
-                const img = loadBanner('utama');
-                if (img) { await sock.sendMessage(m.chat, { image: img, caption: teks }, { quoted: m.raw }); terkirimMedia = true; }
+              const kartuLib = require('../lib/kartu');
+              const unikMenuA = uniqueCommands(registry).filter(c => !c.hidden);
+              const jmlKatA = daftarKat.length;
+              /* banner: karakter anime (bila ada) -> banner utama -> tanpa banner */
+              let bannerBuf = null;
+              for (const calon of [
+                path.join(__dirname, '..', 'assets', 'banners-anime', 'karakter.jpg'),
+                path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg')
+              ]) {
+                try { if (fs.existsSync(calon)) { bannerBuf = fs.readFileSync(calon); break; } } catch (_) {}
               }
-            } catch (_) {}
+              const pingMenu = (() => {
+                try {
+                  const w = sock.ws;
+                  if (w && w._lastPong && w._lastPing) return Math.max(1, w._lastPong - w._lastPing) + ' ms';
+                } catch (_) {}
+                return '-';
+              })();
+              const cuacaMenu = await ambilCuacaKota().catch(() => '');
+              const kartuMenuBuf = await kartuLib.kartuMenuPro({
+                banner: bannerBuf,
+                judul: 'MENU UTAMA',
+                nama: `${cfg.botName.toUpperCase()} BOT`,
+                sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}!`,
+                owner: cfg.ownerName,
+                group: (db.settings().public ? 'PUBLIC' : 'SELF'),
+                ping: pingMenu,
+                uptime: runtime(process.uptime()),
+                totalFitur: String(unikMenuA.length),
+                saluran: (cfg.links && cfg.links.channel) || '',
+                jam: null,
+                target: `Balas nomornya • atau ketik ${cfg.prefix[0]}menu <kategori>`,
+                hari: tanggal().split(',')[0],
+                tanggal: tanggal().split(', ')[1] || tanggal(),
+                kategori: daftarKat.map(k => ({ judul: k.judul, jumlah: k.jumlah })),
+                kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${jmlKatA} kategori`
+              });
+              if (kartuMenuBuf) {
+                /* CAPTION PENDEK — detail sudah ada di dalam gambar.
+                   Teks ASCII/kotak dihapus supaya tidak "aneh". */
+                const captionMenu =
+                  `🌸 *${cfg.botName.toUpperCase()}*  •  ${unikMenuA.length} fitur  •  ${jmlKatA} kategori\n` +
+                  `👋 Halo ${String(m.pushName || 'kak').split(' ')[0]}, mau dibantu apa?\n\n` +
+                  `📌 Balas *nomor kategori* di atas, atau ketik *${cfg.prefix[0]}menu <kategori>*` +
+                  (cfg.links && cfg.links.channel ? `\n📢 Saluran: ${cfg.links.channel}` : '');
+                await sock.sendMessage(m.chat, { image: kartuMenuBuf, caption: captionMenu }, { quoted: m.raw });
+                terkirimMedia = true;
+              }
+            } catch (e) { console.warn('[MENU] kartu utama gagal:', String(e.message).slice(0, 70)); }
             if (!terkirimMedia) await m.reply(teks);
 
             /* =================================================================
@@ -516,22 +608,34 @@ module.exports = {
              * WA merender dua baris untuk kategori yang sama).
              * ================================================================= */
             try {
+              /* ==================================================================
+               * SALURAN DI MENU UTAMA (permintaan owner)
+               * Link saluran (cfg.links.channel) sekarang ikut di panel:
+               *   - sudah diatur  -> tombol BUKA SALURAN (cta_url) + baris daftar
+               *   - belum diatur  -> baris .salurkan (membuat/mengatur link)
+               * Tanpa ini, saluran hanya diketahui orang yang tahu perintahnya.
+               * ================================================================== */
+              const linkSaluran = (cfg.links && cfg.links.channel || '').trim();
+              const tombolMenu = [{
+                type: 'select',
+                title: '📂 BUKA MENU',
+                sectionTitle: 'Pilih salah satu',
+                rows: daftarKat.map((k, i) => ({
+                  id: `${cfg.prefix[0]}menu ${k.cat}`,
+                  title: `${i + 1}. ${menuBot.EMOJI_KAT[k.cat] || '📁'} ${k.judul}${k.jumlah != null ? ' (' + k.jumlah + ')' : ''}`,
+                  description: `Kategori ${i + 1} dari ${daftarKat.length}`
+                }))
+              }];
+              if (/^https?:\/\//i.test(linkSaluran)) {
+                tombolMenu.push({ type: 'url', text: '📢 BUKA SALURAN', url: linkSaluran });
+              } else {
+                tombolMenu.push({ type: 'reply', text: '📢 PASANG SALURAN', id: `${cfg.prefix[0]}salurkan` });
+              }
               await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
-                /* JUDUL HANYA SEKALI: judul ada di `title` tombol select
-                   ("📂 BUKA MENU"). Teks ini TIDAK mengulang judul dan TIDAK
-                   mengulang "Pilih salah satu" (itu sectionTitle). */
-                text: '👇 Ketuk lalu pilih kategori yang ingin dibuka.',
+                text: '👇 Ketuk lalu pilih kategori yang ingin dibuka.' +
+                  (linkSaluran ? `\n\n📢 Saluran resmi: ${linkSaluran}` : ''),
                 footer: `${cfg.botName} • ${unikBot.length} fitur`,
-                buttons: [{
-                  type: 'select',
-                  title: '📂 BUKA MENU',
-                  sectionTitle: 'Pilih salah satu',
-                  rows: daftarKat.map((k, i) => ({
-                    id: `${cfg.prefix[0]}menu ${k.cat}`,
-                    title: `${i + 1}. ${menuBot.EMOJI_KAT[k.cat] || '📁'} ${k.judul}${k.jumlah != null ? ' (' + k.jumlah + ')' : ''}`,
-                    description: `Kategori ${i + 1} dari ${daftarKat.length}`
-                  }))
-                }]
+                buttons: tombolMenu
               }, m.raw);
             } catch (e) { console.warn('[MENU] panel buka menu gagal:', e.message.slice(0, 70)); }
             return;
@@ -564,7 +668,7 @@ module.exports = {
               }))
               .filter(k => k.jumlah > 0);
             let bannerBuf = null;
-            try { bannerBuf = fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners', 'menu.jpg')); } catch (_) {}
+            try { const bp = bannerPath('utama'); bannerBuf = bp ? fs.readFileSync(bp) : null; } catch (_) {}
             const cuacaPro = await ambilCuacaKota().catch(() => '');
             const pingPro = (() => {
               try {
@@ -668,16 +772,69 @@ module.exports = {
             if (halB < jmlHalB) nav.push(`➡️ *${pfx}menu ${targetCat} ${halB + 1}*`);
             if (jmlHalB > 1) nav.push(`📑 *${pfx}menu ${targetCat}* (halaman 1)`);
             nav.push(`🏠 *${pfx}menu*`);
-            teksKat = String(teksKat) + `\n\n┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n${nav.join('  •  ')}`;
+            teksKat = String(teksKat) + `\n\n──────────────\n${nav.join('   •   ')}`;
           } catch (_) {}
           // nomor tetap bisa dibalas (jalur simpanTingkat di index.js)
           simpanTingkat(m.chat, 'kategori:' + targetCat, cmdsKat.map(c => ({
             id: `${cfg.prefix[0]}${c.name}`,
             text: `${cfg.prefix[0]}${c.name} — ${(c.desc || '').slice(0, 32)}`
           })));
+          /* ==================================================================
+           * BUG YANG DIPERBAIKI — "menu kategori aneh dan jelek".
+           * Dulu: banner kategori MENTAH + caption teks ASCII berkotak
+           * "╭─〔 🎮 GAME CENTER 〕─⬣". Gambarnya tidak memuat satu pun
+           * informasi menu; semua isi hanya numpuk di caption.
+           * Sekarang: SATU kartu rapi — banner + judul kategori + statistik
+           * + daftar perintah bernomor, dengan caption ringkas di bawahnya.
+           * Format teks ASCII dihapus dari tampilan.
+           * ================================================================== */
           try {
-            await kirimBanner(sock, m, targetCat, teksKat);
-          } catch (_) { await m.reply(teksKat); }
+            const kartuKatLib = require('../lib/kartu');
+            let bannerKat = null;
+            try { bannerKat = loadBanner(targetCat); } catch (_) {}
+            if (!bannerKat) {
+              try { bannerKat = fs.readFileSync(path.join(__dirname, '..', 'assets', 'banners-anime', 'karakter.jpg')); } catch (_) {}
+            }
+            const kartuKat = await kartuKatLib.kartuMenuPro({
+              banner: bannerKat,
+              judul: metaKat.title,
+              nama: `${cfg.botName.toUpperCase()} BOT`,
+              sapaan: `${cmdsKat.length} perintah di kategori ini`,
+              owner: cfg.ownerName,
+              group: (db.settings().public ? 'PUBLIC' : 'SELF'),
+              ping: '-',
+              uptime: runtime(process.uptime()),
+              totalFitur: String(cmdsKat.length),
+              jam: null,
+              target: `Halaman ${halB} dari ${jmlHalB}`,
+              hari: tanggal().split(',')[0],
+              tanggal: tanggal().split(', ')[1] || tanggal(),
+              kategori: potongB.map(c2 => ({ judul: `${cfg.prefix[0]}${c2.name}`, jumlah: null })),
+              labelGrid: `PERINTAH — HALAMAN ${halB}/${jmlHalB}`,
+              kaki: `by ${cfg.ownerName} • ${cfg.botName}`
+            });
+            if (kartuKat) {
+              /* caption: daftar bernomor ringkas + navigasi (tanpa kotak ASCII) */
+              const daftarRingkas = potongB.map((c2, i) =>
+                `${(halB - 1) * PER_HAL_B + i + 1}. *${cfg.prefix[0]}${c2.name}* — ${String(c2.desc || '').replace(/\n/g, ' ').slice(0, 34)}`
+              ).join('\n');
+              const pfx2 = cfg.prefix[0];
+              const nav2 = [];
+              if (halB > 1) nav2.push(`⬅️ *${pfx2}menu ${targetCat} ${halB - 1}*`);
+              if (halB < jmlHalB) nav2.push(`➡️ *${pfx2}menu ${targetCat} ${halB + 1}*`);
+              nav2.push(`🏠 *${pfx2}menu*`);
+              await sock.sendMessage(m.chat, {
+                image: kartuKat,
+                caption: `${metaKat.emoji || '📂'} *${metaKat.title.toUpperCase()}*  •  ${cmdsKat.length} perintah\n\n` +
+                  `${daftarRingkas}\n\n${nav2.join('   •   ')}`
+              }, { quoted: m.raw });
+            } else {
+              await kirimBanner(sock, m, targetCat, teksKat);
+            }
+          } catch (e2) {
+            console.warn('[MENU] kartu kategori gagal:', String(e2.message).slice(0, 70));
+            try { await kirimBanner(sock, m, targetCat, teksKat); } catch (_) { await m.reply(teksKat); }
+          }
           // tombol kategori populer (quick-reply) — 1 pesan, tanpa poll
           try {
             const semuaKat = Object.entries(CATEGORY_META)
