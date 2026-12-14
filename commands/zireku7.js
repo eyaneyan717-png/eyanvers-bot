@@ -19,8 +19,8 @@ async function kirimStiker(sock, m, buf) {
 
 const ALIAS_NAMA = {
   // nama katalog Zireku -> kunci varian di lib/teks-grafis
-  brathitam: 'bratblack', bratputih: 'bratwhite', bratkunyit: 'brat2',
-  bratcherry: 'brat3', bratcoklat: 'bratv4', bratvintage: 'bratvermail',
+  brathitam: 'bratblack', bratputih: 'bratwhite', bratkunyit: 'bratkunyit',
+  bratcherry: 'bratcherry', bratcoklat: 'bratcoklat', bratvintage: 'bratvintage',
   bratemoji: 'bratgojo', bratgif: 'brat2'
 };
 

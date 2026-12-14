@@ -78,6 +78,20 @@ async function ujiTag() {
   delete global.__tagJeda;
   cek('pesan biasa tidak dibalas', (await tb.tangani({ sock: polos.sock, m: polos.m, msg: { key: {} }, db, aiLib: aiPalsu('x'), g: null }).catch(() => null)) === false);
 
+  /* FIX laporan user: balas pesan bot harus dijawab AI —
+     dulu hanya cocok kalau quoted.sender == NOMOR bot. Dengan LID WA, kutipan
+     berisi @lid atau kosong (chat pribadi) -> bot diam. */
+  const sockLid = { user: { id: BOT + ':5@s.whatsapp.net', lid: '777111@lid' }, sendMessage: async () => ({ key: { id: 'x' } }) };
+  const mGrupLid = { isGroup: true, text: 'jelaskan dong', mentions: [], quoted: { sender: '777111@lid' }, sender: JID, reply: async () => {}, react: async () => {}, chat: GRUP, raw: { key: {} } };
+  delete global.__tagJeda;
+  const hLid = await tb.tangani({ sock: sockLid, m: mGrupLid, msg: { key: {} }, db, aiLib: aiPalsu('Jawaban LID.'), g: null }).catch(() => false);
+  cek('balas pesan bot via LID -> dijawab AI', hLid === true && tb.balasPesanBot(mGrupLid, tb.idBot(sockLid)) === true);
+
+  const mJapri = { isGroup: false, text: 'maksudnya gimana?', mentions: [], quoted: { sender: '' }, sender: JID, reply: async () => {}, react: async () => {}, chat: JID, raw: { key: {} } };
+  delete global.__tagJeda;
+  const hJapri = await tb.tangani({ sock: sockLid, m: mJapri, msg: { key: {} }, db, aiLib: aiPalsu('Jawaban japri.'), g: null }).catch(() => false);
+  cek('chat pribadi: balas pesan bot (sender kosong) -> dijawab AI', hJapri === true);
+
   /* anti-banjir */
   const b = buatPesan('tanya pertama', { mention: true });
   delete global.__tagJeda;

@@ -64,7 +64,7 @@ module.exports = {
   commands: {
     /* ---------- BRAT STIKER ---------- */
     brat: {
-      name: 'brat', desc: '🖤 Stiker teks ala Brat (hitam putih)', usage: 'brat <teks>',
+      name: 'brat', desc: '🟢 Stiker teks ala Brat (hijau #8ACE00)', usage: 'brat <teks>',
       alias: ['bratstiker', 'bratgen'],
       hidden: true,   // FIX REQ-85: implementasi utama ada di zireku1 (14 varian, kirim STIKER)
       async run({ sock, m, arg }) {

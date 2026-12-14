@@ -92,10 +92,12 @@ function stikerBratAlias(nama, kunci) {
 Object.assign(commands, {
   brathitam: stikerBratAlias('brathitam', 'bratblack'),
   bratputih: stikerBratAlias('bratputih', 'bratwhite'),
-  bratkunyit: stikerBratAlias('bratkunyit', 'brat2'),
-  bratcherry: stikerBratAlias('bratcherry', 'brat3'),
-  bratcoklat: stikerBratAlias('bratcoklat', 'bratv4'),
-  bratvintage: stikerBratAlias('bratvintage', 'bratvermail'),
+  /* FIX: dulu alias warna menunjuk varian HIJAU (brat2/brat3/bratv4) ->
+     semua keluar ijo. Sekarang tiap alias = varian warnanya sendiri. */
+  bratkunyit: stikerBratAlias('bratkunyit', 'bratkunyit'),
+  bratcherry: stikerBratAlias('bratcherry', 'bratcherry'),
+  bratcoklat: stikerBratAlias('bratcoklat', 'bratcoklat'),
+  bratvintage: stikerBratAlias('bratvintage', 'bratvintage'),
   bratemoji: stikerBratAlias('bratemoji', 'bratgojo'),
   bratgif: stikerBratAlias('bratgif', 'brat2')
 });
