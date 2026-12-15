@@ -120,7 +120,8 @@ module.exports = {
           if (['hand', 'kartu', 'tanganku'].includes(sub)) return s.hand(m.sender);
           if (['warna', 'color', 'colour'].includes(sub)) return s.warna(m.sender, args[1]);
           if (['privasi', 'privacy', 'kartudimana'].includes(sub)) return s.setPrivasi(m.sender, args[1]);
-          if (['status', 'meja', 'papan'].includes(sub)) return sock.sendMessage(m.chat, { text: s.turnText() });
+          if (['meja', 'table', 'buangan', 'keluar'].includes(sub)) return s.kirimMeja(m.chat);
+          if (['status', 'papan'].includes(sub)) return sock.sendMessage(m.chat, { text: s.turnText() });
           if (['leave', 'keluar'].includes(sub)) {
             s.players = s.players.filter(p => p.jid !== m.sender);
             if (!s.players.length) { s.batal(); games2.uno.start(m.chat, s.mode, sock, { bot: 0 }); }
@@ -130,7 +131,9 @@ module.exports = {
             s.batal();
             return m.reply('🏳️ Game UNO dihentikan. mulai lagi: *uno start bot*');
           }
-          return m.reply(`🃏 *Game UNO sedang berjalan.*\n\n${s.turnText()}\n\nPerintah: *uno play <nomor>*, *uno draw*, *uno pass*, *uno hand*, *uno status*`);
+          return m.reply(`🃏 *Game UNO sedang berjalan.*\n\n${s.turnText()}\n\n` +
+            `👉 Paling cepat: ketuk *poll tombol* di atas (kartu yang bisa dimainkan, ambil, lewati).\n` +
+            `Perintah manual: *uno play <nomor>* • *uno draw* • *uno pass* • *uno hand* • *uno meja* (gambar meja)`);
         }
 
         /* .uno mulai / .uno go — mulai permainan dari lobby.

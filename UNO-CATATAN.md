@@ -75,3 +75,56 @@ aturan sekarang:
 Perintah tetap: `uno start bot [2]`, `uno start` / `uno join` / `uno mulai`,
 `uno play <n>`, `uno play wild merah`, `uno warna <warna>`, `uno draw`,
 `uno pass`, `uno hand`, `uno status`, `uno privasi grup|dm`, `stopgame`.
+
+## Tombol giliran + info kartu keluar (des 2026)
+
+### Tombol (poll) — bukan nativeFlow
+
+Tombol nativeFlow tidak dirender untuk akun unofficial, jadi tombol dikirim
+sebagai **poll** (`lib/poll-tombol.js`). Setiap opsi poll membawa perintah
+`.uno ...`; saat diketuk, `lib/poll-tombol.js` membaca vote lalu menjalankan
+perintah itu sebagai pengirimnya.
+
+Satu poll per giliran (judul menyebut nama pemain):
+
+| Opsi poll | Perintah yang dijalankan |
+|---|---|
+| `🔴7 — kartu 4` (maks 6 kartu yang bisa dimainkan) | `.uno play 4` |
+| `📥 Ambil kartu` / `📥 Ambil +6` | `.uno draw` |
+| `⏭️ Lewati` | `.uno pass` |
+| `🖐 Kartu saya (DM)` | `.uno hand` |
+| `🎴 Meja (gambar)` | `.uno meja` |
+
+Aturan supaya tidak spam:
+
+- poll hanya dikirim kalau giliran ada di **pemain manusia** (bot tidak butuh tombol)
+- tidak dikirim ulang untuk giliran + isi tangan yang sama (`_panelKunci`)
+- maksimal 12 opsi (batas poll WhatsApp), label ≤ 100 karakter
+
+### Info kartu yang dikeluarkan
+
+Setiap langkah di grup sekarang membawa baris eksplisit:
+
+```
+👤 Eyan memainkan 🔴5
+🗂️ Kartu dikeluarkan: 🔴5 • sisa tangan Eyan 6 kartu • total di meja 2
+
+🎴 Meja: 🔴5 — warna aktif: 🔴 merah
+🎯 Giliran: *Rina*
+
+▫️ 👤 Eyan: 6 kartu
+➡️ 👤 Rina: 7 kartu
+
+📜 Riwayat kartu keluar: 🔴1 ← *🔴5*
+```
+
+`uno meja` mengirim **gambar** meja (4 kartu terakhir yang dikeluarkan, kartu
+teratas dibingkai biru) + caption jumlah kartu keluar — jadi pemain baru yang
+baru masuk bisa langsung melihat keadaan meja.
+
+### Bug angka 4
+
+Kunci simbol `4` dipakai untuk wild +4, sehingga kartu **angka 4** (mis. hijau 4)
+tercetak `+4` — di teks maupun di gambar kartu. Sekarang `4` dihapus dari peta
+simbol (`SIMBOL` di `lib/uno.js`, `UNO_SIMBOL`/`UNO_NAMA` di `lib/kartu.js`);
+wild +4 ditangani cabang wild sendiri.

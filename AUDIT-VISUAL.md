@@ -26,6 +26,9 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
 | Bot main wild | bot memilih warna acak/merah terus; `pendingWild` milik bot tidak pernah dibersihkan sehingga bisa mengunci giliran | bot memilih warna terbanyak di tangannya, dan `pendingWild` hanya dipasang untuk pemain manusia |
 | Ambil kartu | pesan menyebut **kartu apa** yang didapat (bocor ke lawan di grup) dan gambar tangan dikirim tiap ambil | pesan hanya bilang "kartunya bisa dimainkan"; gambar tangan hanya kalau kartu itu memang bisa dimainkan |
 | No mercy | kalau tumpukan habis & tidak ada kartu bisa dimainkan, bot menarik 0 kartu berulang (game tidak pernah selesai) | game ditutup otomatis, pemenang = pemegang kartu paling sedikit |
+| Tombol UNO | hanya teks perintah — pemain harus mengetik `uno play <nomor>` | poll tombol per giliran (kartu yang bisa dimainkan, ambil, lewati, kartu saya, meja); klik = perintah, tidak dobel untuk giliran yang sama, dan tidak dikirim saat giliran bot |
+| Info kartu keluar | grup hanya melihat "memainkan X" tanpa keadaan buangan | tiap langkah menyebut kartu yang dikeluarkan + sisa tangan + total di meja + riwayat 3 kartu terakhir; `uno meja` mengirim gambar 4 kartu terakhir |
+| Kartu angka 4 | kunci simbol `4` (milik wild +4) membuat kartu ANGKA 4 tercetak `+4` di teks dan di gambar | `4` dihapus dari peta simbol; wild +4 hanya lewat cabang wild |
 
 ## Yang benar-benar diuji
 
@@ -46,7 +49,12 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
    menampilkannya di grup.
 7. Wild: kartu wild **tidak** dicat merah (piksel area kartu diukur), poll
    warna berisi 4 warna, dan status menyebut "belum dipilih".
-8. Info grup (`audit-uno.js` bagian 10): tiap langkah = 1 pesan berisi
+8. Tombol & info meja (`audit-uno.js` bagian 11): poll giliran berisi aksi
+   Ambil/Lewati/Kartu saya/Meja, opsi ≤ 12, klik tombol terpetakan ke perintah
+   `.uno play n`, tidak ada poll saat giliran bot, poll tidak dobel, pesan grup
+   memuat "Kartu dikeluarkan" + sisa tangan + total meja + riwayat, dan
+   `uno meja` menghasilkan gambar > 20 KB.
+9. Info grup (`audit-uno.js` bagian 10): tiap langkah = 1 pesan berisi
    "memainkan" + keadaan meja + giliran + sisa kartu semua pemain; efek +n/
    SKIP/UNO selalu menempel di pesan yang sama (tidak pernah berdiri sendiri);
    tangan yang isinya sama hanya dikirim 1 gambar; bot menegur 1–2x kalau

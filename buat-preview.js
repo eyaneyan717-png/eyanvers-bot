@@ -75,7 +75,6 @@ const uri = async (buf, lebar = 460) => {
   gRec.join('628111@s.whatsapp.net', 'Eyan');
   gRec.tambahBot(1);
   await gRec.begin();
-  rec.length = 0;
   for (let i = 0; i < 8 && !gRec.done; i++) {
     const p = gRec.current;
     if (!p) break;
@@ -89,16 +88,22 @@ const uri = async (buf, lebar = 460) => {
   const esc = (t) => String(t)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
+    .replace(/_([^_\n]+)_/g, '<i>$1</i>')
     .replace(/\n/g, '<br>');
   const bubble = (o) => {
     const isi = o.isi;
+    /* poll = "tombol" giliran: tampilkan seperti tombol pilihan di WA */
+    if (isi.poll) {
+      const opts = (isi.poll.values || []).map(v => `<div class="opt">${esc(v)}</div>`).join('');
+      return `<div class="poll"><b>${esc(isi.poll.name)}</b>${opts}<span class="jam">09:41</span></div>`;
+    }
     if (isi.image) {
       return `<div class="msg masuk"><div class="cap" style="margin:0">🖼️ <i>(gambar tangan)</i> ${esc(String(isi.caption || '').split('\n')[0])}<span class="jam">09:41</span></div></div>`;
     }
     if (isi.text) return `<div class="masuk msg">${esc(isi.text)}<span class="jam">09:41</span></div>`;
     return '';
   };
-  const bubblesGrup = rec.slice(0, 9).map(bubble).filter(Boolean).join('\n  ');
+  const bubblesGrup = rec.slice(0, 13).map(bubble).filter(Boolean).join('\n  ');
 
   const chip = (t) => `<span class="chip">${t}</span>`;
   const layar = (judul, isi) => `<section><h2>${judul}</h2><div class="hp"><div class="bar">9:41 ▮▮▮</div><div class="chathead">EYANVERS <small>online</small></div><div class="chat">${isi}</div></div></section>`;
@@ -166,7 +171,7 @@ ${layar('UNO — wild, warna belum dipilih', `
     <div class="opt">🔴 merah</div><div class="opt">🟡 kuning</div><div class="opt">🟢 hijau</div><div class="opt">🔵 biru</div><span class="jam">09:41</span></div>
   <div class="masuk msg"><small style="color:#8696a0">🎴 Meja: ⚫ wild — warna aktif: 🌈 belum dipilih (wild menunggu warna)</small></div>
 `) }
-${layar('UNO — info di grup saat permainan jalan', bubblesGrup + `
+${layar('UNO — info grup + tombol giliran (poll)', bubblesGrup + `
   <div class="masuk msg" style="color:#8696a0">⏳ <i>kalau pemain lama tidak menjawab, bot menegur &amp; menyebut namanya — grup tidak pernah sepi</i></div>
 `) }
 </div>

@@ -307,8 +307,8 @@ async function selesaikan(g, maks = 4000) {
     const gB = out.filter(o => o.isi.image).length - gA;
     cek('gambar tangan tidak dikirim dobel (tangan sama = 1 gambar)', gB === 1, gB + ' gambar dari 2 panggilan');
     cek('gambar tangan hanya untuk pemain manusia', gambar.every(c => !/Bot/i.test(c)), gambar.length + ' gambar tangan');
-    cek('kartu angka tampil sebagai angka (bukan +n)', cardText('Y6') === '🟡6' && cardText('R2') === '🔴2' && cardText('GD5') === '🟢+5', cardText('Y6') + ' / ' + cardText('R2') + ' / ' + cardText('GD5'));
-    cek('angka 6 & 2 tidak lagi menempel kartu ke lawan', drawValue('Y6') === 0 && drawValue('R2') === 0 && drawValue('RD2') === 2 && drawValue('GD5') === 5);
+    cek('kartu angka tampil sebagai angka (bukan +n)', cardText('Y6') === '🟡6' && cardText('R2') === '🔴2' && cardText('G4') === '🟢4' && cardText('GD5') === '🟢+5' && cardText('W4') === '⚫ wild +4', cardText('Y6') + ' / ' + cardText('R2') + ' / ' + cardText('G4') + ' / ' + cardText('GD5') + ' / ' + cardText('W4'));
+    cek('angka 6/2/4 tidak lagi menempel kartu ke lawan', drawValue('Y6') === 0 && drawValue('R2') === 0 && drawValue('G4') === 0 && drawValue('RD2') === 2 && drawValue('GD5') === 5);
 
     /* pengingat: giliran tertahan di pemain manusia -> grup tidak boleh sepi */
     g.batal();
@@ -369,6 +369,79 @@ async function selesaikan(g, maks = 4000) {
     cek('warna belum dipilih: kartu lain / draw / pass ditolak', g3.players[0].hand.join(',') === tanganSaatNunggu, g3.players[0].hand.join(','));
     cek('warna belum dipilih: kartu meja tidak berubah', g3.discard[g3.discard.length - 1] === 'R5');
     g3.batal();
+  }
+
+  /* ============ 11. TOMBOL (POLL) & INFO KARTU KELUAR ============ */
+  console.log('\n== 11. TOMBOL GILIRAN & INFO KARTU KELUAR ==');
+  {
+    const out = [];
+    const sockT = {
+      user: { id: 'bot@s.whatsapp.net' },
+      sendMessage: async (j, isi) => { out.push({ j, isi }); return { key: { id: 'p' + out.length } }; },
+      relayMessage: async () => 'r'
+    };
+    const g = new UnoGame('grup@g.us', 'classic', sockT, { bot: 0, tunda: 1e9, jedaIngat: 1e9 });
+    g.join('628111@s.whatsapp.net', 'Eyan');
+    g.join('628222@s.whatsapp.net', 'Rina');
+    await g.begin();
+
+    const pollAwal = out.filter(o => o.isi.poll);
+    cek('tombol giliran dikirim sebagai poll', pollAwal.length === 1, pollAwal.length + ' poll');
+    const judul = pollAwal[0] ? pollAwal[0].isi.poll.name : '';
+    cek('judul poll menyebut pemain yang giliran', /giliran\s+Eyan/i.test(judul), judul.slice(0, 46));
+    const opsi = pollAwal[0] ? pollAwal[0].isi.poll.values : [];
+    cek('poll memuat aksi Ambil / Lewati / Kartu saya / Meja', ['Ambil', 'Lewati', 'Kartu saya', 'Meja'].every(k => opsi.some(x => x.includes(k))), opsi.length + ' opsi');
+    cek('jumlah opsi poll <= 12 (batas WhatsApp)', opsi.length <= 12);
+    cek('label opsi <= 100 karakter', opsi.every(x => x.length <= 100));
+
+    /* klik tombol = perintah: id opsi dipetakan poll-tombol */
+    const pb = require('./lib/poll-tombol');
+    const crypto = require('crypto');
+    const simpanan = { opsi: (pollAwal[0] ? pollAwal[0].isi.poll.values : []).map((v, i) => ({ teksPoll: v, id: i === 0 ? '.uno play 1' : '.uno draw' })) };
+    const hex = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+    const cocok = pb.petakanOpsi(simpanan, [hex(simpanan.opsi[0].teksPoll)]);
+    cek('klik tombol diterjemahkan jadi perintah', cocok.length === 1 && /^\.uno play \d+$/.test(cocok[0].id), cocok[0] ? cocok[0].id : '-');
+
+    /* kartu dikeluarkan: pesan grup harus menyebutkannya + riwayatnya */
+    out.length = 0;
+    const bisa = g.kartuBisaDimainkan(g.players[0]);
+    const aman = bisa.find(x => !/[SRK]/.test(x.c.slice(1))) || bisa[0];
+    await g.mainkan(g.players[0], aman.i, aman.c[0] === 'W' ? 'merah' : null);
+    const pesanMain = out.map(o => String(o.isi.text || '')).find(t => /memainkan/.test(t)) || '';
+    cek('grup diberi tahu kartu yang dikeluarkan', /Kartu dikeluarkan:/.test(pesanMain), pesanMain.split('\n')[1] || '-');
+    cek('info kartu keluar menyebut sisa tangan & jumlah di meja', /sisa tangan .* \d+ kartu/.test(pesanMain) && /total di meja \d+/.test(pesanMain));
+    cek('grup punya riwayat kartu keluar', /Riwayat kartu keluar:/.test(pesanMain), (pesanMain.match(/Riwayat kartu keluar:.*/) || ['-'])[0].slice(0, 60));
+    cek('langkah dicatat di riwayat mesin', g.riwayat.length >= 2 && g.riwayat[g.riwayat.length - 1].kode === aman.c);
+
+    /* giliran pindah ke pemain manusia lain -> poll baru, dan tidak dobel */
+    const pollBaru = out.filter(o => o.isi.poll);
+    cek('poll baru dikirim saat giliran pindah ke pemain lain', pollBaru.length === 1 && /Rina/i.test(pollBaru[0].isi.poll.name), pollBaru.map(o => o.isi.poll.name).join(' | ') || '-');
+    out.length = 0;
+    await g.kirimPanel();
+    await g.kirimPanel();
+    cek('poll tidak dikirim ulang untuk giliran yang sama', out.filter(o => o.isi.poll).length === 0);
+
+    /* tombol tidak dikirim saat giliran bot */
+    const gB = new UnoGame('grupB@g.us', 'classic', sockT, { bot: 1, tunda: 1e9, jedaIngat: 1e9 });
+    gB.join('628111@s.whatsapp.net', 'Eyan');
+    gB.tambahBot(1);
+    out.length = 0;
+    await gB.begin();
+    gB.current = gB.players.find(x => x.bot);
+    out.length = 0;
+    await gB.kirimPanel();
+    cek('tidak ada poll saat giliran bot', out.filter(o => o.isi.poll).length === 0);
+    gB.batal();
+
+    /* gambar meja */
+    out.length = 0;
+    await g.kirimMeja('grup@g.us');
+    const gambar = out.filter(o => o.j === 'grup@g.us' && o.isi.image);
+    cek('perintah *uno meja* mengirim GAMBAR meja', gambar.length === 1 && gambar[0].isi.image.length > 20000, gambar[0] ? Math.round(gambar[0].isi.image.length / 1024) + ' KB' : '-');
+    cek('caption gambar meja menyebut jumlah kartu keluar', gambar.length === 1 && /kartu keluar/i.test(String(gambar[0].isi.caption || '')), String(gambar[0] && gambar[0].isi.caption || '-').split('\n')[0].slice(0, 60));
+
+    g.batal();
+    await new Promise(r => setTimeout(r, 20));
   }
 
 
