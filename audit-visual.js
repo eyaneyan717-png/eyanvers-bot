@@ -1,0 +1,272 @@
+/* =====================================================================
+ * AUDIT VISUAL GAME CENTER — papan gambar, tombol, dan poll
+ *
+ * Ini audit yang sebelumnya DILEWATI (papan gambar dimatikan supaya audit
+ * lain bisa jalan tanpa canvas). Sekarang benar-benar dirender:
+ *   1. RENDER   : papan Ludo, Ular Tangga, Catur, tangan UNO -> PNG nyata,
+ *                 dicek dimensi + tidak kosong (deviasi piksel).
+ *   2. GEOMETRI : jalur Ludo harus 52 kotak, urut, start tiap warna 13
+ *                 kotak, kolom rumah 3 kotak/warna.
+ *   3. TOMBOL   : payload nativeFlow (yang dikirim ke WhatsApp) dicek
+ *                 terhadap batas resmi — maks 3 tombol, teks ≤ 20,
+ *                 baris select ≤ 10, judul baris ≤ 24, deskripsi ≤ 72.
+ *   4. POLL     : opsi ≤ 12, label ≤ 100, pertanyaan ≤ 250.
+ *   5. HIGHLIGHT: papan catur beda piksel saat ada sorotan langkah terakhir.
+ *
+ * Jalankan: AUDIT_MODE=1 node audit-visual.js
+ * Batas: tidak menguji tampilan di HP/WhatsApp sungguhan — hanya payload
+ * dan gambar yang dihasilkan server.
+ * ===================================================================== */
+process.env.AUDIT_MODE = '1';
+const os = require('os');
+const path = require('path');
+try { require('./config').paths.db = path.join(os.tmpdir(), 'eyanvers-visual-' + Date.now() + '.json'); } catch (_) {}
+
+let gagal = 0;
+const cek = (nama, ok, ket) => {
+  console.log((ok ? '  OK   ' : '  GAGAL') + ' | ' + nama + (ket ? '  <' + String(ket).slice(0, 70) + '>' : ''));
+  if (!ok) gagal++;
+};
+
+/* ---- socket palsu: tangkap semua yang benar-benar dikirim ---- */
+function buatSock() {
+  const out = { pesan: [], relay: [] };
+  return {
+    out,
+    user: { id: '628000@s.whatsapp.net' },
+    sendMessage: async (jid, isi) => { out.pesan.push({ jid, isi }); return { key: { id: 'm' + out.pesan.length } }; },
+    relayMessage: async (jid, message) => { out.relay.push({ jid, message }); return 'relay'; },
+    groupMetadata: async () => ({ participants: [] })
+  };
+}
+
+(async () => {
+  const sharp = require('sharp');
+  const kartu = require('./lib/kartu');
+  const { ChessGame } = require('./lib/chess');
+
+  const ukur = async (buf) => {
+    if (!buf || !Buffer.isBuffer(buf)) return { ok: false };
+    const meta = await sharp(buf).metadata();
+    const stat = await sharp(buf).stats();
+    const dev = Math.max(...stat.channels.map(c => c.stdev));
+    return { ok: true, w: meta.width, h: meta.height, dev, kb: Math.round(buf.length / 1024) };
+  };
+
+  /* ================= 1. RENDER PAPAN ================= */
+  console.log('== 1. RENDER PAPAN (gambar sungguhan) ==');
+  const { LudoGame, SnakesLaddersGame } = require('./lib/boardgames');
+  const sockA = buatSock();
+
+  const gl = new LudoGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], sockA);
+  gl.state[0].pawns = [{ pos: 12 }, { pos: 'base' }, { pos: 55 }, { pos: 'base' }];
+  gl.state[1].pawns = [{ pos: 24 }, { pos: 3 }, { pos: 'base' }, { pos: 'base' }];
+  const bufLudo = await kartu.kartuLudo({
+    note: 'Giliran Rina', pawns: gl.state.map(p => p.pawns.map(pn => pn.pos)),
+    players: gl.state.map(p => ({ name: p.name, kotak: 'M12 🏠' }))
+  });
+  const mLudo = await ukur(bufLudo);
+  cek('papan Ludo jadi PNG', mLudo.ok && mLudo.kb > 10, mLudo.ok ? `${mLudo.w}x${mLudo.h}, ${mLudo.kb} KB` : 'gagal');
+  cek('papan Ludo tidak kosong', mLudo.ok && mLudo.dev > 15, 'deviasi ' + (mLudo.dev || 0).toFixed(1));
+  cek('papan Ludo selebar 720px (1200 px di PNG)', mLudo.ok && mLudo.w === 1200, String(mLudo.w));
+
+  const gu = new SnakesLaddersGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], sockA);
+  gu.players[0].pos = 37; gu.players[1].pos = 62;
+  const cellsU = Array(100).fill('');
+  gu.players.forEach((p, pi) => {
+    if (p.pos >= 1 && p.pos <= 100) {
+      const r = Math.floor((p.pos - 1) / 10), c = (p.pos - 1) % 10;
+      const idx = (9 - r) * 10 + (r % 2 === 0 ? c : 9 - c);
+      cellsU[idx] = cellsU[idx] ? cellsU[idx] + ',' + pi : String(pi);
+    }
+  });
+  const bufUlar = await kartu.kartuUlar({ cells: cellsU, note: 'Giliran Rina', players: gu.players.map(p => ({ name: p.name, pos: p.pos })) });
+  const mUlar = await ukur(bufUlar);
+  cek('papan Ular Tangga jadi PNG', mUlar.ok && mUlar.kb > 10, mUlar.ok ? `${mUlar.w}x${mUlar.h}, ${mUlar.kb} KB` : 'gagal');
+  cek('papan Ular Tangga tidak kosong', mUlar.ok && mUlar.dev > 15, 'deviasi ' + (mUlar.dev || 0).toFixed(1));
+
+  const { papanPng } = require('./lib/catur-gambar');
+  const boardAwal = ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR',
+    'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP',
+    null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null,
+    'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP',
+    'wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR'];
+  const bufCatur = await papanPng(boardAwal, { judul: 'Catur — giliran Putih' });
+  const mCatur = await ukur(bufCatur);
+  cek('papan catur jadi PNG', mCatur.ok && mCatur.kb > 8, mCatur.ok ? `${mCatur.w}x${mCatur.h}, ${mCatur.kb} KB` : 'gagal');
+  cek('papan catur tidak kosong', mCatur.ok && mCatur.dev > 15, 'deviasi ' + (mCatur.dev || 0).toFixed(1));
+
+  // sorotan langkah terakhir harus mengubah gambar
+  const bufCaturSorot = await papanPng(boardAwal, { judul: 'Catur — giliran Putih', langkah: { dari: 52, ke: 36 } });
+  const bedaSorot = bufCatur && bufCaturSorot ? Buffer.compare(bufCatur, bufCaturSorot) !== 0 : false;
+  cek('sorotan langkah terakhir mengubah papan', bedaSorot, bedaSorot ? 'piksel berbeda' : 'identik');
+
+  /* sorotan harus benar-benar dipakai ChessGame (bug sqToIdx pernah mematikan ini) */
+  {
+    const sC = buatSock();
+    const gcSorot = new ChessGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], sC);
+    await gcSorot.board.move('e2', 'e4');
+    gcSorot.board.moves[0].from = 52; gcSorot.board.moves[0].to = 36;
+    await gcSorot.kirimKartu();
+    const img = sC.out.pesan.filter(p => p.isi && p.isi.image).pop();
+    cek('ChessGame mengirim papan bergambar', !!img, img ? Math.round(img.isi.image.length / 1024) + ' KB' : 'tidak ada');
+  }
+
+  const bufUno = await kartu.kartuUno({
+    judul: 'TANGANMU', sub: 'UNO CLASSIC • 7 kartu',
+    kartu: ['R5', 'GS', 'Y0', 'B7', 'W4', 'RD10', 'RF'].map((k, i) => ({ kode: k, nomor: i + 1, main: i < 4 })),
+    kaki: 'Meja: R5 • warna merah'
+  });
+  const mUno = await ukur(bufUno);
+  cek('tangan UNO jadi PNG', mUno.ok && mUno.kb > 10, mUno.ok ? `${mUno.w}x${mUno.h}, ${mUno.kb} KB` : 'gagal');
+  cek('tangan UNO tidak kosong', mUno.ok && mUno.dev > 15, 'deviasi ' + (mUno.dev || 0).toFixed(1));
+  cek('5 kartu per baris tidak terpotong', mUno.ok && mUno.w === 1200, 'lebar ' + mUno.w + ' (720 x density 120/72)');
+
+  /* ================= 2. GEOMETRI PAPAN LUDO ================= */
+  console.log('\n== 2. GEOMETRI PAPAN LUDO ==');
+  const RING = kartu.LUDO_RING, HOME2 = kartu.LUDO_HOME2;
+  cek('jalur 52 kotak', RING.length === 52, RING.length + ' kotak');
+  const unik = new Set(RING.map(c => c.join(',')));
+  cek('semua kotak jalur berbeda', unik.size === 52, unik.size + ' unik');
+  let diagonal = 0, loncat = 0;
+  for (let i = 0; i < 52; i++) {
+    const a = RING[i], b = RING[(i + 1) % 52];
+    const d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+    if (d === 2) diagonal++;
+    else if (d !== 1) loncat++;
+  }
+  cek('tidak ada kotak yang melompat jauh', loncat === 0, loncat + ' lompatan');
+  cek('belokan dalam hanya 4 (sudut papan)', diagonal === 4, diagonal + ' belokan diagonal');
+  const startPemain = [0, 13, 26, 39].map(i => RING[i].join(','));
+  cek('4 kotak start 13 kotak terpisah', new Set(startPemain).size === 4, startPemain.join(' | '));
+  cek('kolom rumah 3 kotak tiap warna', HOME2.length === 4 && HOME2.every(h => h.length === 3), HOME2.map(h => h.length).join('/'));
+  const rumahUnik = new Set(HOME2.flat().map(c => c.join(',')));
+  cek('kolom rumah tidak bertumpuk dengan jalur', [...rumahUnik].every(c => !unik.has(c)), [...rumahUnik].filter(c => unik.has(c)).join(' ') || 'bersih');
+  cek('4 markas di sudut berbeda', new Set(kartu.LUDO_BASE2.map(b => b.x + ',' + b.y)).size === 4);
+
+  /* ================= 3. PAYLOAD TOMBOL (nativeFlow) ================= */
+  console.log('\n== 3. PAYLOAD TOMBOL WHATSAPP ==');
+  const B = { quick: 3, teksQuick: 20, baris: 10, judulBaris: 24, deskripsi: 72, totalTombol: 3, body: 1024 };
+
+  function periksaTombol(label, buttons) {
+    const quick = buttons.filter(b => b.name === 'quick_reply');
+    const select = buttons.filter(b => b.name === 'single_select');
+    const salah = [];
+    if (buttons.length > B.totalTombol) salah.push(`${buttons.length} tombol > ${B.totalTombol}`);
+    if (quick.length > B.quick) salah.push(`${quick.length} quick > ${B.quick}`);
+    quick.forEach(q => {
+      const p = JSON.parse(q.buttonParamsJson);
+      if (String(p.display_text).length > B.teksQuick) salah.push(`teks "${p.display_text}" ${String(p.display_text).length} > ${B.teksQuick}`);
+    });
+    let totalBaris = 0;
+    select.forEach(s => {
+      const p = JSON.parse(s.buttonParamsJson);
+      if (String(p.title || '').length > 20) salah.push(`judul select "${p.title}" > 20`);
+      for (const sec of (p.sections || [])) {
+        totalBaris += sec.rows.length;
+        sec.rows.forEach(r => {
+          if (String(r.title || '').length > B.judulBaris) salah.push(`baris "${r.title}" ${String(r.title).length} > ${B.judulBaris}`);
+          if (String(r.description || '').length > B.deskripsi) salah.push(`deskripsi > ${B.deskripsi}`);
+        });
+      }
+    });
+    if (totalBaris > B.baris) salah.push(`${totalBaris} baris select > ${B.baris}`);
+    cek(label, salah.length === 0, salah.length ? salah.join('; ') : `${quick.length} quick + ${totalBaris} baris`);
+  }
+
+  // a) Ludo sebelum roll
+  /* sendControls() mencoba POLL dulu; untuk menguji payload tombol nativeFlow
+     jalur poll dimatikan sementara (kalau tidak, tombol tidak pernah dikirim
+     dan audit tombol jadi kosong/palsu lulus). */
+  const tanpaPoll = async (objek, fn) => {
+    const asli = objek.sendKontrolPoll || objek.kirimTombolPoll;
+    objek.sendKontrolPoll = async () => false;
+    objek.kirimTombolPoll = async () => false;
+    try { return await fn(); } finally {
+      objek.sendKontrolPoll = asli; objek.kirimTombolPoll = asli;
+    }
+  };
+
+  const s1 = buatSock();
+  const gl2 = new LudoGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], s1);
+  await tanpaPoll(gl2, () => gl2.sendControls());
+  const relayLudo = s1.out.relay[s1.out.relay.length - 1];
+  const tombolLudo = relayLudo ? relayLudo.message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons : [];
+  periksaTombol('tombol panel Ludo (sebelum dadu)', tombolLudo);
+  const bodyLudo = relayLudo ? relayLudo.message.viewOnceMessage.message.interactiveMessage.body.text : '';
+  cek('teks body tombol ≤ 1024', String(bodyLudo).length <= B.body, String(bodyLudo).length + ' char');
+
+  // b) Ludo saat memilih pion (baris select paling banyak)
+  const gl3 = new LudoGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], buatSock());
+  gl3.state[0].pawns = [{ pos: 1 }, { pos: 5 }, { pos: 9 }, { pos: 13 }];
+  gl3.dice = 6; gl3.pending = gl3.pawnsMenu();
+  const s2 = buatSock(); gl3.sock = s2;
+  await tanpaPoll(gl3, () => gl3.sendControls());
+  const relayLudo2 = s2.out.relay[s2.out.relay.length - 1];
+  const tombolLudo2 = relayLudo2 ? relayLudo2.message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons : [];
+  periksaTombol('tombol panel Ludo (pilih pion + power)', tombolLudo2);
+
+  // c) Ular tangga
+  const s3 = buatSock();
+  const gu2 = new SnakesLaddersGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], s3);
+  await tanpaPoll(gu2, () => gu2.sendControls());
+  const relayUlar = s3.out.relay[s3.out.relay.length - 1];
+  periksaTombol('tombol panel Ular Tangga', relayUlar ? relayUlar.message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons : []);
+
+  // d) Catur
+  const s4 = buatSock();
+  const gc = new ChessGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], s4);
+  await tanpaPoll(gc, () => gc.sendControls());
+  cek('payload tombol benar-benar terkirim (bukan poll)', s4.out.relay.length > 0, s4.out.relay.length + ' payload');
+  const relayCatur = s4.out.relay[s4.out.relay.length - 1];
+  periksaTombol('tombol panel Catur', relayCatur ? relayCatur.message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons : []);
+
+  /* ================= 4. PAYLOAD POLL ================= */
+  console.log('\n== 4. PAYLOAD POLL (cadangan) ==');
+  const s5 = buatSock();
+  const gl4 = new LudoGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], s5);
+  gl4.state[0].pawns = [{ pos: 1 }, { pos: 5 }, { pos: 9 }, { pos: 13 }];
+  gl4.dice = 6; gl4.pending = gl4.pawnsMenu();
+  await gl4.sendKontrolPoll();
+  const poll = [...s5.out.pesan].reverse().find(x => x.isi && x.isi.poll);
+  const isiPoll = poll ? poll.isi.poll : null;
+  const opsiPoll = isiPoll ? (isiPoll.values || []).map(o => (typeof o === 'string' ? o : (o.optionName || o.name || o.label))) : [];
+  cek('poll terkirim', !!isiPoll, isiPoll ? 'ada' : 'tidak ada');
+  cek('opsi poll ≤ 12', opsiPoll.length > 0 && opsiPoll.length <= 12, opsiPoll.length + ' opsi');
+  cek('label poll ≤ 100 char', opsiPoll.every(o => String(o).length <= 100), opsiPoll.map(o => String(o).length).join('/'));
+  cek('pertanyaan poll ≤ 250 char', !isiPoll || String(isiPoll.name || '').length <= 250, String(isiPoll && isiPoll.name || '').length + ' char');
+
+  /* ================= 5. PANEL GAMBAR DIKIRIM KE CHAT ================= */
+  console.log('\n== 5. PAPAN DIKIRIM SAAT GAME JALAN ==');
+  {
+    const s6 = buatSock();
+    const g6 = new LudoGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], s6);
+    await g6.kirimKartu();
+    const kirimGambar = s6.out.pesan.find(p => p.isi && p.isi.image);
+    cek('papan Ludo dikirim sebagai GAMBAR (bukan teks)', !!kirimGambar, kirimGambar ? Math.round(kirimGambar.isi.image.length / 1024) + ' KB' : 'tidak ada gambar');
+    cek('caption papan pendek (tombol tidak dimatikan)', !!kirimGambar && String(kirimGambar.isi.caption || '').length <= 60, String(kirimGambar && kirimGambar.isi.caption || '').slice(0, 50));
+
+    const s7 = buatSock();
+    const u7 = new SnakesLaddersGame('v@g.us', ['628111@s.whatsapp.net', '628222@s.whatsapp.net'], ['Eyan', 'Rina'], s7);
+    await u7.kirimKartu();
+    cek('papan Ular Tangga dikirim sebagai gambar', s7.out.pesan.some(p => p.isi && p.isi.image), 'ok');
+
+    // UNO: tangan pemain harus sampai sebagai gambar + daftar angka
+    const s8 = buatSock();
+    const { UnoGame } = require('./lib/uno');
+    const u8 = new UnoGame('628111@s.whatsapp.net', 'classic', s8, { bot: 1 });
+    u8.join('628111@s.whatsapp.net', 'Eyan'); u8.tambahBot(1);
+    await u8.begin();
+    const dm = s8.out.pesan.filter(p => p.jid === '628111@s.whatsapp.net');
+    cek('tangan UNO dikirim ke DM pemain', dm.length >= 1, dm.length + ' pesan');
+    cek('tangan UNO ada versi GAMBAR', dm.some(p => p.isi && p.isi.image), dm.some(p => p.isi && p.isi.image) ? 'ada' : 'hanya teks');
+    cek('tangan UNO tetap ada daftar angka (cadangan)', dm.some(p => p.isi && /uno play/.test(String(p.isi.text || ''))), 'ok');
+    u8.batal();
+  }
+
+  console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
+  process.exit(gagal === 0 ? 0 : 1);
+})().catch((e) => { console.error('FATAL', e && e.stack ? e.stack.slice(0, 1200) : e); process.exit(1); });
