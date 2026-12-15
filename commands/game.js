@@ -307,7 +307,15 @@ module.exports = {
       alias: ['tictactoe', 'xo'],
       async run({ sock, m, args }) {
         const num = parseInt(args[0], 10);
-        if (num >= 1 && num <= 9) return games.tttMove(sock, m.chat, m.sender, num - 1);
+        if (num >= 1 && num <= 9) {
+          // BUG YANG DIPERBAIKI: dulu `.ttt 5` tanpa game berjalan tidak dibalas
+          // sama sekali (fungsi internal hanya `return false`).
+          const aktif = games.sessions && games.sessions.get && games.sessions.get(m.chat);
+          if (!aktif || aktif.type !== 'ttt') {
+            return m.reply(`❌ Belum ada game TicTacToe di chat ini.\n\nMulai: *${cfg.prefix[0]}ttt @teman*`);
+          }
+          return games.tttMove(sock, m.chat, m.sender, num - 1);
+        }
         const opponent = (m.mentions || [])[0] || (m.quoted && m.quoted.sender);
         if (!opponent || opponent === m.sender) return m.reply('Tantang temanmu: *ttt @user*');
         const s = games.tttStart(m.chat, m.sender, opponent, m.pushName || 'P1', 'P2 (' + opponent.split('@')[0] + ')');
