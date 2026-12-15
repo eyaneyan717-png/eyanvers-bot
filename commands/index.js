@@ -1,6 +1,8 @@
 'use strict';
 /* ================= REGISTRY PERINTAH ================= */
 const modules = [
+  /* game baru generasi ke-2 (menang atas versi lama lewat flag baru:true) */
+  require('./uno2'),
   require('./menu'),
   require('./info2'),
   require('./ai'),
@@ -101,7 +103,9 @@ for (const mod of modules) {
            mengalahkan implementasi nyata. Dulu skor hanya melihat panjang kode,
            sehingga duplikat bisa menang dan perintah asli jadi tak terpakai. */
         // hidden = salinan duplikat: skor -Infinity supaya TIDAK PERNAH menang
-        const skor = (c) => c.hidden ? -Infinity : pakaiPanel(c) * 100000 + String(c.run).length;
+        /* `baru: true` = implementasi generasi baru hasil tulis ulang (mis. .uno
+           aturan resmi). Selalu menang atas versi lama, apa pun panjang kodenya. */
+        const skor = (c) => c.hidden ? -Infinity : (c.baru ? 1e7 : 0) + pakaiPanel(c) * 100000 + String(c.run).length;
         const pemenang = skor(cmd) > skor(lama) ? cmd : lama;
         const kalah = pemenang === cmd ? lama : cmd;
         // alias dari yang kalah tetap hidup, diarahkan ke pemenang
@@ -131,4 +135,23 @@ for (const mod of modules) {
 }
 
 registry.duplikat = duplikat;
+
+/* =========================================================================
+ * GAME CENTER BARU (permintaan pemilik bot): semua game lama dipensiunkan,
+ * yang dipertahankan hanya game kuis/kata/logika + game baru hasil tulis
+ * ulang (UNO). File & riwayat git game lama tetap ada — hanya disembunyikan
+ * dari menu dan diblokir saat diketik (lihat penjaga di index.js).
+ * ========================================================================= */
+try {
+  const gc = require('../lib/game-center');
+  const laporan = gc.terapkan(registry);
+  registry.__gameCenter = laporan;
+  if (process.env.GAME_CENTER_LOG) {
+    console.log('[GAME CENTER] dipertahankan:', laporan.dipertahankan.length,
+      '| dipensiunkan:', laporan.dipensiunkan.length);
+  }
+} catch (e) {
+  console.error('[GAME CENTER] gagal menerapkan daftar:', e.message);
+}
+
 module.exports = registry;

@@ -1,0 +1,197 @@
+# DAFTAR GAME LAMA YANG DIPENSIUNKAN
+
+Semua game di bawah TIDAK dihapus dari repo — hanya disembunyikan dari menu
+dan diblokir saat diketik (bot membalas penjelasan). File, kode, dan riwayat
+git tetap utuh, jadi bisa dihidupkan lagi dengan menambah namanya ke `DIPAKAI`
+di `lib/game-center.js`.
+
+## Dipertahankan (92)
+
+- `absen` — 📋 Presensi Grup — tap HADIR tiap hari, kumpulkan poin!
+- `absensi` — 📋 Mulai absensi anggota grup
+- `aduotak` — ⚔️ Adu Otak 1v1 — tantang teman, jawab 5 soal, pemenang bawa taruhan!
+- `anagram` — 🔀 Susun huruf acak jadi kata benar!
+- `antifoto` — Hapus otomatis foto/stiker di grup
+- `antisticker` — Hapus otomatis stiker di grup
+- `antitag` — Blokir tag @semua / spam mention
+- `antonim` — 🔁 Antonim Kata — pilih lawan katanya!
+- `asahotak` — 🧠 Asah otak & logika
+- `autobio` — Perbarui bio bot otomatis (uptime & jumlah perintah)
+- `autoreact` — Bot reaksi emoji ke setiap pesan masuk
+- `belajar` — 📚 Belajar bahasa Inggris — flashcard tap A/B/C/D!
+- `bimg` — Cari gambar Bing
+- `blacklist` — 🚫 Blacklist nomor (tidak dilayani bot)
+- `botstats` — Statistik penggunaan bot
+- `caklontong` — 😂 Kuis cak lontong receh
+- `captcha` — 🔐 Kirim captcha verifikasi ke member baru
+- `carikata` — 🔍 Cari Kata — temukan kata tersembunyi di kotak huruf!
+- `chatpesan` — Kirim pesan ke nomor lain lewat bot
+- `cleartmp` — Bersihkan berkas sementara bot
+- `creategroup` — Buat grup baru lalu undang peserta
+- `family100` — 👨‍👩‍👧‍👦 Family 100 versi chat
+- `gamecenter` — 🎮 Game Center — UNO aturan resmi + semua game kuis (katalog baru)
+- `getfile` — Kirim berkas dari folder bot (khusus owner)
+- `getplugins` — Daftar berkas perintah & ukurannya
+- `hadir` — ✅ Tandai hadir di absensi
+- `hangman` — Tebak kata huruf per huruf
+- `hasilvote` — Akhir voting Siapa Spy
+- `health` — Cek kesehatan bot: memori, uptime, API, DB
+- `hint` — Petunjuk untuk kuis yang berjalan
+- `ibukota` — 🌍 Tebak ibu kota negara (TAP A/B/C/D)
+- `join` — 🤝 Gabung game yang sedang dibuka / (owner) bot join grup via link
+- `kepribadian` — 🧠 Kuis Kepribadian — 5 soal tap, temukan tipe jiwamu!
+- `kuishitungan` — ➗ KUIS HITUNG CEPAT — soal online dengan media
+- `kuiskilat` — ⚡ Kuis Kilat — 10 soal beruntun, kumpulkan skor maksimal!
+- `kuispg` — ❓ Kuis pilihan ganda TAP A/B/C/D
+- `lagudaerah` — 🎵 Tebak Lagu Daerah (TAP A/B/C/D)
+- `lanjutkanlirik` — 🎵 Lanjutkan lirik lagu berikutnya (TAP A/B/C/D)
+- `lengkapikalimat` — ✍️ Lengkapi kalimat yang hurufnya hilang
+- `mabar` — 🎮 Mabar online! Cari tim Mobile Legends, FF, PUBG, Valorant & lainnya
+- `math` — 🧮 Math cepat — hitung & tap A/B/C/D!
+- `mlbuild` — 🛠️ Analisis build ML — rekomendasi core ATAU analisis build-mu!
+- `mlcounter` — 🛡️ Counter pick hero Mobile Legends!
+- `mlemblem` — 💠 Rekomendasi emblem per role ML
+- `mlhero` — ⚔️ Database hero Mobile Legends — role, lane, combo & build
+- `mlitem` — 🛒 Database item Mobile Legends
+- `mlmeta` — 🏆 Tier list meta hero ML per role (patch terbaru)
+- `mlpatch` — 📜 Catatan patch Mobile Legends terbaru!
+- `mlprofil` — 👤 Lihat profil akun ML (sebelum mabar bareng!)
+- `mlrank` — 🏅 Info tier rank Mobile Legends
+- `mlreg` — 🆔 Register akun Mobile Legends-mu (wajib sebelum mabar!)
+- `mlrole` — 🗺️ Panduan role Mobile Legends
+- `mltip` — 💡 Tips & trik Mobile Legends
+- `moderasiketat` — Hapus media juga dari admin/owner (mode tes)
+- `mulai` — Mulai game (setelah join)
+- `nsfw` — 🔞 Filter konten dewasa (hapus otomatis)
+- `panel` — Refresh panel game interaktif
+- `pinterest` — Cari gambar Pinterest
+- `polling` — 🗳️ Buat polling vote di grup
+- `publicmode` — 🌐 Bot respon semua orang
+- `quiz` — Kuis pengetahuan umum
+- `resetuser` — Reset data user tertentu (uang, level, warn)
+- `sambungkata` — 🔗 Sambung Kata — multiplayer! Kata harus mulai dari huruf terakhir!
+- `sapikambing` — 🐄 Sapi & Kambing — tebak 4 digit rahasia bot! (Bulls & Cows)
+- `selfmode` — 🔒 Bot hanya respon owner
+- `setprefix` — ⚡ Ubah prefix perintah
+- `siapaaku` — ❓ Siapakah Aku? Tebak dari deskripsi (TAP A/B/C/D)
+- `silangkata` — 🔤 Teka teki silang — jawab petunjuknya!
+- `sinonim` — 🔤 Sinonim Kata — pilih kata yang sepadan!
+- `startup` — 💻 Startup tycoon — bangun startup dari nol sampai unicorn!
+- `stopgame` — Hentikan game di chat ini
+- `sudoku` — 🔢 Sudoku Mini 4x4 — isi kotak kosong!
+- `susunkata` — 🧩 Susun kata yang teracak — ketik jawabannya!
+- `tebakangka` — Tebak angka 1-100
+- `tebakanime` — Tebak judul anime dari sinopsis
+- `tebakbendera` — 🚩 TEBAK BENDERA — soal online dengan media
+- `tebakgambar` — 🖼️ TEBAK GAMBAR — soal online dengan media
+- `tebakgame` — 🎮 TEBAK GAME — soal online dengan media
+- `tebakjkt` — 👘 TEBAK PAKAIAN ADAT — soal online dengan media
+- `tebakkalimat` — 📝 LENGKAPI KALIMAT — soal online dengan media
+- `tebakkartun` — 📺 TEBAK KARTUN — soal online dengan media
+- `tebakkata` — 🔤 TEBAK KATA — soal online dengan media
+- `tebaklagu` — 🎧 TEBAK LAGU — soal online dengan media
+- `tebaklirik` — 🎵 TEBAK LIRIK — soal online dengan media
+- `tebaklogo` — 🏷️ TEBAK LOGO — soal online dengan media
+- `tebaktebakan` — 😆 TEBAK-TEBAKAN — soal online dengan media
+- `tebakwarna` — 🎨 TEBAK ANGKA WARNA — soal online dengan media
+- `tekateki` — 🐾 Teka-teki lucu
+- `tekatoki` — 🎴 Tebak tokoh — siapa tokoh dari anime ini?
+- `uno` — 🃏 UNO aturan resmi — lobby di grup, kartu di DM (main pakai nama kart
+- `vote` — ✅ Beri suara di polling
+- `wordle` — 🟩 Wordle — tebak kata 5 huruf dalam 6 percobaan!
+
+## Dipensiunkan (93)
+
+- `2048` — 🔢 2048 — geser & gabungkan angka lewat TAP!
+- `2048arcade` — 🔢 2048 (versi gambar) — gabungkan angka lewat tombol, ada BEST
+- `24game` — Buat angka 24 dari 4 angka
+- `adumancing` — 🎣 Adu Mancing 1v1 — tangkapan terbesar menang taruhan!
+- `adventure` — 🗺️ Petualangan — random event seru
+- `akuarium` — 🐠 Akuarium — koleksi ikan hasil mancingmu!
+- `balapan` — 🏁 Balapan Tap — adu cepat jari! Gabung, maju, menangkan taruhan!
+- `balapkarung` — 🏃 Balap karung — tap lompat tanpa jatuh!
+- `band` — 🎸 Bentuk band, latihan, dan manggung!
+- `battle` — ⚔️ Battle monster — dapat exp & uang
+- `biliar` — 🎱 Biliar 8-ball — atur sudut & tenaga, masukkan bolanya!
+- `bingo` — 🎱 Bingo — kartu 5x5, panggil angka, raih BINGO!
+- `blackjack` — 🃏 Blackjack 21 vs dealer (taruhan)
+- `bom` — 💣 Bom waktu — pilih kabel yang benar!
+- `boom` — 💥 Boom — cari peti aman di grid 5x5, cash out sebelum kena bom
+- `boss` — 👑 Boss raid — kalahkan boss untuk hadiah besar
+- `bowling` — 🎳 Bowling Tap — 5 lemparan, berapa pin yang jatuh?
+- `cerita` — 📖 Cerita Interaktif — pilih jalan ceritamu, tentukan endingmu!
+- `chess` — ♟️ Catur aturan normal + analisis Eyan Engine
+- `cmove` — Gerakkan bidak catur (dari menu)
+- `cocok` — 💕 Uji Kecocokan dua orang — seru bareng teman!
+- `congklak` — 🕳️ Congklak klasik vs bot — adu strategi biji!
+- `cook` — 🍳 Masak — hasilkan makanan & jual
+- `cpick` — Pilih bidak catur (menu interaktif)
+- `dadu` — 🎲 Dadu besar/kecil — taruhan seru
+- `dash` — ⚡ Speedy Dash — boost & jump, RING/SCORE/BEST
+- `detektif` — 🕵️ Detektif Grup — temukan penjahat di antara kita!
+- `farm` — 🌾 Berkebun — tanam & panen
+- `fishing` — 🎣 Mancing — lempar kail, dapat ikan & harta
+- `fitnes` — 💪 Fitnes Harian Tap — push-up, sit-up, lari! Tap cepat, bonus harian!
+- `flappy` — 🐦 Flappy tap — terbang melewati pipa!
+- `game24` — 🎯 Game 24 — susun 4 angka jadi hasil 24!
+- `gamehtml` — 🕹️ Arcade HTML dimainkan di dalam chat — Tap Flight, Puzzle 8, Memory
+- `gasing` — 🪀 Adu gasing klasik — pilih gasingmu & menangkan taruhan!
+- `gomoku` — ⚫ Gomoku — 5 berturut-turut melawan bot! (tap posisi A1-H8)
+- `gosok` — 🎟️ Kartu Gosok — beli $50, gosok 3 simbol, menang instan!
+- `guild` — 🏰 Guild RPG — buat & kelola
+- `hafalan` — 🧠 Hafalkan urutan emoji (Simon memory)!
+- `hamster` — 🐹 Hamster Run — kejar koin, lompati kandang, gali bonus
+- `hilo` — 🃏 Hi-Lo — tebak kartu berikutnya lebih tinggi/rendah!
+- `hunt` — 🏹 Berburu hewan liar
+- `kapalperang` — 🚢 Kapal Perang — hancurkan armada bot! (tap A1-D4)
+- `kasus` — 🕵️ Kasus misterius — kumpulkan bukti, tangkap tersangkanya!
+- `kebun` — 🌾 Berkebun Tap — tanam, siram, panen, jual!
+- `kerajaan` — 🏰 Bangun kerajaanmu — rakyat, emas, pasukan, perang!
+- `kerangajaib` — 🐚 Kerang Ajaib menjawab pertanyaanmu
+- `ketikcepat` — ⌨️ Balapan ketik — seberapa cepat jarimu?
+- `labirin` — 🟨 Labirin tap — temukan pintu keluar!
+- `layangan` — 🪁 Adu layangan — potong tali lawanmu!
+- `lelang` — 💰 Lelang Tap — lelang barangmu, yang lain bid +$50!
+- `ludo` — 🎲 Ludo multiplayer + power-up
+- `managerbola` — ⚽ Manajer Bola — pilih klub, jalani 5 laga, rebut juara liga!
+- `mancing` — 🎣 Mancing ikan — dapat uang & harta!
+- `menara` — 🏗️ Susun menara — tap presisi, jangan sampai roboh!
+- `minesweeper` — 💣 Minesweeper klasik — buka kotak aman, angka = jumlah ranjau sekitar
+- `mining` — ⛏️ Mining — cari batu, emas & berlian
+- `panahan` — 🏹 Panahan Tap — 5 anak panah, bidik target, kumpulkan poin!
+- `panco` — 🏋️ Adu panco — tap genjot sampai menang!
+- `panjat` — 🧗 Panjat Tebing Tap — panjat setinggi mungkin, cash out sebelum jatuh
+- `pasarmalam` — 🏮 Pasar malam — tawar-menawar sampai deal!
+- `penalti` — ⚽ Penalti Tap — 5 tendangan melawan kiper!
+- `petbattle` — 🐾 Adu Pet 1v1 — peliharaanmu bertarung!
+- `petualangan` — ⚔️ RPG Petualangan — jelajah, lawan monster, kumpulkan harta!
+- `poker` — 🃏 Poker Draw vs Dealer — taruhan, tukar kartu, adu tangan!
+- `pokerdice` — 🎲 Poker Dadu — lempar 5 dadu, kumpulkan kombinasi terbaik!
+- `puzzle8` — 🧩 Puzzle Geser 8 — susun angka 1-8 lewat TAP!
+- `raidboss` — ⚔️ Raid Boss Co-op — satu grup lawan boss bareng!
+- `refleks` — ⚡ Uji Refleks — tap tombol secepat mungkin!
+- `rodahoki` — 🎡 Roda keberuntungan — spin & menangkan hadiah!
+- `roulette` — 🎡 Roulette kasino — merah/hitam/genap/ganjil!
+- `samurai` — ⚔ Samurai Attack — hindari tebasan, pilih arah tepat
+- `siapakahaku` — 🕵️ SIAPAKAH AKU — soal online dengan media
+- `siapasp` — Game Who's The Spy multiplayer
+- `silat` — 🥋 Adu silat — pilih aliran & jurus, kalahkan lawan!
+- `simon` — 🧠 Simon Says — ingat urutan emoji, tap berurutan!
+- `sirkus` — 🎪 Sirkus malam — pilih pertunjukan, kumpulkan tepuk tangan!
+- `slash` — ⚔ Kuro Slash — tebas & parry, ULTIMATE bar, ada BEST
+- `slot` — Mesin slot (bet uang)
+- `snake` — Main ular-ularan di chat
+- `sonic` — 🏃 Sonic Ring Runner — lari, lompat, spin hancurkan robot
+- `suit` — Suit vs bot / teman
+- `survival` — 🧟 Survival — bertahan dari gelombang monster, seberapa jauh kamu?
+- `tambang` — 🕳️ TAMBANG — Minesweeper tap 5x5! Bongkar peti, hindari bom, cash out
+- `tariktambang` — 🪢 Tarik tambang — tap TARIK rebutan tali!
+- `tebakbom` — 💣 Tebak Bom — pilih kotak aman, hindari 2 bom!
+- `tembak` — 🎯 Tembak target — uji ketepatanmu!
+- `tinju` — 🥊 Tinju Tap 1v1 — tantang teman, pukul, bertahan, menang!
+- `tower` — 🧱 Stack Tower — tumpuk blok setinggi mungkin (PERFECT)
+- `ttt` — TicTacToe 2 pemain
+- `turnamen` — 🏆 Turnamen Mini — 4 pemain, duel 3 soal, juara bawa semua taruhan!
+- `ut` — 🐍🪜 Ular Tangga + power-up
+- `werewolf` — Game Werewolf multiplayer
+- `ww` — Aksi Werewolf (kill/see/guard/vote/hasil)

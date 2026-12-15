@@ -272,6 +272,8 @@ module.exports = {
           if (map.delete(m.chat)) n++;
         }
         try { require('./menu')._stopFitur(m.chat); } catch (_) {}
+        /* UNO generasi baru (lib/uno2) punya sesi sendiri */
+        try { if (require('../commands/uno2').stopUno(m.chat)) n++; } catch (_) {}
         await m.reply(s || s2 || n ? '🛑 Game dihentikan, semua sesi dibersihkan.' : 'Tidak ada game berjalan di sini.');
       }
     },
@@ -584,146 +586,59 @@ module.exports = {
     },
 
     gamecenter: {
-      name: 'gamecenter', desc: '🎮 Game Center — seluruh katalog game dalam satu pesan + tombol game unggulan', usage: 'gamecenter [kata pencarian]',
+      name: 'gamecenter',
+      desc: '🎮 Game Center — UNO aturan resmi + semua game kuis (katalog baru)',
+      usage: 'gamecenter [kata pencarian]',
       alias: ['games', 'maingame'],
       async run({ sock, m, args = [] }) {
-        const kuis = [
-          { title: '❓ Kuis Pilihan Ganda', description: 'Tap A/B/C/D • +150 💰', id: `${cfg.prefix[0]}kuispg` },
-          { title: '🟩 Wordle', description: 'Tebak kata 5 huruf', id: `${cfg.prefix[0]}wordle` },
-          { title: '🎵 Lanjutkan Lirik', description: 'Lengkapi lirik lagu', id: `${cfg.prefix[0]}lanjutkanlirik` },
-          { title: '🐾 Teka-Teki', description: 'Riddle lucu', id: `${cfg.prefix[0]}tekateki` },
-          { title: '🦸 Siapakah Aku', description: 'Tebak karakter', id: `${cfg.prefix[0]}siapaaku` },
-          { title: '🧠 Asah Otak', description: 'Logika & teka-teki', id: `${cfg.prefix[0]}asahotak` },
-          { title: '🔤 Susun Kata', description: 'Susun huruf acak', id: `${cfg.prefix[0]}susunkata` },
-          { title: '🐄 Sapi & Kambing', description: 'Tebak 4 digit rahasia', id: `${cfg.prefix[0]}sapikambing` }
-        ];
-        const seru = [
-          { title: '🎯 Tembak Target', description: 'Uji ketepatan', id: `${cfg.prefix[0]}tembak` },
-          { title: '😂 Cak Lontong', description: 'Kuis receh', id: `${cfg.prefix[0]}caklontong` },
-          { title: '👨‍👩‍👧‍👦 Family 100', description: 'Kuis keluarga', id: `${cfg.prefix[0]}family100` },
-          { title: '💣 Bom Waktu', description: 'Pilih kabel yang benar!', id: `${cfg.prefix[0]}bom` },
-          { title: '🎯 Truth or Dare', description: 'Truth atau Dare?', id: `${cfg.prefix[0]}truth` },
-          { title: '🐚 Kerang Ajaib', description: 'Tanya apa saja', id: `${cfg.prefix[0]}kerangajaib` },
-          { title: '🎲 Dadu Besar/Kecil', description: 'Taruhan dadu seru', id: `${cfg.prefix[0]}dadu` },
-          { title: '✊ Suit', description: 'Batu Gunting Kertas', id: `${cfg.prefix[0]}suit` },
-          { title: '🎰 Slot', description: 'Mesin slot', id: `${cfg.prefix[0]}slot 100` },
-          { title: '🃏 Blackjack', description: 'Main kartu 21', id: `${cfg.prefix[0]}blackjack 100` }
-        ];
-        const papan = [
-          { title: '❌⭕ TicTacToe', description: 'Papan tap vs teman', id: `${cfg.prefix[0]}ttt` },
-          { title: '♟️ Catur Eyan Engine', description: 'Vs AI • tap petak', id: `${cfg.prefix[0]}chess` },
-          { title: '🎲 Ludo', description: 'Papan tap + power-up', id: `${cfg.prefix[0]}ludo` },
-          { title: '🐍 Ular Tangga', description: 'Papan tap + power-up', id: `${cfg.prefix[0]}ut` },
-          { title: '🃏 UNO', description: 'Lawan bot atau multiplayer', id: `${cfg.prefix[0]}uno` },
-          { title: '🕵️ Siapa Spy', description: 'Multiplayer seru', id: `${cfg.prefix[0]}siapasp` },
-          { title: '🐺 Werewolf', description: 'Multiplayer malam', id: `${cfg.prefix[0]}werewolf` },
-          { title: '🎮 Mabar Online', description: 'Cari tim main bareng', id: `${cfg.prefix[0]}mabar` },
-          { title: '⛏️ Tambang Emas', description: 'Buka kotak hindari bom', id: `${cfg.prefix[0]}tambang` },
-          { title: '🎣 Mancing', description: 'Dapat ikan & uang', id: `${cfg.prefix[0]}mancing` },
-          { title: '🃏 Hi-Lo', description: 'Tebak kartu berikutnya', id: `${cfg.prefix[0]}hilo` },
-          { title: '🎡 Roulette', description: 'Kasino tap', id: `${cfg.prefix[0]}roulette` },
-          { title: '🧮 Math Cepat', description: 'Hitung & tap', id: `${cfg.prefix[0]}math` },
-          { title: '🌍 Tebak Ibu Kota', description: 'Geografi dunia', id: `${cfg.prefix[0]}ibukota` },
-          { title: '🔀 Anagram', description: 'Susun huruf acak', id: `${cfg.prefix[0]}anagram` }
-        ];
-        const htmlArcade = [
-          { title: '🕹️ HTML Arcade', description: 'Tap Flight • Puzzle 8 • Memory Match', id: `${cfg.prefix[0]}gamehtml` }
-        ];
+        /* ================= GAME CENTER BARU (des 2026) =================
+         * Katalog lama menampilkan 170+ game iseng (taruhan, arcade, RPG) yang
+         * aturannya salah dan banyak yang rusak. Sekarang daftarnya diambil
+         * dari lib/game-center.js: game BARU (UNO aturan resmi) + game KUIS
+         * yang memang dipertahankan. Game lama dipensiunkan (tidak dihapus).
+         * ============================================================= */
+        const panel = require('../lib/panel');
+        const gc = require('../lib/game-center');
         const prefix = cfg.prefix[0];
-        const namaDariId = id => String(id || '').replace(/^[.!#/]/, '').trim().split(/\s+/)[0];
-        // Registry dideduplikasi; jangan membuang game hanya karena urutan alfabetnya melewati halaman pertama.
-        const registry = [...new Map([...require('./index').values()].map(c => [c.name, c])).values()];
-        const SUDAH = new Set([...kuis, ...seru, ...papan, ...htmlArcade].map(r => namaDariId(r.id)));
-        const sisa = registry
-          .filter(c => c.category === 'game' && !c.hidden && !SUDAH.has(c.name) && c.name !== 'gamecenter' && c.name !== 'join' && c.name !== 'stopgame')
-          .sort((a, b) => a.name.localeCompare(b.name))
-          .map(c => {
-            const description = String(c.desc || 'Main game').replace(/[\n*_~`]/g, ' ').replace(/\s+/g, ' ').trim();
-            const nama = description.split(/\s+[—–|]\s*/)[0] || description;
-            return {
-              title: `${nama} · ${prefix}${c.name}`.slice(0, 60),
-              description: description.slice(0, 100) || 'Main game',
-              id: `${prefix}${c.name}`
-            };
-          });
-        // ---- KATALOG SATU PESAN (tanpa kategori berlapis, tanpa paginasi) ----
-        // Batas WhatsApp hanya 10 opsi per menu interaktif, sedangkan registry punya
-        // 170+ perintah. Jadi seluruh katalog ditulis sebagai TEKS dalam satu pesan
-        // dan menu 10 tombol hanya memuat game unggulan.
-        const garis = r => {
-          // Katalog hanya menampilkan perintah dasar (tanpa taruhan contoh seperti
-          // ".blackjack 100") supaya mudah diketik ulang.
-          const perintah = String(r.id || '').trim().split(/\s+/)[0];
-          const ket = String(r.description || r.title || 'Main game').replace(/\s+/g, ' ').trim();
-          return `• *${perintah}* — ${ket.slice(0, 90)}`;
-        };
-        const bagian = [
-          { judul: '🕹️ *HTML ARCADE — MAIN DI CHAT*', catatan: 'Ketuk, langsung main tanpa unduh file.', rows: htmlArcade },
-          { judul: `🧠 *GAME KUIS* (${kuis.length})`, rows: kuis },
-          { judul: `🎉 *GAME SERU* (${seru.length})`, rows: seru },
-          { judul: `🎲 *PAPAN & MULTIPLAYER* (${papan.length})`, rows: papan },
-          { judul: `🕹️ *GAME LAINNYA* (${sisa.length})`, rows: sisa }
-        ];
+        const kat = gc.katalog(require('./index'));
+        const baris = (c) => `• *${prefix}${c.name}* — ${String(c.desc || '').replace(/^[^A-Za-z0-9🃏🧠❓🎵🐾🦸🔤🐄🍩]+/u, '').slice(0, 78)}`;
         const kata = (Array.isArray(args) ? args.join(' ') : '').trim().toLowerCase();
-        const semuaBaris = bagian.flatMap(b => b.rows.map(r => ({ ...r, __bagian: b.judul })));
-        const jumlahKatalog = new Set(semuaBaris.map(r => namaDariId(r.id))).size;
 
-        let judulPesan = `🎮 *GAME CENTER — EYΛNVERS*`;
-        let isiPesan;
+        const semua = [...kat.baru, ...kat.kuis];
         if (kata) {
-          const alias = { lainnya: 'game lainnya', all: 'game lainnya', semua: 'game lainnya' };
-          const kunci = alias[kata] || kata;
-          const cocok = semuaBaris.filter(r =>
-            String(r.id).toLowerCase().includes(kunci) ||
-            String(r.description || '').toLowerCase().includes(kunci) ||
-            String(r.title || '').toLowerCase().includes(kunci));
-          if (!cocok.length) {
-            return m.reply(`🔍 Tidak ada game yang cocok dengan *${kata}*. Ketik *${prefix}gamecenter* untuk melihat semua game.`);
-          }
-          judulPesan = `🔍 *HASIL PENCARIAN: ${kata}* — ${cocok.length} game`;
-          isiPesan = cocok.map(garis).join('\n') + `\n\nSemua game: *${prefix}gamecenter*`;
-        } else {
-          isiPesan = bagian.map(b =>
-            `${b.judul}\n${b.catatan ? b.catatan + '\n' : ''}${b.rows.map(garis).join('\n')}`
-          ).join('\n\n') +
-            `\n\n━━━━━━━━━━━━━━━\n` +
-            `🔎 Cari game: *${prefix}gamecenter <kata>* — contoh *${prefix}gamecenter kartu*\n` +
-            `🏃 Sonic: *${prefix}sonic* • 💳 Saldo: *${prefix}balance* • 🖼️ Stiker audio: *${prefix}stcaudio*\n` +
-            `Total ${jumlahKatalog} perintah game, semua tertulis di atas.`;
+          const cocok = semua.filter(c =>
+            c.name.includes(kata) || String(c.desc || '').toLowerCase().includes(kata));
+          if (!cocok.length) return m.reply(`🔍 Tidak ada game "*${kata}*". Ketik *${prefix}gamecenter* untuk katalog.`);
+          return m.reply(`🔍 *HASIL: ${kata}* (${cocok.length})\n\n${cocok.map(baris).join('\n')}`);
         }
 
-        const homeRows = [
-          { title: '🕹️ HTML Arcade', description: 'Tap Flight • Puzzle 8 • Memory Match — main di chat', id: `${prefix}gamehtml` },
-          { title: '♟️ Catur', description: 'Catur vs AI, tap petak', id: `${prefix}chess` },
-          { title: '🎲 Ludo', description: 'Papan tap + power-up', id: `${prefix}ludo` },
-          { title: '🐍 Ular Tangga', description: 'Papan tap + power-up', id: `${prefix}ut` },
-          { title: '🃏 UNO', description: 'Lawan bot atau multiplayer', id: `${prefix}uno` },
-          { title: '❌⭕ TicTacToe', description: 'Papan tap, main bareng', id: `${prefix}ttt` },
-          { title: '🏃 Sonic Ring Runner', description: 'Lari, lompat, kumpulkan ring', id: `${prefix}sonic` },
-          { title: '🧠 Kuis Pilihan Ganda', description: 'Tap A/B/C/D • +150 💰', id: `${prefix}kuispg` },
-          { title: '🟩 Wordle', description: 'Tebak kata 5 huruf', id: `${prefix}wordle` },
-          { title: '🐺 Werewolf', description: 'Multiplayer malam', id: `${prefix}werewolf` }
-        ];
+        const teks =
+          `🎮 *GAME CENTER — ${String(cfg.botName).toUpperCase()}*\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n\n` +
+          `🃏 *GAME BARU (aturan jelas)*\n` +
+          `${kat.baru.map(baris).join('\n') || '• (belum ada)'}\n` +
+          `   bosan bot? main 2 orang: *${prefix}uno start* → teman *${prefix}uno join* → *${prefix}uno mulai*\n\n` +
+          `🧠 *KUIS & KATA* (${kat.kuis.length} game)\n` +
+          `${kat.kuis.map(baris).join('\n')}\n\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `🗄️ Game kartu/papan lama (UNO lama, catur, ludo, ular tangga, poker, dsb.) sudah *dipensiunkan* — aturannya salah dan botnya terlalu pintar.\n` +
+          `🔎 Cari: *${prefix}gamecenter <kata>* — contoh *${prefix}gamecenter kuis*`;
+        await m.reply(teks);
 
-        if (kata) return m.reply(`${judulPesan}
-
-${isiPesan}`);
-
-        // Katalog ditulis sebagai pesan TEKS tersendiri: batas bodi menu interaktif
-        // jauh lebih kecil daripada batas teks, jadi 170+ perintah tidak dipaksa
-        // masuk ke bodi tombol. Hasilnya tetap satu daftar utuh, tanpa halaman.
-        await m.reply(`${judulPesan}
-
-${isiPesan}`);
         return panel.sendInteractive(sock, m.chat, {
-          title: '🎮 GAME CENTER — EYΛNVERS',
-          text: `*${jumlahKatalog} perintah game* ada di pesan di atas.\n\n` +
-            `🕹️ HTML Arcade (*${prefix}gamehtml*) dimainkan langsung di chat — tanpa unduh.\n` +
-            `♟️ Papan: *${prefix}ttt*, *${prefix}chess*, *${prefix}ludo*, *${prefix}ut*, *${prefix}uno*.\n` +
-            `🏃 Sonic: *${prefix}sonic* • 💳 Saldo: *${prefix}balance*.\n\n` +
-            `ℹ️ Pesan bot (termasuk kartu game) bisa tampil dengan label *Diteruskan*. Itu jalur pengiriman bot, bukan pesan yang diteruskan orang lain.\n\n` +
-            `Ketuk game unggulan di bawah, atau ketik perintah dari daftar.`,
-          buttons: [{ type: 'select', title: '🎮 Game Center', rows: homeRows }]
+          title: '🎮 GAME CENTER',
+          text:
+            `*${kat.baru.length + kat.kuis.length} game* tersedia.\n\n` +
+            `🃏 *${prefix}uno* — aturan resmi, kartu di DM\n` +
+            `🧠 Kuis: *${prefix}kuispg* • *${prefix}kuiskilat* • *${prefix}wordle* • *${prefix}susunkata*\n\n` +
+            `Game lama dipensiunkan — bukan dihapus, cuma disembunyikan.`,
+          buttons: [
+            { id: `${prefix}uno`, text: '🃏 Main UNO' },
+            { id: `${prefix}kuispg`, text: '❓ Kuis PG' },
+            { id: `${prefix}kuiskilat`, text: '⚡ Kuis Kilat' },
+            { id: `${prefix}wordle`, text: '🟩 Wordle' }
+          ],
+          tanpaPoll: true
         }, m.raw);
       }
     },

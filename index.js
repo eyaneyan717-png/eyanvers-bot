@@ -980,6 +980,15 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         uu.recent = [cmd.name, ...(uu.recent || [])].slice(0, 10);
         uu.pins = uu.pins || [];
       } catch (_) {}
+      /* ===== GAME LAMA DIPENSIUNKAN (Game Center baru) =====
+         Game generasi lama ditandai `pensiun` oleh lib/game-center.js.
+         Di sini bot MENJELASKAN, tidak menjalankan kode lama. */
+      if (cmd.pensiun) {
+        const gc = require('./lib/game-center');
+        try { await m.react('🗄️'); } catch (_) {}
+        return m.reply(gc.pesanPensiun(cmd, (cfg.prefix && cfg.prefix[0]) || '.'));
+      }
+
       if (cmd.owner && !ownerMode) return m.reply('👑 Perintah ini khusus owner!');
 
       /* ===== MODE PERAWATAN — PENEGAKAN =====
