@@ -60,6 +60,18 @@ Cara cepat main: `.uno start bot` (langsung), atau di DM cukup `.uno`.
 | kartu "6" tampil **+6** | kode mesin `Y6`/`R2` dipakai untuk angka **sekaligus** kartu serang, jadi angka 2/5/6 benar-benar menempel kartu ke lawan | kartu serang selalu berawalan `D`: `RD2`, `GD5`, `YD6`, `BD10`, `W4`; angka 2/5/6 tetap angka dan `drawValue` angka = 0 |
 | no mercy tidak pernah selesai | kalau tumpukan habis & tidak ada kartu bisa dimainkan, bot "mengambil 0 kartu" berulang | game ditutup otomatis, pemenang = pemegang kartu paling sedikit |
 
+### Kartu tangan: DM, bukan grup
+
+Setelah sempat dipaksa tampil di grup (supaya tidak "hilang" saat DM gagal),
+aturan sekarang:
+
+| Keadaan | Kemana kartu dikirim |
+|---|---|
+| default (`uno privasi dm`) | **DM** masing-masing pemain; grup hanya dapat 1 baris "kartu dibagikan lewat DM" |
+| DM gagal semua (nomor `@lid` / privasi ketat) | **grup**, dengan awalan `⚠️ DM gagal — kartu terpaksa dikirim di grup` (kartu tidak boleh hilang) |
+| `uno privasi grup` | grup (sengaja diperlihatkan) |
+| game berjalan di DM | DM itu sendiri |
+
 Perintah tetap: `uno start bot [2]`, `uno start` / `uno join` / `uno mulai`,
 `uno play <n>`, `uno play wild merah`, `uno warna <warna>`, `uno draw`,
 `uno pass`, `uno hand`, `uno status`, `uno privasi grup|dm`, `stopgame`.

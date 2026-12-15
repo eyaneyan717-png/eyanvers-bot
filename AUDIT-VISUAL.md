@@ -12,7 +12,7 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
 | Pion Ludo | tidak tampil di papan (papan gambar tidak tahu posisi pion) | pion digambar di kotak aslinya, termasuk pion di markas, di kolom rumah, dan yang sudah sampai (di segitiga warnanya) |
 | Papan Ular Tangga | angka kotak tertutup gambar ular/tangga; kotak berbahaya tidak ditandai | angka digambar **di atas** hiasan, kotak kepala ular merah, kaki tangga kuning, kotak 100 hijau |
 | Tangan UNO | belum ada gambar sama sekali; teks memakai kode mesin (`R5`, `YS`, `W4`, `RD10`) | `kartuUno()` baru: kartu bergaya UNO, simbol asli (⊘ ⇄ +4), nomor perintah, **bingkai biru = kartu bisa dimainkan** |
-| Kartu UNO di grup | di grup bot hanya mencoba DM; kalau DM ditolak privasi/nomor LID, pemain **tidak melihat kartunya sama sekali** | gambar tangan dikirim ke **grup** (caption menyebut pemiliknya) — bisa dikembalikan ke DM dengan `uno privasi dm` |
+| Kartu UNO: grup atau DM | dua-duanya pernah salah: dulu hanya **DM** (kalau DM ditolak, kartu tidak pernah sampai), lalu dibalik jadi **selalu di grup** sehingga lawan bisa melihat isi tanganmu | kartu tangan **selalu ke DM** (default); grup hanya diberi kabar "kartu dibagikan lewat DM". Kalau semua DM gagal (nomor LID/privasi), kartu dikirim ke grup dengan tanda **⚠️ DM gagal**. Yang *ingin* diperlihatkan di grup: `uno privasi grup` |
 | Kartu UNO (tampilan) | kotak warna + oval dengan kode mesin; wild digambar kotak warna penuh, wild biasa malah bertuliskan "0" | gaya kartu asli: bingkai putih, oval putih miring, simbol digambar sebagai vektor (⊘ coret, panah balik), wild **hitam + 4 belah ketupat + tulisan WILD** seperti kartu referensi |
 | Warna wild | setelah wild dimainkan, status tetap menulis "warna aktif: merah" (warna lama) padahal belum dipilih; pilihan warna hanya bisa lewat hafalan `uno warna merah` | status jadi **🌈 belum dipilih (wild menunggu warna)**, pilihan warna dikirim sebagai **poll 4 warna** yang bisa diketuk, dan `uno warna` tanpa warna memunculkan poll lagi |
 | Panel Ludo (tombol) | 4 tombol (roll + 2 select + refresh) → melebihi batas 3 tombol WhatsApp, payload ditolak | 1 select gabungan (pion + power, maks 10 baris) + 2 quick = 3 tombol |
@@ -39,8 +39,11 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
 4. Payload poll: opsi ≤ 12, label ≤ 100, pertanyaan ≤ 250.
 5. Papan dikirim sebagai GAMBAR (bukan teks) + caption pendek, tangan UNO
    sampai ke pemain sebagai gambar **dan** daftar angka cadangan.
-6. UNO di grup: gambar tangan benar-benar masuk ke chat grup (dicek dari jid
-   tujuan), dan `uno privasi dm` tidak membocorkan gambar ke grup.
+6. UNO di grup: kartu tangan masuk ke **jid DM** pemain (dicek dari jid tujuan)
+   dan **tidak ada** gambar kartu yang dikirim ke jid grup; grup tetap menerima
+   satu baris kabar "kartu dibagikan lewat DM"; kalau DM disimulasikan gagal,
+   kartu muncul di grup dengan tanda "DM gagal"; `uno privasi grup` memang
+   menampilkannya di grup.
 7. Wild: kartu wild **tidak** dicat merah (piksel area kartu diukur), poll
    warna berisi 4 warna, dan status menyebut "belum dipilih".
 8. Info grup (`audit-uno.js` bagian 10): tiap langkah = 1 pesan berisi

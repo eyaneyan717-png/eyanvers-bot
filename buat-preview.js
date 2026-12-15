@@ -155,9 +155,9 @@ ${layar('Catur', `
   <div class="msg masuk"><img src="${catur}" alt="papan catur"><div class="cap">♟️ Papan Catur — giliran Hitam • sorotan hijau = langkah terakhir<span class="jam">09:41</span></div></div>
   <div class="masuk msg"><div class="chips">${chip('📋 Bidak')}${chip('📊 Papan')}${chip('🏳️ Menyerah')}</div></div>
 `) }
-${layar('UNO — kartu dibagikan di grup', `
-  <div class="msg masuk"><img src="${uno}" alt="tangan uno"><div class="cap">🖐️ <b>TANGAN Eyan</b> — 7 kartu, 4 bisa dimainkan.<br>Nomor biru di atas kartu = yang kamu ketik: <b>uno play &lt;nomor&gt;</b><span class="jam">09:41</span></div></div>
-  <div class="keluar">🖐️ <b>TANGANMU — UNO CLASSIC</b><br>1. 🔴5 &nbsp; 2. 🟢SKIP<br>3. 🔵7 &nbsp; 4. ⚫wild +4 &nbsp; 5. 🟢0</div>
+${layar('UNO — kartu dikirim ke DM, grup cuma diberi kabar', `
+  <div class="masuk msg"><span style="color:#8696a0;font-size:11.5px">🟢 GRUP</span><br>🃏 <b>UNO CLASSIC DIMULAI!</b><br>🎯 Giliran: <b>Eyan</b><br><br>🖐️ Kartu dibagikan <b>lewat DM</b> ke 2 pemain — isi kartu tidak ditampilkan di grup.<span class="jam">09:41</span></div>
+  <div class="keluar"><span style="color:#a7d8ff;font-size:11.5px">🔵 CHAT PRIBADI (DM)</span><br><img src="${uno}" alt="tangan uno" style="margin:5px 0"><div class="cap" style="color:#d7e1e6">🖐️ <b>TANGANMU</b> — 7 kartu, 4 bisa dimainkan.<br>Nomor biru = yang kamu ketik: <b>uno play &lt;nomor&gt;</b><span class="jam">09:41</span></div></div>
 `) }
 ${layar('UNO — wild, warna belum dipilih', `
   <div class="msg masuk"><img src="${unoWild}" alt="tangan uno wild"><div class="cap">🖐️ <b>TANGAN RINA</b> — kartu wild belum punya warna<span class="jam">09:41</span></div></div>

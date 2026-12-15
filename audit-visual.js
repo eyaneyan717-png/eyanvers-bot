@@ -29,12 +29,17 @@ const cek = (nama, ok, ket) => {
 };
 
 /* ---- socket palsu: tangkap semua yang benar-benar dikirim ---- */
-function buatSock() {
+function buatSock(opsi = {}) {
   const out = { pesan: [], relay: [] };
   return {
     out,
     user: { id: '628000@s.whatsapp.net' },
-    sendMessage: async (jid, isi) => { out.pesan.push({ jid, isi }); return { key: { id: 'm' + out.pesan.length } }; },
+    sendMessage: async (jid, isi) => {
+      /* simulasi DM ditolak (nomor LID / privasi ketat) untuk uji fallback */
+      if (opsi.gagalDm && /@s\.whatsapp\.net$/.test(String(jid))) throw new Error('dm ditolak');
+      out.pesan.push({ jid, isi });
+      return { key: { id: 'm' + out.pesan.length } };
+    },
     relayMessage: async (jid, message) => { out.relay.push({ jid, message }); return 'relay'; },
     groupMetadata: async () => ({ participants: [] })
   };
@@ -260,17 +265,29 @@ function buatSock() {
     const u8 = new UnoGame('123456@g.us', 'classic', s8, { bot: 0 });
     u8.join('628111@s.whatsapp.net', 'Eyan'); u8.join('628222@s.whatsapp.net', 'Rina');
     await u8.begin();
+    /* DEFAULT sekarang: kartu tangan ke DM, bukan ke grup (lawan tidak boleh lihat) */
     const keGrup = s8.out.pesan.filter(p => p.jid === '123456@g.us' && p.isi && p.isi.image);
-    cek('tangan UNO tampil sebagai GAMBAR di grup', keGrup.length >= 2, keGrup.length + ' gambar di grup');
-    cek('caption menyebut pemilik kartu', keGrup.every(p => /TANGAN/i.test(String(p.isi.caption || ''))), String(keGrup[0] && keGrup[0].isi.caption || '').split('\n')[0].slice(0, 46));
-    cek('gambar tangan tidak kosong', keGrup.length > 0 && keGrup[0].isi.image.length > 20000, Math.round((keGrup[0] ? keGrup[0].isi.image.length : 0) / 1024) + ' KB');
+    const keDm = s8.out.pesan.filter(p => p.jid !== '123456@g.us' && p.isi && p.isi.image);
+    cek('kartu tangan dikirim ke DM (default), bukan ke grup', keGrup.length === 0 && keDm.length >= 2, keDm.length + ' gambar DM / ' + keGrup.length + ' gambar grup');
+    cek('caption DM menyebut kartu milik pemain', keDm.every(p => /TANGAN/i.test(String(p.isi.caption || ''))), String(keDm[0] && keDm[0].isi.caption || '').split('\n')[0].slice(0, 46));
+    cek('gambar tangan tidak kosong', keDm.length > 0 && keDm[0].isi.image.length > 20000, Math.round((keDm[0] ? keDm[0].isi.image.length : 0) / 1024) + ' KB');
+    cek('grup tetap diberi kabar kartu sudah dibagikan', s8.out.pesan.some(p => p.jid === '123456@g.us' && p.isi && /dibagikan/i.test(String(p.isi.text || ''))), 'ada kabar di grup');
 
-    // privasi dm tetap bisa: kartu tidak dikirim ke grup
+    // DM gagal (nomor LID/privasi): kartu tidak boleh hilang, harus muncul di grup dengan tanda
+    const s9b = buatSock({ gagalDm: true });
+    const u9b = new UnoGame('123456@g.us', 'classic', s9b, { bot: 0 });
+    u9b.join('628111@s.whatsapp.net', 'Eyan'); u9b.join('628222@s.whatsapp.net', 'Rina');
+    await u9b.begin();
+    const grupGagal = s9b.out.pesan.filter(p => p.jid === '123456@g.us' && p.isi && p.isi.image);
+    cek('DM gagal: kartu tetap sampai (dikirim ke grup + tanda)', grupGagal.length >= 1 && /DM gagal/i.test(String(grupGagal[0].isi.caption || '')), grupGagal.length + ' gambar fallback');
+    u9b.batal();
+
+    // 'uno privasi grup' = sengaja diperlihatkan di grup
     const s9 = buatSock();
-    const u9 = new UnoGame('123456@g.us', 'classic', s9, { bot: 0, privasi: 'dm' });
+    const u9 = new UnoGame('123456@g.us', 'classic', s9, { bot: 0, privasi: 'grup' });
     u9.join('628111@s.whatsapp.net', 'Eyan'); u9.join('628222@s.whatsapp.net', 'Rina');
     await u9.begin();
-    cek('mode *uno privasi dm* tidak membocorkan kartu ke grup', !s9.out.pesan.some(p => p.jid === '123456@g.us' && p.isi && p.isi.image), 'aman');
+    cek('mode *uno privasi grup* menampilkan kartu di grup', s9.out.pesan.some(p => p.jid === '123456@g.us' && p.isi && p.isi.image), 'tampil di grup');
     u9.batal();
 
     /* ---- WILD: warna TIDAK boleh dipaksa ---- */
