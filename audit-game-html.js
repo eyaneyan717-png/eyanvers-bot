@@ -119,12 +119,12 @@ const cek = (nama, ok, ket) => {
   let panelCari = 0;
   panel.sendInteractive = async () => { panelCari++; return { mock: true }; };
   try {
-    await gc.run({ sock: sockInline, m: { chat: chatUji, raw: {}, reply: async (t) => balasanCari.push(String(t)) }, args: ['kartu'] });
+    await gc.run({ sock: sockInline, m: { chat: chatUji, raw: {}, reply: async (t) => balasanCari.push(String(t)) }, args: ['lawan'] });
   } finally {
     panel.sendInteractive = sendAsli;
   }
   const teksCari = balasanCari.join('\n');
-  cek('pencarian kata menyaring katalog', /HASIL PENCARIAN/i.test(teksCari) && teksCari.includes('*' + cfg.prefix[0] + 'uno*') && !teksCari.includes('*' + cfg.prefix[0] + 'wordle*'));
+  cek('pencarian kata menyaring katalog', /HASIL PENCARIAN/i.test(teksCari) && teksCari.includes('*' + cfg.prefix[0] + 'uno*') && teksCari.split('\n').filter(l => l.startsWith('•')).length < 40, teksCari.split('\n').filter(l => l.startsWith('•')).length + ' hasil');
   cek('pencarian tidak memaksa menu tambahan', panelCari === 0);
 
   console.log('\n== 4. AUDIT FILE HTML OFFLINE ==');

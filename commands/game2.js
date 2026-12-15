@@ -101,67 +101,89 @@ module.exports = {
     },
 
     uno: {
-      name: 'uno', desc: '🃏 UNO (klasik / flip / no mercy)', usage: 'uno start [flip|nomercy] / uno play r5 / uno draw',
+      name: 'uno', desc: '🃏 UNO — lawan bot atau multiplayer (klasik/flip/no mercy)',
+      usage: 'uno start bot | uno start | uno join | uno mulai | uno play 3 | uno draw',
       async run({ sock, m, args, arg }) {
         const s = games2.uno.get(m.chat);
         const sub = (args[0] || '').toLowerCase();
+        const aktif = s && s.started && !s.done;
 
-        if (s && s.started && !s.done) {
-          if (sub === 'play' || sub === 'main') return s.play(m.sender, args.slice(1));
-          if (sub === 'draw' || sub === 'ambil') return s.draw(m.sender);
-          if (sub === 'pass' || sub === 'lewati') return s.pass(m.sender);
-          if (sub === 'hand' || sub === 'kartu') return s.hand(m.sender);
-          if (sub === 'warna' || sub === 'color') return s.warna(m.sender, args[1]);
-          if (sub === 'status' || sub === 'meja') return s.send({ text: s.turnText() }, [s.current.jid]);
-          if (sub === 'leave') {
+        // ---------- game berjalan ----------
+        if (aktif) {
+          if (['play', 'main', 'buang'].includes(sub)) return s.play(m.sender, args.slice(1));
+          if (['draw', 'ambil', 'tarik'].includes(sub)) return s.draw(m.sender);
+          if (['pass', 'lewati', 'skip'].includes(sub)) return s.pass(m.sender);
+          if (['hand', 'kartu', 'tanganku'].includes(sub)) return s.hand(m.sender);
+          if (['warna', 'color', 'colour'].includes(sub)) return s.warna(m.sender, args[1]);
+          if (['status', 'meja', 'papan'].includes(sub)) return sock.sendMessage(m.chat, { text: s.turnText() });
+          if (['leave', 'keluar'].includes(sub)) {
             s.players = s.players.filter(p => p.jid !== m.sender);
-            return m.reply('👋 Kamu keluar dari game UNO.');
+            if (!s.players.length) { s.batal(); games2.uno.start(m.chat, s.mode, sock, { bot: 0 }); }
+            return m.reply('👋 Kamu keluar dari meja UNO.');
           }
-          return m.reply(games2.unoHelp(s.mode));
+          if (['stop', 'batal', 'selesai'].includes(sub)) {
+            s.batal();
+            return m.reply('🏳️ Game UNO dihentikan. mulai lagi: *uno start bot*');
+          }
+          return m.reply(`🃏 *Game UNO sedang berjalan.*\n\n${s.turnText()}\n\nPerintah: *uno play <nomor>*, *uno draw*, *uno pass*, *uno hand*, *uno status*`);
         }
 
-        if (sub === 'start') {
-          // lobby sudah ada & belum mulai -> jangan buat ulang (pemain lain hilang!)
-          if (s && !s.started) {
-            return m.reply(`🃏 *LOBBY UNO SUDAH DIBUKA* (${s.players.length} pemain)\n\n` +
-              `Gabung: *uno join*\nMulai: *uno mulai*\nBatal: *stopgame*`);
+        // ---------- buat game baru ----------
+        const mintaBot = /\bbot\b|\bsolo\b|\bsingle\b|\blawan bot\b|vs ?bot/i.test(arg || '') || sub === 'bot' || sub === 'solo';
+        const mode = /flip/i.test(arg || '') ? 'flip' : /no ?mercy|nomercy|mercy/i.test(arg || '') ? 'nomercy' : 'classic';
+        const angka = (String(arg || '').match(/\b([1-3])\b/) || [])[1];
+        const sulit = /pro|susah|hard/i.test(arg || '') ? 'pro' : /mudah|easy/i.test(arg || '') ? 'mudah' : 'normal';
+
+        if (sub === 'start' || sub === 'mulai' || sub === 'bot' || sub === 'solo' || (!sub && !s)) {
+          if (mintaBot || sub === 'bot' || sub === 'solo') {
+            const g = games2.uno.start(m.chat, mode, sock, { bot: Number(angka) || 1, sulit });
+            g.join(m.sender, m.pushName || 'Kamu');
+            g.tambahBot(Number(angka) || 1);
+            await sock.sendMessage(m.chat, {
+              text: `🃏 *UNO ${mode.toUpperCase()} — LAWAN BOT* 🤖\n\n👤 ${m.pushName || 'Kamu'}\n${g.players.filter(p => p.bot).map(p => `${p.name}`).join('\n')}\n\nTingkat: *${sulit}*\n\nMulai sekarang…`,
+              mentions: [m.sender]
+            }, { quoted: m.raw });
+            return g.begin();
           }
-          const mode = /flip/i.test(arg) ? 'flip' : /no ?mercy|nomercy|mercy/i.test(arg) ? 'nomercy' : 'classic';
+          if (s && !s.started) {
+            return m.reply(`🃏 *LOBBY UNO SUDAH DIBUKA* (${s.players.length} pemain)\n\nGabung: *uno join*\nMulai: *uno mulai*\nBatal: *stopgame*`);
+          }
           const g = games2.uno.start(m.chat, mode, sock);
           g.join(m.sender, m.pushName || 'Pemain 1');
           return sock.sendMessage(m.chat, {
-            text: `🃏 *UNO ${mode.toUpperCase()} — LOBBY* 🃏\n\n👤 ${m.pushName || 'Host'} (host)\n\nGabung: *uno join*\nMulai: *uno mulai* (min 2, maks 6)\nBatal: *stopgame*\n\n📖 *uno help* untuk aturan`,
+            text: `🃏 *UNO ${mode.toUpperCase()} — LOBBY* 🃏\n\n👤 ${m.pushName || 'Host'} (host)\n\n` +
+              `Gabung: *uno join*\nMulai: *uno mulai* (min 2, maks 6)\n` +
+              `Main sendirian: *uno start bot*\nBatal: *stopgame*\n\n📖 *uno help* untuk aturan`,
             mentions: [m.sender]
           }, { quoted: m.raw });
         }
-        if (sub === 'join' || sub === 'gabung') {
-          if (!s || s.started) return m.reply('Tidak ada lobby UNO yang dibuka! *uno start*');
+
+        if (['join', 'gabung'].includes(sub)) {
+          if (!s || s.started) return m.reply('Tidak ada lobby UNO. Buat dulu: *uno start*');
           const err = s.join(m.sender, m.pushName || 'Pemain');
           if (err) return m.reply(err);
           return sock.sendMessage(m.chat, {
-            text: `✅ @${m.sender.split('@')[0]} gabung! (${s.players.length} pemain)\nMulai: *uno mulai*`,
+            text: `✅ @${String(m.sender).split('@')[0]} gabung! (${s.players.length} pemain)\nMulai: *uno mulai*`,
             mentions: [m.sender]
           }, { quoted: m.raw });
         }
-        if (sub === 'mulai' || sub === 'go') {
-          if (!s || s.started) return m.reply('Tidak ada lobby UNO!');
-          if (s.players.length < 2) return m.reply('Minimal 2 pemain!');
+
+        if (['go', 'gas', 'begin'].includes(sub)) {
+          if (!s || s.started) return m.reply('Tidak ada lobby UNO. *uno start*');
+          if (s.players.length < 2) return m.reply('Minimal 2 pemain — atau main lawan bot: *uno start bot*');
           return s.begin();
         }
-        if (sub === 'help' || sub === 'aturan') return m.reply(games2.unoHelp('all'));
-        return m.reply(`🃏 *UNO ${cfg.botName}*\n\n` +
-          `▶️ *uno start* — UNO klasik\n` +
-          `🔄 *uno start flip* — UNO FLIP (sisi terang/gelap)\n` +
-          `😈 *uno start nomercy* — UNO NO MERCY (stacking + eliminasi)\n\n` +
-          `Gabung: *uno join* | Mulai: *uno mulai* | Aturan: *uno help*`);
-      }
-    },
 
-    unohelp: {
-      name: 'unohelp', desc: 'Aturan lengkap semua variasi UNO', usage: 'unohelp',
-      hidden: true,
-      async run({ m }) {
-        await m.reply(games2.unoHelp('all'));
+        if (['help', 'aturan', 'cara'].includes(sub)) return m.reply(games2.unoHelp('all'));
+        if (['status', 'meja'].includes(sub)) return m.reply(s ? s.turnText() : 'Belum ada game UNO di chat ini.');
+
+        return m.reply(`🃏 *UNO ${cfg.botName}* 🃏\n\n` +
+          `🤖 *uno start bot* — lawan 1 bot (langsung main, tanpa nunggu orang)\n` +
+          `🤖 *uno start bot 2 pro* — 2 bot, tingkat pro\n` +
+          `👥 *uno start* — lobby multiplayer (lalu *uno join*, *uno mulai*)\n\n` +
+          `🌸 Varian: tambahkan *flip* atau *nomercy*\n` +
+          `   contoh: *uno start bot flip*\n\n` +
+          `📖 Aturan: *uno help*`);
       }
     },
 

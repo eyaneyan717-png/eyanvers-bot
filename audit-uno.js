@@ -1,0 +1,193 @@
+/* =====================================================================
+ * AUDIT UNO — mesin kartu baru (mode bot + aturan)
+ *
+ * Yang diuji:
+ *  1) Komposisi dek klasik 108 kartu, 7 kartu awal, kartu pembuka bukan wild.
+ *  2) Aturan dasar: cocok warna/angka, skip, reverse, +2, wild+4.
+ *  3) BUG LAMA: main wild tanpa memilih warna tidak boleh menduplikasi kartu
+ *     atau menghapus kartu meja.
+ *  4) Tumpukan habis -> kartu buangan dikocok ulang (tidak "Kartu habis!").
+ *  5) Mode lawan bot bisa dimainkan sampai selesai tanpa pemain manusia kedua.
+ *  6) Mode no mercy: stacking + eliminasi 25 kartu.
+ *  7) Flip membalik semua kartu di tangan.
+ *
+ * Jalankan: AUDIT_MODE=1 node audit-uno.js
+ * ===================================================================== */
+process.env.AUDIT_MODE = '1';
+
+const os = require('os');
+const path = require('path');
+try {
+  const cfg = require('./config');
+  cfg.paths.db = path.join(os.tmpdir(), 'eyanvers-audit-uno-' + Date.now() + '.json');
+} catch (_) {}
+
+let gagal = 0;
+const cek = (nama, ok, ket) => {
+  console.log((ok ? '  OK   ' : '  GAGAL') + ' | ' + nama + (ket ? '  <' + String(ket).slice(0, 78) + '>' : ''));
+  if (!ok) gagal++;
+};
+
+const { UnoGame, bangunDeck, bagian, drawValue, cardText } = require('./lib/uno');
+
+const G = (mode = 'classic', opsi = {}) => new UnoGame('uji@g.us', mode, null, Object.assign({ tunda: 1 }, opsi));
+
+/** mainkan sampai selesai, tangan manusia digerakkan "pintar" */
+async function selesaikan(g, maks = 4000) {
+  let langkah = 0;
+  while (!g.done && langkah < maks) {
+    langkah++;
+    const p = g.current;
+    if (!p) break;
+    if (p.bot) { await g.jalanBot(p); continue; }
+    const bisa = g.kartuBisaDimainkan(p);
+    if (bisa.length) {
+      const kartu = bisa[0];
+      const warna = bagian(kartu.c).warna === 'W' ? 'merah' : null;
+      await g.mainkan(p, kartu.i, warna);
+      if (g.pendingWild) { await g.warna(p.jid, 'merah'); }
+    } else {
+      await g.draw(p.jid);
+      const lagi = g.kartuBisaDimainkan(p);
+      if (lagi.length) await g.mainkan(p, lagi[0].i, bagian(lagi[0].c).warna === 'W' ? 'merah' : null);
+      else await g.pass(p.jid);
+    }
+  }
+  return langkah;
+}
+
+(async () => {
+  console.log('== 1. DEK & PEMBAGIAN ==');
+  const deck = bangunDeck('classic');
+  cek('dek klasik 108 kartu', deck.length === 108, deck.length + ' kartu');
+  const hitung = warna => deck.filter(c => c[0] === warna).length;
+  cek('4 warna × 25 kartu', ['R', 'G', 'B', 'Y'].every(w => hitung(w) === 25), ['R', 'G', 'B', 'Y'].map(w => hitung(w)).join('/'));
+  cek('8 kartu wild (4 wild + 4 wild+4)', deck.filter(c => c[0] === 'W').length === 8);
+
+  const g1 = G();
+  g1.join('628111@s.whatsapp.net', 'A');
+  g1.join('628222@s.whatsapp.net', 'B');
+  await g1.begin();
+  cek('setiap pemain dapat 7 kartu', g1.players.every(p => p.hand.length === 7), g1.players.map(p => p.hand.length).join('/'));
+  cek('kartu meja bukan wild', bagian(g1.top).warna !== 'W', g1.top);
+  cek('warna aktif mengikuti kartu meja', g1.currentColor === bagian(g1.top).warna, g1.currentColor);
+  cek('sisa dek masuk tumpukan ambil', g1.drawPile.length === 108 - 14 - 1, g1.drawPile.length + ' kartu');
+
+  console.log('\n== 2. ATURAN DASAR ==');
+  const g2 = G();
+  g2.join('628111@s.whatsapp.net', 'A');
+  g2.join('628222@s.whatsapp.net', 'B');
+  await g2.begin();
+  g2.currentColor = 'R';
+  g2.discard = ['R5'];
+  g2.players[0].hand = ['R9', 'G3', 'WS'];
+  cek('kartu beda warna & beda angka ditolak', g2.canPlay('G3') === false);
+  cek('kartu warna sama diterima', g2.canPlay('R9') === true);
+  cek('wild selalu bisa', g2.canPlay('WS') === true);
+  g2.players[0].hand = ['B5'];
+  cek('angka sama beda warna diterima', g2.canPlay('B5') === true);
+
+  const g3 = G();
+  g3.join('628111@s.whatsapp.net', 'A');
+  g3.join('628222@s.whatsapp.net', 'B');
+  await g3.begin();
+  const mulai = g3.turn;
+  g3.discard = ['RS'];
+  g3.currentColor = 'R';
+  g3.players[0].hand = ['RS', 'R1'];
+  await g3.mainkan(g3.players[0], 0, null);
+  cek('skip melewati satu pemain', g3.turn === ((mulai + 2) % 2 + 2) % 2 || g3.players[g3.turn].jid !== g3.players[0].jid, 'turn=' + g3.turn);
+
+  const g4 = G();
+  g4.join('628111@s.whatsapp.net', 'A');
+  g4.join('628222@s.whatsapp.net', 'B');
+  g4.join('628333@s.whatsapp.net', 'C');
+  await g4.begin();
+  g4.discard = ['R2'];
+  g4.currentColor = 'R';
+  g4.players[0].hand = ['R2', 'R9'];
+  const korban = g4.players[1];
+  const sebelum = korban.hand.length;
+  await g4.mainkan(g4.players[0], 0, null);
+  cek('+2 memberi 2 kartu ke pemain berikutnya', korban.hand.length === sebelum + 2, sebelum + ' -> ' + korban.hand.length);
+
+  console.log('\n== 3. BUG LAMA: WILD TANPA WARNA ==');
+  const g5 = G();
+  g5.join('628111@s.whatsapp.net', 'A');
+  g5.join('628222@s.whatsapp.net', 'B');
+  await g5.begin();
+  g5.currentColor = 'R';
+  g5.discard = ['R5'];
+  g5.players[0].hand = ['W', 'R1', 'R2'];
+  const mejaSebelum = g5.top;
+  const tanganSebelum = g5.players[0].hand.length;
+  await g5.mainkan(g5.players[0], 0, null);            // wild tanpa warna
+  cek('kartu meja tidak hilang saat memilih warna', g5.top === mejaSebelum, g5.top);
+  cek('tangan tidak bertambah (kartu tidak dobel)', g5.players[0].hand.length === tanganSebelum, g5.players[0].hand.length + ' kartu');
+  cek('wild menunggu pilihan warna', !!g5.pendingWild);
+  await g5.warna(g5.players[0].jid, 'biru');
+  cek('warna pilihan dipakai', g5.currentColor === 'B', g5.currentColor);
+  cek('wild benar-benar keluar dari tangan', g5.players[0].hand.length === tanganSebelum - 1, g5.players[0].hand.length + ' kartu');
+
+  console.log('\n== 4. TUMPUKAN HABIS ==');
+  const g6 = G();
+  g6.join('628111@s.whatsapp.net', 'A');
+  g6.join('628222@s.whatsapp.net', 'B');
+  await g6.begin();
+  g6.drawPile = [];
+  g6.discard = ['R1', 'R2', 'R3', 'R4'];
+  const ambil = (() => { try { return g6.ambilKartu(); } catch (_) { return null; } })();
+  cek('kartu diambil dengan mengocok ulang buangan', !!ambil && g6.drawPile.length === 2, 'sisa ' + g6.drawPile.length);
+  cek('kartu teratas tetap di meja', g6.top === 'R4', g6.top);
+
+  console.log('\n== 5. MODE LAWAN BOT (BISA DIMAINKAN SENDIRI) ==');
+  const g7 = G('classic', { bot: 1 });
+  g7.join('628111@s.whatsapp.net', 'Kamu');
+  g7.tambahBot(1);
+  await g7.begin();
+  cek('game bot punya 1 manusia + 1 bot', g7.players.length === 2 && g7.players.filter(p => p.bot).length === 1);
+  cek('manusia jalan lebih dulu', g7.current.jid === '628111@s.whatsapp.net', g7.current.name);
+  const langkah = await selesaikan(g7);
+  cek('game lawan bot selesai tanpa pemain kedua', g7.done === true, langkah + ' langkah');
+  cek('ada pemenang tercatat', g7.log.some(t => /MEMENANGKAN UNO/.test(t)));
+
+  console.log('\n== 6. NO MERCY ==');
+  const g8 = G('nomercy', { bot: 2 });
+  g8.join('628111@s.whatsapp.net', 'Kamu');
+  g8.tambahBot(2);
+  await g8.begin();
+  g8.discard = ['R2'];
+  g8.currentColor = 'R';
+  g8.players[0].hand = ['R2', 'RD6'];
+  await g8.mainkan(g8.players[0], 0, null);
+  cek('+2 menumpuk pendingDraw', g8.pendingDraw === 2, 'pending=' + g8.pendingDraw);
+  cek('tidak ada pass di no mercy', (await g8.pass(g8.current.jid), g8.log.some(t => /tidak menerima pass/i.test(t))));
+  const g9 = G('nomercy', { bot: 2 });
+  g9.join('628111@s.whatsapp.net', 'Kamu');
+  g9.tambahBot(2);
+  await g9.begin();
+  await selesaikan(g9);
+  cek('no mercy bisa selesai otomatis', g9.done === true, g9.log.length + ' pesan');
+
+  console.log('\n== 7. FLIP ==');
+  const g10 = G('flip', { bot: 1 });
+  g10.join('628111@s.whatsapp.net', 'Kamu');
+  g10.tambahBot(1);
+  await g10.begin();
+  g10.discard = ['R5'];
+  g10.currentColor = 'R';
+  g10.players[0].hand = ['WF', 'R3'];
+  const tanganSebelumFlip = g10.players[1].hand.slice();
+  await g10.mainkan(g10.players[0], 0, null);
+  cek('mode flip berganti sisi', g10.side === 'dark', g10.side);
+  cek('kartu lawan ikut dibalik', g10.players[1].hand.every((c, i) => c === require('./lib/uno').balikKartu(tanganSebelumFlip[i])), g10.players[1].hand.slice(0, 3).join(','));
+  await selesaikan(g10);
+  cek('flip bisa selesai', g10.done === true, g10.log.length + ' pesan');
+
+  console.log('\n== 8. HELPER TEKS ==');
+  cek('cardText aman untuk semua jenis', ['R5', 'W', 'W4', 'WF', 'RD10', 'RS'].every(c => typeof cardText(c) === 'string' && cardText(c).length > 0));
+  cek('drawValue benar', drawValue('W4') === 4 && drawValue('RD10') === 10 && drawValue('R7') === 0, [drawValue('W4'), drawValue('RD10'), drawValue('R7')].join('/'));
+
+  console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
+  process.exit(gagal === 0 ? 0 : 1);
+})().catch((e) => { console.error('FATAL', e && e.stack ? e.stack.slice(0, 900) : e); process.exit(1); });

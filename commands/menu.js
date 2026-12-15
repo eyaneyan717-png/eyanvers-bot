@@ -376,7 +376,7 @@ const SARAN_LIST = [
   '♟️ Tantang teman main *chess* dengan power-up bom & shield!',
   '🎲 Main *ludo* bareng — pakai 🔥 turbo dan 💣 bomb biar seru!',
   '🐍🪜 *ular tangga* klasik, sekarang ada power-up rocket & anti-snake!',
-  '🃏 *uno* klasik, *uno flip*, atau *uno nomercy* yang sadis! 😈',
+  '🃏 *uno start bot* langsung lawan bot — atau *uno flip* / *uno nomercy* buat yang sadis! 😈',
   '🕹️ Coba *werewolf* rame-rame di grup malam minggu!',
   '🕵️ Main *siapasp* bareng — seru banget buat adu akting!',
   '🎨 Kirim foto ke bot lalu ketik *.s* buat jadi stiker keren.',
