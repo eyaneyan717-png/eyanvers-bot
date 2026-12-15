@@ -56,7 +56,9 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
    memuat "Kartu dikeluarkan" + sisa tangan + total meja + riwayat, dan
    `uno meja` menghasilkan gambar > 20 KB.
 9. Info grup (`audit-uno.js` bagian 10): tiap langkah = 1 pesan berisi
-   "memainkan" + keadaan meja + giliran + sisa kartu semua pemain; efek +n/
+   "memainkan" + blok **📋 REKAP MEJA** (kartu teratas, warna aktif, sisa
+   tumpukan, kartu keluar, jumlah kartu semua pemain, penanda giliran) yang juga
+   ikut di pesan pembuka, `draw`, dan `pass`; efek +n/
    SKIP/UNO selalu menempel di pesan yang sama (tidak pernah berdiri sendiri);
    tangan yang isinya sama hanya dikirim 1 gambar; bot menegur 1–2x kalau
    giliran tertahan (tidak spam); wild FLIP menunggu warna; selama menunggu

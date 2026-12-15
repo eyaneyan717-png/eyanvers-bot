@@ -292,9 +292,33 @@ async function selesaikan(g, maks = 4000) {
     const main = teks.filter(t => / memainkan /.test(t));
 
     cek('setiap langkah muncul sebagai pesan di grup', main.length >= 4, main.length + ' pesan "memainkan"');
-    cek('pesan langkah menyebut keadaan meja', main.every(t => /🎴 Meja:/.test(t)), main[0] ? main[0].split('\n')[0] : '-');
+    cek('pesan langkah menyebut keadaan meja', main.every(t => /🎴 Kartu teratas:/.test(t)), main[0] ? main[0].split('\n')[1] : '-');
     cek('pesan langkah menyebut giliran berikutnya', main.every(t => /🎯 Giliran:/.test(t)));
     cek('pesan langkah menyebut sisa kartu semua pemain', main.every(t => /kartu(\s|$|\*)/.test(t.split('🎯')[1] || '')), 'ada daftar sisa kartu');
+
+    /* ---- REKAP MEJA di SETIAP langkah (permintaan pemilik bot) ---- */
+    cek('rekap meja diberi judul jelas', main.every(t => /📋 \*REKAP MEJA\*/.test(t)), 'ada di semua pesan langkah');
+    cek('rekap menyebut kartu teratas + warna aktif', main.every(t => /🎴 Kartu teratas: .+ — warna aktif: /.test(t)), (main[0].match(/🎴 Kartu teratas:.*/) || ['-'])[0].slice(0, 60));
+    cek('rekap menyebut tumpukan & jumlah kartu keluar di meja', main.every(t => /📦 Tumpukan: \d+ kartu • kartu keluar di meja: \d+/.test(t)));
+    cek('rekap menyebut jumlah kartu SEMUA pemain', main.every(t => g.players.every(p => new RegExp(p.name + ' \\d+ kartu').test(t))), g.players.map(p => p.name).join('/'));
+    cek('rekap menandai pemain yang sedang giliran', main.every(t => /➡️ 🤖|➡️ 👤/.test(t)));
+    cek('rekap juga ikut saat ambil kartu (draw)', teks.filter(t => /^📥 .*mengambil 1 kartu/.test(t)).length === 0 ||
+      teks.filter(t => /^📥 .*mengambil 1 kartu/.test(t)).every(t => /📋 \*REKAP MEJA\*/.test(t)),
+      teks.filter(t => /^📥 .*mengambil 1 kartu/.test(t)).length + ' pesan draw');
+    cek('rekap juga ikut saat lewati (pass)', teks.filter(t => /melewatkan giliran/.test(t)).every(t => /📋 \*REKAP MEJA\*/.test(t)),
+      teks.filter(t => /melewatkan giliran/.test(t)).length + ' pesan pass');
+    /* pesan pembuka juga pakai rekap yang sama */
+    {
+      const outB = [];
+      const sockB = { user: { id: 'bot@s.whatsapp.net' }, sendMessage: async (j, isi) => { outB.push({ j, isi }); return { key: { id: 'b' } }; }, relayMessage: async () => 'r' };
+      const gB = new UnoGame('buka@g.us', 'classic', sockB, { bot: 1, tunda: 1e9, jedaIngat: 1e9 });
+      gB.join('628111@s.whatsapp.net', 'Eyan');
+      gB.tambahBot(1);
+      await gB.begin();
+      const pembuka = outB.map(o => String(o.isi.text || '')).find(t => /DIMULAI/.test(t)) || '';
+      cek('pesan pembuka (begin) langsung memuat rekap meja', /📋 \*REKAP MEJA\*/.test(pembuka) && /🎴 Kartu teratas:/.test(pembuka) && /🎯 Giliran:/.test(pembuka), pembuka.split('\n').slice(0, 4).join(' / ').slice(0, 80));
+      gB.batal();
+    }
     cek('efek (+n/skip) menempel di pesan yang sama, bukan pesan terpisah',
       teks.filter(t => /kena \*\+|SKIP|ditempel|UNO!/.test(t)).every(t => / memainkan |FLIP/.test(t)),
       teks.filter(t => /kena \*\+/.test(t)).length + ' pesan efek');

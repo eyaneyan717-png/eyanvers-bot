@@ -122,6 +122,31 @@ di seluruh keluaran UNO, tombol `.uno ...` lengkap, balas angka 1 → `uno play`
 angka pada baris "Ambil kartu" → `uno draw`, angka 9 → `null`, giliran bot tanpa
 panel, wild → 4 tombol warna + angka 3 → `uno warna hijau`, `uno meja` → gambar.
 
+### Rekap meja di tiap langkah (des 2026)
+
+Permintaan pemilik bot: **setiap pesan langkah di grup wajib membawa rekap
+meja**, bukan cuma potongan info. `lib/uno.js` sekarang punya `rekapText()`
+yang dipakai `turnText()`, pesan pembuka, dan pesan `draw`/`pass`:
+
+```
+📋 *REKAP MEJA*
+🎴 Kartu teratas: 🟢8 — warna aktif: 🟢 *hijau*
+📦 Tumpukan: 87 kartu • kartu keluar di meja: 6
+🎯 Giliran: *Eyan*
+👥 ➡️ 👤 Eyan 6 kartu • ▫️ 🤖 Eyan-Bot 5 kartu • 🔥UNO! kalau sisa 1
+```
+
+- `➡️` = pemain yang sedang giliran, `▫️` = lainnya, `🤖` bot / `👤` manusia
+- warna wild yang belum dipilih tetap ditulis `🌈 *belum dipilih*` (tidak menipu)
+- kalau ada tumpukan +n yang menunggu, baris peringatan ditaruh **di atas** rekap
+- sesudah `draw` giliran belum pindah, jadi ditambah baris
+  `🎯 Giliran masih *Eyan* — N kartu bisa dimainkan.` sebelum rekap
+- rekap juga muncul di `uno status` / `uno meja` karena keduanya memakai `turnText()`
+
+Bukti: `node audit-uno.js` seksi 10 — 8 cek rekap (judul, kartu teratas + warna
+aktif, tumpukan + kartu keluar, jumlah kartu **semua** pemain, penanda giliran,
+rekap ikut di `draw`, di `pass`, dan di pesan pembuka).
+
 ### Info kartu yang dikeluarkan
 
 Setiap langkah di grup sekarang membawa baris eksplisit:
