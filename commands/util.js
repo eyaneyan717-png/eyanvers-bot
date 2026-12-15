@@ -10,6 +10,41 @@ const { parseDur, formatDur, tanggal, jam } = require('../lib/utils');
 module.exports = {
   category: 'tools',
   commands: {
+    cekid: {
+      name: 'cekid', desc: '🔎 Tampilkan ID pengirim/chat yang dilihat bot (untuk cek identitas dobel)', usage: 'cekid',
+      alias: ['idku', 'whoami'],
+      async run({ m, db }) {
+        const key = (m.raw && m.raw.key) || {};
+        const db2 = db || require('../lib/database');
+        const kunciDb = (() => {
+          try {
+            const jid = String(m.sender || '');
+            return jid.split(':')[0].split('@')[0] + '@' + (jid.includes('g.us') ? 'g.us' : 's.whatsapp.net');
+          } catch (_) { return '-'; }
+        })();
+        const u = m.sender ? db2.user(m.sender) : null;
+        const rawMentions = m.mentionsMentah || [];
+        const rapiMentions = m.mentions || [];
+        const peringatan = [];
+        if (String(m.sender) === String(m.chat)) peringatan.push('sender = chat (fallback: participant tidak ada)');
+        if (String(m.sender || '').endsWith('@lid')) peringatan.push('sender masih LID (nomor asli belum dikenal bot)');
+        if (String(m.sender || '').endsWith('@g.us')) peringatan.push('sender berupa ID GRUP — identitas pengirim hilang');
+        return m.reply(
+          `🔎 *CEK IDENTITAS*\n\n` +
+          `💬 Chat: ${m.chat || '-'}\n` +
+          `👤 Sender (dipakai bot): ${m.sender || '-'}\n` +
+          `🗂️ Kunci database: ${kunciDb}\n` +
+          `🧾 key.participant: ${key.participant || '-'}\n` +
+          `🧾 key.participantAlt: ${key.participantAlt || '-'}\n` +
+          `🏷️ Push name: ${m.pushName || '-'}\n\n` +
+          `Mentions mentah: ${rawMentions.length ? rawMentions.join(', ') : '-'}\n` +
+          `Mentions rapi: ${rapiMentions.length ? rapiMentions.join(', ') : '-'}\n\n` +
+          (u ? `📊 Data akun ini: level ${u.level || 1} • ${u.chatCount || 0} chat • $${u.money || 0}\n` : '') +
+          (peringatan.length ? `\n⚠️ ${peringatan.join('\n⚠️ ')}` : '\n✅ Identitas terbaca normal')
+        );
+      }
+    },
+
     cuaca: {
       name: 'cuaca', desc: 'Cuaca kota saat ini', usage: 'cuaca <kota>',
       alias: ['weather', 'prakiraan'],
