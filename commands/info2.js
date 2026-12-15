@@ -39,22 +39,24 @@ module.exports = {
   category: 'info',
   commands: [
     {
-      name: 'changelog', desc: '📜 Riwayat update & perjalanan bot!', usage: 'changelog',
-      alias: ['catatanversi', 'riwayatbot'], category: 'info',
-      async run({ sock, m, cfg }) {
-        const teks = '📜 *CHANGELOG EYANVERS*\n\n' +
-          '🟢 *v1.0 — Awal Mula*\n361 perintah lahir! Menu interaktif, game, AI Eyan.\n\n' +
-          '🟢 *Gelombang 2-8 — Era Ekspansi*\nGame multi + niche series: silat, wayang, labirin, pasar malam, kembang api. Angpao real Rupiah, waifu banner anime.\n\n' +
-          '🟡 *Revolusi — Anti Kuis Tebak*\n45 perintah tebak dihapus! Diganti modul Mabar/ML 13 perintah (mlreg wajib sebelum mabar).\n\n' +
-          '🟢 *Gelombang 9-10 — Interaktif Jilid 1 & 2*\n22 fitur tap: kerajaan, menara, galaksi, panco, tarik tambang, congklak, startup, band.\n\n' +
-          '🔵 *Reorganisasi*\n17 kategori → 13. 5 kategori spesial digabung: 🌟 Fitur Spesial (51 perintah).\n\n' +
-          '🛡️ *Bug Hunter*\n13 celah dibasmi: 51 perintah hilang dari menu, 7 hadiah tanpa save, refund gasing bocor, tombol mati.\n\n' +
-          '🎨 *Gelombang 11 — STICKER LAB 2*\n10 fitur stiker baru (sticker 7→17).\n\n' +
-          '📊 *Sekarang: 462 perintah, 13 kategori, 0 bug!*';
-        return panel.sendInteractive(sock, m.chat, {
-          title: '📜 CHANGELOG', text: teks,
-          buttons: [{ id: cfg.prefix[0] + 'roadmap', text: '🔮 Roadmap' }, { id: cfg.prefix[0] + 'menu', text: '🏠 Menu' }]
-        }, m.raw);
+      name: 'changelog', desc: '📜 Info update bot (dari UPDATE-BOT.md, selalu terbaru)',
+      usage: 'changelog [jumlah|semua]', alias: ['catatanversi', 'riwayatbot'], category: 'info',
+      async run({ sock, m, cfg, args }) {
+        /* Dulu isinya DITULIS MATI di kode (tidak pernah berubah). Sekarang
+           membaca UPDATE-BOT.md + menampilkan link saluran resmi. */
+        const sal = require('../lib/saluran');
+        const a = String((args && args[0]) || '').toLowerCase();
+        const teks = (a === 'semua' || a === 'all')
+          ? sal.teksSemua()
+          : sal.teksChangelog(Math.max(1, Math.min(10, parseInt(a, 10) || 4)));
+        const tombol = [
+          { id: (cfg && cfg.prefix ? cfg.prefix[0] : '.') + 'infosaluran', text: '📢 Saluran' },
+          { id: (cfg && cfg.prefix ? cfg.prefix[0] : '.') + 'roadmap', text: '🔮 Roadmap' },
+          { id: (cfg && cfg.prefix ? cfg.prefix[0] : '.') + 'menu', text: '🏠 Menu' }
+        ];
+        try {
+          return await panel.sendInteractive(sock, m.chat, { title: '📜 INFO UPDATE', text: teks, buttons: tombol }, m.raw);
+        } catch (_) { return m.reply(teks); }
       }
     },
     {

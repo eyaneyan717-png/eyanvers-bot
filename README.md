@@ -20,6 +20,7 @@ Bot WhatsApp lengkap dengan **login kode pairing** (tanpa QR), **menu interaktif
 | ⏰ **Utilitas** | Reminder sekali & **berulang**, Kalender event grup, Cuaca, **Jadwal sholat + Adzan otomatis per grup**, Kalkulator, Al-Quran, Screenshot web |
 | 🎉 **Fun & Anime** | Waifu random, Anime quote, Pantun, Truth/Dare, Kerang ajaib, Apakah/Bisakah/Siapa, Rate, Fakta unik, Dilan mode |
 | 👑 **Owner** | Mode public/self, Backup/**Restore database**, Statistik, Broadcast, Premium user, **Ban/Unban user**, **Block/Unblock WA**, **Set foto profil & bio bot**, Join/Leave grup, Restart |
+| 📢 **Saluran & Update** | Saluran WhatsApp resmi **EYANVERS • Eyan** terpasang di bot: `.infosaluran` (kartu + link ikut), `.changelog` (info update dinamis dari `UPDATE-BOT.md`), tombol **BUKA SALURAN** di menu, label "diteruskan dari saluran"; owner: `.postupdate` kirim update ke saluran, `.tambahupdate` catat rilis baru |
 | 🎀 **Menu** | Menu interaktif (list kategori), **Dashboard akses cepat**, **Cari fitur** (`cari`), **Polling native WA** (`poll`), **Trivia AI** (`trivia`), **Banner live bergerak** (GIF animasi), Banner waifu asli per kategori, Saran fitur random, Fuzzy command suggestion |
 
 ---
@@ -70,6 +71,22 @@ npm start
 | `PUBLIC_MODE` | `true` = semua orang bisa pakai |
 
 > ⚠️ **PENTING:** Jangan pernah membagikan API key ke publik/chat umum. Jika key sudah terlanjur tersebar, segera **regenerate/rotate** di dashboard masing-masing layanan.
+
+---
+
+## 📢 Saluran WhatsApp & Info Update
+
+Saluran resmi sudah dipasang — pengguna bisa ikut lewat satu perintah:
+
+| Perintah | Fungsi |
+|---|---|
+| `.infosaluran` | kartu saluran (nama, jumlah pengikut, link untuk ikut) |
+| `.changelog` | info update bot (terbaru di atas; `.changelog semua` = semua riwayat) |
+| `.postupdate` | *(owner)* kirim catatan update terbaru ke saluran |
+| `.tambahupdate Judul \| isi` | *(owner)* catat update baru ke `UPDATE-BOT.md` |
+
+Link saluran default: <https://whatsapp.com/channel/0029VbDnk99Au3aVk9sici03>
+(bisa diganti lewat `CHANNEL_LINK` di `.env`). Detail: **`SALURAN-UPDATE.md`**.
 
 ---
 
@@ -201,9 +218,11 @@ eyanvers-bot/
 │   ├── reminder.js     # reminder & event
 │   ├── adzan.js        # adzan otomatis per grup
 │   ├── antispam.js     # anti flood/spam
+│   ├── saluran.js      # link/JID saluran + changelog (UPDATE-BOT.md)
 │   └── utils.js        # helper
 ├── commands/           # semua perintah per kategori
 ├── assets/banners/     # banner waifu + banner live animasi
+├── UPDATE-BOT.md       # catatan update bot (dibaca .changelog / .postupdate)
 ├── database/db.json    # data user/grup (auto-create)
 └── sessions/           # session login WA (auto-create)
 ```

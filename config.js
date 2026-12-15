@@ -39,10 +39,27 @@ const cfg = {
     igcsrftoken: process.env.IG_CSRFTOKEN || ''
   },
 
+  /* ================= SALURAN (WHATSAPP CHANNEL) =================
+   * Saluran resmi bot: `EYANVERS • Eyan`.
+   *   CHANNEL_LINK  = link undangan (https://whatsapp.com/channel/<kode>)
+   *   CHANNEL_ID    = JID saluran (<kode>@newsletter) — opsional, diturunkan
+   *                   otomatis dari link kalau tidak diisi
+   *   CHANNEL_NAME  = nama tampil saluran (dipakai kartu/forward)
+   * Semua fitur saluran (.salurkan, .infosaluran, .postupdate, menu, pesan
+   * "diteruskan") membaca dari sini, jadi cukup satu tempat.
+   */
   links: {
-    channel: process.env.CHANNEL_LINK || '',
+    channel: process.env.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VbDnk99Au3aVk9sici03',
+    channelId: process.env.CHANNEL_ID || '',
+    channelName: process.env.CHANNEL_NAME || 'EYANVERS • Eyan',
     group: process.env.GROUP_LINK || '',
     website: process.env.WEBSITE_LINK || ''
+  },
+
+  /* info update bot (changelog) — dipakai .changelog / .postupdate */
+  update: {
+    file: process.env.UPDATE_FILE || path.join(__dirname, 'UPDATE-BOT.md'),
+    autoPost: String(process.env.UPDATE_AUTOPOST || 'false') === 'true'
   },
 
   donasi: {
@@ -65,8 +82,22 @@ const cfg = {
     tmp: path.join(__dirname, 'tmp')
   },
 
-  version: '1.0.0',
+  version: process.env.BOT_VERSION || '1.1.0',
   edition: process.env.BOT_EDITION || 'Desember 2026'
 };
+
+/* ---- turunkan JID saluran dari link kalau belum diisi ----
+ * https://whatsapp.com/channel/0029VbDnk99Au3aVk9sici03
+ *   -> 0029VbDnk99Au3aVk9sici03@newsletter
+ */
+(function lengkapiSaluran() {
+  const kode = (cfg.links.channel.match(/whatsapp\.com\/channel\/([A-Za-z0-9_-]+)/) || [])[1]
+    || (cfg.links.channel.match(/^([A-Za-z0-9_-]{10,})$/) || [])[1]
+    || '';
+  if (!cfg.links.channelId) cfg.links.channelId = kode ? `${kode}@newsletter` : '';
+  cfg.links.channelCode = kode;
+  /* kalau link kosong tapi ada CHANNEL_ID, susun link-nya */
+  if (!cfg.links.channel && kode) cfg.links.channel = `https://whatsapp.com/channel/${kode}`;
+})();
 
 module.exports = cfg;

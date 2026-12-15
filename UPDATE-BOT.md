@@ -1,0 +1,32 @@
+# INFO UPDATE BOT
+
+Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
+dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
+Entri **terbaru selalu di paling atas**.
+
+## 2026-12-10 — Saluran resmi & info update
+
+- Saluran resmi bot: **EYANVERS • Eyan** — https://whatsapp.com/channel/0029VbDnk99Au3aVk9sici03
+- Perintah baru `.infosaluran` — kartu saluran (nama, status, jumlah pengikut, link untuk ikut).
+- Perintah baru `.changelog` — info update bot langsung di chat (`.changelog semua` untuk seluruh riwayat).
+- Owner: `.postupdate` mengirim catatan update ke saluran, `.tambahupdate Judul | isi` menambah catatan baru.
+- Link saluran sekarang ikut tampil di menu utama (tombol **BUKA SALURAN**) dan di kartu profil owner — tidak perlu isi `.env` lagi.
+
+## 2026-12-10 — UNO Flip! & UNO Show 'em No Mercy
+
+- `.uno start flip` — 112 kartu dua sisi. Kartu *flip* membalik tumpukan buang, tumpukan sisa, dan semua tangan. Sisi terang: *draw one*, *wild draw 2*; sisi gelap: *draw five*, *skip semua*, *wild draw color*.
+- `.uno start nomercy` — 168 kartu: +2/+4/+6/+10, *wild reverse +4*, *roulette warna*, *buang semua*, *skip semua*, kartu 7 tukar tangan, kartu 0 serahkan tangan.
+- Aturan resmi dijalankan penuh: stacking nilai (kartu tarik harus ≥ nilai terakhir), **25 kartu = gugur**, dan tarik terus sampai dapat kartu yang bisa dimainkan.
+- Varian bisa digabung bot: `.uno start flip bot 2`, `.uno start nomercy bot`.
+
+## 2026-12-10 — Game Center dirombak
+
+- 93 game lama dipensiunkan (ludo, catur, ular tangga, poker, slot, werewolf, dll). File dan riwayatnya tetap ada di arsip — tidak dihapus.
+- Yang tersisa: **UNO generasi baru** + **43 game kuis/kata/logika**.
+- `.gamecenter` sekarang katalog rapi + panel tombol, tanpa poll.
+
+## 2026-12-10 — UNO aturan resmi
+
+- UNO ditulis ulang: kartu tangan hanya dikirim ke **DM**, grup cuma dapat rekap meja.
+- Main pakai **nama kartu** (`uno p merah5`, `uno p +4 biru`, `uno d`), bukan nomor indeks.
+- +4 hanya sah kalau tidak punya kartu sewarna; lupa bilang UNO = ambil 2; bot 3 tingkat kesulitan.

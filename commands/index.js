@@ -60,7 +60,8 @@ const modules = [
   require('./batch13'),
   require('./batch14'),
   require('./batch15'),
-  require('./update')
+  require('./update'),
+  require('./changelog')
 ];
 
 const registry = new Map();

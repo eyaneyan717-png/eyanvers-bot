@@ -63,9 +63,11 @@ const diteruskan = {
         contextInfo: {
           isForwarded: true,
           forwardingScore: 1,
-          forwardedNewsletterMessageInfo: cfg.links.channel ? {
-            newsletterName: cfg.botName || 'EYANVERS',
-            newsletterJid: cfg.links.channel,
+          /* dulu newsletterJid diisi LINK (https://…) sehingga label
+             "diteruskan dari saluran" tidak pernah menempel; sekarang JID asli */
+          forwardedNewsletterMessageInfo: require('../lib/saluran').jid() ? {
+            newsletterName: require('../lib/saluran').nama(),
+            newsletterJid: require('../lib/saluran').jid(),
             serverMessageId: -1
           } : undefined
         }
@@ -86,12 +88,17 @@ const salurkan = {
 
     // simpan link manual
     if (config2().links.channel && aksi !== 'buat') {
-      const link = config2().links.channel;
+      const sal = require('../lib/saluran');
+      const link = sal.link();
       return m.reply(
         `📢 *SALURAN WHATSAPP*\n━━━━━━━━━━━━━━━━\n` +
+        `🏷️ *${sal.nama()}*\n` +
+        `📡 Status: ${sal.siap() ? '✅ terpasang' : '⚠️ belum lengkap'}\n\n` +
         `Ikuti saluran resmi *${cfg.botName}* untuk info update & fitur baru:\n\n` +
         `🔗 ${link}\n\n` +
-        `_Ketik *${P()}salurkan buat* untuk membuat saluran baru otomatis._`
+        `📰 Info update di chat: *${P()}changelog*\n` +
+        `🃏 Kartu saluran: *${P()}infosaluran*\n\n` +
+        `_Owner: *${P()}postupdate* untuk kirim update ke saluran._`
       );
     }
 
