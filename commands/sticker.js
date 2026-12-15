@@ -113,17 +113,19 @@ module.exports = {
         }
         await m.react('⭐');
         try {
-          /* STIKER BERSUARA ASLI: field protobuf 26 (AudioMessage) di dalam
-             StickerMessage — bukan video mp4 yang menyamar jadi stiker.
+          /* STIKER BERSUARA: jalur resmi Baileys `{ sticker, sound }`
+             (StickerMessage.audioMessage + pembungkus audioStickerMessage).
              Kalau server menolak, otomatis jatuh ke video + webp (cadangan). */
           try {
             const { kirimStikerAudio } = require('../lib/stiker-audio');
             const hasil = await kirimStikerAudio(sock, m.chat, media.buf, {
               packname: (metaStiker().packname || cfg.botName),
               author: (metaStiker().author || cfg.ownerName),
-              maxDetik: 10
+              maxDetik: 5
             });
-            await m.reply(`🔊 *STIKER BERSUARA* — suara asli menempel di stiker!\n⏱️ ${hasil.detik} detik • ${Math.round(hasil.ogg / 1024)} KB audio`);
+            await m.reply(hasil.cara === 'sound-sticker'
+              ? `🔊 *STIKER BERSUARA* — suara asli menempel di stiker (satu pesan)!\n👉 Tap ikon 🔊 di stiker untuk memutar.\n⏱️ ${hasil.detik} detik • ${Math.round(hasil.ogg / 1024)} KB audio`
+              : `🔊 *STIKER + SUARA* dikirim sebagai 2 pesan (Baileys di server ini masih lama).\nJalankan *npm i @whiskeysockets/baileys@7.2.2* + restart supaya jadi satu stiker bersuara.\n⏱️ ${hasil.detik} detik • ${Math.round(hasil.ogg / 1024)} KB audio`);
             return;
           } catch (eAudio) {
             /* Jangan kirim "stiker bersuara" palsu. Bedakan penyebabnya:
@@ -160,7 +162,9 @@ module.exports = {
         try { media = await getAudioMedia(m); }
         catch (_) { return m.reply('⚠️ Audio tidak bisa diunduh. Coba kirim ulang atau reply audio/voice note-nya.'); }
         if (!media || !media.buf || !media.buf.length) {
-          return m.reply(`🔊 *STIKER DARI AUDIO / VOICE NOTE*\n\nReply sebuah file audio atau voice note dengan *${cfg.prefix[0]}stcaudio*, atau kirim audio sebagai pesan dengan caption *${cfg.prefix[0]}stcaudio*.\n\nBot membuat visualizer bawaan dan menempelkan suaranya ke stiker. Maksimal 10 detik.`);
+          return m.reply(`🔊 *STIKER BERSUARA DARI AUDIO / VOICE NOTE*\n\nReply sebuah file audio atau voice note dengan *${cfg.prefix[0]}stcaudio*, atau kirim audio sebagai pesan dengan caption *${cfg.prefix[0]}stcaudio*.\n\n` +
+            `Cara kerjanya: audionya dijadikan visualizer 512px (stiker animasi), lalu suaranya *ditempel ke stiker itu* sebagai sound sticker WhatsApp (satu pesan, bukan dua).\n` +
+            `⏱️ Dipotong maksimal 5 detik • 🔊 Maksimal 1 MB • 📦 Ogg/Opus`);
         }
         if (media.buf.length > 20 * 1024 * 1024) return m.reply('⚠️ Audio terlalu besar (maksimal 20 MB).');
         await m.react('🔊');
@@ -172,12 +176,26 @@ module.exports = {
           const hasil = await kirimStikerAudioDariAudio(sock, m.chat, media.buf, {
             packname: meta.packname || cfg.botName,
             author: meta.author || cfg.ownerName,
-            maxDetik: 10,
+            maxDetik: 5,
             mimetype: media.mimetype || 'audio/ogg; codecs=opus',
             fileName: media.fileName || '',
             jenis
           });
-          return m.reply(`🔊 *STIKER AUDIO BERHASIL DIBUAT!* ✅\n\nSampul ${jenis === 'voice' ? 'VOICE NOTE' : 'AUDIO'} + waveform sudah menempel di stiker.\n⏱️ ${hasil.detik} detik • ${Math.round(hasil.ogg / 1024)} KB audio`);
+          const kb = Math.round(hasil.ogg / 1024);
+          if (hasil.cara === 'sound-sticker') {
+            return m.reply(
+              `🔊 *STIKER BERSUARA TERKIRIM* ✅\n\n` +
+              `Sampul ${jenis === 'voice' ? 'VOICE NOTE' : 'AUDIO'} + waveform, dan *suaranya menempel di stiker* (sound sticker: 1 pesan).\n` +
+              `👉 Tap ikon 🔊 di stiker untuk memutar — WhatsApp memutar stiker bersuara dalam keadaan bisu.\n` +
+              `⏱️ ${hasil.detik} detik • ${kb} KB audio`
+            );
+          }
+          return m.reply(
+            `🔊 *STIKER + SUARA TERKIRIM* ✅\n\n` +
+            `Server ini masih memakai Baileys lama, jadi stiker dan suaranya dikirim sebagai *dua pesan* (stiker + voice note).\n` +
+            `Jalankan *npm i @whiskeysockets/baileys@7.2.2* lalu restart bot supaya jadi satu stiker bersuara.\n` +
+            `⏱️ ${hasil.detik} detik • ${kb} KB audio`
+          );
         } catch (e) {
           const pesan = String((e && e.message) || e).replace(/\s+/g, ' ').slice(0, 140);
           return m.reply(`😵 Gagal membuat stiker audio: ${pesan}\n\nPastikan audio/voice note memiliki suara dan durasinya tidak terlalu panjang.`);
