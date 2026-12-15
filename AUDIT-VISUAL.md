@@ -12,6 +12,9 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
 | Pion Ludo | tidak tampil di papan (papan gambar tidak tahu posisi pion) | pion digambar di kotak aslinya, termasuk pion di markas, di kolom rumah, dan yang sudah sampai (di segitiga warnanya) |
 | Papan Ular Tangga | angka kotak tertutup gambar ular/tangga; kotak berbahaya tidak ditandai | angka digambar **di atas** hiasan, kotak kepala ular merah, kaki tangga kuning, kotak 100 hijau |
 | Tangan UNO | belum ada gambar sama sekali; teks memakai kode mesin (`R5`, `YS`, `W4`, `RD10`) | `kartuUno()` baru: kartu bergaya UNO, simbol asli (⊘ ⇄ +4), nomor perintah, **bingkai biru = kartu bisa dimainkan** |
+| Kartu UNO di grup | di grup bot hanya mencoba DM; kalau DM ditolak privasi/nomor LID, pemain **tidak melihat kartunya sama sekali** | gambar tangan dikirim ke **grup** (caption menyebut pemiliknya) — bisa dikembalikan ke DM dengan `uno privasi dm` |
+| Kartu UNO (tampilan) | kotak warna + oval dengan kode mesin; wild digambar kotak warna penuh, wild biasa malah bertuliskan "0" | gaya kartu asli: bingkai putih, oval putih miring, simbol digambar sebagai vektor (⊘ coret, panah balik), wild **hitam + 4 belah ketupat + tulisan WILD** seperti kartu referensi |
+| Warna wild | setelah wild dimainkan, status tetap menulis "warna aktif: merah" (warna lama) padahal belum dipilih; pilihan warna hanya bisa lewat hafalan `uno warna merah` | status jadi **🌈 belum dipilih (wild menunggu warna)**, pilihan warna dikirim sebagai **poll 4 warna** yang bisa diketuk, dan `uno warna` tanpa warna memunculkan poll lagi |
 | Panel Ludo (tombol) | 4 tombol (roll + 2 select + refresh) → melebihi batas 3 tombol WhatsApp, payload ditolak | 1 select gabungan (pion + power, maks 10 baris) + 2 quick = 3 tombol |
 | Panel Catur | 4 tombol dan select berisi 20 baris | 3 tombol, maks 10 baris (Remis jadi baris di dalam select) |
 | Menu pion Ludo | judul baris `Pion 1 📍 kotak [object Object]` (mencetak objek pion, bukan posisinya) + 31 karakter (batas 24) | `Pion 1 • kotak 12` / `• markas` / `• rumah +2` / `• sampai` |
@@ -29,6 +32,10 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
 4. Payload poll: opsi ≤ 12, label ≤ 100, pertanyaan ≤ 250.
 5. Papan dikirim sebagai GAMBAR (bukan teks) + caption pendek, tangan UNO
    sampai ke pemain sebagai gambar **dan** daftar angka cadangan.
+6. UNO di grup: gambar tangan benar-benar masuk ke chat grup (dicek dari jid
+   tujuan), dan `uno privasi dm` tidak membocorkan gambar ke grup.
+7. Wild: kartu wild **tidak** dicat merah (piksel area kartu diukur), poll
+   warna berisi 4 warna, dan status menyebut "belum dipilih".
 
 ## Batas
 

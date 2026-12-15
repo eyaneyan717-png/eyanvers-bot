@@ -48,11 +48,18 @@ const uri = async (buf, lebar = 460) => {
   const { papanPng } = require('./lib/catur-gambar');
   const catur = await uri(await papanPng(gc.board.board, { langkah: { dari: m.from, ke: m.to }, judul: 'CATUR • giliran HITAM' }), 380);
 
-  // --- Tangan UNO
+  // --- Tangan UNO (dikirim di GRUP)
   const uno = await uri(await kartu.kartuUno({
-    judul: 'TANGANMU', sub: 'UNO CLASSIC • 7 kartu • 2 pemain',
-    kartu: ['R5', 'GS', 'Y0', 'B7', 'W4', 'RD10', 'RF'].map((k, i) => ({ kode: k, nomor: i + 1, main: i < 4 })),
-    kaki: 'Meja: R5 • warna merah • main: uno play <nomor>'
+    judul: 'TANGAN EYAN', sub: 'UNO CLASSIC • 7 kartu • 2 pemain',
+    kartu: ['R5', 'GS', 'B7', 'W4', 'G0', 'Y2', 'W'].map((k, i) => ({ kode: k, nomor: i + 1, main: i < 4 })),
+    kaki: 'Meja: G7 • warna hijau • main: uno play <nomor>'
+  }));
+
+  // --- kartu wild: warna BELUM dipilih
+  const unoWild = await uri(await kartu.kartuUno({
+    judul: 'TANGAN RINA', sub: 'UNO CLASSIC • 5 kartu • 2 pemain',
+    kartu: ['W', 'W4', 'BD10', 'YS', 'R3'].map((k, i) => ({ kode: k, nomor: i + 1, main: i < 2 })),
+    kaki: 'Meja: ⚫ wild • warna BELUM dipilih'
   }));
 
   const chip = (t) => `<span class="chip">${t}</span>`;
@@ -110,9 +117,16 @@ ${layar('Catur', `
   <div class="msg masuk"><img src="${catur}" alt="papan catur"><div class="cap">♟️ Papan Catur — giliran Hitam • sorotan hijau = langkah terakhir<span class="jam">09:41</span></div></div>
   <div class="masuk msg"><div class="chips">${chip('📋 Bidak')}${chip('📊 Papan')}${chip('🏳️ Menyerah')}</div></div>
 `) }
-${layar('Tangan UNO', `
-  <div class="msg masuk"><img src="${uno}" alt="tangan uno"><div class="cap">🖐️ Tanganmu — 7 kartu, 4 bisa dimainkan<span class="jam">09:41</span></div></div>
-  <div class="keluar">🖐️ <b>TANGANMU — UNO CLASSIC</b><br>1. 🔴+5 merah +5<br>2. 🟢⊘ hijau skip<br>3. 🟡0<br>4. 🔵7<br>5. ⚫+4 wild<br>6. 🔴+10<br>7. 🔴⇋ flip<br><br>▶️ Main: <b>uno play 1</b></div>
+${layar('UNO — kartu dibagikan di grup', `
+  <div class="msg masuk"><img src="${uno}" alt="tangan uno"><div class="cap">🖐️ <b>TANGAN Eyan</b> — 7 kartu, 4 bisa dimainkan.<br>Nomor biru di atas kartu = yang kamu ketik: <b>uno play &lt;nomor&gt;</b><span class="jam">09:41</span></div></div>
+  <div class="keluar">🖐️ <b>TANGANMU — UNO CLASSIC</b><br>1. 🔴5 &nbsp; 2. 🟢SKIP<br>3. 🔵7 &nbsp; 4. ⚫wild +4 &nbsp; 5. 🟢0</div>
+`) }
+${layar('UNO — wild, warna belum dipilih', `
+  <div class="msg masuk"><img src="${unoWild}" alt="tangan uno wild"><div class="cap">🖐️ <b>TANGAN RINA</b> — kartu wild belum punya warna<span class="jam">09:41</span></div></div>
+  <div class="masuk msg">🌈 <b>Rina</b> memainkan ⚫ wild — <i>warna belum dipilih</i>.<br>Ketuk salah satu warna di poll di bawah 👇</div>
+  <div class="poll"><b>🌈 Rina main WILD — pilih warnanya</b>
+    <div class="opt">🔴 merah</div><div class="opt">🟡 kuning</div><div class="opt">🟢 hijau</div><div class="opt">🔵 biru</div><span class="jam">09:41</span></div>
+  <div class="masuk msg"><small style="color:#8696a0">🎴 Meja: ⚫ wild — warna aktif: 🌈 belum dipilih (wild menunggu warna)</small></div>
 `) }
 </div>
 <div class="ket"><b>Catatan uji:</b> gambar dibuat di server dan sudah diperiksa otomatis oleh

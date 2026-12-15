@@ -119,6 +119,7 @@ module.exports = {
           if (['pass', 'lewati', 'skip'].includes(sub)) return s.pass(m.sender);
           if (['hand', 'kartu', 'tanganku'].includes(sub)) return s.hand(m.sender);
           if (['warna', 'color', 'colour'].includes(sub)) return s.warna(m.sender, args[1]);
+          if (['privasi', 'privacy', 'kartudimana'].includes(sub)) return s.setPrivasi(m.sender, args[1]);
           if (['status', 'meja', 'papan'].includes(sub)) return sock.sendMessage(m.chat, { text: s.turnText() });
           if (['leave', 'keluar'].includes(sub)) {
             s.players = s.players.filter(p => p.jid !== m.sender);

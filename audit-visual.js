@@ -254,17 +254,63 @@ function buatSock() {
     await u7.kirimKartu();
     cek('papan Ular Tangga dikirim sebagai gambar', s7.out.pesan.some(p => p.isi && p.isi.image), 'ok');
 
-    // UNO: tangan pemain harus sampai sebagai gambar + daftar angka
+    // UNO DI GRUP: kartu harus benar-benar tampil di grup (bukan cuma DM)
     const s8 = buatSock();
     const { UnoGame } = require('./lib/uno');
-    const u8 = new UnoGame('628111@s.whatsapp.net', 'classic', s8, { bot: 1 });
-    u8.join('628111@s.whatsapp.net', 'Eyan'); u8.tambahBot(1);
+    const u8 = new UnoGame('123456@g.us', 'classic', s8, { bot: 0 });
+    u8.join('628111@s.whatsapp.net', 'Eyan'); u8.join('628222@s.whatsapp.net', 'Rina');
     await u8.begin();
-    const dm = s8.out.pesan.filter(p => p.jid === '628111@s.whatsapp.net');
-    cek('tangan UNO dikirim ke DM pemain', dm.length >= 1, dm.length + ' pesan');
-    cek('tangan UNO ada versi GAMBAR', dm.some(p => p.isi && p.isi.image), dm.some(p => p.isi && p.isi.image) ? 'ada' : 'hanya teks');
-    cek('tangan UNO tetap ada daftar angka (cadangan)', dm.some(p => p.isi && /uno play/.test(String(p.isi.text || ''))), 'ok');
-    u8.batal();
+    const keGrup = s8.out.pesan.filter(p => p.jid === '123456@g.us' && p.isi && p.isi.image);
+    cek('tangan UNO tampil sebagai GAMBAR di grup', keGrup.length >= 2, keGrup.length + ' gambar di grup');
+    cek('caption menyebut pemilik kartu', keGrup.every(p => /TANGAN/i.test(String(p.isi.caption || ''))), String(keGrup[0] && keGrup[0].isi.caption || '').split('\n')[0].slice(0, 46));
+    cek('gambar tangan tidak kosong', keGrup.length > 0 && keGrup[0].isi.image.length > 20000, Math.round((keGrup[0] ? keGrup[0].isi.image.length : 0) / 1024) + ' KB');
+
+    // privasi dm tetap bisa: kartu tidak dikirim ke grup
+    const s9 = buatSock();
+    const u9 = new UnoGame('123456@g.us', 'classic', s9, { bot: 0, privasi: 'dm' });
+    u9.join('628111@s.whatsapp.net', 'Eyan'); u9.join('628222@s.whatsapp.net', 'Rina');
+    await u9.begin();
+    cek('mode *uno privasi dm* tidak membocorkan kartu ke grup', !s9.out.pesan.some(p => p.jid === '123456@g.us' && p.isi && p.isi.image), 'aman');
+    u9.batal();
+
+    /* ---- WILD: warna TIDAK boleh dipaksa ---- */
+    const s10 = buatSock();
+    const u10 = new UnoGame('123456@g.us', 'classic', s10, { bot: 0 });
+    u10.join('628111@s.whatsapp.net', 'Eyan'); u10.join('628222@s.whatsapp.net', 'Rina');
+    await u10.begin();
+    u10.current = u10.players[0];
+    u10.pendingDraw = 0;
+    u10.players[0].hand = ['W', 'R5', 'G7'];
+    u10.pendingWild = null;
+    s10.out.pesan.length = 0;
+    await u10.mainkan(u10.players[0], 0, null);
+    const pollWarna = s10.out.pesan.map(p => p.isi && p.isi.poll).filter(Boolean).pop();
+    cek('main WILD memunculkan pilihan warna (poll)', !!pollWarna, pollWarna ? pollWarna.values.length + ' warna' : 'tidak ada');
+    cek('pilihan warna 4 warna dasar', !!pollWarna && pollWarna.values.length === 4, pollWarna ? pollWarna.values.join('/') : '-');
+    cek('warna belum ditentukan setelah wild', /belum dipilih/i.test(u10.teksWarna()), u10.teksWarna().replace(/[*\n]/g, ''));
+    const teksWild = s10.out.pesan.map(p => p.isi && p.isi.text).filter(Boolean).join(' ');
+    cek('pesan menyebut "wild" (bukan cuma ⚫)', /wild/i.test(teksWild), teksWild.replace(/\n/g, ' ').slice(0, 60));
+    u10.batal();
+
+    /* gambar kartu WILD tidak boleh berwarna seperti kartu merah */
+    const kartuMod = require('./lib/kartu');
+    const bufWild = await kartuMod.kartuUno({ judul: 'UJI', kartu: [{ kode: 'W', nomor: 1 }] });
+    const bufMerah = await kartuMod.kartuUno({ judul: 'UJI', kartu: [{ kode: 'R5', nomor: 1 }] });
+    /* potong hanya AREA KARTU (x=24,y=170,124x182 di kanvas 720; PNG 1200 px
+       karena density 120) supaya latar gelap tidak mengaburkan ukuran */
+    const skala = 1200 / 720;
+    const area = { left: Math.round(30 * skala), top: Math.round(176 * skala), width: Math.round(112 * skala), height: Math.round(170 * skala) };
+    /* extract() lalu stats() pada buffer hasil potongan — kalau dirantai
+       langsung (extract().stats()) potongannya diabaikan dan yang terukur
+       seluruh gambar (latar gelap). */
+    const stW = await sharp(await sharp(bufWild).extract(area).toBuffer()).stats();
+    const stM = await sharp(await sharp(bufMerah).extract(area).toBuffer()).stats();
+    const merahDominan = (st) => st.channels[0].mean > st.channels[1].mean + 30 && st.channels[0].mean > st.channels[2].mean + 30;
+    cek('kartu WILD tidak dicat merah/oranye', !merahDominan(stW), 'R=' + Math.round(stW.channels[0].mean) + ' G=' + Math.round(stW.channels[1].mean));
+    cek('kartu merah tetap merah (pembanding)', merahDominan(stM), 'R=' + Math.round(stM.channels[0].mean) + ' G=' + Math.round(stM.channels[1].mean));
+    /* kartu tunggal tidak boleh menabrak baris keterangan di bawah */
+    const metaSatu = await sharp(bufWild).metadata();
+    cek('tata letak 1 kartu tidak menabrak kaki', metaSatu.height >= 1 * (182 + 40) + 170 + 74, metaSatu.height + ' px tinggi');
   }
 
   console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
