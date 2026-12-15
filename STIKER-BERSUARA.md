@@ -29,7 +29,28 @@ Library yang menyiapkan `StickerMessage.audioMessage` lalu membungkusnya ke
 `Message.audioStickerMessage` persis seperti WhatsApp Web. **Satu pesan**, bukan
 stiker + audio terpisah.
 
-Alur `.stcaudio`:
+## 2a. Dua cara pakai
+
+### Cara A — stiker milikmu diberi suara (dua langkah)
+
+Ini yang paling sering dimaksud "stiker bersuara": **stiker kamu tidak diubah**,
+hanya ditambahi audio.
+
+```
+1) kirim / reply STIKER   + caption .stcaudio   -> bot menyimpan stikernya
+                                                  (TIDAK membuat stiker baru)
+2) kirim / reply AUDIO     + caption .stcaudio   -> audio DITEMPELKAN ke stiker itu
+```
+
+Simpanan stiker per pengirim, kedaluwarsa 10 menit. Bisa juga lewat `.saudio`
+di langkah 1 maupun 2 — dua-duanya perintah yang sama-sama bisa menempelkan suara.
+
+### Cara B — audio saja, bot bikin visualizer
+
+Kalau yang dikirim audio **tanpa** ada stiker yang menunggu, bot membuat
+sampul visualizer (EYΛNVERS + waveform) lalu menempelkan suaranya.
+
+Alur internal kedua cara:
 
 | Langkah | Yang terjadi |
 |---|---|
@@ -48,7 +69,7 @@ kirim/dibalas.
 |---|---|---|
 | Ukuran suara | maks **1 MB** | `MAX_STICKER_AUDIO_BYTES` (WhatsApp Web) |
 | Durasi suara | maks **30 detik** | `sound_sticker_max_sound_duration_ms` |
-| Durasi praktis | **5 detik** untuk stiker animasi (editor WA memangkas) | WABetaInfo |
+| Durasi yang dipakai bot | **10 detik** (dipotong di 10 dtk) | keputusan pemilik bot |
 | Format | **Ogg/Opus** atau **MP4/M4A** — **MP3 ditolak** | `detectSoundMimetype` |
 | Tujuan | tidak bisa ke channel/status/bot | `canCarryStickerSound` |
 
@@ -75,12 +96,14 @@ npm i @whiskeysockets/baileys@7.2.2
 ## 5. Cara pakai
 
 ```
-reply audio / voice note  →  .stcaudio
-kirim video bersuara      →  .saudio
+reply stiker              →  .stcaudio     (stiker disimpan, belum dibuat apa-apa)
+reply audio/voice note    →  .stcaudio     (audio ditempelkan ke stiker tadi)
+reply audio tanpa stiker  →  .stcaudio     (bot buat visualizer + suara)
+kirim video bersuara      →  .saudio       (video -> stiker animasi + suaranya)
 ```
 
 Balasan sukses menyebut durasi + ukuran audio, dan mengingatkan untuk mengetuk
-ikon 🔊 di stiker.
+ikon 🔊 di stiker. Batas potong: **10 detik**, maksimal **1 MB**.
 
 ## 6. Bukti uji
 
@@ -98,5 +121,10 @@ Seksi **4. SOUND STICKER: SUARA NEMPEL DI STIKER** memeriksa tanpa jaringan
 - audio memakai `audio/ogg; codecs=opus`, durasi terisi, punya `url` + `mediaKey`
 - `kirimStikerAudio()` mengirim **1 pesan** berisi `sticker` + `sound`
 - MP3 ditolak sebagai suara stiker
+
+Seksi **2b. TANAM SUARA KE STIKER**: stiker disimpan dulu (tidak dibuatkan stiker
+baru), audio berikutnya ditempelkan ke stiker itu dengan batas 10 detik, stiker
+dihapus dari simpanan setelah dipakai, dan audio berikutnya kembali ke jalur
+visualizer.
 
 Gambar sampul stiker: `../preview/stcaudio-sampul.png`.

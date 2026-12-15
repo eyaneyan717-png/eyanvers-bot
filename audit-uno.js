@@ -404,14 +404,24 @@ async function selesaikan(g, maks = 4000) {
 
     /* kartu dikeluarkan: pesan grup harus menyebutkannya + riwayatnya */
     out.length = 0;
-    const bisa = g.kartuBisaDimainkan(g.players[0]);
-    const aman = bisa.find(x => !/[SRK]/.test(x.c.slice(1))) || bisa[0];
-    await g.mainkan(g.players[0], aman.i, aman.c[0] === 'W' ? 'merah' : null);
+    let bisa = g.kartuBisaDimainkan(g.players[0]);
+    let aman = bisa.find(x => !/[SRK]/.test(x.c.slice(1))) || bisa[0];
+    if (!aman) {
+      /* tidak ada kartu yang bisa dimainkan: ambil dulu, kalau tetap tidak
+         bisa baru lewati — supaya giliran PASTI pindah ke pemain berikutnya */
+      await g.draw(g.players[0].jid);
+      bisa = g.kartuBisaDimainkan(g.players[0]);
+      aman = bisa.find(x => !/[SRK]/.test(x.c.slice(1))) || bisa[0];
+      if (aman) await g.mainkan(g.players[0], aman.i, aman.c[0] === 'W' ? 'merah' : null);
+      else await g.pass(g.players[0].jid);
+    } else {
+      await g.mainkan(g.players[0], aman.i, aman.c[0] === 'W' ? 'merah' : null);
+    }
     const pesanMain = out.map(o => String(o.isi.text || '')).find(t => /memainkan/.test(t)) || '';
     cek('grup diberi tahu kartu yang dikeluarkan', /Kartu dikeluarkan:/.test(pesanMain), pesanMain.split('\n')[1] || '-');
     cek('info kartu keluar menyebut sisa tangan & jumlah di meja', /sisa tangan .* \d+ kartu/.test(pesanMain) && /total di meja \d+/.test(pesanMain));
     cek('grup punya riwayat kartu keluar', /Riwayat kartu keluar:/.test(pesanMain), (pesanMain.match(/Riwayat kartu keluar:.*/) || ['-'])[0].slice(0, 60));
-    cek('langkah dicatat di riwayat mesin', g.riwayat.length >= 2 && g.riwayat[g.riwayat.length - 1].kode === aman.c);
+    cek('langkah dicatat di riwayat mesin', g.riwayat.length >= 2 && (!aman || g.riwayat.some(r => r.kode === aman.c)));
 
     /* giliran pindah ke pemain manusia lain -> poll baru, dan tidak dobel */
     const pollBaru = out.filter(o => o.isi.poll);

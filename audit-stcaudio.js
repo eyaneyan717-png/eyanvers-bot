@@ -25,6 +25,7 @@ const cek = (nama, ok, ket) => {
 function buatM({ type = 'audioMessage', mimetype = 'audio/ogg; codecs=opus', quoted = null, bytes = Buffer.from('mock-audio') } = {}) {
   const out = { reply: [], react: [] };
   const m = {
+    sender: '628111@s.whatsapp.net',
     chat: '120363000000000000@g.us', type, mimetype,
     content: { mimetype }, quoted,
     raw: { key: { id: 'mock-command' } },
@@ -62,7 +63,7 @@ function buatM({ type = 'audioMessage', mimetype = 'audio/ogg; codecs=opus', quo
       await cmd.run({ sock: { marker: 'direct' }, m });
       const call = panggilan.at(-1);
       cek('pesan audio langsung -> buffer dikirim ke pembuat stiker', !!call && call.buf.equals(bytes));
-      cek('socket, chat, MIME, dan batas 5 detik diteruskan', !!call && call.sock.marker === 'direct' && call.jid === m.chat && call.opsi.mimetype.includes('ogg') && call.opsi.maxDetik === 5);
+      cek('socket, chat, MIME, dan batas 10 detik diteruskan', !!call && call.sock.marker === 'direct' && call.jid === m.chat && call.opsi.mimetype.includes('ogg') && call.opsi.maxDetik === 10);
       cek('balasan sukses dan reaksi 🔊', out.reply.length === 1 && /STIKER BERSUARA|STIKER \+ SUARA/i.test(out.reply[0]) && out.react.includes('🔊'));
     }
     {
@@ -87,6 +88,47 @@ function buatM({ type = 'audioMessage', mimetype = 'audio/ogg; codecs=opus', quo
     }
   } finally {
     audioLib.kirimStikerAudioDariAudio = asli;
+  }
+
+
+  /* ===== 2b. ALUR DUA LANGKAH: STIKER DULU, AUDIO DITEMPELKAN ===== */
+  console.log('\n== 2b. TANAM SUARA KE STIKER (STIKER DULU, AUDIO MENYUSUL) ==');
+  {
+    const asliDariStiker = audioLib.kirimStikerAudioDariStiker;
+    const tanam = [];
+    audioLib.kirimStikerAudioDariStiker = async (sock, jid, stiker, audio, opsi) => {
+      tanam.push({ jid, stiker, audio, opsi });
+      return { cara: 'sound-sticker', detik: 10, ogg: 20480, webp: stiker.length };
+    };
+    try {
+      /* langkah 1: kirim stiker -> disimpan, TIDAK dibuatkan stiker baru */
+      const stikerBuf = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(400, 7)]);
+      const { m: m1, out: o1 } = buatM({ type: 'stickerMessage', bytes: stikerBuf });
+      await cmd.run({ sock: {}, m: m1 });
+      cek('stiker disimpan dulu, bukan langsung dijadikan stiker baru', o1.reply.length === 1 ? /STIKER DISIMPAN/i.test(o1.reply[0]) : false, String(o1.reply[0] || '').split('\n')[0].slice(0, 46));
+      cek('bot minta audio sebagai langkah kedua', /audio/i.test(o1.reply[0] || '') && /10 detik/i.test(o1.reply[0] || ''));
+      cek('tidak ada pemanggilan pembuat stiker saat langkah 1', tanam.length === 0);
+
+      /* langkah 2: kirim audio -> ditempelkan ke stiker tadi */
+      const audioBuf = Buffer.from('audio-uji-dua-langkah');
+      const { m: m2, out: o2 } = buatM({ type: 'audioMessage', mimetype: 'audio/ogg; codecs=opus', bytes: audioBuf });
+      await cmd.run({ sock: {}, m: m2 });
+      cek('audio ditempelkan ke stiker yang disimpan', tanam.length === 1 && tanam[0].stiker.equals(stikerBuf) && tanam[0].audio.equals(audioBuf));
+      cek('batas 10 detik dipakai saat menempel', tanam[0] && tanam[0].opsi.maxDetik === 10);
+      cek('balasan menyebut suara ditempelkan ke stiker', /DITEMPELKAN KE STIKERMU/i.test(o2.reply[0] || ''), String(o2.reply[0] || '').split('\n')[0].slice(0, 46));
+
+      /* stiker dihapus dari simpanan setelah dipakai */
+      const { m: m3, out: o3 } = buatM({ type: 'audioMessage', bytes: audioBuf });
+      const asliDariAudio = audioLib.kirimStikerAudioDariAudio;
+      let lewatVisualizer = 0;
+      audioLib.kirimStikerAudioDariAudio = async () => { lewatVisualizer++; return { cara: 'sound-sticker', detik: 3, ogg: 4096, webp: 8192 }; };
+      await cmd.run({ sock: {}, m: m3 });
+      audioLib.kirimStikerAudioDariAudio = asliDariAudio;
+      cek('setelah dipakai, audio berikutnya kembali ke visualizer', lewatVisualizer === 1 && tanam.length === 1, 'visualizer=' + lewatVisualizer);
+      cek('stiker tanpa audio tetap aman (tidak error)', /STIKER/i.test(String(o3.reply[0] || '')));
+    } finally {
+      audioLib.kirimStikerAudioDariStiker = asliDariStiker;
+    }
   }
 
   console.log('\n== 3. KONVERSI AUDIO OFFLINE (FFMPEG) ==');
@@ -153,6 +195,18 @@ function buatM({ type = 'audioMessage', mimetype = 'audio/ogg; codecs=opus', quo
       cek('hanya SATU pesan terkirim (stiker + suara sekaligus)', panggilan.length === 1, panggilan.length + ' pesan');
       cek('payload berisi sticker & sound', !!(p.isi && p.isi.sticker && p.isi.sound && audioLib.oggOpusValid(p.isi.sound)));
       cek('hasil melaporkan cara "sound-sticker"', hasil.cara === 'sound-sticker', hasil.cara + ' • ' + Math.round(hasil.ogg / 1024) + ' KB');
+
+    /* tempel suara ke stiker yang sudah ada: satu pesan {sticker, sound} */
+    const webpAsli = await tools.videoToSticker(await audioLib.buatVisualizerMp4(ogg, { mimetype: 'audio/ogg; codecs=opus', maxDetik: 1 }).then(r => r.video));
+    cek('stiker WebP dikenali (bukan gambar lain)', audioLib.webpValid(webpAsli) === true);
+    const panggilan2 = [];
+    const sock2 = { sendMessage: async (jid, isi) => { panggilan2.push(isi); return { key: { id: 'y' } }; } };
+    const hasil2 = await audioLib.kirimStikerAudioDariStiker(sock2, '628111@s.whatsapp.net', webpAsli, ogg, { mimetype: 'audio/ogg; codecs=opus', maxDetik: 10 });
+    cek('tanam suara: SATU pesan { sticker, sound }', panggilan2.length === 1 && !!(panggilan2[0].sticker && panggilan2[0].sound) && audioLib.oggOpusValid(panggilan2[0].sound), hasil2.cara);
+    /* wire-nya juga harus sound sticker, bukan stiker bisu */
+    const isiTanam = await B.generateWAMessageContent({ sticker: webpAsli, sound: ogg }, { upload });
+    cek('stiker pemain + audio = audioStickerMessage', !!(isiTanam.audioStickerMessage && isiTanam.audioStickerMessage.message.stickerMessage.audioMessage));
+
     } finally {
       try { fs.rmSync(dir2, { recursive: true, force: true }); } catch (_) {}
     }
