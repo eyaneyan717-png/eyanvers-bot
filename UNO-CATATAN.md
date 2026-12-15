@@ -49,3 +49,17 @@ tombol/panel tidak ikut teruji — itu tetap perlu dicek di HP.
 | Kartu tidak sampai kalau jid pemain berbentuk `@lid` | `sendMessage(p.jid)` gagal untuk LID | kirim ke chat DM dulu, lalu jid tanpa akhiran perangkat, baru fallback |
 
 Cara cepat main: `.uno start bot` (langsung), atau di DM cukup `.uno`.
+
+## Perbaikan lanjutan — grup tidak bercerita & wild langsung dapat warna (des 2026)
+
+| Keluhan | Penyebab sebenarnya | Perbaikan |
+|---|---|---|
+| "di grup **tidak ada informasi** saat permainan UNO jalan" | (1) efek dikirim **sebelum** baris "X memainkan ..." sehingga grup melihat "💥 kena +6" tanpa konteks; (2) gambar tangan bisa terkirim 2x; (3) kalau giliran tertahan di pemain manusia, bot **diam selamanya** — tidak ada satu pun pesan baru | satu pesan per langkah berisi `X memainkan <kartu>` + efek + `🎴 Meja` + `🎯 Giliran` + sisa kartu semua pemain; gambar tangan hanya untuk pemain yang sedang giliran & tidak dobel; bot menegur maks 2x (`⏳ Masih menunggu giliran …`) lalu berhenti |
+| "wild UNO **langsung ada warna**, harusnya pemain yang tentukan" | hanya kartu **WF (wild flip)** yang dikecualikan dari blok pilihan warna (`&& !adalahFlip`), jadi warnanya dipaksa `FLIP_PAIR[warna lama]`. Wild lain (W/W4/WD6/WD10) sebenarnya sudah benar | semua kode wild (`W`, `W4`, `WF`, `WD6`, `WD10`) → `pendingWild` + poll warna; `currentColor` tidak berubah & kartu belum masuk meja sebelum warna dipilih; selama menunggu, main kartu lain / draw / pass ditolak |
+| bot main wild | bot selalu memilih `R`, dan `pendingWild` milik bot tidak pernah dibersihkan (bisa mengunci giliran) | bot memilih warna terbanyak di tangannya; `pendingWild` hanya dipasang untuk pemain manusia |
+| kartu "6" tampil **+6** | kode mesin `Y6`/`R2` dipakai untuk angka **sekaligus** kartu serang, jadi angka 2/5/6 benar-benar menempel kartu ke lawan | kartu serang selalu berawalan `D`: `RD2`, `GD5`, `YD6`, `BD10`, `W4`; angka 2/5/6 tetap angka dan `drawValue` angka = 0 |
+| no mercy tidak pernah selesai | kalau tumpukan habis & tidak ada kartu bisa dimainkan, bot "mengambil 0 kartu" berulang | game ditutup otomatis, pemenang = pemegang kartu paling sedikit |
+
+Perintah tetap: `uno start bot [2]`, `uno start` / `uno join` / `uno mulai`,
+`uno play <n>`, `uno play wild merah`, `uno warna <warna>`, `uno draw`,
+`uno pass`, `uno hand`, `uno status`, `uno privasi grup|dm`, `stopgame`.

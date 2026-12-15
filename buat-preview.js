@@ -51,7 +51,7 @@ const uri = async (buf, lebar = 460) => {
   // --- Tangan UNO (dikirim di GRUP)
   const uno = await uri(await kartu.kartuUno({
     judul: 'TANGAN EYAN', sub: 'UNO CLASSIC • 7 kartu • 2 pemain',
-    kartu: ['R5', 'GS', 'B7', 'W4', 'G0', 'Y2', 'W'].map((k, i) => ({ kode: k, nomor: i + 1, main: i < 4 })),
+    kartu: ['R5', 'GS', 'B7', 'W4', 'G0', 'RD2', 'W'].map((k, i) => ({ kode: k, nomor: i + 1, main: i < 4 })),
     kaki: 'Meja: G7 • warna hijau • main: uno play <nomor>'
   }));
 
@@ -61,6 +61,44 @@ const uri = async (buf, lebar = 460) => {
     kartu: ['W', 'W4', 'BD10', 'YS', 'R3'].map((k, i) => ({ kode: k, nomor: i + 1, main: i < 2 })),
     kaki: 'Meja: ⚫ wild • warna BELUM dipilih'
   }));
+
+  /* --- urutan pesan NYATA di grup: diambil langsung dari mesin UNO,
+         bukan dikarang, supaya pratinjau jujur soal info yang diterima grup */
+  const { UnoGame, bagian } = require('./lib/uno');
+  const rec = [];
+  const sockRec = {
+    user: { id: '628000@s.whatsapp.net' },
+    sendMessage: async (j, isi) => { rec.push({ j, isi }); return { key: { id: '1' } }; },
+    relayMessage: async () => 'r'
+  };
+  const gRec = new UnoGame('p@g.us', 'classic', sockRec, { bot: 1, tunda: 1e9, jedaIngat: 1e9 });
+  gRec.join('628111@s.whatsapp.net', 'Eyan');
+  gRec.tambahBot(1);
+  await gRec.begin();
+  rec.length = 0;
+  for (let i = 0; i < 8 && !gRec.done; i++) {
+    const p = gRec.current;
+    if (!p) break;
+    if (p.bot) { await gRec.jalanBot(p); continue; }
+    const bisa = gRec.kartuBisaDimainkan(p);
+    if (bisa.length) await gRec.mainkan(p, bisa[0].i, bagian(bisa[0].c).warna === 'W' ? 'merah' : null);
+    else { await gRec.draw(p.jid); await gRec.pass(p.jid); }
+  }
+  gRec.batal();
+  /* teks WA pakai *tebal* — di pratinjau HTML diubah jadi <b> supaya terbaca */
+  const esc = (t) => String(t)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
+    .replace(/\n/g, '<br>');
+  const bubble = (o) => {
+    const isi = o.isi;
+    if (isi.image) {
+      return `<div class="msg masuk"><div class="cap" style="margin:0">🖼️ <i>(gambar tangan)</i> ${esc(String(isi.caption || '').split('\n')[0])}<span class="jam">09:41</span></div></div>`;
+    }
+    if (isi.text) return `<div class="masuk msg">${esc(isi.text)}<span class="jam">09:41</span></div>`;
+    return '';
+  };
+  const bubblesGrup = rec.slice(0, 9).map(bubble).filter(Boolean).join('\n  ');
 
   const chip = (t) => `<span class="chip">${t}</span>`;
   const layar = (judul, isi) => `<section><h2>${judul}</h2><div class="hp"><div class="bar">9:41 ▮▮▮</div><div class="chathead">EYANVERS <small>online</small></div><div class="chat">${isi}</div></div></section>`;
@@ -127,6 +165,9 @@ ${layar('UNO — wild, warna belum dipilih', `
   <div class="poll"><b>🌈 Rina main WILD — pilih warnanya</b>
     <div class="opt">🔴 merah</div><div class="opt">🟡 kuning</div><div class="opt">🟢 hijau</div><div class="opt">🔵 biru</div><span class="jam">09:41</span></div>
   <div class="masuk msg"><small style="color:#8696a0">🎴 Meja: ⚫ wild — warna aktif: 🌈 belum dipilih (wild menunggu warna)</small></div>
+`) }
+${layar('UNO — info di grup saat permainan jalan', bubblesGrup + `
+  <div class="masuk msg" style="color:#8696a0">⏳ <i>kalau pemain lama tidak menjawab, bot menegur &amp; menyebut namanya — grup tidak pernah sepi</i></div>
 `) }
 </div>
 <div class="ket"><b>Catatan uji:</b> gambar dibuat di server dan sudah diperiksa otomatis oleh

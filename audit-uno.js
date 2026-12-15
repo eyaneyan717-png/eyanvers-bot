@@ -103,9 +103,9 @@ async function selesaikan(g, maks = 4000) {
   g4.join('628222@s.whatsapp.net', 'B');
   g4.join('628333@s.whatsapp.net', 'C');
   await g4.begin();
-  g4.discard = ['R2'];
+  g4.discard = ['RD2'];
   g4.currentColor = 'R';
-  g4.players[0].hand = ['R2', 'R9'];
+  g4.players[0].hand = ['RD2', 'R9'];
   const korban = g4.players[1];
   const sebelum = korban.hand.length;
   await g4.mainkan(g4.players[0], 0, null);
@@ -156,9 +156,9 @@ async function selesaikan(g, maks = 4000) {
   g8.join('628111@s.whatsapp.net', 'Kamu');
   g8.tambahBot(2);
   await g8.begin();
-  g8.discard = ['R2'];
+  g8.discard = ['RD2'];
   g8.currentColor = 'R';
-  g8.players[0].hand = ['R2', 'RD6'];
+  g8.players[0].hand = ['RD2', 'RD6'];
   await g8.mainkan(g8.players[0], 0, null);
   cek('+2 menumpuk pendingDraw', g8.pendingDraw === 2, 'pending=' + g8.pendingDraw);
   cek('tidak ada pass di no mercy', (await g8.pass(g8.current.jid), g8.log.some(t => /tidak menerima pass/i.test(t))));
@@ -178,7 +178,8 @@ async function selesaikan(g, maks = 4000) {
   g10.currentColor = 'R';
   g10.players[0].hand = ['WF', 'R3'];
   const tanganSebelumFlip = g10.players[1].hand.slice();
-  await g10.mainkan(g10.players[0], 0, null);
+  /* WF sekarang WAJIB pilih warna dulu (dulu warnanya dipaksa sendiri) */
+  await g10.mainkan(g10.players[0], 0, 'merah');
   cek('mode flip berganti sisi', g10.side === 'dark', g10.side);
   cek('kartu lawan ikut dibalik', g10.players[1].hand.every((c, i) => c === require('./lib/uno').balikKartu(tanganSebelumFlip[i])), g10.players[1].hand.slice(0, 3).join(','));
   await selesaikan(g10);
@@ -253,6 +254,121 @@ async function selesaikan(g, maks = 4000) {
     cek('.uno mulai di grup benar-benar membagi 7 kartu', !!gG && gG.started === true && gG.players.every(p => p.hand.length === 7), gG ? 'kartu=' + gG.players.map(p => p.hand.length).join('/') : 'gagal');
     cek('.uno mulai di grup tidak menyisakan lobby menggantung', !out.some(o => /LOBBY UNO SUDAH DIBUKA/.test(String(o.isi.text))), out.map(o => String(o.isi.text).split('\n')[0].slice(0, 24)).join(' | '));
     if (gG) gG.batal();
+  }
+
+
+  /* ============ 10. KELUHAN PEMAIN: GRUP HARUS BISA DIBACA ============ */
+  console.log('\n== 10. INFORMASI DI GRUP SAAT PERMAINAN JALAN ==');
+  {
+    const out = [];
+    const sockG = {
+      user: { id: 'bot@s.whatsapp.net' },
+      sendMessage: async (j, isi) => { out.push({ j, isi }); return { key: { id: 'x' } }; },
+      relayMessage: async () => 'r'
+    };
+    /* timer bot & pengingat dibuat sangat jauh supaya harness sepenuhnya
+       deterministik (bot digerakkan manual di bawah) */
+    const g = new UnoGame('grp@g.us', 'classic', sockG, { bot: 1, tunda: 1e9, jedaIngat: 1e9 });
+    g.join('628111@s.whatsapp.net', 'Eyan');
+    g.tambahBot(1);
+    await g.begin();
+    await new Promise(r => setTimeout(r, 30));
+    out.length = 0;
+
+    /* gerakkan pemain manusia seperti orang main sungguhan */
+    for (let i = 0; i < 12 && !g.done; i++) {
+      const p = g.current;
+      if (!p) break;
+      if (p.bot) { await g.jalanBot(p); continue; }
+      const bisa = g.kartuBisaDimainkan(p).filter(x => !['S', 'K', 'R', 'F'].includes(bagian(x.c).nilai));
+      const pilih = bisa[0] || g.kartuBisaDimainkan(p)[0];
+      if (pilih) await g.mainkan(p, pilih.i, bagian(pilih.c).warna === 'W' ? 'merah' : null);
+      else { await g.draw(p.jid); await g.pass(p.jid); }
+      await new Promise(r => setTimeout(r, 25));
+    }
+
+    const teks = out.filter(o => o.isi.text).map(o => String(o.isi.text));
+    const gambar = out.filter(o => o.isi.image).map(o => String(o.isi.caption || ''));
+    const main = teks.filter(t => / memainkan /.test(t));
+
+    cek('setiap langkah muncul sebagai pesan di grup', main.length >= 4, main.length + ' pesan "memainkan"');
+    cek('pesan langkah menyebut keadaan meja', main.every(t => /🎴 Meja:/.test(t)), main[0] ? main[0].split('\n')[0] : '-');
+    cek('pesan langkah menyebut giliran berikutnya', main.every(t => /🎯 Giliran:/.test(t)));
+    cek('pesan langkah menyebut sisa kartu semua pemain', main.every(t => /kartu(\s|$|\*)/.test(t.split('🎯')[1] || '')), 'ada daftar sisa kartu');
+    cek('efek (+n/skip) menempel di pesan yang sama, bukan pesan terpisah',
+      teks.filter(t => /kena \*\+|SKIP|ditempel|UNO!/.test(t)).every(t => / memainkan |FLIP/.test(t)),
+      teks.filter(t => /kena \*\+/.test(t)).length + ' pesan efek');
+    /* dedupe: tangan yang isinya sama tidak boleh dikirim 2x (dulu bisa dobel) */
+    if (process.env.DBG) out.filter(o => o.isi.image).forEach((o, i) => console.log('   IMG' + (i + 1), String(o.isi.caption || '').split('\n')[0].slice(0, 70)));
+    const gA = out.filter(o => o.isi.image).length;
+    g.players[0]._tanganTerakhir = null;
+    await g.kirimTangan(g.players[0]);
+    await g.kirimTangan(g.players[0]);
+    const gB = out.filter(o => o.isi.image).length - gA;
+    cek('gambar tangan tidak dikirim dobel (tangan sama = 1 gambar)', gB === 1, gB + ' gambar dari 2 panggilan');
+    cek('gambar tangan hanya untuk pemain manusia', gambar.every(c => !/Bot/i.test(c)), gambar.length + ' gambar tangan');
+    cek('kartu angka tampil sebagai angka (bukan +n)', cardText('Y6') === '🟡6' && cardText('R2') === '🔴2' && cardText('GD5') === '🟢+5', cardText('Y6') + ' / ' + cardText('R2') + ' / ' + cardText('GD5'));
+    cek('angka 6 & 2 tidak lagi menempel kartu ke lawan', drawValue('Y6') === 0 && drawValue('R2') === 0 && drawValue('RD2') === 2 && drawValue('GD5') === 5);
+
+    /* pengingat: giliran tertahan di pemain manusia -> grup tidak boleh sepi */
+    g.batal();
+    await new Promise(r => setTimeout(r, 20));
+
+    /* pemain berhenti menjawab: grup tidak boleh diam tanpa kabar */
+    const out2 = [];
+    const sock2 = { user: { id: 'bot@s.whatsapp.net' }, sendMessage: async (j, isi) => { out2.push({ j, isi }); return { key: { id: 'x' } }; }, relayMessage: async () => 'r' };
+    const gDiam = new UnoGame('diam@g.us', 'classic', sock2, { bot: 0, tunda: 1e9, jedaIngat: 30 });
+    gDiam.join('628111@s.whatsapp.net', 'Eyan');
+    gDiam.join('628222@s.whatsapp.net', 'Teman');
+    await gDiam.begin();
+    gDiam.current = gDiam.players[0];
+    out2.length = 0;
+    gDiam.jadwalkanIngat();
+    await new Promise(r => setTimeout(r, 200));
+    const tegur = out2.filter(o => /Masih menunggu giliran/.test(String(o.isi.text || '')));
+    cek('grup diberi tahu kalau giliran tertahan (tidak sepi)', tegur.length >= 1, tegur.length + ' teguran');
+    cek('teguran menyebut nama pemain yang ditunggu', tegur.length >= 1 && /Eyan/.test(String(tegur[0].isi.text)), tegur[0] ? String(tegur[0].isi.text).split('\n')[0].slice(0, 60) : '-');
+    cek('teguran tidak lebih dari 2x (tidak spam)', tegur.length <= 2, tegur.length + ' teguran');
+    gDiam.batal();
+    await new Promise(r => setTimeout(r, 20));
+    await new Promise(r => setTimeout(r, 20));
+
+    /* WF (wild flip) wajib pilih warna, sama seperti wild lain */
+    const g2 = new UnoGame('grp2@g.us', 'flip', sockG, { bot: 0, tunda: 2 });
+    g2.join('628111@s.whatsapp.net', 'Eyan');
+    g2.join('628222@s.whatsapp.net', 'Teman');
+    await g2.begin();
+    g2.current = g2.players[0];
+    g2.discard = ['R5'];
+    g2.currentColor = 'R';
+    g2.pendingDraw = 0;
+    g2.pendingWild = null;
+    g2.players[0].hand = ['WF', 'R3'];
+    await g2.mainkan(g2.players[0], 0, null);
+    cek('wild FLIP (WF) menunggu warna dulu', !!g2.pendingWild && g2.currentColor === 'R', 'currentColor=' + g2.currentColor);
+    cek('wild FLIP belum masuk meja sebelum warna dipilih', g2.discard[g2.discard.length - 1] === 'R5');
+    await g2.warna(g2.players[0].jid, 'merah');
+    cek('warna wild FLIP dipakai setelah dipilih', g2.currentColor === 'T' && g2.side === 'dark', 'currentColor=' + g2.currentColor + ' side=' + g2.side);
+
+    /* selama warna belum dipilih, kartu lain / draw / pass tidak boleh jalan */
+    const g3 = new UnoGame('grp3@g.us', 'classic', sockG, { bot: 0, tunda: 1e9 });
+    g3.join('628111@s.whatsapp.net', 'Eyan');
+    g3.join('628222@s.whatsapp.net', 'Teman');
+    await g3.begin();
+    g3.current = g3.players[0];
+    g3.discard = ['R5'];
+    g3.currentColor = 'R';
+    g3.pendingDraw = 0;
+    g3.pendingWild = null;
+    g3.players[0].hand = ['W', 'R1', 'G9'];
+    await g3.play(g3.players[0].jid, ['1']);
+    const tanganSaatNunggu = g3.players[0].hand.join(',');
+    await g3.play(g3.players[0].jid, ['2']);
+    await g3.draw(g3.players[0].jid);
+    await g3.pass(g3.players[0].jid);
+    cek('warna belum dipilih: kartu lain / draw / pass ditolak', g3.players[0].hand.join(',') === tanganSaatNunggu, g3.players[0].hand.join(','));
+    cek('warna belum dipilih: kartu meja tidak berubah', g3.discard[g3.discard.length - 1] === 'R5');
+    g3.batal();
   }
 
 

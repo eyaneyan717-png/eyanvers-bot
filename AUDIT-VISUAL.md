@@ -20,6 +20,13 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
 | Menu pion Ludo | judul baris `Pion 1 📍 kotak [object Object]` (mencetak objek pion, bukan posisinya) + 31 karakter (batas 24) | `Pion 1 • kotak 12` / `• markas` / `• rumah +2` / `• sampai` |
 | Papan catur | sorotan langkah terakhir **tidak pernah muncul** (`moves[].from` sudah berupa indeks tapi dilewatkan ke `sqToIdx` yang hanya menerima "e2" → -1) | sorotan hijau tampil di kotak asal & tujuan langkah terakhir |
 
+| Info di grup | saat permainan jalan grup hampir tanpa kabar: efek terkirim **sebelum** "X memainkan ...", gambar tangan bisa terkirim 2x, dan kalau giliran tertahan di pemain manusia grup **diam selamanya** | satu pesan per langkah: `X memainkan <kartu>` + efek (kena +n / SKIP SEMUA / UNO!) + `🎴 Meja / 🎯 Giliran / sisa kartu semua pemain`; gambar tangan hanya untuk pemain yang sedang giliran dan tidak dobel; bot menegur **maks 2x** lalu diam |
+| Kartu angka vs serang | kode `R2`/`Y6` dipakai untuk angka **sekaligus** kartu serang, jadi kartu kuning 6 tampil `+6` dan benar-benar menempel +6 ke lawan | kartu serang selalu berawalan `D` (`RD2`, `GD5`, `YD6`, `BD10`, `W4`); angka 2/5/6 tetap angka, `drawValue` angka = 0 |
+| Wild FLIP (WF) | satu-satunya wild yang **tidak** minta warna (warnanya dipaksa `FLIP_PAIR`), jadi terlihat seperti "wild langsung dapat warna" | semua wild (`W`, `W4`, `WF`, `WD6`, `WD10`) wajib pilih warna; selagi belum dipilih, main kartu lain / draw / pass ditolak |
+| Bot main wild | bot memilih warna acak/merah terus; `pendingWild` milik bot tidak pernah dibersihkan sehingga bisa mengunci giliran | bot memilih warna terbanyak di tangannya, dan `pendingWild` hanya dipasang untuk pemain manusia |
+| Ambil kartu | pesan menyebut **kartu apa** yang didapat (bocor ke lawan di grup) dan gambar tangan dikirim tiap ambil | pesan hanya bilang "kartunya bisa dimainkan"; gambar tangan hanya kalau kartu itu memang bisa dimainkan |
+| No mercy | kalau tumpukan habis & tidak ada kartu bisa dimainkan, bot menarik 0 kartu berulang (game tidak pernah selesai) | game ditutup otomatis, pemenang = pemegang kartu paling sedikit |
+
 ## Yang benar-benar diuji
 
 1. Render PNG: Ludo 1200x1630 (125 KB), Ular Tangga 1200x1583 (237 KB),
@@ -36,6 +43,12 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
    tujuan), dan `uno privasi dm` tidak membocorkan gambar ke grup.
 7. Wild: kartu wild **tidak** dicat merah (piksel area kartu diukur), poll
    warna berisi 4 warna, dan status menyebut "belum dipilih".
+8. Info grup (`audit-uno.js` bagian 10): tiap langkah = 1 pesan berisi
+   "memainkan" + keadaan meja + giliran + sisa kartu semua pemain; efek +n/
+   SKIP/UNO selalu menempel di pesan yang sama (tidak pernah berdiri sendiri);
+   tangan yang isinya sama hanya dikirim 1 gambar; bot menegur 1–2x kalau
+   giliran tertahan (tidak spam); wild FLIP menunggu warna; selama menunggu
+   warna kartu lain/draw/pass ditolak; kartu angka tidak menempel kartu.
 
 ## Batas
 
