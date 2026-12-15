@@ -12,6 +12,20 @@ async function getMedia(m) {
   return { buf, type };
 }
 
+async function getAudioMedia(m) {
+  const quoted = !!m.quoted;
+  const type = quoted ? m.quoted.type : m.type;
+  const content = quoted ? (m.quoted.content || {}) : (m.content || {});
+  const mimetype = String(content.mimetype || (quoted ? '' : m.mimetype) || '').toLowerCase();
+  const fileName = String(content.fileName || content.filename || '').toLowerCase();
+  const audioByType = /audio|ptt|voice/i.test(String(type || ''));
+  const audioByMime = /^audio\//i.test(mimetype);
+  const audioByName = /\.(mp3|m4a|ogg|opus|wav|aac|webm|flac|3gp)$/i.test(fileName);
+  if (!audioByType && !audioByMime && !audioByName) return null;
+  const buf = quoted ? await m.quoted.download() : await m.download();
+  return { buf, type, mimetype, fileName };
+}
+
 
 /* ---- deteksi apakah video punya trek audio ---- */
 async function adaSuara(buf) {
@@ -48,7 +62,7 @@ module.exports = {
       alias: ['sticker', 'stiker', 'stik'],
       async run({ sock, m }) {
         const media = await getMedia(m);
-        if (!media) return m.reply(`Kirim atau reply foto/video dengan caption *${cfg.prefix[0]}s*\n\n💡 Fitur lain: *${cfg.prefix[0]}saudio* (stiker video bersuara!)`);
+        if (!media) return m.reply(`Kirim atau reply foto/video dengan caption *${cfg.prefix[0]}s*\n\n💡 Fitur audio: *${cfg.prefix[0]}saudio* (dari video bersuara) atau *${cfg.prefix[0]}stcaudio* (dari audio/voice note).`);
         await m.react('🎨');
         try {
           if (/image/.test(media.type)) {
@@ -95,7 +109,7 @@ module.exports = {
         const media = await getMedia(m);
         if (!media || !/video/.test(media.type)) {
           return m.reply(`🔊 *STIKER VIDEO BERSUARA*\n\nKirim/reply video (yang ada suaranya!) dengan caption *${cfg.prefix[0]}saudio*\n\n` +
-            `Hasil:\n🎬 Video stiker 512px *dengan suara*\n🎨 Plus stiker animasi webp\n⏱️ Maksimal 10 detik`);
+            `Hasil:\n🎬 Video stiker 512px *dengan suara*\n🎨 Plus stiker animasi webp\n⏱️ Maksimal 10 detik\n\nKalau inputmu *audio/voice note saja*, gunakan *${cfg.prefix[0]}stcaudio*.`);
         }
         await m.react('⭐');
         try {
@@ -135,6 +149,35 @@ module.exports = {
           await sock.sendMessage(m.chat, { sticker: webp, ...metaStiker() }, { quoted: m.raw });
         } catch (e) {
           await m.reply('Gagal membuat stiker video+audio 😵 ' + e.message);
+        }
+      }
+    },
+
+    stcaudio: {
+      name: 'stcaudio', desc: '🔊 Buat stiker bersuara dari file audio atau voice note', usage: 'stcaudio (reply audio/voice note)',
+      async run({ sock, m }) {
+        let media;
+        try { media = await getAudioMedia(m); }
+        catch (_) { return m.reply('⚠️ Audio tidak bisa diunduh. Coba kirim ulang atau reply audio/voice note-nya.'); }
+        if (!media || !media.buf || !media.buf.length) {
+          return m.reply(`🔊 *STIKER DARI AUDIO / VOICE NOTE*\n\nReply sebuah file audio atau voice note dengan *${cfg.prefix[0]}stcaudio*, atau kirim audio sebagai pesan dengan caption *${cfg.prefix[0]}stcaudio*.\n\nBot membuat visualizer bawaan dan menempelkan suaranya ke stiker. Maksimal 10 detik.`);
+        }
+        if (media.buf.length > 20 * 1024 * 1024) return m.reply('⚠️ Audio terlalu besar (maksimal 20 MB).');
+        await m.react('🔊');
+        try {
+          const { kirimStikerAudioDariAudio } = require('../lib/stiker-audio');
+          const meta = metaStiker();
+          const hasil = await kirimStikerAudioDariAudio(sock, m.chat, media.buf, {
+            packname: meta.packname || cfg.botName,
+            author: meta.author || cfg.ownerName,
+            maxDetik: 10,
+            mimetype: media.mimetype || 'audio/ogg; codecs=opus',
+            fileName: media.fileName || ''
+          });
+          return m.reply(`🔊 *STIKER AUDIO BERHASIL DIBUAT!* ✅\n\nVisualizer audio sudah ditempel ke stiker.\n⏱️ ${hasil.detik} detik • ${Math.round(hasil.ogg / 1024)} KB audio`);
+        } catch (e) {
+          const pesan = String((e && e.message) || e).replace(/\s+/g, ' ').slice(0, 140);
+          return m.reply(`😵 Gagal membuat stiker audio: ${pesan}\n\nPastikan audio/voice note memiliki suara dan durasinya tidak terlalu panjang.`);
         }
       }
     },

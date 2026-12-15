@@ -80,7 +80,7 @@ const CATEGORY_META = {
   utama: { emoji: '🏠', title: 'MENU UTAMA', desc: 'Navigasi & info bot' },
   ai: { emoji: '🤖', title: 'AI & KECERDASAN', desc: 'Chat AI, roleplay, voice, translate' },
   game: { emoji: '🎮', title: 'GAME CENTER', desc: 'Kuis, game papan, RPG, battle & arena' },
-  sticker: { emoji: '🎨', title: 'STICKER LAB', desc: 'Sticker bersuara, brat 18 gaya, teks grafis, efek foto 31' },
+  sticker: { emoji: '🎨', title: 'STICKER LAB', desc: 'Stiker suara dari video/audio, brat 18 gaya, teks grafis, efek foto 31' },
   downloader: { emoji: '🌐', title: 'DOWNLOADER', desc: 'TikTok, IG, YouTube, Spotify' },
   tools: { emoji: '🛠️', title: 'MAKER & TOOLS', desc: 'Maker iOS (IQC/IQS/FakeGC/QRIS), utilitas, konverter, audio' },
   grup: { emoji: '👥', title: 'GRUP MANAGER', desc: 'Admin tools, anti-spam, welcome, absen' },
@@ -1327,7 +1327,7 @@ module.exports = {
           `┃ 👥 User terdaftar : ${num(Object.keys(d.users).length)}\n` +
           `┃ 🏘️ Grup aktif : ${num(Object.keys(d.groups).length)}\n` +
           `┗━━━━━━━━━━━━━━━━━━⊷\n\n` +
-          `*Fitur unggulan:*\n🎮 Game multiplayer (Werewolf, Siapa Spy)\n🎨 Sticker video+audio\n🤖 AI Eyan (asisten AI pribadi)\n📥 Downloader tanpa watermark\n📊 Level XP lintas game\n🕌 Adzan otomatis per grup`;
+          `*Fitur unggulan:*\n🎮 Game multiplayer (Werewolf, Siapa Spy)\n🎨 Stiker bersuara dari video/audio\n🤖 AI Eyan (asisten AI pribadi)\n📥 Downloader tanpa watermark\n📊 Level XP lintas game\n🕌 Adzan otomatis per grup`;
         const banner = loadBanner('info');
         const okKrm = await kirimBanner(sock, m, 'info', text);
         if (!okKrm) await m.reply(text);
