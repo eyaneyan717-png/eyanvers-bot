@@ -544,6 +544,24 @@ module.exports = {
       }
     },
 
+    gamehtml: {
+      name: 'gamehtml', desc: '🕹️ Arcade HTML offline — Tap Flight, Puzzle 8, Memory Match (dokumen WhatsApp)', usage: 'gamehtml',
+      async run({ sock, m }) {
+        const fs = require('fs');
+        const path = require('path');
+        const file = path.join(__dirname, '..', 'assets', 'games', 'eyanvers-arcade.html');
+        let html;
+        try { html = fs.readFileSync(file); }
+        catch (_) { return m.reply('😵 File arcade HTML belum tersedia. Coba perbarui bot terlebih dahulu.'); }
+        return sock.sendMessage(m.chat, {
+          document: html,
+          mimetype: 'text/html',
+          fileName: 'Eyanvers-Arcade.html',
+          caption: '🕹️ *EYΛNVERS ARCADE — WHATSAPP EDITION*\n\nBuka dokumen HTML ini di WhatsApp untuk memainkan Tap Flight, Puzzle 8, dan Memory Match. File mandiri tanpa link website atau aset eksternal.\n\nℹ️ Skor hanya lokal untuk hiburan, tidak masuk ke saldo bot.'
+        }, { quoted: m.raw });
+      }
+    },
+
     gamecenter: {
       name: 'gamecenter', desc: '🎮 Game Center — semua game interaktif, ketuk untuk main!', usage: 'gamecenter',
       alias: ['games', 'maingame'],
@@ -587,9 +605,13 @@ module.exports = {
           { title: '🌍 Tebak Ibu Kota', description: 'Geografi dunia', id: `${cfg.prefix[0]}ibukota` },
           { title: '🔀 Anagram', description: 'Susun huruf acak', id: `${cfg.prefix[0]}anagram` }
         ];
+        // Game visual yang lebih cocok memakai papan/touch UI daripada balas teks.
+        const htmlArcade = [
+          { title: '🕹️ Arcade HTML — buka di WhatsApp', description: 'Tap Flight • Puzzle 8 • Memory Match', id: `${cfg.prefix[0]}gamehtml` }
+        ];
         // ===== SEMUA GAME dari registry (110+) — otomatis, tidak pernah ketinggalan =====
         const registry = [...new Map([...require('./index').values()].map(c => [c.name, c])).values()];
-        const SUDAH = new Set([...kuis, ...seru, ...papan].map(r => r.id.replace(/^[.!#/]/, '').split(' ')[0]));
+        const SUDAH = new Set([...kuis, ...seru, ...papan, ...htmlArcade].map(r => r.id.replace(/^[.!#/]/, '').split(' ')[0]));
         const sisa = registry
           .filter(c => c.category === 'game' && !c.hidden && !SUDAH.has(c.name) && c.name !== 'gamecenter' && c.name !== 'join' && c.name !== 'stopgame')
           .sort((a, b) => a.name.localeCompare(b.name))
@@ -611,13 +633,14 @@ module.exports = {
         }
         return panel.sendInteractive(sock, m.chat, {
           title: '🎮 GAME CENTER — EYANVERS',
-          text: `*${kuis.length + seru.length + papan.length + semua.length} game siap main!* Ketuk untuk mulai 👇\n\n` +
-            `🧠 Kuis: ${kuis.length} • 🎉 Seru: ${seru.length} • 🎲 Papan: ${papan.length} • 🕹️ Lainnya: ${semua.length}\n` +
+          text: `*${kuis.length + seru.length + papan.length + htmlArcade.length + semua.length} game siap main!* Ketuk untuk mulai 👇\n\n` +
+            `🧠 Kuis: ${kuis.length} • 🎉 Seru: ${seru.length} • 🎲 Papan: ${papan.length} • 🕹️ HTML: ${htmlArcade.length} • Lainnya: ${semua.length}\n` +
             (semua.length > MAKS_SECTION * 10 ? `_Sisanya ketik *.menu game* untuk daftar penuh._` : ''),
           buttons: [
             { type: 'select', title: '🧠 Game Kuis', rows: kuis },
             { type: 'select', title: '🎉 Game Seru', rows: seru },
             { type: 'select', title: '🎲 Game Papan & Multiplayer', rows: papan },
+            { type: 'select', title: '🕹️ Game HTML — buka di WhatsApp', rows: htmlArcade },
             ...sections,
             { id: `${cfg.prefix[0]}balance`, text: '💳 Saldo' }
           ]
