@@ -40,7 +40,9 @@ const cek = (nama, ok, ket) => {
   };
   const mk = (chatId) => ({ chat: chatId, raw: { key: { id: 'cmd-html' } }, reply: async () => {} });
   const chatUji = '120363000000000000@g.us';
-  await cmd.run({ sock: sockInline, m: mk(chatUji) });
+  const balasanInline = [];
+  const mInline = { chat: chatUji, raw: { key: { id: 'cmd-html' } }, reply: async (t) => { balasanInline.push(String(t)); } };
+  await cmd.run({ sock: sockInline, m: mInline });
   const kirim = relay.find(x => x.message);
   const rr = kirim && kirim.message.botForwardedMessage && kirim.message.botForwardedMessage.message.richResponseMessage;
   cek('game dikirim lewat relay richResponse (bukan dokumen)', !!rr && !relay.some(x => x.dokumen), kirim && Object.keys(kirim.message).join(','));
@@ -75,6 +77,8 @@ const cek = (nama, ok, ket) => {
   const dok = relay2.find(x => x.content && x.content.document);
   cek('cadangan: kirim dokumen .html kalau inline ditolak', !!dok && dok.content.mimetype === 'text/html' && /\.html$/i.test(dok.content.fileName || ''));
   cek('cadangan tetap membawa caption info skor lokal', !!dok && /tidak masuk ke saldo/i.test(dok.content.caption || ''));
+  cek('keterangan "Diteruskan" ada di caption cadangan', !!dok && /Diteruskan/i.test(dok.content.caption || ''));
+  cek('keterangan "Diteruskan" ikut dikirim setelah kartu inline', balasanInline.some(t => /Diteruskan/i.test(t)), balasanInline.length + ' pesan teks');
 
   console.log('\n== 3. GAME CENTER: SATU KATALOG UTUH ==');
   const panel = require('./lib/panel');
@@ -110,6 +114,7 @@ const cek = (nama, ok, ket) => {
   cek('Sonic & game papan tertulis di katalog', ['sonic','ttt','chess','ludo','ut','uno'].every(n => katalog.includes('*' + cfg.prefix[0] + n + '*')));
   cek('katalog mengarahkan pencarian .gamecenter <kata>', katalog.includes(cfg.prefix[0] + 'gamecenter <kata>'));
   cek('tidak menautkan ke situs luar', !/https?:\/\//i.test(gabung));
+  cek('Game Center menjelaskan label "Diteruskan"', /Diteruskan/i.test(String(panelData && panelData.text)));
   const balasanCari = [];
   let panelCari = 0;
   panel.sendInteractive = async () => { panelCari++; return { mock: true }; };

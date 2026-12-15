@@ -560,10 +560,16 @@ module.exports = {
           title: 'EYΛNVERS ARCADE',
           namaFile: 'Eyanvers-Arcade.html',
           quoted: m.raw,
-          caption: '🕹️ *EYΛNVERS ARCADE — WHATSAPP EDITION*\n\nBuka dokumen ini di browser untuk memainkan Tap Flight, Puzzle 8, dan Memory Match. File mandiri tanpa link atau aset eksternal.\n\nℹ️ Skor hanya lokal untuk hiburan, tidak masuk ke saldo bot.'
+          caption: '🕹️ *EYΛNVERS ARCADE — WHATSAPP EDITION*\n\nBuka dokumen ini di browser untuk memainkan Tap Flight, Puzzle 8, dan Memory Match. File mandiri tanpa link atau aset eksternal.\n\n' +
+            hg.CATATAN_DITERUSKAN + '\n\nℹ️ Skor hanya lokal untuk hiburan, tidak masuk ke saldo bot.'
         });
         if (hasil.cara === 'gagal') {
           return m.reply('😵 Arcade gagal dikirim. Coba lagi sebentar lagi atau perbarui WhatsApp-mu.');
+        }
+        // Kartu inline tidak punya caption, jadi keterangan "Diteruskan" dikirim
+        // sebagai teks pendamping. Matikan dengan env GAME_TANPA_CATATAN=1.
+        if (hasil.cara === 'inline' && process.env.GAME_TANPA_CATATAN !== '1') {
+          await m.reply(hg.CATATAN_DITERUSKAN).catch(() => {});
         }
         return hasil;
       }
@@ -707,6 +713,7 @@ ${isiPesan}`);
             `🕹️ HTML Arcade (*${prefix}gamehtml*) dimainkan langsung di chat — tanpa unduh.\n` +
             `♟️ Papan: *${prefix}ttt*, *${prefix}chess*, *${prefix}ludo*, *${prefix}ut*, *${prefix}uno*.\n` +
             `🏃 Sonic: *${prefix}sonic* • 💳 Saldo: *${prefix}balance*.\n\n` +
+            `ℹ️ Pesan bot (termasuk kartu game) bisa tampil dengan label *Diteruskan*. Itu jalur pengiriman bot, bukan pesan yang diteruskan orang lain.\n\n` +
             `Ketuk game unggulan di bawah, atau ketik perintah dari daftar.`,
           buttons: [{ type: 'select', title: '🎮 Game Center', rows: homeRows }]
         }, m.raw);
