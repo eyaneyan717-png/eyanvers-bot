@@ -84,6 +84,8 @@ Saluran resmi sudah dipasang — pengguna bisa ikut lewat satu perintah:
 | `.changelog` | info update bot (terbaru di atas; `.changelog semua` = semua riwayat) |
 | `.postupdate` | *(owner)* kirim catatan update terbaru ke saluran |
 | `.tambahupdate Judul \| isi` | *(owner)* catat update baru ke `UPDATE-BOT.md` |
+| `.autopost on/off` | *(owner)* kirim otomatis setiap ada catatan update baru |
+| `.statistiksaluran` | *(owner)* pengikut, selisih harian, puncak, grafik 7 hari |
 
 Link saluran default: <https://whatsapp.com/channel/0029VbDnk99Au3aVk9sici03>
 (bisa diganti lewat `CHANNEL_LINK` di `.env`). Detail: **`SALURAN-UPDATE.md`**.

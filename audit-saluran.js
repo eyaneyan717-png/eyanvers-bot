@@ -233,6 +233,137 @@ function buatM({ sender = A, chat = GRUP, isOwner = false, arg = '', args = [] }
     cek('menu punya tombol BUKA SALURAN', /BUKA SALURAN/.test(sumberMenu));
   }
 
+  /* ================= 11. AUTO-POST UPDATE ================= */
+  console.log('\n== 11. AUTO-POST CATATAN UPDATE ==');
+  {
+    const cmdAuto = reg.get('autopost');
+    cek('`.autopost` terdaftar (owner)', !!cmdAuto);
+    const tmp = path.join(os.tmpdir(), 'autopost-' + Date.now() + '.md');
+    fs.copyFileSync(path.join(__dirname, 'UPDATE-BOT.md'), tmp);
+    const asli = cfg.update.file;
+    cfg.update.file = tmp;
+
+    sal.setAutoPost(false);
+    cek('auto-post default MATI (env UPDATE_AUTOPOST=false)', sal.autoPost() === false);
+
+    const bukanOwner = buatM({ sender: B, isOwner: false });
+    await cmdAuto.run({ m: bukanOwner.m, args: ['on'] });
+    cek('.autopost oleh non-owner ditolak', /owner/i.test(bukanOwner.balas.join('\n')));
+    cek('non-owner tidak bisa menyalakan auto-post', sal.autoPost() === false);
+
+    const owner = buatM({ sender: A, isOwner: true });
+    await cmdAuto.run({ sock: {}, m: owner.m, args: [] });
+    cek('`.autopost` tanpa argumen -> panduan + status', /AUTO-POST/i.test(owner.balas.join('\n')), owner.balas[0].split('\n')[0]);
+
+    await cmdAuto.run({ sock: {}, m: owner.m, args: ['on'] });
+    cek('owner bisa menyalakan auto-post', sal.autoPost() === true && /AKTIF/.test(owner.balas.join('\n')));
+
+    /* .tambahupdate saat auto-post ON -> langsung terkirim ke JID saluran */
+    const kirim = [];
+    const sock = { sendMessage: async (jid, isi) => { kirim.push({ jid, teks: (isi && isi.text) || '' }); return {}; } };
+    const tambah = buatM({ sender: A, isOwner: true });
+    await cmdTambah.run({ sock, m: tambah.m, arg: 'Auto-post uji | Entri ini harus terkirim otomatis.' });
+    cek('auto-post mengirim tepat 1 pesan ke saluran', kirim.length === 1, kirim.length + ' pesan');
+    cek('tujuan auto-post = JID saluran', kirim[0] && /@newsletter$/.test(kirim[0].jid), kirim[0] && kirim[0].jid);
+    cek('isi auto-post memuat judul + link',
+      kirim[0] && /Auto-post uji/.test(kirim[0].teks) && kirim[0].teks.includes(LINK));
+    cek('owner diberi tahu auto-post berhasil', /Auto-post berhasil/i.test(tambah.balas.join('\n')),
+      tambah.balas[0].split('\n').slice(-1)[0]);
+
+    /* auto-post OFF -> tidak kirim, tapi diarahkan ke .postupdate */
+    await cmdAuto.run({ sock: {}, m: owner.m, args: ['off'] });
+    kirim.length = 0;
+    const tambah2 = buatM({ sender: A, isOwner: true });
+    await cmdTambah.run({ sock, m: tambah2.m, arg: 'Tanpa auto-post | Disimpan saja.' });
+    cek('auto-post MATI -> tidak ada pesan terkirim', kirim.length === 0, kirim.length + ' pesan');
+    cek('auto-post MATI -> diarahkan ke .postupdate', /postupdate/i.test(tambah2.balas.join('\n')));
+
+    /* auto-post ON tapi gagal kirim -> catatan tetap tersimpan & dijelaskan */
+    sal.setAutoPost(true);
+    const sockGagal = { sendMessage: async () => { throw new Error('bukan admin'); } };
+    const tambah3 = buatM({ sender: A, isOwner: true });
+    await cmdTambah.run({ sock: sockGagal, m: tambah3.m, arg: 'Gagal kirim | Tetap tersimpan.' });
+    cek('auto-post gagal -> dijelaskan, catatan tetap ada',
+      /Auto-post gagal/i.test(tambah3.balas.join('\n')) &&
+      sal.entriUpdate().some(e => /Gagal kirim/.test(e.judul)), tambah3.balas[0].split('\n').slice(-2)[0]);
+
+    sal.setAutoPost(false);
+    cfg.update.file = asli;
+    try { fs.unlinkSync(tmp); } catch (_) {}
+  }
+
+  /* ================= 12. STATISTIK PENGIKUT ================= */
+  console.log('\n== 12. STATISTIK PENGIKUT SALURAN ==');
+  {
+    const cmdStat = reg.get('statistiksaluran');
+    cek('`.statistiksaluran` terdaftar', !!cmdStat);
+    cek('helper statistik ada', ['catatPengikut', 'statistik', 'teksStatistik', 'kirimUpdate'].every(f => typeof sal[f] === 'function'));
+
+    const hariIni = sal.hariIni();
+    const kemarin = sal.hariIni(new Date(Date.now() - 86400000));
+    /* mulai bersih */
+    sal.simpanMeta({ statistik: {}, pengikut: 0 });
+    sal.catatPengikut(1000);
+    sal.catatPengikut(980);          // angka lebih kecil di hari yang sama -> pakai terbesar
+    const st1 = sal.statistik();
+    cek('catat pengikut hari ini', st1.hariIni === 1000, st1.hariIni);
+    cek('nilai terbesar hari itu yang dipakai', st1.hariIni === 1000, 'nilai: ' + st1.hariIni);
+    cek('kemarin masih kosong -> tidak menipu', st1.kemarin === null, st1.kemarin);
+    cek('grafik 7 hari', st1.grafik.length === 7, st1.grafik.length + ' titik');
+    cek('hari kosong ditandai · bukan 0', st1.grafik[0].bar === '·', st1.grafik[0].bar);
+
+    /* simulasi kemarin 900 -> delta +100 */
+    sal.simpanMeta({ statistik: { [kemarin]: 900, [hariIni]: 1000 } });
+    const st2 = sal.statistik();
+    cek('selisih harian dihitung (+100)', st2.delta === 100, st2.delta);
+    const teks = sal.teksStatistik();
+    cek('laporan memuat jumlah pengikut', /1\.000/.test(teks), (teks.match(/Pengikut terakhir.*/) || [''])[0]);
+    cek('laporan memuat tanda kenaikan (+100)', /\+100/.test(teks));
+    cek('laporan memuat grafik 7 hari', (teks.match(/`\d{2}-\d{2}`/g) || []).length === 7);
+    cek('laporan memuat puncak pengikut', /Tertinggi/.test(teks));
+
+    /* angka tidak bisa dibaca dari WhatsApp -> null, bukan 0 */
+    const tanpaSock = await sal.pengikut({});
+    cek('pengikut() aman bila soket tidak mendukung', tanpaSock === null, tanpaSock);
+    const jml = await sal.pengikut({ newsletterSubscribers: async () => ({ subscribers: 1500 }) });
+    cek('pengikut() membaca angka dari WhatsApp', jml === 1500, jml);
+    sal.catatPengikut(jml);
+    cek('angka dari WhatsApp ikut tercatat', sal.statistik().hariIni === 1500, sal.statistik().hariIni);
+
+    /* pemangkasan riwayat > 90 hari */
+    const banyak = {};
+    for (let i = 0; i < 95; i++) banyak[sal.hariIni(new Date(Date.now() - i * 86400000))] = 500 + i;
+    sal.simpanMeta({ statistik: banyak });
+    sal.catatPengikut(1600);
+    cek('riwayat dibatasi 90 hari', Object.keys(sal.meta().statistik).length === 90,
+      Object.keys(sal.meta().statistik).length + ' hari');
+
+    const bukanOwner = buatM({ sender: B, isOwner: false });
+    await cmdStat.run({ sock: {}, m: bukanOwner.m, args: [] });
+    cek('.statistiksaluran oleh non-owner ditolak', /owner/i.test(bukanOwner.balas.join('\n')));
+
+    const owner = buatM({ sender: A, isOwner: true });
+    await cmdStat.run({ sock: {}, m: owner.m, args: [] });
+    cek('owner dapat laporan statistik', /STATISTIK SALURAN/i.test(owner.balas.join('\n')), owner.balas[0].split('\n')[0]);
+
+    const ownerCek = buatM({ sender: A, isOwner: true });
+    await cmdStat.run({ sock: { newsletterSubscribers: async () => ({ subscribers: 1777 }) }, m: ownerCek.m, args: ['cek'] });
+    cek('`.statistiksaluran cek` membaca angka terbaru', /1\.777/.test(ownerCek.balas.join('\n')),
+      (ownerCek.balas.join('\n').match(/Hari ini.*/) || [''])[0]);
+
+    const gagalCek = buatM({ sender: A, isOwner: true });
+    await cmdStat.run({ sock: { newsletterSubscribers: async () => { throw new Error('offline'); } }, m: gagalCek.m, args: ['cek'] });
+    cek('gagal baca angka -> dijelaskan (bukan error bot)', /tidak bisa dibaca/i.test(gagalCek.balas.join('\n')),
+      gagalCek.balas[0].split('\n')[0]);
+
+    /* .infosaluran ikut mencatat statistik harian */
+    sal.simpanMeta({ statistik: {} });
+    const info = buatM({ sender: B });
+    await cmdInfo.run({ sock: { newsletterSubscribers: async () => ({ subscribers: 4321 }) }, m: info.m, args: [] });
+    cek('.infosaluran mencatat statistik harian', sal.statistik().hariIni === 4321, sal.statistik().hariIni);
+    cek('.infosaluran menampilkan angka pengikut', /4\.321/.test(info.balas.join('\n')));
+  }
+
   console.log(gagal === 0 ? '\n✅ SEMUA LULUS\n' : `\n❌ ${gagal} CEK GAGAL\n`);
   process.exit(gagal === 0 ? 0 : 1);
 })();

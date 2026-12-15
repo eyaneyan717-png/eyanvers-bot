@@ -32,6 +32,9 @@ Sudah otomatis juga di tempat lain:
 | `.postupdate` | Kirim catatan update **terbaru** ke saluran |
 | `.postupdate 2` | Kirim entri ke-2 |
 | `.tambahupdate Judul \| isi` | Tambah catatan update baru ke `UPDATE-BOT.md` |
+| `.autopost on` / `off` | Kirim otomatis tiap `.tambahupdate` (default ikut `UPDATE_AUTOPOST`) |
+| `.statistiksaluran` | Pengikut terakhir, hari ini, kemarin, selisih, puncak, grafik 7 hari |
+| `.statistiksaluran cek` | Baca angka terbaru dari WhatsApp lalu catat |
 
 Contoh:
 
@@ -75,10 +78,46 @@ Kalau belum, bot akan menjawab dengan penjelasan, bukan diam.
 Semua dibaca lewat satu modul: **`lib/saluran.js`** (`link/kode/jid/nama/siap/
 pengikut/entriUpdate/teksChangelog/tambahUpdate`).
 
-## 5. Bukti audit
+## 5. Auto-post update
 
 ```
-AUDIT_MODE=1 node audit-saluran.js    -> 51 cek, SEMUA LULUS
+.autopost on          -> setiap .tambahupdate langsung terkirim ke saluran
+.autopost off         -> simpan dulu, kirim manual pakai .postupdate
+.autopost             -> lihat status
+```
+
+- Status disimpan di database (menimpa nilai `UPDATE_AUTOPOST` dari `.env`).
+- Kalau pengiriman gagal (bot belum jadi admin saluran), catatan **tetap
+  tersimpan** dan bot memberi tahu penyebabnya — bukan diam.
+- Tujuan kirim selalu **JID saluran** (`…@newsletter`), bukan link dan bukan
+  chat tempat perintah diketik.
+
+## 6. Statistik pengikut
+
+```
+.statistiksaluran          -> laporan lengkap
+.statistiksaluran cek      -> baca angka terbaru dari WhatsApp dulu
+```
+
+Isi laporan: pengikut terakhir, angka hari ini + selisih harian, kemarin,
+puncak tertinggi, jumlah hari tercatat, grafik 7 hari (bar `▁▂▃▄▅▆▇█`), dan
+berapa kali update sudah diposting.
+
+Cara pencatatannya:
+
+- **Tanpa cron.** Setiap kali bot membaca jumlah pengikut (`.infosaluran`,
+  `.statistiksaluran cek`), angka itu dicatat untuk tanggal hari itu.
+- Satu hari menyimpan **angka terbesar** yang pernah terbaca (supaya angka
+  turun sementara karena gangguan baca tidak merusak riwayat).
+- Riwayat disimpan maksimal **90 hari** terakhir di `database/db.json`
+  (`saluran.statistik`), bentuknya `{ "2026-12-10": 1234, … }`.
+- Kalau angka tidak bisa dibaca, yang disimpan bukan `0` — laporan menulis
+  `—` supaya tidak menipu.
+
+## 7. Bukti audit
+
+```
+AUDIT_MODE=1 node audit-saluran.js    -> 86 cek, SEMUA LULUS
 ```
 
 Yang diperiksa: link & JID saluran benar, helper lengkap, `UPDATE-BOT.md` terbaca
@@ -90,9 +129,18 @@ dijelaskan, `.tambahupdate` hanya owner & entri baru masuk paling atas tanpa
 menghapus entri lama, `.salurkan` lama tetap jalan, label "diteruskan" memakai JID
 asli (bug lama: diisi URL), dan menu tetap memuat link saluran.
 
-## 6. Kalau mau menambah update berikutnya
+Khusus auto-post & statistik: `.autopost` hanya owner (non-owner ditolak),
+auto-post mengirim **tepat 1 pesan** ke JID saluran dan isinya memuat judul +
+link, saat OFF tidak ada pesan & owner diarahkan ke `.postupdate`, saat gagal
+kirim catatan tetap tersimpan; `catatPengikut` menyimpan angka terbesar hari
+itu, hari kosong ditandai `·` (bukan 0), selisih harian dihitung benar
+(+100 pada uji), riwayat dipangkas di 90 hari, `.statistiksaluran` hanya owner,
+`cek` membaca angka baru, dan `.infosaluran` ikut mencatat statistik.
+
+## 8. Kalau mau menambah update berikutnya
 
 1. `.tambahupdate Judul | isi` dari WhatsApp (paling cepat), **atau** edit
    `UPDATE-BOT.md` langsung lalu commit.
 2. Cek dengan `.changelog`.
-3. Kirim ke pengikut: `.postupdate`.
+3. Kirim ke pengikut: `.postupdate` — atau nyalakan `.autopost on` supaya
+   otomatis sejak langkah 1.

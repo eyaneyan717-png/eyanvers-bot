@@ -4,6 +4,13 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — Auto-post update & statistik saluran
+
+- **Auto-post**: owner tinggal `.autopost on`, lalu setiap `.tambahupdate` langsung terkirim ke saluran. Matikan dengan `.autopost off`.
+- **Statistik saluran**: `.statistiksaluran` menampilkan pengikut terakhir, angka hari ini, kemarin, selisih harian, puncak, dan grafik 7 hari. `.statistiksaluran cek` membaca angka terbaru langsung dari WhatsApp.
+- Angka pengikut dicatat otomatis tiap hari (tanpa cron) setiap kali jumlahnya dibaca, disimpan 90 hari terakhir.
+- Kalau nomor bot belum jadi admin saluran, bot menjelaskan penyebabnya — catatan update tetap tersimpan.
+
 ## 2026-12-10 — Saluran resmi & info update
 
 - Saluran resmi bot: **EYANVERS • Eyan** — https://whatsapp.com/channel/0029VbDnk99Au3aVk9sici03
