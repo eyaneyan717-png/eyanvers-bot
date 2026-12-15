@@ -54,8 +54,12 @@ const diteruskan = {
       );
     }
     try {
+      // Teks yang diteruskan bisa memuat tag berupa LID -> rapikan dulu.
+      const tagMod = require('../lib/tag');
+      const rapi = await tagMod.rapikanTeksTag(sock, teks, m.mentionsMentah || [], m.mentions || []);
       await sock.sendMessage(m.chat, {
-        text: teks,
+        text: rapi.teks,
+        ...(rapi.mentions.length ? { mentions: rapi.mentions } : {}),
         contextInfo: {
           isForwarded: true,
           forwardingScore: 1,

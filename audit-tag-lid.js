@@ -93,7 +93,25 @@ const semuaMentions = (kirim, reply) => {
     cek(nama + ': teks tidak memuat angka acak 14+ digit', angkaPanjang.length === 0, angkaPanjang.slice(0, 3).join(',') || 'bersih');
   }
 
-  console.log('\n== 3. PERINTAH LAIN YANG MEN-TAG ==');
+  console.log('\n== 3. ADDPESAN DENGAN TAG ==');
+  {
+    const cmd = reg.get('addpesan');
+    cek('addpesan terdaftar', !!cmd);
+    if (cmd) {
+      const kirim = [];
+      const sock = buatSock(kirim);
+      // Owner men-tag orang: WhatsApp mengirim LID di teks + mentionedJid.
+      const m = buatM([]);
+      m.mentionsMentah = ['150000000000000002@lid'];
+      m.mentions = ['628444444444@s.whatsapp.net'];
+      await cmd.run({ sock, m, arg: 'Halo @150000000000000002 cek ini', args: ['Halo'], db: require('./lib/database'), cfg: require('./config') });
+      const isi = kirim[0] && kirim[0].isi;
+      cek('addpesan mengganti angka LID dengan nomor asli', !!isi && isi.text.includes('@628444444444') && !isi.text.includes('150000000000000002'), isi && isi.text);
+      cek('addpesan mengirim daftar mentions berisi nomor', !!isi && Array.isArray(isi.mentions) && isi.mentions.length === 1 && isi.mentions[0] === '628444444444@s.whatsapp.net', isi && String(isi.mentions));
+    }
+  }
+
+  console.log('\n== 4. PERINTAH LAIN YANG MEN-TAG ==');
   for (const nama of ['siapa', 'apakah', 'carimember']) {
     const cmd = reg.get(nama);
     if (!cmd) { cek(nama + ' terdaftar', false); continue; }
@@ -105,7 +123,7 @@ const semuaMentions = (kirim, reply) => {
     cek(nama + ': tidak men-tag LID', mentions.every(j => !String(j).endsWith('@lid')), mentions.join(',') || 'tanpa tag');
   }
 
-  console.log('\n== 4. ANTI-REGRESI POLA LAMA ==');
+  console.log('\n== 5. ANTI-REGRESI POLA LAMA ==');
   const fs = require('fs');
   const path = require('path');
   const file = ['commands/group.js', 'commands/batch11.js', 'commands/batch12.js', 'commands/fun.js', 'commands/zireku3.js', 'commands/lengkapi.js'];

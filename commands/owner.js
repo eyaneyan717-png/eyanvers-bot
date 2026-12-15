@@ -90,7 +90,17 @@ module.exports = {
         const teks = String(arg || '').trim();
         if (!teks) return m.reply(`📨 *KIRIM PESAN OWNER*\n\nTeks yang kamu tulis akan dikirim langsung oleh bot ke chat ini.\n\nContoh: *${cfg.prefix[0]}addpesan Halo semua, ada info penting!*`);
         if (teks.length > 4000) return m.reply('⚠️ Pesan terlalu panjang. Batas perintah ini 4.000 karakter.');
-        return sock.sendMessage(m.chat, { text: teks });
+        /* BUG YANG DIPERBAIKI — "tag di addpesan jadi nomor acak":
+           WhatsApp bisa mengirim tag sebagai LID (@<angka panjang>@lid), baik di
+           mentionedJid maupun di dalam teks. Dulu teks dikirim apa adanya tanpa
+           daftar mentions, sehingga yang muncul deretan angka acak.
+           Sekarang LID diterjemahkan ke nomor telepon dan mentions ikut dikirim. */
+        const tag = require('../lib/tag');
+        const rapi = await tag.rapikanTeksTag(sock, teks, m.mentionsMentah || [], m.mentions || []);
+        return sock.sendMessage(m.chat, {
+          text: rapi.teks,
+          ...(rapi.mentions.length ? { mentions: rapi.mentions } : {})
+        });
       }
     },
 

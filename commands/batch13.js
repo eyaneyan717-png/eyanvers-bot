@@ -435,7 +435,12 @@ module.exports = {
         if (!nomor || !teks) return m.reply(`💬 *CHAT PESAN*\n\nPakai: *${P()}chatpesan 628111 | Halo, ini bot*`);
         const jid = nomor.replace(/\D/g, '') + '@s.whatsapp.net';
         try {
-          await sock.sendMessage(jid, { text: teks });
+          const tagMod = require('../lib/tag');
+          const rapi = await tagMod.rapikanTeksTag(sock, teks, m.mentionsMentah || [], m.mentions || []);
+          await sock.sendMessage(jid, {
+            text: rapi.teks,
+            ...(rapi.mentions.length ? { mentions: rapi.mentions } : {})
+          });
           return m.reply(`✅ Pesan terkirim ke ${nomor.replace(/\D/g, '')}`);
         } catch (e) {
           return m.reply('⚠️ Gagal kirim: ' + e.message);
