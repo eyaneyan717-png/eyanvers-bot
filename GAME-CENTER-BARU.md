@@ -1,4 +1,4 @@
-# GAME CENTER BARU + UNO ATURAN RESMI (des 2026)
+# GAME CENTER BARU + UNO ATURAN RESMI + VARIAN FLIP & NO MERCY (des 2026)
 
 Permintaan pemilik bot: *"UNO tuh ampas — cari referensi yang pas, ganti/hapus
 UNO lama, semua Game Center kayaknya harus dicari referensi, hapus yang lama
@@ -11,6 +11,7 @@ kecuali kuis."* Ini yang dikerjakan.
 | Game Center | 177 perintah game (taruhan, arcade, RPG, kartu/papan lama) | **1 game baru (UNO) + 43 game kuis/kata/logika** |
 | Game lama | semuanya tampil di menu | **93 game dipensiunkan** (tidak dihapus) |
 | UNO | tombol/nomor indeks, aturan salah (stacking dianggap sah, +4 bebas, tanpa UNO call), bot terlalu pintar | **ditulis ulang**: aturan resmi Mattel, main lewat DM pakai *nama kartu*, bot 3 tingkat |
+| Varian UNO | tidak ada | **3 varian**: klasik 108 kartu, **FLIP!** 112 kartu dua sisi, **Show 'em NO MERCY** 168 kartu |
 
 Game yang dipensiunkan **tidak dihapus**: file + riwayat git tetap ada, hanya
 `hidden = true` (hilang dari menu/katalog) dan `pensiun = true` (kalau masih
@@ -76,10 +77,79 @@ Kartu **tidak pernah** dikirim ke grup — grup hanya menerima jalannya
 permainan (kartu pembuka, siapa main apa, warna aktif, sisa kartu semua
 pemain, giliran, dan siapa menang).
 
+## 3b. Varian: UNO FLIP! & Show 'em NO MERCY
+
+Pilih varian saat membuat lobby (boleh digabung dengan bot):
+
+```
+.uno start                 -> klasik 108 kartu
+.uno start flip            -> UNO FLIP! 112 kartu (Terang / Gelap)
+.uno start nomercy         -> UNO Show 'em NO MERCY 168 kartu
+.uno start flip bot 2      -> FLIP lawan 2 bot
+.uno start nomercy bot     -> No Mercy lawan 1 bot
+```
+
+### FLIP (instruction sheet UNO FLIP!)
+
+| | Sisi TERANG | Sisi GELAP |
+|---|---|---|
+| warna | merah / kuning / hijau / biru | **pink / teal / oranye / ungu** |
+| angka | 1-9 (2×) | 1-9 (2×) |
+| tarik | **Draw One** (2×/warna) | **Draw Five** (2×/warna) |
+| lewati | Skip (2×/warna) | **Skip Everyone** (2×/warna) |
+| balik | Reverse (2×/warna) | Reverse (2×/warna) |
+| khusus | **Flip** (2×/warna), Wild 4×, **Wild Draw Two** 4× | Flip (2×/warna), Wild 4×, **Wild Draw Color** 4× |
+
+- **Kartu FLIP membalik SEMUA kartu**: tumpukan buang, tumpukan sisa, dan
+  seluruh kartu di tangan semua pemain (kartu yang baru dimainkan tetap jadi
+  kartu teratas). Warna aktif tidak berubah.
+- **Wild Draw Two / Wild Draw Color hanya sah** kalau tangan tidak punya kartu
+  berwarna aktif (sama seperti aturan +4). Bot langsung menolak yang ilegal,
+  jadi tidak perlu challenge manual.
+- **Wild Draw Color**: pemain berikutnya menarik **terus** sampai dapat warna
+  yang dipilih (kartu wild tidak dihitung), lalu kehilangan giliran.
+- **Draw Five** hanya ada di sisi gelap; **Draw One** menggantikan +2.
+- Nama kartu ikut sisi: saat sisi gelap, warna ditampilkan sebagai
+  **pink / teal / oranye / ungu** (merah→pink, hijau→teal, kuning→oranye,
+  biru→ungu). Pemain boleh mengetik nama warna gelap itu, misalnya
+  `uno p pink draw five` atau `uno p teal skip semua` — hasilnya sama.
+
+### Show 'em NO MERCY (168 kartu, 2-6 pemain)
+
+Isi dek per warna (30): 0 (1×), 1-9 (2×), Skip (2×), Reverse (2×), **+2** (2×),
+**+4** (2×), **Buang Semua** (2×), **Skip Semua** (1×). Ditambah 48 kartu wild:
+**Wild** 8×, **Wild Reverse +4** 12×, **Wild +6** 12×, **Wild +10** 8×,
+**Wild Color Roulette** 8×.
+
+| Aturan | Perilaku di bot |
+|---|---|
+| **Stacking** | kartu tarik baru harus **≥ nilai kartu tarik terakhir** (`+2 ← +2/+4/+6/+10`, `+4 ← +4/+6/+10`, `+6 ← +6/+10`, `+10 ← +10`). Kartu **wild tarik** (Wild Reverse +4 / +6 / +10) boleh menumpuk di atas apa pun. Gagal menangkis = ambil **seluruh akumulasi**. |
+| **Mercy** | tangan mencapai **25 kartu = gugur** (dikeluarkan dari meja, tercatat di rekap). Pemenang = tangan habis **atau** lawan habis semua. |
+| **7** | wajib tukar tangan. Tanpa argumen: otomatis dengan pemain yang kartunya paling sedikit. Bisa pilih: `uno p merah7 lawan 2`. |
+| **0** | semua pemain menyerahkan tangan ke pemain berikutnya **searah putaran**. |
+| **Buang Semua** | membuang semua kartu sewarna dari tangan sekaligus. |
+| **Skip Semua** | semua pemain lain dilewati, pemain yang sama main lagi. |
+| **Tarik** | kalau tidak punya kartu cocok: menarik **terus sampai dapat** kartu yang bisa dimainkan, lalu kartu itu **wajib** dimainkan. |
+| **Roulette warna** | pemain berikutnya memilih warna, lalu menarik terus sampai dapat warna itu. |
+
+Contoh ketikan (semua di DM):
+
+```
+uno p merah +2          uno p merah +4         uno p wild +6 hijau
+uno p wild +10 biru     uno p roulette warna   uno p buang semua merah
+uno p hijau skip semua  uno p merah draw one   uno p hijau draw five
+uno p wild draw 2       uno p wild draw color biru
+uno p merah7 lawan 2    uno d                  uno kartu
+```
+
+Catatan penulisan kartu: **`+4 biru`** = wild +4 warna biru (klasik), sedangkan
+**`merah +4`** = +4 berwarna merah (No Mercy). Posisi warnanya yang menentukan.
+
 ## 4. Yang benar-benar diuji (bukan klaim)
 
 ```
 AUDIT_MODE=1 node audit-uno-baru.js     -> 89 cek, SEMUA LULUS
+AUDIT_MODE=1 node audit-uno-varian.js   -> 75 cek, SEMUA LULUS
 ```
 
 Cakupannya:
@@ -114,6 +184,40 @@ Cakupannya:
     kartu di grup ditolak & diarahkan ke DM, `.uno kartu` di DM, `start bot 2
     easy` membuat 2 bot mudah.
 
+### Yang diuji khusus varian (`audit-uno-varian.js`, 75 cek)
+
+1. **Dek FLIP 112**: tidak ada angka 0, tidak ada +2/+4 berwarna; Draw One,
+   Skip, Reverse, Flip masing-masing 8; Wild 4 & Wild Draw Two 4.
+2. **Peta sisi**: `RD1→RD5`, `GS→GK`, `W2→WDC`, dan **balik dua kali kembali
+   ke asal untuk semua 112 kartu**.
+3. **Dek NO MERCY 168**: 30 kartu per warna (0 satu, 1-9 dua, +2/+4/Buang
+   Semua dua, Skip Semua satu) + 48 wild (8/12/12/8/8).
+4. **Nama kartu**: **seluruh 112 + 168 kartu** bisa ditulis lalu dibaca lagi
+   sama persis; 12 ketikan baru (`merah draw one`, `wild +6`, `merah +4`,
+   `buang semua merah`, …) diterjemahkan ke kode yang benar.
+5. **FLIP membalik semuanya**: sisi jadi GELAP, tumpukan buang, tumpukan sisa,
+   dan tangan lawan ikut dibalik; warna aktif tetap; sisi bisa dibalik lagi.
+6. **Efek FLIP**: Draw One → lawan ambil 1 & lewat; Draw Five → ambil 5;
+   Skip Everyone → pemain yang sama main lagi; Wild Draw Two ditolak kalau
+   masih punya warna aktif, sah kalau tidak (lawan ambil 2); Wild Draw Color
+   membuat lawan menarik sampai dapat warna pilihan.
+7. **No Mercy stacking**: `+2 → +2` jadi total +4; `+2 → +4` boleh (jadi +6);
+   `+4 → +2` ditolak; `wild +6` di atas `+2` boleh (wild tarik bebas);
+   `+4` di atas `wild +10` ditolak; yang gagal menangkis mengambil **semua**.
+8. **Mercy**: pemain 25 kartu gugur (permainan lanjut, tercatat di rekap);
+   kalau lawan terakhir gugur, pemain yang tersisa menang.
+9. **Kartu 0 / 7 / Buang Semua**: tangan berpindah searah, tukar tangan dengan
+   lawan pilihan (`lawan 2`), semua kartu sewarna terbuang.
+10. **Tarik sampai bisa main**: menarik beberapa kartu sampai dapat yang cocok,
+    giliran tetap, kartu hasil tarik bisa dimainkan.
+11. **Roulette warna**: lawan menarik sampai dapat warna pilihan.
+12. **Command**: `.uno start flip`, `.uno start nomercy`, `.uno start nomercy
+    bot 2` (langsung jalan dengan 2 bot), dan panduan memuat FLIP + NO MERCY.
+
+Uji main penuh bot-vs-bot (3 varian × 3 kali, 4 bot): **semua selesai** —
+klasik 22-88 langkah, FLIP 39-60 langkah, No Mercy 21-47 langkah
+(selalu berakhir lewat aturan mercy).
+
 ## 5. Hal kecil yang ikut diperbaiki
 
 - `+4` bukan lagi "kartu bebas" — dicek ke tangan pemain, bukan cuma ke meja.
@@ -126,6 +230,11 @@ Cakupannya:
 - `.stopgame` sekarang ikut menghentikan sesi UNO baru.
 
 ## 6. Belum dikerjakan (usul langkah berikutnya)
+
+- Challenge Wild +4 / Wild Draw Two manual (versi "boleh curang tapi bisa
+  ditantang") — sekarang bot menolak yang ilegal, jadi belum perlu.
+- Skor poin varian (FLIP: draw color 60, wild draw 2 50; No Mercy: skor 1000)
+  belum dihitung — baru "menang/kalah".
 
 - Uang/hadiah pemenang & leaderboard UNO (perlu keputusan: berapa koin).
 - Tantangan (challenge) Wild +4 manual — sekarang bot **menolak** +4 ilegal,

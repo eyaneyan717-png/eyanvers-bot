@@ -237,10 +237,16 @@ const keDm = (log) => log.filter(x => !String(x.jid).endsWith('@g.us'));
     g.pemain[0].tangan = ['RD2', 'B9'];
     g.pemain[1].tangan = ['GD2', 'G1', 'G2', 'G3'];
     const r = await g.mainkan(A, 'merah+2');
-    cek('stacking ON: +2 pertama jadi tumpukan +2', r.ok === true && g.stackNilai === 2, 'tumpukan +' + g.stackNilai);
+    cek('stacking ON: +2 pertama jadi tumpukan +2',
+      r.ok === true && g.stackNilai === 2 && g.totalTarik === 2,
+      `nilai terakhir +${g.stackNilai}, total +${g.totalTarik}`);
     cek('stacking ON: giliran pindah ke korban (boleh menangkis)', g.sekarang.jid === B, g.sekarang && g.sekarang.nama);
     const r2 = await g.mainkan(B, 'hijau+2');
-    cek('stacking ON: +2 ditangkis +2 jadi tumpukan +4', r2.ok === true && g.stackNilai === 4, 'tumpukan +' + g.stackNilai);
+    /* semantik baru: stackNilai = nilai kartu tarik TERAKHIR (aturan No Mercy),
+       totalTarik = akumulasi yang harus diambil kalau tidak menangkis */
+    cek('stacking ON: +2 ditangkis +2 jadi tumpukan total +4',
+      r2.ok === true && g.totalTarik === 4 && g.stackNilai === 2,
+      `nilai terakhir +${g.stackNilai}, total +${g.totalTarik}`);
     const r3 = await g.ambil(A);
     cek('yang tidak menangkis mengambil seluruh tumpukan', r3.ok === true && r3.dapat === 4, '+' + (r3.dapat || 0));
     g.batal();
@@ -252,6 +258,7 @@ const keDm = (log) => log.filter(x => !String(x.jid).endsWith('@g.us'));
     const { g, log } = buatGame();
     await g.mulai();
     g.buang = ['R5']; g.warnaAktif = 'merah'; g.giliran = 0;
+    log.length = 0;                  // buang pesan pembuka (bisa berisi kartu yang sama)
     g.pemain[0].tangan = ['B1', 'B2'];
     g.tumpukan = ['B4', 'G7'];       // pop() ambil dari belakang -> G7 (tidak cocok)
     const r = await g.ambil(A);

@@ -3,14 +3,18 @@
  * `.uno` BARU — lobby di grup, main kartu lewat DM
  *
  * Alur:
- *   GRUP : .uno start            -> buat lobby
+ *   GRUP : .uno start            -> buat lobby (varian klasik)
+ *          .uno start flip       -> lobby UNO FLIP! (112 kartu, 2 sisi)
+ *          .uno start nomercy    -> lobby UNO Show 'em NO MERCY (168 kartu)
  *          .uno start bot        -> langsung lawan 1 bot (normal)
  *          .uno start bot 2 easy -> 2 bot, tingkat mudah
+ *          .uno start flip bot 3 -> UNO Flip lawan 3 bot
  *          .uno join             -> teman gabung
  *          .uno mulai            -> host memulai (kartu dibagi ke DM)
  *   DM   : .uno kartu            -> lihat kartu
  *          .uno p merah5         -> mainkan kartu (nama kartu, bukan nomor)
  *          .uno p +4 biru        -> wild +4 + pilih warna sekaligus
+ *          .uno p merah7 lawan 2 -> No Mercy: tukar tangan dengan pemain #2
  *          .uno warna biru       -> pilih warna setelah main wild
  *          .uno d                -> ambil 1 kartu
  *          .uno lewati           -> lewati giliran (setelah ambil)
@@ -59,6 +63,11 @@ const PANDUAN =
   `• *${P()}uno mulai* — host membagikan kartu\n` +
   `• *${P()}uno start bot* — langsung lawan bot\n` +
   `• *${P()}uno start bot 2 easy* — 2 bot, tingkat mudah\n\n` +
+  `*Pilih varian* (tambahkan di belakang start):\n` +
+  `• *${P()}uno start* — UNO klasik 108 kartu\n` +
+  `• *${P()}uno start flip* — *UNO FLIP!* 112 kartu dua sisi (Terang/Gelap)\n` +
+  `• *${P()}uno start nomercy* — *UNO Show 'em NO MERCY* 168 kartu\n` +
+  `  Contoh lawan bot: *${P()}uno start flip bot 2*, *${P()}uno start nomercy bot*\n\n` +
   `*Di DM bot (rahasia, lawan tidak lihat):*\n` +
   `• *${P()}uno kartu* — lihat kartu tanganmu\n` +
   `• *${P()}uno p merah5* — mainkan kartu merah 5\n` +
@@ -72,7 +81,15 @@ const PANDUAN =
   `• *+4 hanya boleh* kalau kamu tidak punya kartu warna aktif (resmi)\n` +
   `• *+2/skip/balik* = lawan ambil/kehilangan giliran; balik di 2 pemain = skip\n` +
   `• sisa 1 kartu *wajib bilang UNO* — ketik \`uno p merah5 uno\`\n` +
-  `• stacking *tidak* aktif (bukan aturan resmi) — host bisa *${P()}uno stack on*`;
+  `• stacking *tidak* aktif di klasik (bukan aturan resmi) — host bisa *${P()}uno stack on*\n\n` +
+  `*Kartu khusus per varian:*\n` +
+  `• *FLIP* — kartu *flip* membalik sisi semua kartu. Terang: *draw one*, *wild draw 2*.\n` +
+  `  Gelap: *draw five*, *skip semua*, *wild draw color* (tarik sampai dapat warna).\n` +
+  `  Wild draw 2 / draw color cuma boleh kalau tanganmu tak punya warna aktif.\n` +
+  `• *NO MERCY* — *+2 +4 +6 +10*, *wild reverse +4*, *roulette warna*, *buang semua*,\n` +
+  `  *skip semua*, *7* tukar tangan (*uno p merah7 lawan 2*), *0* serahkan tangan.\n` +
+  `  Kartu tarik boleh *ditumpuk* (nilai >= kartu terakhir) — gagal tangkis = ambil semua.\n` +
+  `  Tangan sampai *25 kartu = gugur*; pemain terakhir yang bertahan menang.`;
 
 module.exports = {
   category: 'game',
@@ -83,8 +100,8 @@ module.exports = {
       /* generasi ke-2: menang atas implementasi lama saat registry menggabungkan
          perintah bernama sama (lihat skor di commands/index.js) */
       baru: true,
-      desc: '🃏 UNO aturan resmi — lobby di grup, kartu di DM (main pakai nama kartu)',
-      usage: 'uno start|join|mulai|status|stop  •  di DM: uno p merah5 / uno d',
+      desc: '🃏 UNO aturan resmi (klasik / FLIP! / No Mercy) — lobby di grup, kartu di DM',
+      usage: 'uno start [flip|nomercy]|join|mulai|status|stop  •  di DM: uno p merah5 / uno d',
       alias: ['unobaru', 'unocard'],
       async run({ sock, m, args }) {
         const teks = String((args || []).join(' ') || '').trim();
@@ -160,7 +177,10 @@ module.exports = {
             return m.reply(`⚠️ Sudah ada permainan UNO berjalan di grup ini. Ketik *${P()}uno status* atau *${P()}uno stop*.`);
           }
           if (sesi.has(m.chat)) sesi.delete(m.chat);
-          const g = new Uno2({ chat: m.chat, sock, kirim, tunda: 1400 });
+          const mode = /\bflip\b/i.test(teks) ? 'flip'
+            : /(nomercy|no\s*mercy|nomerci|tanpa\s*ampun)/i.test(teks) ? 'nomercy'
+              : 'classic';
+          const g = new Uno2({ chat: m.chat, sock, kirim, tunda: 1400, mode });
           g.tambahPemain(m.sender, m.pushName || String(m.sender).split('@')[0]);
           const pakaiBot = /bot/i.test(teks);
           const sulit = /(easy|mudah)/i.test(teks) ? 'easy' : /(master|sulit|hard)/i.test(teks) ? 'master' : 'normal';
@@ -172,8 +192,11 @@ module.exports = {
             return true;
           }
           sesi.set(m.chat, { game: g, host: m.sender });
+          const namaVarian = mode === 'flip' ? 'UNO FLIP! (112 kartu, dua sisi)'
+            : mode === 'nomercy' ? "UNO Show 'em NO MERCY (168 kartu)"
+              : 'UNO klasik (108 kartu)';
           return m.reply(
-            `🃏 *LOBBY UNO DIBUKA*\n\n` +
+            `🃏 *LOBBY UNO DIBUKA* — ${namaVarian}\n\n` +
             `👑 Host: @${String(m.sender).split('@')[0]}\n` +
             `👥 Pemain: 1 (kamu)\n\n` +
             `Ajak teman: mereka ketik *${P()}uno join* di grup ini.\n` +
