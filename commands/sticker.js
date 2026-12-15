@@ -167,14 +167,17 @@ module.exports = {
         try {
           const { kirimStikerAudioDariAudio } = require('../lib/stiker-audio');
           const meta = metaStiker();
+          // voice note (ptt) dan file audio diberi label berbeda di sampulnya
+          const jenis = /ptt|voice|ogg/i.test(String(media.mimetype || '')) || !media.fileName ? 'voice' : 'audio';
           const hasil = await kirimStikerAudioDariAudio(sock, m.chat, media.buf, {
             packname: meta.packname || cfg.botName,
             author: meta.author || cfg.ownerName,
             maxDetik: 10,
             mimetype: media.mimetype || 'audio/ogg; codecs=opus',
-            fileName: media.fileName || ''
+            fileName: media.fileName || '',
+            jenis
           });
-          return m.reply(`🔊 *STIKER AUDIO BERHASIL DIBUAT!* ✅\n\nVisualizer audio sudah ditempel ke stiker.\n⏱️ ${hasil.detik} detik • ${Math.round(hasil.ogg / 1024)} KB audio`);
+          return m.reply(`🔊 *STIKER AUDIO BERHASIL DIBUAT!* ✅\n\nSampul ${jenis === 'voice' ? 'VOICE NOTE' : 'AUDIO'} + waveform sudah menempel di stiker.\n⏱️ ${hasil.detik} detik • ${Math.round(hasil.ogg / 1024)} KB audio`);
         } catch (e) {
           const pesan = String((e && e.message) || e).replace(/\s+/g, ' ').slice(0, 140);
           return m.reply(`😵 Gagal membuat stiker audio: ${pesan}\n\nPastikan audio/voice note memiliki suara dan durasinya tidak terlalu panjang.`);

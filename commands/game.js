@@ -545,25 +545,32 @@ module.exports = {
     },
 
     gamehtml: {
-      name: 'gamehtml', desc: '🕹️ Arcade HTML offline — Tap Flight, Puzzle 8, Memory Match (dokumen WhatsApp)', usage: 'gamehtml',
+      name: 'gamehtml', desc: '🕹️ Arcade HTML dimainkan di dalam chat — Tap Flight, Puzzle 8, Memory Match', usage: 'gamehtml',
+      alias: ['arcade', 'gamefile'],
       async run({ sock, m }) {
         const fs = require('fs');
         const path = require('path');
+        const hg = require('../lib/htmlgame');
         const file = path.join(__dirname, '..', 'assets', 'games', 'eyanvers-arcade.html');
         let html;
-        try { html = fs.readFileSync(file); }
+        try { html = fs.readFileSync(file, 'utf8'); }
         catch (_) { return m.reply('😵 File arcade HTML belum tersedia. Coba perbarui bot terlebih dahulu.'); }
-        return sock.sendMessage(m.chat, {
-          document: html,
-          mimetype: 'text/html',
-          fileName: 'Eyanvers-Arcade.html',
-          caption: '🕹️ *EYΛNVERS ARCADE — WHATSAPP EDITION*\n\nBuka dokumen HTML ini di WhatsApp untuk memainkan Tap Flight, Puzzle 8, dan Memory Match. File mandiri tanpa link website atau aset eksternal.\n\nℹ️ Skor hanya lokal untuk hiburan, tidak masuk ke saldo bot.'
-        }, { quoted: m.raw });
+        // Inline dulu: game tampil sebagai WebView di bubble chat, langsung dimainkan.
+        const hasil = await hg.kirimGame(sock, m.chat, html, {
+          title: 'EYΛNVERS ARCADE',
+          namaFile: 'Eyanvers-Arcade.html',
+          quoted: m.raw,
+          caption: '🕹️ *EYΛNVERS ARCADE — WHATSAPP EDITION*\n\nBuka dokumen ini di browser untuk memainkan Tap Flight, Puzzle 8, dan Memory Match. File mandiri tanpa link atau aset eksternal.\n\nℹ️ Skor hanya lokal untuk hiburan, tidak masuk ke saldo bot.'
+        });
+        if (hasil.cara === 'gagal') {
+          return m.reply('😵 Arcade gagal dikirim. Coba lagi sebentar lagi atau perbarui WhatsApp-mu.');
+        }
+        return hasil;
       }
     },
 
     gamecenter: {
-      name: 'gamecenter', desc: '🎮 Game Center — semua game, tombol langsung dan daftar per halaman!', usage: 'gamecenter [kuis|seru|papan|lain [halaman]]',
+      name: 'gamecenter', desc: '🎮 Game Center — seluruh katalog game dalam satu pesan + tombol game unggulan', usage: 'gamecenter [kata pencarian]',
       alias: ['games', 'maingame'],
       async run({ sock, m, args = [] }) {
         const kuis = [
@@ -625,80 +632,82 @@ module.exports = {
               id: `${prefix}${c.name}`
             };
           });
-        const PILIHAN_PER_HALAMAN = 7; // 7 game + maksimal 3 navigasi = paling banyak 10 baris menu
-        const grup = {
-          kuis: { title: '🧠 Game Kuis', rows: kuis },
-          seru: { title: '🎉 Game Seru', rows: seru },
-          papan: { title: '🎲 Game Papan & Multiplayer', rows: papan },
-          lain: { title: '🕹️ Game Lain', rows: sisa }
+        // ---- KATALOG SATU PESAN (tanpa kategori berlapis, tanpa paginasi) ----
+        // Batas WhatsApp hanya 10 opsi per menu interaktif, sedangkan registry punya
+        // 170+ perintah. Jadi seluruh katalog ditulis sebagai TEKS dalam satu pesan
+        // dan menu 10 tombol hanya memuat game unggulan.
+        const garis = r => {
+          // Katalog hanya menampilkan perintah dasar (tanpa taruhan contoh seperti
+          // ".blackjack 100") supaya mudah diketik ulang.
+          const perintah = String(r.id || '').trim().split(/\s+/)[0];
+          const ket = String(r.description || r.title || 'Main game').replace(/\s+/g, ' ').trim();
+          return `• *${perintah}* — ${ket.slice(0, 90)}`;
         };
-        const argv = Array.isArray(args) ? args.map(x => String(x || '').trim()) : [];
-        let kategori = (argv[0] || '').toLowerCase();
-        let halamanDiminta = parseInt(argv[1], 10) || 1;
-        if (/^\d+$/.test(kategori)) {
-          halamanDiminta = Number(kategori);
-          kategori = 'lain';
-        }
-        if (['home', 'utama'].includes(kategori)) kategori = '';
-        if (['lainnya', 'lain-lain', 'all', 'semua'].includes(kategori)) kategori = 'lain';
+        const bagian = [
+          { judul: '🕹️ *HTML ARCADE — MAIN DI CHAT*', catatan: 'Ketuk, langsung main tanpa unduh file.', rows: htmlArcade },
+          { judul: `🧠 *GAME KUIS* (${kuis.length})`, rows: kuis },
+          { judul: `🎉 *GAME SERU* (${seru.length})`, rows: seru },
+          { judul: `🎲 *PAPAN & MULTIPLAYER* (${papan.length})`, rows: papan },
+          { judul: `🕹️ *GAME LAINNYA* (${sisa.length})`, rows: sisa }
+        ];
+        const kata = (Array.isArray(args) ? args.join(' ') : '').trim().toLowerCase();
+        const semuaBaris = bagian.flatMap(b => b.rows.map(r => ({ ...r, __bagian: b.judul })));
+        const jumlahKatalog = new Set(semuaBaris.map(r => namaDariId(r.id))).size;
 
-        if (kategori && !grup[kategori]) {
-          return m.reply(`Kategori belum ada. Buka *${prefix}gamecenter* lalu pilih Kuis, Seru, Papan, atau Game Lain.`);
-        }
-        if (kategori) {
-          const data = grup[kategori];
-          const totalHalaman = Math.max(1, Math.ceil(data.rows.length / PILIHAN_PER_HALAMAN));
-          const halaman = Math.max(1, Math.min(totalHalaman, halamanDiminta));
-          const awal = (halaman - 1) * PILIHAN_PER_HALAMAN;
-          const isiHalaman = data.rows.slice(awal, awal + PILIHAN_PER_HALAMAN);
-          const rows = [...isiHalaman];
-          if (halaman > 1) rows.push({
-            title: '⬅️ Halaman sebelumnya', description: `Kembali ke halaman ${halaman - 1}`,
-            id: `${prefix}gamecenter ${kategori} ${halaman - 1}`
-          });
-          if (halaman < totalHalaman) rows.push({
-            title: '➡️ Halaman berikutnya', description: `Lanjut ke halaman ${halaman + 1}`,
-            id: `${prefix}gamecenter ${kategori} ${halaman + 1}`
-          });
-          rows.push({ title: '🏠 Game Center', description: 'Kembali ke halaman utama', id: `${prefix}gamecenter` });
-          const daftarTeks = isiHalaman.map((r, i) =>
-            `${i + 1}. *${r.id}* — ${String(r.description || r.title || 'Main game').replace(/\s+/g, ' ').slice(0, 100)}`
-          ).join('\n');
-          const navigasi = [
-            halaman > 1 ? `Sebelumnya: *${prefix}gamecenter ${kategori} ${halaman - 1}*` : '',
-            halaman < totalHalaman ? `Berikutnya: *${prefix}gamecenter ${kategori} ${halaman + 1}*` : '',
-            `Menu utama: *${prefix}gamecenter*`
-          ].filter(Boolean).join(' • ');
-          return panel.sendInteractive(sock, m.chat, {
-            title: `${data.title} — ${halaman}/${totalHalaman}`,
-            text: `*${data.title} — halaman ${halaman}/${totalHalaman}* (${data.rows.length} pilihan)\n\n${daftarTeks}\n\nKetuk pilihan di menu. Jika daftar tombol tidak tampil, ketik perintah di atas.\n${navigasi}`,
-            buttons: [{ type: 'select', title: `🎮 ${data.title.replace(/^[^A-Za-z]+/, '').slice(0, 18)}`, rows }]
-          }, m.raw);
+        let judulPesan = `🎮 *GAME CENTER — EYΛNVERS*`;
+        let isiPesan;
+        if (kata) {
+          const alias = { lainnya: 'game lainnya', all: 'game lainnya', semua: 'game lainnya' };
+          const kunci = alias[kata] || kata;
+          const cocok = semuaBaris.filter(r =>
+            String(r.id).toLowerCase().includes(kunci) ||
+            String(r.description || '').toLowerCase().includes(kunci) ||
+            String(r.title || '').toLowerCase().includes(kunci));
+          if (!cocok.length) {
+            return m.reply(`🔍 Tidak ada game yang cocok dengan *${kata}*. Ketik *${prefix}gamecenter* untuk melihat semua game.`);
+          }
+          judulPesan = `🔍 *HASIL PENCARIAN: ${kata}* — ${cocok.length} game`;
+          isiPesan = cocok.map(garis).join('\n') + `\n\nSemua game: *${prefix}gamecenter*`;
+        } else {
+          isiPesan = bagian.map(b =>
+            `${b.judul}\n${b.catatan ? b.catatan + '\n' : ''}${b.rows.map(garis).join('\n')}`
+          ).join('\n\n') +
+            `\n\n━━━━━━━━━━━━━━━\n` +
+            `🔎 Cari game: *${prefix}gamecenter <kata>* — contoh *${prefix}gamecenter kartu*\n` +
+            `🏃 Sonic: *${prefix}sonic* • 💳 Saldo: *${prefix}balance* • 🖼️ Stiker audio: *${prefix}stcaudio*\n` +
+            `Total ${jumlahKatalog} perintah game, semua tertulis di atas.`;
         }
 
-        const jumlahKatalog = new Set([...kuis, ...seru, ...papan, ...htmlArcade, ...sisa].map(r => namaDariId(r.id))).size;
-        const halamanLain = Math.max(1, Math.ceil(sisa.length / PILIHAN_PER_HALAMAN));
         const homeRows = [
-          { title: '🕹️ HTML Arcade', description: 'Tap Flight • Puzzle 8 • Memory Match; file HTML dikirim ke chat', id: `${prefix}gamehtml` },
+          { title: '🕹️ HTML Arcade', description: 'Tap Flight • Puzzle 8 • Memory Match — main di chat', id: `${prefix}gamehtml` },
           { title: '♟️ Catur', description: 'Catur vs AI, tap petak', id: `${prefix}chess` },
           { title: '🎲 Ludo', description: 'Papan tap + power-up', id: `${prefix}ludo` },
           { title: '🐍 Ular Tangga', description: 'Papan tap + power-up', id: `${prefix}ut` },
           { title: '🃏 UNO', description: 'Kartu tap di DM', id: `${prefix}uno` },
+          { title: '❌⭕ TicTacToe', description: 'Papan tap, main bareng', id: `${prefix}ttt` },
           { title: '🏃 Sonic Ring Runner', description: 'Lari, lompat, kumpulkan ring', id: `${prefix}sonic` },
-          { title: `🧠 Game Kuis (${kuis.length})`, description: 'Kuis dan tebak-tebakan', id: `${prefix}gamecenter kuis` },
-          { title: `🎉 Game Seru (${seru.length})`, description: 'Game singkat dan kasual', id: `${prefix}gamecenter seru` },
-          { title: `🎲 Papan & Multiplayer (${papan.length})`, description: 'Catur, Ludo, UNO, dan lainnya', id: `${prefix}gamecenter papan` },
-          { title: `🕹️ Game Lain (1/${halamanLain})`, description: `${sisa.length} perintah, dibagi per halaman`, id: `${prefix}gamecenter lain 1` }
+          { title: '🧠 Kuis Pilihan Ganda', description: 'Tap A/B/C/D • +150 💰', id: `${prefix}kuispg` },
+          { title: '🟩 Wordle', description: 'Tebak kata 5 huruf', id: `${prefix}wordle` },
+          { title: '🐺 Werewolf', description: 'Multiplayer malam', id: `${prefix}werewolf` }
         ];
+
+        if (kata) return m.reply(`${judulPesan}
+
+${isiPesan}`);
+
+        // Katalog ditulis sebagai pesan TEKS tersendiri: batas bodi menu interaktif
+        // jauh lebih kecil daripada batas teks, jadi 170+ perintah tidak dipaksa
+        // masuk ke bodi tombol. Hasilnya tetap satu daftar utuh, tanpa halaman.
+        await m.reply(`${judulPesan}
+
+${isiPesan}`);
         return panel.sendInteractive(sock, m.chat, {
-          title: '🎮 GAME CENTER — EYANVERS',
-          text: `*${jumlahKatalog} pilihan di Game Center.* Pilih menu di bawah atau ketik perintah langsung.\n\n` +
-            `🕹️ HTML Arcade: ketuk pilihan pertama atau ketik *${prefix}gamehtml* — Tap Flight, Puzzle 8, Memory Match. File HTML dikirim sebagai dokumen di chat ini.\n` +
-            `🎲 Game papan: *${prefix}ttt*, *${prefix}chess*, *${prefix}ludo*, *${prefix}ut*, *${prefix}uno*.\n` +
-            `🏃 Sonic Ring Runner: ketik *${prefix}sonic*.\n` +
-            `💳 Saldo: ketik *${prefix}balance*.\n\n` +
-            `Kategori: *${prefix}gamecenter kuis*, *${prefix}gamecenter seru*, *${prefix}gamecenter papan*, atau *${prefix}gamecenter lain 1*.\n` +
-            `Daftar Game Lain dibagi per halaman supaya semua pilihan tetap terlihat.`,
+          title: '🎮 GAME CENTER — EYΛNVERS',
+          text: `*${jumlahKatalog} perintah game* ada di pesan di atas.\n\n` +
+            `🕹️ HTML Arcade (*${prefix}gamehtml*) dimainkan langsung di chat — tanpa unduh.\n` +
+            `♟️ Papan: *${prefix}ttt*, *${prefix}chess*, *${prefix}ludo*, *${prefix}ut*, *${prefix}uno*.\n` +
+            `🏃 Sonic: *${prefix}sonic* • 💳 Saldo: *${prefix}balance*.\n\n` +
+            `Ketuk game unggulan di bawah, atau ketik perintah dari daftar.`,
           buttons: [{ type: 'select', title: '🎮 Game Center', rows: homeRows }]
         }, m.raw);
       }

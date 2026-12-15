@@ -23,30 +23,70 @@ const cek = (nama, ok, ket) => {
 };
 
 (async () => {
-  console.log('== 1. REGISTRY ==');
+  console.log('== 1. REGISTRY & TRANSPORT ==');
   const reg = require('./commands');
   const cmd = reg.get('gamehtml');
   cek('.gamehtml terdaftar, category game', !!cmd && cmd.category === 'game' && typeof cmd.run === 'function', cmd && cmd.desc);
+  const hg = require('./lib/htmlgame');
+  cek('modul transport inline tersedia', typeof hg.kirimGame === 'function' && typeof hg.buatKonten === 'function');
+  const htmlFile = fs.readFileSync(HTML_PATH, 'utf8');
 
-  console.log('\n== 2. DOKUMEN YANG DIKIRIM BOT ==');
-  const out = [];
-  const sock = { sendMessage: async (jid, content, options) => { out.push({ jid, content, options }); return { key: { id: 'html-mock', remoteJid: jid, fromMe: true } }; } };
-  const m = { chat: '120363000000000000@g.us', raw: { key: { id: 'cmd-html' } }, reply: async (text) => { out.push({ reply: String(text) }); } };
-  await cmd.run({ sock, m });
-  const sent = out.find((x) => x.content && x.content.document);
-  cek('.gamehtml mengirim dokumen ke chat saat ini', !!sent && sent.jid === m.chat);
-  cek('format file HTML (mimetype + nama .html)', !!sent && sent.content.mimetype === 'text/html' && /\.html$/i.test(sent.content.fileName || ''));
-  cek('isi berupa Buffer mandiri, bukan link website', !!sent && Buffer.isBuffer(sent.content.document) && !/https?:\/\//i.test(sent.content.text || ''));
-  cek('caption menjelaskan skor lokal/tanpa saldo', !!sent && /tidak masuk ke saldo/i.test(sent.content.caption || ''));
+  console.log('\n== 2. HTML DIMAINKAN DI DALAM CHAT (TANPA UNDUH) ==');
+  const relay = [];
+  const sockInline = {
+    user: { id: '628000@s.whatsapp.net' },
+    relayMessage: async (jid, message, extra) => { relay.push({ jid, message, extra }); return {}; },
+    sendMessage: async (jid, content) => { relay.push({ jid, dokumen: content }); return { key: { id: 'doc' } }; }
+  };
+  const mk = (chatId) => ({ chat: chatId, raw: { key: { id: 'cmd-html' } }, reply: async () => {} });
+  const chatUji = '120363000000000000@g.us';
+  await cmd.run({ sock: sockInline, m: mk(chatUji) });
+  const kirim = relay.find(x => x.message);
+  const rr = kirim && kirim.message.botForwardedMessage && kirim.message.botForwardedMessage.message.richResponseMessage;
+  cek('game dikirim lewat relay richResponse (bukan dokumen)', !!rr && !relay.some(x => x.dokumen), kirim && Object.keys(kirim.message).join(','));
+  cek('messageType STANDARD + envelope botForwardedMessage', !!rr && rr.messageType === 1 && /^[A-Z_]+$/.test(String(rr.messageType)) === false ? true : !!rr && rr.messageType === 1);
+  let unified = null;
+  try {
+    const buf = Buffer.isBuffer(rr.unifiedResponse.data) ? rr.unifiedResponse.data : Buffer.from(rr.unifiedResponse.data, 'base64');
+    unified = JSON.parse(buf.toString('utf8'));
+  } catch (_) { unified = null; }
+  cek('unifiedResponse berisi JSON GenAIUnifiedResponse', !!unified && unified.__typename === 'GenAIUnifiedResponse' && Array.isArray(unified.sections));
+  const prim = unified && unified.sections.map(s => s.view_model && s.view_model.primitive).find(x => x && x.__typename === 'GenAIaeacdsnwHtmlPrimitive');
+  cek('primitive HTML memuat file arcade utuh', !!prim && prim.payload === htmlFile, prim ? prim.payload.length + ' char' : 'tidak ada');
+  cek('tidak ada tautan keluar di payload', !!prim && !/https?:\/\//i.test(prim.payload));
+  const { proto } = require('@whiskeysockets/baileys');
+  let utuh = false;
+  try {
+    const tulisan = proto.Message.encode(kirim.message);
+    const biner = tulisan && typeof tulisan.finish === 'function' ? Buffer.from(tulisan.finish()) : Buffer.from(tulisan);
+    const dec = proto.Message.decode(biner);
+    const d2 = dec.botForwardedMessage.message.richResponseMessage.unifiedResponse.data;
+    const buf2 = Buffer.isBuffer(d2) ? d2 : Buffer.from(d2 || '', 'base64');
+    utuh = JSON.parse(buf2.toString('utf8')).sections.some(s => s.view_model && s.view_model.primitive && s.view_model.primitive.payload === htmlFile);
+  } catch (_) { utuh = false; }
+  cek('payload selamat lewat encode/decode protobuf WhatsApp', utuh);
 
-  console.log('\n== 3. TERPASANG DI GAME CENTER ==');
+  const relay2 = [];
+  const sockGagal = {
+    relayMessage: async () => { throw new Error('klien menolak rich response'); },
+    sendMessage: async (jid, content, options) => { relay2.push({ jid, content, options }); return { key: { id: 'doc-2' } }; }
+  };
+  await cmd.run({ sock: sockGagal, m: mk(chatUji) });
+  const dok = relay2.find(x => x.content && x.content.document);
+  cek('cadangan: kirim dokumen .html kalau inline ditolak', !!dok && dok.content.mimetype === 'text/html' && /\.html$/i.test(dok.content.fileName || ''));
+  cek('cadangan tetap membawa caption info skor lokal', !!dok && /tidak masuk ke saldo/i.test(dok.content.caption || ''));
+
+  console.log('\n== 3. GAME CENTER: SATU KATALOG UTUH ==');
   const panel = require('./lib/panel');
   const sendAsli = panel.sendInteractive;
   const gc = reg.get('gamecenter');
   let panelData = null;
-  panel.sendInteractive = async (_sock, _jid, payload) => { panelData = payload; return { mock: true }; };
+  let panggilan = 0;
+  const balasan = [];
+  const mKatalog = { chat: chatUji, raw: { key: { id: 'gc' } }, reply: async (t) => { balasan.push(String(t)); } };
+  panel.sendInteractive = async (_sock, _jid, payload) => { panelData = payload; panggilan++; return { mock: true }; };
   try {
-    await gc.run({ sock, m, args: [] });
+    await gc.run({ sock: sockInline, m: mKatalog, args: [] });
   } finally {
     panel.sendInteractive = sendAsli;
   }
@@ -54,61 +94,33 @@ const cek = (nama, ok, ket) => {
   const namaId = id => String(id || '').replace(/^[.!#/]/, '').trim().split(/\s+/)[0];
   const homeRows = baris(panelData);
   const homeIds = new Set(homeRows.map(r => namaId(r.id)));
-  const homeText = String(panelData?.text || '');
-  cek('HTML Arcade adalah pilihan pertama di Game Center', homeRows[0]?.id === cfg.prefix[0] + 'gamehtml', homeRows[0]?.title);
-  cek('HTML, game papan utama, dan Sonic terlihat di menu utama', ['gamehtml','chess','ludo','ut','uno','sonic'].every(n => homeIds.has(n)), [...homeIds].join(', '));
-  cek('teks Game Center memberi cara ketik untuk HTML/TicTacToe/papan/Sonic', ['gamehtml','ttt','chess','ludo','ut','uno','sonic'].every(n => homeText.includes(cfg.prefix[0] + n)));
-  cek('kategori Kuis, Seru, Papan, dan Game Lain tersedia', ['kuis','seru','papan','lain'].every(k => homeRows.some(r => r.id === `${cfg.prefix[0]}gamecenter ${k}${k === 'lain' ? ' 1' : ''}`)));
-  cek('teks fallback menjelaskan cara mengetik kategori', ['kuis','seru','papan','lain 1'].every(k => homeText.includes(`${cfg.prefix[0]}gamecenter ${k}`)));
-  cek('menu utama muat satu daftar dengan ≤10 opsi', panelData?.buttons.filter(b => b.type === 'select').length === 1 && panel.kumpulkanOpsi(panelData.buttons).length <= 10, String(panel.kumpulkanOpsi(panelData?.buttons || []).length) + ' opsi');
-  cek('jalur Game Center tidak menautkan ke situs luar', !/https?:\/\//i.test(homeText));
-
-  console.log('  ... audit seluruh halaman kategori dan registry');
-  const terlihat = new Set(homeIds);
-  let batasPollAman = true, teksHalamanLengkap = true, navigasiLengkap = true;
-  let papanUtamaAda = false, sonicDiGameLain = false, jumlahHalaman = 0;
-  panel.sendInteractive = async (_sock, _jid, payload) => { panelData = payload; return { mock: true }; };
+  const katalog = balasan.join('\n');
+  const gabung = katalog + '\n' + String(panelData?.text || '');
+  cek('katalog dikirim sebagai teks tersendiri (satu pesan utuh)', balasan.length === 1 && katalog.length > 1000, katalog.length + ' char');
+  cek('menu unggulan tetap satu pesan interaktif', panggilan === 1, panggilan + ' panggilan');
+  cek('HTML Arcade jadi pilihan pertama', homeRows[0]?.id === cfg.prefix[0] + 'gamehtml', homeRows[0]?.title);
+  cek('menu unggulan memuat papan + Sonic', ['gamehtml','chess','ludo','ut','uno','ttt','sonic'].every(n => homeIds.has(n)), [...homeIds].join(','));
+  cek('menu tetap ≤10 opsi untuk batas WhatsApp', panel.kumpulkanOpsi(panelData.buttons).length <= 10, panel.kumpulkanOpsi(panelData.buttons).length + ' opsi');
+  cek('tidak ada lagi tautan kategori berhalaman', !new RegExp(cfg.prefix[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 'gamecenter (kuis|seru|papan|lain)').test(homeRows.map(r => r.id).join(' ')));
+  cek('teks tidak menyebut halaman ke-N', !/halaman\s+\d+\s*\//i.test(gabung));
+  const semuaGame = [...new Map([...reg.values()].map(c => [c.name, c])).values()]
+    .filter(c => c.category === 'game' && !c.hidden && !['gamecenter','join','stopgame'].includes(c.name));
+  const belum = semuaGame.filter(c => !katalog.includes('*' + cfg.prefix[0] + c.name + '*')).map(c => c.name);
+  cek('seluruh ' + semuaGame.length + ' game registry tertulis di katalog', belum.length === 0, belum.slice(0, 10).join(', ') || 'lengkap');
+  cek('Sonic & game papan tertulis di katalog', ['sonic','ttt','chess','ludo','ut','uno'].every(n => katalog.includes('*' + cfg.prefix[0] + n + '*')));
+  cek('katalog mengarahkan pencarian .gamecenter <kata>', katalog.includes(cfg.prefix[0] + 'gamecenter <kata>'));
+  cek('tidak menautkan ke situs luar', !/https?:\/\//i.test(gabung));
+  const balasanCari = [];
+  let panelCari = 0;
+  panel.sendInteractive = async () => { panelCari++; return { mock: true }; };
   try {
-    for (const kategori of ['kuis', 'seru', 'papan', 'lain']) {
-      panelData = null;
-      await gc.run({ sock, m, args: [kategori, '1'] });
-      const mJumlah = String(panelData?.text || '').match(/halaman\s+(\d+)\/(\d+)/i);
-      const total = mJumlah ? Number(mJumlah[2]) : 0;
-      if (!total) { batasPollAman = false; continue; }
-      for (let halaman = 1; halaman <= total; halaman++) {
-        if (halaman > 1) {
-          panelData = null;
-          await gc.run({ sock, m, args: [kategori, String(halaman)] });
-        }
-        jumlahHalaman++;
-        const selects = (panelData?.buttons || []).filter(b => b.type === 'select');
-        const opsi = panel.kumpulkanOpsi(panelData?.buttons || []);
-        if (selects.length !== 1 || opsi.length > 10) batasPollAman = false;
-        const pageRows = baris(panelData).filter(r => namaId(r.id) !== 'gamecenter');
-        for (const row of pageRows) {
-          terlihat.add(namaId(row.id));
-          if (!String(panelData?.text || '').includes(`*${row.id}*`)) teksHalamanLengkap = false;
-        }
-        const ids = new Set(pageRows.map(r => namaId(r.id)));
-        if (kategori === 'papan' && halaman === 1) papanUtamaAda = ['ttt','chess','ludo','ut','uno'].every(n => ids.has(n));
-        if (kategori === 'lain' && ids.has('sonic')) sonicDiGameLain = true;
-        const navRows = baris(panelData).map(r => r.id);
-        if (halaman > 1 && !navRows.includes(`${cfg.prefix[0]}gamecenter ${kategori} ${halaman - 1}`)) navigasiLengkap = false;
-        if (halaman < total && !navRows.includes(`${cfg.prefix[0]}gamecenter ${kategori} ${halaman + 1}`)) navigasiLengkap = false;
-      }
-    }
+    await gc.run({ sock: sockInline, m: { chat: chatUji, raw: {}, reply: async (t) => balasanCari.push(String(t)) }, args: ['kartu'] });
   } finally {
     panel.sendInteractive = sendAsli;
   }
-  const semuaGame = [...new Map([...reg.values()].map(c => [c.name, c])).values()]
-    .filter(c => c.category === 'game' && !c.hidden && !['gamecenter','join','stopgame'].includes(c.name));
-  const belumTampil = semuaGame.map(c => c.name).filter(n => !terlihat.has(n));
-  cek('semua halaman tetap ≤10 opsi agar cocok untuk menu WA dan poll', batasPollAman, jumlahHalaman + ' halaman diaudit');
-  cek('daftar teks fallback memuat setiap perintah pada halaman', teksHalamanLengkap);
-  cek('navigasi halaman sebelumnya/berikutnya tersedia', navigasiLengkap);
-  cek('semua ' + semuaGame.length + ' game registry dapat ditemukan', belumTampil.length === 0, belumTampil.slice(0, 12).join(', ') || 'tidak ada yang terlewat');
-  cek('Game Papan menampilkan TicTacToe/Catur/Ludo/UT/UNO', papanUtamaAda);
-  cek('Sonic ada di daftar Game Lain dan halaman utama', sonicDiGameLain && homeIds.has('sonic'));
+  const teksCari = balasanCari.join('\n');
+  cek('pencarian kata menyaring katalog', /HASIL PENCARIAN/i.test(teksCari) && teksCari.includes('*' + cfg.prefix[0] + 'uno*') && !teksCari.includes('*' + cfg.prefix[0] + 'wordle*'));
+  cek('pencarian tidak memaksa menu tambahan', panelCari === 0);
 
   console.log('\n== 4. AUDIT FILE HTML OFFLINE ==');
   const html = fs.readFileSync(HTML_PATH, 'utf8');
@@ -125,7 +137,7 @@ const cek = (nama, ok, ket) => {
   cek('script inline lolos parse JavaScript', jsValid, scripts.length + ' script');
   cek('kontrol sentuh (pointer/tap) tersedia', /pointerdown/.test(html) && /data-open/.test(html));
 
-  console.log('\\n== 5. SIMULASI INTERAKSI MINI-GAME ==');
+  console.log('\n== 5. SIMULASI INTERAKSI MINI-GAME ==');
   class KelasPalsu {
     constructor() { this.items = new Set(); }
     add(v) { this.items.add(v); }
