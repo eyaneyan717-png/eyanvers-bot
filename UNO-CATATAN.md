@@ -38,3 +38,14 @@ kartu lawan.
 
 Batas kejujuran: audit berjalan tanpa WhatsApp, jadi tampilan kartu di DM dan
 tombol/panel tidak ikut teruji — itu tetap perlu dicek di HP.
+
+## Perbaikan lanjutan — kartu tidak dibagi di DM (des 2026)
+
+| Bug | Penyebab | Perbaikan |
+|---|---|---|
+| `.uno` / `.uno start` di chat pribadi berhenti di "LOBBY", kartu tidak pernah dibagi | lobby butuh pemain kedua, di DM tidak ada yang bisa `uno join` | di DM langsung dibuat meja lawan bot dan `begin()` dipanggil |
+| `.uno join` di DM tidak berguna | pemain yang sama sudah terdaftar / lobby kosong | di DM `join` menambahkan bot lalu mulai |
+| **`.uno mulai` di grup tidak memulai game** (padahal itu yang tertulis di pesan lobby) | `mulai` ikut tertangkap cabang "buat game baru", jadi hanya membalas "LOBBY SUDAH DIBUKA" | `mulai/go/gas/begin` ditangani lebih dulu, sebelum cabang buat-game |
+| Kartu tidak sampai kalau jid pemain berbentuk `@lid` | `sendMessage(p.jid)` gagal untuk LID | kirim ke chat DM dulu, lalu jid tanpa akhiran perangkat, baru fallback |
+
+Cara cepat main: `.uno start bot` (langsung), atau di DM cukup `.uno`.

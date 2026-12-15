@@ -188,6 +188,74 @@ async function selesaikan(g, maks = 4000) {
   cek('cardText aman untuk semua jenis', ['R5', 'W', 'W4', 'WF', 'RD10', 'RS'].every(c => typeof cardText(c) === 'string' && cardText(c).length > 0));
   cek('drawValue benar', drawValue('W4') === 4 && drawValue('RD10') === 10 && drawValue('R7') === 0, [drawValue('W4'), drawValue('RD10'), drawValue('R7')].join('/'));
 
+  /* ================= 9. DM (CHAT PRIBADI) ================= */
+  console.log('\n== 9. DM & LOBBY GRUP ==');
+  {
+    const commands = require('./commands');
+    const games2 = require('./lib/games2');
+    const DM = '628999@s.whatsapp.net';
+    const out = [];
+    const sockDM = {
+      out,
+      sendMessage: async (j, isi) => { out.push({ j, isi }); return { key: { id: 'x' } }; },
+      relayMessage: async () => ({}),
+      groupMetadata: async () => ({ participants: [] })
+    };
+    const mDM = (teks) => ({
+      chat: DM, sender: DM, pushName: 'Tester', isGroup: false, raw: { key: {} },
+      mentions: [], quoted: null, text: teks,
+      reply: async (t) => { out.push({ j: DM, isi: { text: String(t) } }); }
+    });
+
+    for (const teks of ['.uno', '.uno start', '.uno start bot']) {
+      out.length = 0;
+      const lama = games2.uno.get(DM); if (lama) lama.batal();
+      await commands.get('uno').run({ sock: sockDM, m: mDM(teks), args: teks.split(' ').slice(1), arg: teks.split(' ').slice(1).join(' ') });
+      await new Promise(r => setTimeout(r, 60));
+      const g = games2.uno.get(DM);
+      cek(`"${teks}" di DM langsung membagi 7 kartu`, !!g && g.started === true && g.players.every(p => p.hand.length === 7),
+        g ? 'kartu=' + g.players.map(p => p.hand.length).join('/') : 'tidak ada game');
+      cek(`"${teks}" di DM tidak berhenti di lobby`, !out.some(o => /LOBBY/.test(String(o.isi.text))), out.map(o => String(o.isi.text).split('\n')[0].slice(0, 26)).join(' | '));
+      cek(`"${teks}" di DM mengirim tangan ke chat DM`, out.some(o => o.j === DM && /TANGANMU/.test(String(o.isi.text))), out.filter(o => /TANGANMU/.test(String(o.isi.text))).length + ' pesan tangan');
+      if (g) g.batal();
+    }
+
+    // kartu tetap terkirim walau jid pemain berbentuk @lid (tidak bisa dikirimi)
+    out.length = 0;
+    const g2 = games2.uno.start(DM, 'classic', sockDM, { bot: 0 });
+    g2.join('123456789012345@lid', 'Lid User');
+    g2.tambahBot(1);
+    const kirimAsli = sockDM.sendMessage;
+    sockDM.sendMessage = async (j, isi) => {
+      if (String(j).endsWith('@lid')) throw new Error('cannot send to lid');
+      return kirimAsli(j, isi);
+    };
+    await g2.begin();
+    sockDM.sendMessage = kirimAsli;
+    cek('tangan tetap sampai kalau jid pemain @lid', out.some(o => /TANGANMU/.test(String(o.isi.text))), out.map(o => String(o.j).slice(0, 16)).join(','));
+    g2.batal();
+
+    /* lobby grup: *uno start* -> *uno join* -> *uno mulai* harus benar-benar membagi kartu */
+    const G = '999@g.us', P1 = '628111@s.whatsapp.net', P2 = '628222@s.whatsapp.net';
+    out.length = 0;
+    const lamaG = games2.uno.get(G); if (lamaG) lamaG.batal();
+    const jalankan = (sender, teks) => commands.get('uno').run({
+      sock: sockDM,
+      m: { chat: G, sender, pushName: sender.split('@')[0], isGroup: true, raw: { key: {} }, mentions: [], quoted: null, text: teks, reply: async (t) => { out.push({ j: G, isi: { text: String(t) } }); } },
+      args: teks.split(' ').slice(1), arg: teks.split(' ').slice(1).join(' ')
+    });
+    await jalankan(P1, '.uno start');
+    await jalankan(P2, '.uno join');
+    await jalankan(P1, '.uno mulai');
+    await new Promise(r => setTimeout(r, 80));
+    const gG = games2.uno.get(G);
+    cek('.uno join di grup menambah pemain', !!gG && gG.players.length === 2, gG ? gG.players.length + ' pemain' : 'tidak ada');
+    cek('.uno mulai di grup benar-benar membagi 7 kartu', !!gG && gG.started === true && gG.players.every(p => p.hand.length === 7), gG ? 'kartu=' + gG.players.map(p => p.hand.length).join('/') : 'gagal');
+    cek('.uno mulai di grup tidak menyisakan lobby menggantung', !out.some(o => /LOBBY UNO SUDAH DIBUKA/.test(String(o.isi.text))), out.map(o => String(o.isi.text).split('\n')[0].slice(0, 24)).join(' | '));
+    if (gG) gG.batal();
+  }
+
+
   console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
   process.exit(gagal === 0 ? 0 : 1);
 })().catch((e) => { console.error('FATAL', e && e.stack ? e.stack.slice(0, 900) : e); process.exit(1); });
