@@ -1335,15 +1335,211 @@ module.exports = {
     },
 
     owner: {
-      name: 'owner', category: 'info', desc: 'Kontak owner bot', usage: 'owner',
-      async run({ sock, m }) {
-        const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:${cfg.ownerName}\nTEL;type=CELL;type=VOICE;waid=${cfg.ownerNumber}:+${cfg.ownerNumber}\nEND:VCARD`;
-        await sock.sendMessage(m.chat, {
-          contacts: {
-            displayName: cfg.ownerName,
-            contacts: [{ vcard }]
+      name: 'owner', category: 'info',
+      desc: '👑 Profil lengkap owner (kartu gambar + kontak + statistik bot)',
+      usage: 'owner [kontak|kartu]',
+      alias: ['ownerku', 'profilowner', 'myowner'],
+      async run({ sock, m, args, registry }) {
+        /* ================= PROFIL OWNER (diperkaya, des 2026) =================
+         * Dulu `.owner` hanya mengirim vCard polos: tidak ada profil, tidak ada
+         * info, tidak ada yang bisa dilihat. Sekarang:
+         *   1) KARTU GAMBAR profil owner (lib/profil-owner.js, 1080x1620)
+         *   2) caption lengkap: kontak, tautan, jam aktif, statistik bot, perintah cepat
+         *   3) panel tombol aksi (tanpa poll)
+         *   4) vCard supaya nomornya bisa langsung disimpan
+         * Sub-perintah: `owner kontak` (vCard saja) • `owner kartu` (kartu saja)
+         * ================================================================ */
+        const sub = String((args && args[0]) || '').toLowerCase();
+        const nomor = String(cfg.ownerNumber || '').replace(/[^0-9]/g, '');
+        const jidOwner = nomor + '@s.whatsapp.net';
+        const kirimVcard = async () => {
+          const vcard =
+            'BEGIN:VCARD\nVERSION:3.0\n' +
+            `FN:${cfg.ownerName} (${cfg.botName})\n` +
+            `ORG:${cfg.botName}\n` +
+            'TITLE:Pemilik & Pengembang Bot\n' +
+            `TEL;type=CELL;type=VOICE;waid=${nomor}:+${nomor}\n` +
+            'END:VCARD';
+          return sock.sendMessage(m.chat, {
+            contacts: { displayName: cfg.ownerName, contacts: [{ vcard }] }
+          }, { quoted: m.raw });
+        };
+
+        /* --- sub: hanya kontak (perilaku lama tetap ada) --- */
+        if (/^(kontak|simpan|vcard|save|contact)$/.test(sub)) {
+          await kirimVcard();
+          return m.reply(`👑 Kontak *${cfg.ownerName}* sudah dikirim di atas — ketuk untuk *Simpan*.\n\nKetik *${cfg.prefix[0]}owner* untuk profil lengkapnya.`);
+        }
+
+        /* --- angka cantik: 6285783678277 -> +62 857-8367-8277 --- */
+        const rapiNomor = (n) => {
+          const s = String(n || '');
+          if (s.length < 10) return '+' + s;
+          const kode = s.slice(0, 2);
+          const sisa = s.slice(2);
+          /* 6285783678277 -> 857 8367 8277 (gaya nomor Indonesia yang enak dibaca) */
+          if (sisa.length === 11) return `+${kode} ${sisa.slice(0, 3)}-${sisa.slice(3, 7)}-${sisa.slice(7)}`;
+          return `+${kode} ${sisa.replace(/(\d{4})(?=\d)/g, '$1-')}`;
+        };
+
+        const d = db.load();
+        const totalUser = Object.keys(d.users || {}).length;
+        const totalGrup = Object.keys(d.groups || {}).length;
+        const totalPerintah = Number((d.stats && d.stats.commands) || 0);
+        let totalFitur = 0;
+        try {
+          if (registry && typeof registry.values === 'function') {
+            totalFitur = [...new Set([...registry.values()])].filter(c => c && !c.hidden).length;
           }
-        }, { quoted: m.raw });
+        } catch (_) { totalFitur = 0; }
+        const up = runtime(process.uptime());
+        /* uptime untuk KARTU dipotong ke menit: kalau detik ikut masuk kunci
+           cache, kartu dirender ulang tiap detik (mahal) padahal tampilannya
+           sama saja. Caption tetap memakai uptime penuh. */
+        const upKartu = up.replace(/\s*\d+s$/, '');
+
+        /* --- foto profil bot untuk avatar kartu (gagal -> monogram) --- */
+        /* di-cache 30 menit: kalau tidak, tiap `.owner` memanggil WhatsApp
+           untuk URL foto + mengunduhnya lagi (lambat & boros) */
+        let foto = null;
+        try {
+          const cacheFoto = globalThis.__EY_FOTO_OWNER__;
+          if (cacheFoto && Date.now() - cacheFoto.waktu < 30 * 60 * 1000) {
+            foto = cacheFoto.buf;
+          } else {
+            let url = null;
+            if (typeof sock.profilePictureUrl === 'function') {
+              url = await sock.profilePictureUrl(sock.user && sock.user.id, 'image');
+            }
+            const { ambilFoto } = require('../lib/profil-owner');
+            foto = await ambilFoto(url, 5000);
+            globalThis.__EY_FOTO_OWNER__ = { waktu: Date.now(), buf: foto };
+          }
+        } catch (_) { foto = null; }
+
+        /* --- info & badge kartu --- */
+        const info = [
+          { label: 'WhatsApp', nilai: rapiNomor(nomor) },
+          { label: 'Peran', nilai: 'Owner & Developer' },
+          { label: 'Bot', nilai: `${cfg.botName} • v${cfg.version}` }
+        ];
+        if (cfg.links.channel) info.push({ label: 'Saluran', nilai: cfg.links.channel.replace(/^https?:\/\//, '') });
+        if (cfg.links.website) info.push({ label: 'Website', nilai: cfg.links.website.replace(/^https?:\/\//, '') });
+        if (cfg.links.group) info.push({ label: 'Grup', nilai: 'grup resmi (ketuk .grup)' });
+        if (info.length < 4) info.push({ label: 'Donasi', nilai: 'DANA / GoPay ' + rapiNomor(cfg.donasi && cfg.donasi.dana) });
+
+        /* caption ringkas di atas, sisanya (cara pakai) dikirim sebagai teks */
+        let caption =
+          `👑 *PROFIL OWNER ${String(cfg.botName).toUpperCase()}*\n\n` +
+          `Kenalan dulu ya — aku *${cfg.ownerName}*, pemilik sekaligus pengembang bot ini.\n` +
+          `Ada bug, ide fitur, mau sewa bot, atau sekadar nyapa? Chat langsung aja 👇\n\n` +
+          `╭─〔 📇 *KONTAK* 〕\n` +
+          `│ 📱 ${rapiNomor(nomor)}\n` +
+          `│ 💬 wa.me/${nomor}\n` +
+          `│ 🏷️ Owner & Developer ${cfg.botName}\n` +
+          `│ 🕘 Aktif: setiap hari (WIB)\n` +
+          `│ 🟢 Status bot: online\n` +
+          `╰────────────\n`;
+        const tautan = [];
+        if (cfg.links.channel) tautan.push(`│ 📣 Saluran: ${cfg.links.channel}`);
+        if (cfg.links.group) tautan.push(`│ 👥 Grup: ${cfg.links.group}`);
+        if (cfg.links.website) tautan.push(`│ 🌐 Web: ${cfg.links.website}`);
+        if (tautan.length) caption += `╭─〔 🔗 *TAUTAN* 〕\n${tautan.join('\n')}\n╰────────────\n`;
+        caption +=
+          `╭─〔 📊 *BOT SEKARANG* 〕\n` +
+          `│ ⏱️ Aktif: ${up}\n` +
+          `│ 👥 User: ${num(totalUser)}\n` +
+          `│ 🏘️ Grup: ${num(totalGrup)}\n` +
+          `│ ⌨️ Perintah: ${num(totalPerintah)}\n` +
+          (totalFitur ? `│ 🧩 Fitur: ${num(totalFitur)}\n` : '') +
+          `╰────────────\n`;
+        const ekor =
+          `💡 *Perintah cepat*\n` +
+          `• *${cfg.prefix[0]}owner kontak* — simpan nomorku\n` +
+          `• *${cfg.prefix[0]}owner kartu* — kirim ulang kartu profil\n` +
+          `• *${cfg.prefix[0]}donasi* — dukung bot\n` +
+          `• *${cfg.prefix[0]}sewa* — sewa bot untuk grup\n` +
+          `• *${cfg.prefix[0]}menu* — semua fitur\n\n` +
+          `_Dibuat & dirawat sendiri oleh ${cfg.ownerName} — ${cfg.botName} ${cfg.edition}_`;
+
+        /* --- gambar kartu (di-cache 5 menit supaya tidak render terus) --- */
+        let buf = null;
+        try {
+          const profil = require('../lib/profil-owner');
+          const kunci = [nomor, totalUser, totalGrup, totalPerintah, totalFitur, upKartu, foto ? foto.length : 0].join('|');
+          const sekarang = Date.now();
+          if (globalThis.__EY_KARTU_OWNER__ && globalThis.__EY_KARTU_OWNER__.kunci === kunci &&
+              sekarang - globalThis.__EY_KARTU_OWNER__.waktu < 5 * 60 * 1000) {
+            buf = globalThis.__EY_KARTU_OWNER__.buf;
+          } else {
+            buf = await profil.buatKartuOwner({
+              nama: cfg.ownerName,
+              nomor,
+              botName: cfg.botName,
+              peran: 'OWNER & DEVELOPER',
+              motto: 'Bot-nya boleh dipinjam, tapi jangan lupa mampir nyapa.',
+              foto,
+              stats: [
+                { label: 'Uptime', nilai: upKartu },
+                { label: 'User', nilai: num(totalUser) },
+                { label: 'Grup', nilai: num(totalGrup) }
+              ],
+              info,
+              badge: ['OWNER', 'VERIFIED', 'DEVELOPER', String(cfg.edition || '')],
+              kaki: `Dibuat & dirawat oleh ${cfg.ownerName}`,
+              kananKaki: `v${cfg.version} • ${cfg.edition}`
+            });
+            globalThis.__EY_KARTU_OWNER__ = { kunci, waktu: sekarang, buf };
+          }
+        } catch (e) {
+          console.warn('[OWNER] kartu profil gagal:', String(e && e.message).slice(0, 80));
+          buf = null;
+        }
+
+        /* 1) kartu + caption (fallback: teks biasa kalau gambar gagal) */
+        let terkirim = false;
+        if (buf) {
+          try {
+            await sock.sendMessage(m.chat, {
+              image: buf,
+              caption: caption + ekor,
+              mentions: [jidOwner]
+            }, { quoted: m.raw });
+            terkirim = true;
+          } catch (_) { terkirim = false; }
+        }
+        if (!terkirim) {
+          await m.reply(caption + ekor, { mentions: [jidOwner] });
+        } else if (sub === 'kartu' || sub === 'card' || sub === 'gambar') {
+          /* minta kartu saja: cukup, tanpa panel & vCard */
+          return;
+        }
+
+        /* 2) panel tombol aksi (TANPA POLL — sama seperti UNO) */
+        try {
+          const panel = require('../lib/panel');
+          await panel.sendInteractive(sock, m.chat, {
+            title: `👑 ${cfg.ownerName} — Owner ${cfg.botName}`,
+            text:
+              `👑 *HUBUNGI / IKUTI OWNER*\n\n` +
+              `1️⃣ Simpan kontak ${cfg.ownerName}\n` +
+              `2️⃣ Dukung bot (donasi)\n` +
+              `3️⃣ Saluran resmi\n` +
+              `4️⃣ Sewa bot untuk grup\n\n` +
+              `_Ketuk tombolnya, atau balas/ketik perintahnya._`,
+            buttons: [
+              { id: `${cfg.prefix[0]}owner kontak`, text: '👑 Simpan Kontak' },
+              { id: `${cfg.prefix[0]}donasi`, text: '💝 Donasi' },
+              { id: `${cfg.prefix[0]}saluran`, text: '📣 Saluran' },
+              { id: `${cfg.prefix[0]}sewa`, text: '🛒 Sewa Bot' }
+            ],
+            tanpaPoll: true
+          }, m.raw);
+        } catch (_) {}
+
+        /* 3) vCard supaya nomor owner langsung bisa disimpan */
+        try { await kirimVcard(); } catch (_) {}
+        try { if (typeof m.react === 'function') await m.react('👑'); } catch (_) {}
       }
     },
 

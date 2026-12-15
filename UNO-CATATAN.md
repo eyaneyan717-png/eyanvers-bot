@@ -91,7 +91,7 @@ giliran mengirim **satu pesan interaktif nativeFlow** (`sendInteractive` dengan
 
 | Baris bernomor / tombol | Perintah yang dijalankan |
 |---|---|
-| `1️⃣ 🔴7 — kartu 4` (maks 6 kartu yang bisa dimainkan) | `.uno play 4` |
+| `1️⃣ 🔴7 — kartu 4` (maks 5 kartu yang bisa dimainkan) | `.uno play 4` |
 | `📥 Ambil kartu` / `📥 Ambil +6` | `.uno draw` |
 | `⏭️ Lewati` | `.uno pass` |
 | `🖐 Kartu saya (DM)` | `.uno hand` |
@@ -115,7 +115,8 @@ Aturan supaya tidak spam / tidak salah:
 - peta angka berumur **15 menit** (`PANEL_MS`) dan sekali pakai — panel baru
   mengganti panel lama, angka di luar daftar diabaikan (`null`)
 - kalau pengiriman panel gagal, otomatis jatuh ke teks bernomor biasa
-- batas 9 nomor per panel (1️⃣–9️⃣); kartu yang bisa dimainkan dipotong 6 teratas
+- batas 9 nomor per panel (1️⃣–9️⃣): **maks 5 kartu** + Ambil + Lewati + Kartu saya + Meja = 9
+  (dulu 6 kartu membuat "Meja" terpotong)
 
 Bukti: `node audit-uno.js` seksi 11 (20 cek) — tidak ada objek `poll` sama sekali
 di seluruh keluaran UNO, tombol `.uno ...` lengkap, balas angka 1 → `uno play`,

@@ -436,7 +436,9 @@ async function selesaikan(g, maks = 4000) {
     const angkaDraw = idxDraw >= 0 ? Number(String(teksPanel.split('\n')[idxDraw]).replace(/[^0-9]/g, '').slice(0, 1)) : 0;
     const aDraw = pilihAngkaUno('grup@g.us', angkaDraw);
     cek('balas angka pada baris "Ambil kartu" -> uno draw', !!aDraw && aDraw.args[0] === 'draw', JSON.stringify(aDraw));
-    cek('angka di luar daftar tidak menjalankan apa pun', pilihAngkaUno('grup@g.us', 9) === null);
+    /* HATI-HATI: angka 9 bisa SAH kalau panel berisi 9 opsi (6 kartu + 4 aksi),
+       jadi yang diuji adalah angka yang pasti di luar daftar (0 dan 42). */
+    cek('angka di luar daftar tidak menjalankan apa pun', pilihAngkaUno('grup@g.us', 0) === null && pilihAngkaUno('grup@g.us', 42) === null);
 
     /* kartu dikeluarkan: pesan grup harus menyebutkannya + riwayatnya */
     out.length = 0;
@@ -457,8 +459,15 @@ async function selesaikan(g, maks = 4000) {
     cek('grup punya riwayat kartu keluar', /Riwayat kartu keluar:/.test(pesanMain), (pesanMain.match(/Riwayat kartu keluar:.*/) || ['-'])[0].slice(0, 60));
 
     /* panel baru untuk pemain berikutnya, tanpa poll, dan tidak dobel */
-    const panel2 = relay.filter(r => /giliran\s+Rina/i.test(String(inter(r.msg)?.body?.text || '')));
-    cek('panel baru muncul untuk giliran pemain berikutnya', panel2.length === 1, panel2.length + ' panel');
+    /* giliran bisa kembali ke pemain yang sama (kartu skip/balik dengan 2 pemain),
+       jadi yang diuji: ADA tepat 1 panel untuk pemain yang sedang giliran sekarang */
+    const namaKini = g.current.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    /* hitung panel SESUDAH panel pertama — giliran bisa kembali ke pemain yang
+       sama (kartu skip / balik dengan 2 pemain), jadi panel lama ikut hirung bila
+       seluruh relay dipakai */
+    const sesudahPanel1 = relay.slice(relay.findIndex(r => r === panel1) + 1);
+    const panel2 = sesudahPanel1.filter(r => new RegExp('giliran\\s+' + namaKini, 'i').test(String(inter(r.msg)?.body?.text || '')));
+    cek('panel baru muncul untuk giliran pemain berikutnya', panel2.length === 1, panel2.length + ' panel baru untuk ' + g.current.name);
     const sebelum = relay.length;
     await g.kirimPanel();
     await g.kirimPanel();
