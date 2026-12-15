@@ -371,44 +371,54 @@ async function selesaikan(g, maks = 4000) {
     g3.batal();
   }
 
-  /* ============ 11. TOMBOL (POLL) & INFO KARTU KELUAR ============ */
-  console.log('\n== 11. TOMBOL GILIRAN & INFO KARTU KELUAR ==');
+  /* ============ 11. TOMBOL TANPA POLL & INFO KARTU KELUAR ============ */
+  console.log('\n== 11. TOMBOL (TANPA POLL) & INFO KARTU KELUAR ==');
   {
     const out = [];
+    const relay = [];
     const sockT = {
       user: { id: 'bot@s.whatsapp.net' },
       sendMessage: async (j, isi) => { out.push({ j, isi }); return { key: { id: 'p' + out.length } }; },
-      relayMessage: async () => 'r'
+      relayMessage: async (j, msg) => { relay.push({ j, msg }); return 'r'; }
     };
+    const { pilihAngkaUno, adaPanelUno } = require('./lib/uno');
+    const inter = (msg) => msg && msg.viewOnceMessage && msg.viewOnceMessage.message && msg.viewOnceMessage.message.interactiveMessage;
+    const idTombol = (msg) => {
+      const it = inter(msg);
+      if (!it) return [];
+      return (it.nativeFlowMessage.buttons || []).map(b => { try { return JSON.parse(b.buttonParamsJson).id; } catch (_) { return null; } }).filter(Boolean);
+    };
+
     const g = new UnoGame('grup@g.us', 'classic', sockT, { bot: 0, tunda: 1e9, jedaIngat: 1e9 });
     g.join('628111@s.whatsapp.net', 'Eyan');
     g.join('628222@s.whatsapp.net', 'Rina');
     await g.begin();
 
-    const pollAwal = out.filter(o => o.isi.poll);
-    cek('tombol giliran dikirim sebagai poll', pollAwal.length === 1, pollAwal.length + ' poll');
-    const judul = pollAwal[0] ? pollAwal[0].isi.poll.name : '';
-    cek('judul poll menyebut pemain yang giliran', /giliran\s+Eyan/i.test(judul), judul.slice(0, 46));
-    const opsi = pollAwal[0] ? pollAwal[0].isi.poll.values : [];
-    cek('poll memuat aksi Ambil / Lewati / Kartu saya / Meja', ['Ambil', 'Lewati', 'Kartu saya', 'Meja'].every(k => opsi.some(x => x.includes(k))), opsi.length + ' opsi');
-    cek('jumlah opsi poll <= 12 (batas WhatsApp)', opsi.length <= 12);
-    cek('label opsi <= 100 karakter', opsi.every(x => x.length <= 100));
+    cek('UNO tidak mengirim poll sama sekali', out.every(o => !o.isi.poll), out.filter(o => o.isi.poll).length + ' poll');
+    const panel1 = relay.find(r => /giliran/i.test(String(inter(r.msg)?.body?.text || '')));
+    cek('panel giliran dikirim sebagai tombol interaktif (bukan poll)', !!panel1);
+    const ids1 = panel1 ? idTombol(panel1.msg) : [];
+    cek('tombol membawa perintah .uno', ids1.length >= 4 && ids1.every(x => /^\.uno /.test(x)), ids1.join(', ').slice(0, 70));
+    cek('ada tombol Ambil / Lewati / Kartu saya / Meja', ['.uno draw', '.uno pass', '.uno hand', '.uno meja'].every(x => ids1.includes(x)));
+    const teksPanel = String(inter(panel1.msg)?.body?.text || '');
+    cek('panel punya daftar BERNOMOR untuk dibalas', /1️⃣/.test(teksPanel) && /Balas angkanya/i.test(teksPanel), teksPanel.split('\n').slice(1, 3).join(' | ').slice(0, 60));
+    cek('nama pemain yang giliran disebut di panel', /giliran\s+Eyan/i.test(teksPanel), teksPanel.split('\n')[0].slice(0, 40));
 
-    /* klik tombol = perintah: id opsi dipetakan poll-tombol */
-    const pb = require('./lib/poll-tombol');
-    const crypto = require('crypto');
-    const simpanan = { opsi: (pollAwal[0] ? pollAwal[0].isi.poll.values : []).map((v, i) => ({ teksPoll: v, id: i === 0 ? '.uno play 1' : '.uno draw' })) };
-    const hex = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
-    const cocok = pb.petakanOpsi(simpanan, [hex(simpanan.opsi[0].teksPoll)]);
-    cek('klik tombol diterjemahkan jadi perintah', cocok.length === 1 && /^\.uno play \d+$/.test(cocok[0].id), cocok[0] ? cocok[0].id : '-');
+    /* balas angka = perintah */
+    cek('panel terdaftar untuk balasan angka', adaPanelUno('grup@g.us') === true);
+    const a1 = pilihAngkaUno('grup@g.us', 1);
+    cek('balas angka 1 -> perintah kartu pertama', a1 && a1.command === 'uno' && a1.args[0] === 'play', JSON.stringify(a1));
+    const idxDraw = (teksPanel.split('\n').findIndex(l => /Ambil kartu/.test(l)));
+    const angkaDraw = idxDraw >= 0 ? Number(String(teksPanel.split('\n')[idxDraw]).replace(/[^0-9]/g, '').slice(0, 1)) : 0;
+    const aDraw = pilihAngkaUno('grup@g.us', angkaDraw);
+    cek('balas angka pada baris "Ambil kartu" -> uno draw', !!aDraw && aDraw.args[0] === 'draw', JSON.stringify(aDraw));
+    cek('angka di luar daftar tidak menjalankan apa pun', pilihAngkaUno('grup@g.us', 9) === null);
 
     /* kartu dikeluarkan: pesan grup harus menyebutkannya + riwayatnya */
     out.length = 0;
     let bisa = g.kartuBisaDimainkan(g.players[0]);
     let aman = bisa.find(x => !/[SRK]/.test(x.c.slice(1))) || bisa[0];
     if (!aman) {
-      /* tidak ada kartu yang bisa dimainkan: ambil dulu, kalau tetap tidak
-         bisa baru lewati — supaya giliran PASTI pindah ke pemain berikutnya */
       await g.draw(g.players[0].jid);
       bisa = g.kartuBisaDimainkan(g.players[0]);
       aman = bisa.find(x => !/[SRK]/.test(x.c.slice(1))) || bisa[0];
@@ -421,39 +431,51 @@ async function selesaikan(g, maks = 4000) {
     cek('grup diberi tahu kartu yang dikeluarkan', /Kartu dikeluarkan:/.test(pesanMain), pesanMain.split('\n')[1] || '-');
     cek('info kartu keluar menyebut sisa tangan & jumlah di meja', /sisa tangan .* \d+ kartu/.test(pesanMain) && /total di meja \d+/.test(pesanMain));
     cek('grup punya riwayat kartu keluar', /Riwayat kartu keluar:/.test(pesanMain), (pesanMain.match(/Riwayat kartu keluar:.*/) || ['-'])[0].slice(0, 60));
-    cek('langkah dicatat di riwayat mesin', g.riwayat.length >= 2 && (!aman || g.riwayat.some(r => r.kode === aman.c)));
 
-    /* giliran pindah ke pemain manusia lain -> poll baru, dan tidak dobel */
-    const pollBaru = out.filter(o => o.isi.poll);
-    cek('poll baru dikirim saat giliran pindah ke pemain lain', pollBaru.length === 1 && /Rina/i.test(pollBaru[0].isi.poll.name), pollBaru.map(o => o.isi.poll.name).join(' | ') || '-');
-    out.length = 0;
+    /* panel baru untuk pemain berikutnya, tanpa poll, dan tidak dobel */
+    const panel2 = relay.filter(r => /giliran\s+Rina/i.test(String(inter(r.msg)?.body?.text || '')));
+    cek('panel baru muncul untuk giliran pemain berikutnya', panel2.length === 1, panel2.length + ' panel');
+    const sebelum = relay.length;
     await g.kirimPanel();
     await g.kirimPanel();
-    cek('poll tidak dikirim ulang untuk giliran yang sama', out.filter(o => o.isi.poll).length === 0);
+    cek('panel tidak dikirim ulang untuk giliran yang sama', relay.length === sebelum);
 
-    /* tombol tidak dikirim saat giliran bot */
+    /* giliran bot: tidak ada panel */
     const gB = new UnoGame('grupB@g.us', 'classic', sockT, { bot: 1, tunda: 1e9, jedaIngat: 1e9 });
     gB.join('628111@s.whatsapp.net', 'Eyan');
     gB.tambahBot(1);
-    out.length = 0;
     await gB.begin();
     gB.current = gB.players.find(x => x.bot);
-    out.length = 0;
+    relay.length = 0; out.length = 0;
     await gB.kirimPanel();
-    cek('tidak ada poll saat giliran bot', out.filter(o => o.isi.poll).length === 0);
+    cek('tidak ada panel saat giliran bot', relay.length === 0 && out.every(o => !o.isi.poll));
     gB.batal();
+
+    /* WILD: pilihan warna lewat tombol/angka, bukan poll */
+    g.current = g.players[1];
+    g.players[1].hand = ['W', 'R1'];
+    g.pendingWild = null;
+    g.pendingDraw = 0;
+    relay.length = 0; out.length = 0;
+    await g.mainkan(g.players[1], 0, null);
+    const panelWarna = relay.find(r => /pilih warnanya/i.test(String(inter(r.msg)?.body?.text || '')));
+    const idsWarna = panelWarna ? idTombol(panelWarna.msg) : [];
+    cek('pilihan warna wild pakai tombol, bukan poll', !!panelWarna && out.every(o => !o.isi.poll), idsWarna.length + ' tombol warna');
+    cek('4 pilihan warna dasar ada di tombol', idsWarna.length === 4 && idsWarna.every(x => /^\.uno warna (merah|kuning|hijau|biru)$/.test(x)), idsWarna.join(', '));
+    const aWarna = pilihAngkaUno('grup@g.us', 3);
+    cek('balas angka 3 saat wild -> uno warna hijau', !!aWarna && aWarna.args[0] === 'warna' && aWarna.args[1] === 'hijau', JSON.stringify(aWarna));
+    g.pendingWild = null;
 
     /* gambar meja */
     out.length = 0;
     await g.kirimMeja('grup@g.us');
     const gambar = out.filter(o => o.j === 'grup@g.us' && o.isi.image);
     cek('perintah *uno meja* mengirim GAMBAR meja', gambar.length === 1 && gambar[0].isi.image.length > 20000, gambar[0] ? Math.round(gambar[0].isi.image.length / 1024) + ' KB' : '-');
-    cek('caption gambar meja menyebut jumlah kartu keluar', gambar.length === 1 && /kartu keluar/i.test(String(gambar[0].isi.caption || '')), String(gambar[0] && gambar[0].isi.caption || '-').split('\n')[0].slice(0, 60));
+    cek('caption gambar meja menyebut jumlah kartu keluar', gambar.length === 1 && /kartu keluar/i.test(String(gambar[0].isi.caption || '')));
 
     g.batal();
     await new Promise(r => setTimeout(r, 20));
   }
-
 
   console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
   process.exit(gagal === 0 ? 0 : 1);

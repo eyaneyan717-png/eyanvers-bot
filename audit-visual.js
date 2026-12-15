@@ -301,9 +301,15 @@ function buatSock(opsi = {}) {
     u10.pendingWild = null;
     s10.out.pesan.length = 0;
     await u10.mainkan(u10.players[0], 0, null);
-    const pollWarna = s10.out.pesan.map(p => p.isi && p.isi.poll).filter(Boolean).pop();
-    cek('main WILD memunculkan pilihan warna (poll)', !!pollWarna, pollWarna ? pollWarna.values.length + ' warna' : 'tidak ada');
-    cek('pilihan warna 4 warna dasar', !!pollWarna && pollWarna.values.length === 4, pollWarna ? pollWarna.values.join('/') : '-');
+    /* UNO sekarang TANPA POLL: pilihan warna dikirim sebagai tombol interaktif */
+    const interWarna = s10.out.relay
+      .map(r => r.message && r.message.viewOnceMessage && r.message.viewOnceMessage.message && r.message.viewOnceMessage.message.interactiveMessage)
+      .filter(Boolean)
+      .find(x => /pilih warnanya/i.test(String(x.body && x.body.text || '')));
+    const tombolWarna = interWarna ? (interWarna.nativeFlowMessage.buttons || []).map(b => { try { return JSON.parse(b.buttonParamsJson); } catch (_) { return null; } }).filter(Boolean) : [];
+    cek('main WILD memunculkan pilihan warna (tombol, bukan poll)', !!interWarna, tombolWarna.length + ' tombol');
+    cek('pilihan warna 4 warna dasar', tombolWarna.length === 4 && tombolWarna.every(b => /\.uno warna (merah|kuning|hijau|biru)/.test(String(b.id))), tombolWarna.map(b => b.display_text || b.id).join('/'));
+    cek('tidak ada poll warna sama sekali', s10.out.pesan.every(p => !(p.isi && p.isi.poll)));
     cek('warna belum ditentukan setelah wild', /belum dipilih/i.test(u10.teksWarna()), u10.teksWarna().replace(/[*\n]/g, ''));
     const teksWild = s10.out.pesan.map(p => p.isi && p.isi.text).filter(Boolean).join(' ');
     cek('pesan menyebut "wild" (bukan cuma ⚫)', /wild/i.test(teksWild), teksWild.replace(/\n/g, ' ').slice(0, 60));

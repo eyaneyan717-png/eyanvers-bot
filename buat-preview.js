@@ -69,7 +69,14 @@ const uri = async (buf, lebar = 460) => {
   const sockRec = {
     user: { id: '628000@s.whatsapp.net' },
     sendMessage: async (j, isi) => { rec.push({ j, isi }); return { key: { id: '1' } }; },
-    relayMessage: async () => 'r'
+    /* panel tombol (UNO) dikirim lewat relayMessage -> ambil teks bodynya
+       supaya pratinjau menampilkan panel yang sebenarnya */
+    relayMessage: async (j, msg) => {
+      const inter = msg && msg.viewOnceMessage && msg.viewOnceMessage.message && msg.viewOnceMessage.message.interactiveMessage;
+      const teks = inter && inter.body && inter.body.text;
+      if (teks) rec.push({ j, isi: { text: teks } });
+      return 'r';
+    }
   };
   const gRec = new UnoGame('p@g.us', 'classic', sockRec, { bot: 1, tunda: 1e9, jedaIngat: 1e9 });
   gRec.join('628111@s.whatsapp.net', 'Eyan');

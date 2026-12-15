@@ -55,7 +55,7 @@ Cara cepat main: `.uno start bot` (langsung), atau di DM cukup `.uno`.
 | Keluhan | Penyebab sebenarnya | Perbaikan |
 |---|---|---|
 | "di grup **tidak ada informasi** saat permainan UNO jalan" | (1) efek dikirim **sebelum** baris "X memainkan ..." sehingga grup melihat "💥 kena +6" tanpa konteks; (2) gambar tangan bisa terkirim 2x; (3) kalau giliran tertahan di pemain manusia, bot **diam selamanya** — tidak ada satu pun pesan baru | satu pesan per langkah berisi `X memainkan <kartu>` + efek + `🎴 Meja` + `🎯 Giliran` + sisa kartu semua pemain; gambar tangan hanya untuk pemain yang sedang giliran & tidak dobel; bot menegur maks 2x (`⏳ Masih menunggu giliran …`) lalu berhenti |
-| "wild UNO **langsung ada warna**, harusnya pemain yang tentukan" | hanya kartu **WF (wild flip)** yang dikecualikan dari blok pilihan warna (`&& !adalahFlip`), jadi warnanya dipaksa `FLIP_PAIR[warna lama]`. Wild lain (W/W4/WD6/WD10) sebenarnya sudah benar | semua kode wild (`W`, `W4`, `WF`, `WD6`, `WD10`) → `pendingWild` + poll warna; `currentColor` tidak berubah & kartu belum masuk meja sebelum warna dipilih; selama menunggu, main kartu lain / draw / pass ditolak |
+| "wild UNO **langsung ada warna**, harusnya pemain yang tentukan" | hanya kartu **WF (wild flip)** yang dikecualikan dari blok pilihan warna (`&& !adalahFlip`), jadi warnanya dipaksa `FLIP_PAIR[warna lama]`. Wild lain (W/W4/WD6/WD10) sebenarnya sudah benar | semua kode wild (`W`, `W4`, `WF`, `WD6`, `WD10`) → `pendingWild` + pilihan warna (tombol/angka, bukan poll); `currentColor` tidak berubah & kartu belum masuk meja sebelum warna dipilih; selama menunggu, main kartu lain / draw / pass ditolak |
 | bot main wild | bot selalu memilih `R`, dan `pendingWild` milik bot tidak pernah dibersihkan (bisa mengunci giliran) | bot memilih warna terbanyak di tangannya; `pendingWild` hanya dipasang untuk pemain manusia |
 | kartu "6" tampil **+6** | kode mesin `Y6`/`R2` dipakai untuk angka **sekaligus** kartu serang, jadi angka 2/5/6 benar-benar menempel kartu ke lawan | kartu serang selalu berawalan `D`: `RD2`, `GD5`, `YD6`, `BD10`, `W4`; angka 2/5/6 tetap angka dan `drawValue` angka = 0 |
 | no mercy tidak pernah selesai | kalau tumpukan habis & tidak ada kartu bisa dimainkan, bot "mengambil 0 kartu" berulang | game ditutup otomatis, pemenang = pemegang kartu paling sedikit |
@@ -78,28 +78,49 @@ Perintah tetap: `uno start bot [2]`, `uno start` / `uno join` / `uno mulai`,
 
 ## Tombol giliran + info kartu keluar (des 2026)
 
-### Tombol (poll) — bukan nativeFlow
+### Tombol giliran + daftar bernomor — TANPA POLL
 
-Tombol nativeFlow tidak dirender untuk akun unofficial, jadi tombol dikirim
-sebagai **poll** (`lib/poll-tombol.js`). Setiap opsi poll membawa perintah
-`.uno ...`; saat diketuk, `lib/poll-tombol.js` membaca vote lalu menjalankan
-perintah itu sebagai pengirimnya.
+Poll dihapus total dari UNO (permintaan pemilik bot: anti poll). Sekarang setiap
+giliran mengirim **satu pesan interaktif nativeFlow** (`sendInteractive` dengan
+`{ tanpaPoll: true }`, jadi tidak ada poll yang ikut terkirim) yang berisi:
 
-Satu poll per giliran (judul menyebut nama pemain):
+1. judul `🎴 UNO — giliran <nama>`
+2. daftar **bernomor** `1️⃣ … 9️⃣` berisi aksi yang sah
+3. hint `_Balas angkanya (mis. *1*) atau ketik perintahnya._`
+4. tombol quick-reply dengan id perintah `.uno ...`
 
-| Opsi poll | Perintah yang dijalankan |
+| Baris bernomor / tombol | Perintah yang dijalankan |
 |---|---|
-| `🔴7 — kartu 4` (maks 6 kartu yang bisa dimainkan) | `.uno play 4` |
+| `1️⃣ 🔴7 — kartu 4` (maks 6 kartu yang bisa dimainkan) | `.uno play 4` |
 | `📥 Ambil kartu` / `📥 Ambil +6` | `.uno draw` |
 | `⏭️ Lewati` | `.uno pass` |
 | `🖐 Kartu saya (DM)` | `.uno hand` |
 | `🎴 Meja (gambar)` | `.uno meja` |
 
-Aturan supaya tidak spam:
+Pilihan warna wild (W / W4 / WD6 / WD10) juga tanpa poll: 4 tombol
+`🔴 merah` `🟡 kuning` `🟢 hijau` `🔵 biru` dengan nomor 1️⃣–4️⃣ →
+`.uno warna <warna>`.
 
-- poll hanya dikirim kalau giliran ada di **pemain manusia** (bot tidak butuh tombol)
+Cara memilih, dua-duanya jalan:
+
+- **ketuk tombol** — id tombol dibaca `lib/panel.js` lalu dijalankan sebagai pengirimnya
+- **balas angkanya** (`1`, `2`, `3`, …) — `lib/uno.js` menyimpan peta angka per chat
+  (`simpanPanelUno`), dan `index.js` memeriksa `adaPanelUno(chat)` **sebelum** jalur
+  angka menu, lalu mengisi `m.command/m.args` lewat `pilihAngkaUno(chat, angka)`
+
+Aturan supaya tidak spam / tidak salah:
+
+- panel hanya dikirim kalau giliran ada di **pemain manusia** (bot tidak butuh tombol)
 - tidak dikirim ulang untuk giliran + isi tangan yang sama (`_panelKunci`)
-- maksimal 12 opsi (batas poll WhatsApp), label ≤ 100 karakter
+- peta angka berumur **15 menit** (`PANEL_MS`) dan sekali pakai — panel baru
+  mengganti panel lama, angka di luar daftar diabaikan (`null`)
+- kalau pengiriman panel gagal, otomatis jatuh ke teks bernomor biasa
+- batas 9 nomor per panel (1️⃣–9️⃣); kartu yang bisa dimainkan dipotong 6 teratas
+
+Bukti: `node audit-uno.js` seksi 11 (20 cek) — tidak ada objek `poll` sama sekali
+di seluruh keluaran UNO, tombol `.uno ...` lengkap, balas angka 1 → `uno play`,
+angka pada baris "Ambil kartu" → `uno draw`, angka 9 → `null`, giliran bot tanpa
+panel, wild → 4 tombol warna + angka 3 → `uno warna hijau`, `uno meja` → gambar.
 
 ### Info kartu yang dikeluarkan
 

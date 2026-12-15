@@ -26,7 +26,7 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
 | Bot main wild | bot memilih warna acak/merah terus; `pendingWild` milik bot tidak pernah dibersihkan sehingga bisa mengunci giliran | bot memilih warna terbanyak di tangannya, dan `pendingWild` hanya dipasang untuk pemain manusia |
 | Ambil kartu | pesan menyebut **kartu apa** yang didapat (bocor ke lawan di grup) dan gambar tangan dikirim tiap ambil | pesan hanya bilang "kartunya bisa dimainkan"; gambar tangan hanya kalau kartu itu memang bisa dimainkan |
 | No mercy | kalau tumpukan habis & tidak ada kartu bisa dimainkan, bot menarik 0 kartu berulang (game tidak pernah selesai) | game ditutup otomatis, pemenang = pemegang kartu paling sedikit |
-| Tombol UNO | hanya teks perintah — pemain harus mengetik `uno play <nomor>` | poll tombol per giliran (kartu yang bisa dimainkan, ambil, lewati, kartu saya, meja); klik = perintah, tidak dobel untuk giliran yang sama, dan tidak dikirim saat giliran bot |
+| Tombol UNO | hanya teks perintah — pemain harus mengetik `uno play <nomor>` | panel tombol **tanpa poll** per giliran (kartu yang bisa dimainkan, ambil, lewati, kartu saya, meja) + daftar bernomor 1️⃣–9️⃣ yang bisa dibalas angkanya; tidak dobel untuk giliran yang sama, dan tidak dikirim saat giliran bot |
 | Info kartu keluar | grup hanya melihat "memainkan X" tanpa keadaan buangan | tiap langkah menyebut kartu yang dikeluarkan + sisa tangan + total di meja + riwayat 3 kartu terakhir; `uno meja` mengirim gambar 4 kartu terakhir |
 | Kartu angka 4 | kunci simbol `4` (milik wild +4) membuat kartu ANGKA 4 tercetak `+4` di teks dan di gambar | `4` dihapus dari peta simbol; wild +4 hanya lewat cabang wild |
 
@@ -47,11 +47,12 @@ canvas"). Sekarang semuanya benar-benar dirender dan diuji:
    satu baris kabar "kartu dibagikan lewat DM"; kalau DM disimulasikan gagal,
    kartu muncul di grup dengan tanda "DM gagal"; `uno privasi grup` memang
    menampilkannya di grup.
-7. Wild: kartu wild **tidak** dicat merah (piksel area kartu diukur), poll
-   warna berisi 4 warna, dan status menyebut "belum dipilih".
-8. Tombol & info meja (`audit-uno.js` bagian 11): poll giliran berisi aksi
-   Ambil/Lewati/Kartu saya/Meja, opsi ≤ 12, klik tombol terpetakan ke perintah
-   `.uno play n`, tidak ada poll saat giliran bot, poll tidak dobel, pesan grup
+7. Wild: kartu wild **tidak** dicat merah (piksel area kartu diukur), panel
+   warna berisi 4 tombol warna (tanpa poll), dan status menyebut "belum dipilih".
+8. Tombol & info meja (`audit-uno.js` bagian 11): panel giliran berisi aksi
+   Ambil/Lewati/Kartu saya/Meja **tanpa objek poll sama sekali**, balas angka
+   terpetakan ke `.uno play n` / `uno draw` / `uno warna <warna>`, angka di luar
+   daftar diabaikan, tidak ada panel saat giliran bot, panel tidak dobel, pesan grup
    memuat "Kartu dikeluarkan" + sisa tangan + total meja + riwayat, dan
    `uno meja` menghasilkan gambar > 20 KB.
 9. Info grup (`audit-uno.js` bagian 10): tiap langkah = 1 pesan berisi

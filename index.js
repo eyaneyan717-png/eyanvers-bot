@@ -882,8 +882,21 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
       const mAngka = teks.match(/^(\d{1,2})(?:\s|$)/);
       const mInline = teks.match(/^‹([^‹›]+)›$/);
       if (mAngka) {
+        /* ---- PANEL UNO (tombol tanpa poll): balas angka 1..9 ---- */
+        try {
+          const uno = require('./lib/uno');
+          if (uno.adaPanelUno && uno.adaPanelUno(m.chat)) {
+            const pilihUno = uno.pilihAngkaUno(m.chat, parseInt(mAngka[1], 10));
+            if (pilihUno) {
+              m.command = pilihUno.command;
+              m.args = pilihUno.args || [];
+              m.arg = (pilihUno.args || []).join(' ');
+              m.prefix = cfg.prefix[0];
+            }
+          }
+        } catch (_) {}
         const tingkat = menuCore.tingkatMenu ? menuCore.tingkatMenu(m.chat) : null;
-        if (tingkat) {
+        if (!m.command && tingkat) {
           const dipilih = menuCore.pilihAngka(m.chat, parseInt(mAngka[1], 10), m.sender);
           if (dipilih && dipilih.command === '_menuHalaman') {
             // navigasi halaman kategori dari poll (⬅️ / ➡️)
