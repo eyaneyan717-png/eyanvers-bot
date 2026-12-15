@@ -206,13 +206,15 @@ const commands = {
         if (!kata) return m.reply(`Cari member dari nama!\nContoh: *${cfg.prefix[0]}carimember budi*`);
         try {
           const meta = await sock.groupMetadata(m.chat);
-          const cocok = meta.participants.filter(p => (p.notify || p.id).toLowerCase().includes(kata));
+          const tagMod = require('../lib/tag');
+          const cocok = meta.participants.filter(p => (p.notify || tagMod.namaTag(p.id)).toLowerCase().includes(kata));
           if (!cocok.length) return m.reply(`Tidak ada member dengan nama "*${kata}*".`);
+          const nomorCocok = (await tagMod.daftarTag(sock, cocok.slice(0, 10))).jids;
           return panel.sendInteractive(sock, m.chat, {
             title: `🔍 HASIL PENCARIAN: ${cocok.length} MEMBER`,
-            text: cocok.slice(0, 10).map((p, i) => `${i + 1}. @${p.id.split('@')[0]}`).join('\n'),
+            text: nomorCocok.map((j, i) => `${i + 1}. @${tagMod.namaTag(j)}`).join('\n'),
             buttons: [{ id: `${cfg.prefix[0]}tagall`, text: '📢 Tag Semua' }],
-            mentions: cocok.slice(0, 10).map(p => p.id)
+            mentions: nomorCocok
           }, m.raw);
         } catch {
           return m.reply('⚠️ Hanya bisa di grup!');

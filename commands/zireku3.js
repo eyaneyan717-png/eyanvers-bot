@@ -353,7 +353,9 @@ module.exports = {
         if (!b && m.isGroup) {
           try {
             const meta = await sock.groupMetadata(m.chat);
-            const lain = (meta.participants || []).map(x => x.id).filter(id => id && id !== a);
+            const tagMod = require('../lib/tag');
+            const { jids: daftarNomor } = await tagMod.daftarTag(sock, meta.participants || []);
+            const lain = daftarNomor.filter(id => id && id !== a);
             b = lain[Math.floor(Math.random() * lain.length)];
           } catch (_) {}
         }
@@ -402,7 +404,9 @@ module.exports = {
         if (!m.isGroup) return m.reply('Khusus grup.');
         try {
           const g = await sock.groupMetadata(m.chat);
-          const admins = g.participants.filter(p => p.admin).map(p => '@' + String(p.id).split('@')[0]);
+          const tagMod = require('../lib/tag');
+          const { jids: nomorAdmin } = await tagMod.daftarTag(sock, g.participants.filter(p => p.admin));
+          const admins = nomorAdmin.map(j => '@' + tagMod.namaTag(j));
           await m.reply(`🟢 *ADMIN AKTIF* (${admins.length})\n\n${admins.join(' ')}\n\n_Bot tidak bisa melihat status online; ini daftar admin._`);
         } catch (_) { await m.reply('Gagal.'); }
       } },

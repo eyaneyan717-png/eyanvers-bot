@@ -3,10 +3,12 @@
 const cfg = require('../config');
 const db = require('../lib/database');
 const { toUserJid, num } = require('../lib/utils');
+const tag = require('../lib/tag');
 
 async function getAdmins(sock, chat) {
   const meta = await sock.groupMetadata(chat);
-  const admins = meta.participants.filter(p => p.admin).map(p => p.id);
+  // p.id bisa berupa LID (angka acak). Pakai nomor telepon supaya tag valid.
+  const { jids: admins } = await tag.daftarTag(sock, meta.participants.filter(p => p.admin));
   return { meta, admins, isBotAdmin: admins.includes(sock.user?.id?.split(':')[0] + '@s.whatsapp.net') || admins.some(a => a.includes(sock.user?.id?.split(':')[0])) };
 }
 
@@ -140,9 +142,11 @@ module.exports = {
       name: 'hidetag', desc: 'Tag semua member tersembunyi', usage: 'hidetag <teks>', group: true,
       async run({ sock, m, arg }) {
         const meta = await sock.groupMetadata(m.chat);
-        const members = meta.participants.map(p => p.id);
+        // Nomor acak di hidetag berasal dari participants yang berupa @lid.
+        const { jids: members, dilewati } = await tag.daftarTag(sock, meta.participants);
         await sock.sendMessage(m.chat, {
-          text: arg || '👋', mentions: members
+          text: (arg || '👋') + (dilewati ? `\n\n_(${dilewati} member tanpa nomor publik dilewati)_` : ''),
+          mentions: members
         });
       }
     },
@@ -151,9 +155,10 @@ module.exports = {
       name: 'tagall', desc: 'Tag semua member', usage: 'tagall <teks>', group: true,
       async run({ sock, m, arg }) {
         const meta = await sock.groupMetadata(m.chat);
-        const members = meta.participants.map(p => p.id);
+        const { jids: members, dilewati } = await tag.daftarTag(sock, meta.participants);
         const text = `📢 *TAG ALL*\n\n${arg || 'Ada pengumuman!'}\n\n` +
-          members.map(x => `• @${x.split('@')[0]}`).join('\n');
+          members.map(x => `• @${tag.namaTag(x)}`).join('\n') +
+          (dilewati ? `\n\n_(${dilewati} member tanpa nomor publik dilewati)_` : '');
         await sock.sendMessage(m.chat, { text, mentions: members });
       }
     },

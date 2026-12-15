@@ -542,12 +542,22 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
       }).catch(() => {});
     }
     // 2) ada yang men-tag user AFK -> beri tahu
-    const ditag = (m.mentionedJid || []).filter(j => dAfk.afk[j]);
+    /* Tag mentah bisa berupa @lid (angka acak). m.mentions sudah diterjemahkan
+       serializer ke nomor telepon; pasangkan dengan versi mentahnya supaya
+       pencarian AFK tetap jalan. */
+    const pasangan = (m.mentionsMentah || []).map((mentah, i) => ({
+      mentah,
+      nomor: (m.mentions || [])[i] || mentah
+    }));
+    const ditag = pasangan
+      .filter(x => dAfk.afk[x.nomor] || dAfk.afk[x.mentah])
+      .map(x => x.nomor)
+      .filter(j => j && !String(j).endsWith('@lid'));
     if (ditag.length) {
       const isi = ditag.map(j => {
-        const a = dAfk.afk[j];
+        const a = dAfk.afk[j] || dAfk.afk[String(j)];
         const menit = Math.max(1, Math.round((Date.now() - a.sejak) / 60000));
-        return `💤 @${j.split('@')[0]} sedang AFK (${menit} menit) — alasan: ${a.alasan}`;
+        return `💤 @${String(j).split('@')[0]} sedang AFK (${menit} menit) — alasan: ${a.alasan}`;
       }).join(String.fromCharCode(10));
       await sock.sendMessage(m.chat, { text: isi, mentions: ditag }).catch(() => {});
     }
@@ -716,7 +726,10 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     try {
       const jidPengirim = m.sender;
       const metaAb = await sock.groupMetadata(m.chat);
-      const adminAb = metaAb.participants.find(x => x.id === jidPengirim)?.admin;
+      const tagLib = require('./lib/tag');
+      const nomorKirim = tagLib.rapikan(jidPengirim);
+      const adminAb = metaAb.participants.find(x =>
+        x.id === jidPengirim || tagLib.nomorPeserta(x) === nomorKirim)?.admin;
       // jangan pernah menyentuh admin
       if (!adminAb) {
         const device = String(m.device || msg.key?.id || '');

@@ -78,7 +78,9 @@ module.exports = {
       if (!teks) return m.reply('📣 *PUSHKONTAK*\n\nPakai: *pushkontak Halo semuanya, ada info penting!*\n\nPesan dikirim ke semua member grup ini (jeda 1,2 detik/orang, maks 60 orang) supaya nomor bot tidak diblokir.');
       const meta = await sock.groupMetadata(m.chat).catch(() => null);
       if (!meta) return m.reply('❌ Gagal mengambil daftar member grup.');
-      const targets = meta.participants.map(p => p.id).filter(Boolean).slice(0, 60);
+      // Kirim ke NOMOR, bukan LID — kalau tidak, pesan nyasar ke JID acak.
+      const tag = require('../lib/tag');
+      const { jids: targets } = await tag.daftarTag(sock, meta.participants, { batas: 60 });
       await m.reply(`📣 Mengirim ke *${targets.length}* member… (jeda 1,2 dtk, ±${Math.ceil(targets.length * 1.2 / 60)} menit)`);
       let ok = 0, gagal = 0;
       for (const jid of targets) {

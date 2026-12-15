@@ -161,12 +161,17 @@ module.exports = {
         let peserta = [];
         try {
           const meta = (m.groupMetadata && await m.groupMetadata()) || (sock.groupMetadata && await sock.groupMetadata(m.chat));
-          peserta = (meta && meta.participants ? meta.participants : []).map(p => p.id).filter(Boolean);
+          const tag = require('../lib/tag');
+          // Pilih dari nomor telepon; peserta tanpa nomor publik dilewati.
+          const hasil = await tag.daftarTag(sock, meta && meta.participants ? meta.participants : []);
+          // jangan pernah memilih bot sendiri
+          const nomorBot = String(sock.user?.id || '').split(':')[0].split('@')[0];
+          peserta = hasil.jids.filter(j => String(j).split('@')[0] !== nomorBot);
         } catch (_) { peserta = []; }
         if (!peserta.length) return m.reply('👥 Fitur ini hanya jalan di *grup* dan butuh minimal 1 anggota.');
         const chosen = pick(peserta);
         await sock.sendMessage(m.chat, {
-          text: `🎯 *${arg || 'SIAPA ORANG PALING...?'}*\n\nJawabannya: @${chosen.split('@')[0]}! 😆`,
+          text: `🎯 *${arg || 'SIAPA ORANG PALING...?'}*\n\nJawabannya: @${String(chosen).split('@')[0]}! 😆`,
           mentions: [chosen]
         }, { quoted: m.raw });
       }

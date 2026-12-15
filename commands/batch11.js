@@ -16,15 +16,19 @@ const { execFile } = require('child_process');
 
 const P = () => cfg.prefix[0];
 const OWNER = m => m.isOwner || isOwner(m.sender, cfg);
+const tag = require('../lib/tag');
 
 /* ---------- ambil admin grup ---------- */
 async function ambilAdmin(sock, chat, pi) {
   const g = await sock.groupMetadata(chat).catch(() => null);
   if (!g) throw new Error('Bukan grup / gagal ambil metadata');
-  const admins = g.participants.filter(p => p.admin === 'admin' || p.admin === 'superadmin').map(p => p.id);
-  const biasa = g.participants.filter(p => !p.admin).map(p => p.id);
-  const saya = (sock.user?.id || '').split(':')[0] + '@s.whatsapp.net';
-  const sayaParticipant = g.participants.find(p => p.id.split(':')[0].split('@')[0] === saya.split('@')[0]);
+  /* p.id bisa berupa LID (angka acak) -> selalu ubah ke nomor telepon. */
+  const adminPeserta = g.participants.filter(p => p.admin === 'admin' || p.admin === 'superadmin');
+  const biasaPeserta = g.participants.filter(p => !p.admin);
+  const { jids: admins } = await tag.daftarTag(sock, adminPeserta);
+  const { jids: biasa } = await tag.daftarTag(sock, biasaPeserta);
+  const sayaNomor = String(sock.user?.id || '').split(':')[0].split('@')[0];
+  const sayaParticipant = g.participants.find(p => tag.nomorPeserta(p).split('@')[0] === sayaNomor || String(p.id).split(':')[0].split('@')[0] === sayaNomor);
   const sayaAdmin = !!(sayaParticipant?.admin);
   if (!admins.includes(pi) && !sayaAdmin) throw new Error('Kamu bukan admin grup');
   if (!sayaAdmin) throw new Error('Bot bukan admin di grup ini — jadikan admin dulu');
@@ -50,8 +54,10 @@ module.exports = {
         if (!m.isGroup) return m.reply('Khusus grup');
         try {
           const { g } = await ambilAdmin(sock, m.chat, m.sender);
-          const semua = g.participants.map(p => p.id);
-          const teks = arg || `📢 Pengumuman dari ${m.pushName || 'admin'}`;
+          // Bangun tag dari nomor telepon, bukan LID, supaya tidak muncul angka acak.
+          const { jids: semua, dilewati } = await tag.daftarTag(sock, g.participants);
+          const teks = (arg || `📢 Pengumuman dari ${m.pushName || 'admin'}`) +
+            (dilewati ? `\n\n_(${dilewati} member tanpa nomor publik dilewati)_` : '');
           await sock.sendMessage(m.chat, { text: teks, mentions: semua });
           await m.react('📢');
           return;
