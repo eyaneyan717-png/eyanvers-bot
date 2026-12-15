@@ -2,9 +2,9 @@
  * AUDIT GAME CENTER HTML — mini-arcade mandiri di dokumen WhatsApp.
  *
  * Yang diuji:
- *  1) .gamehtml terdaftar dalam kategori game.
- *  2) .gamehtml mengirim Buffer HTML sebagai dokumen text/html (bukan URL web).
- *  3) Baris .gamehtml tersedia dari .gamecenter.
+ *  1) .gamehtml mengirim Buffer HTML sebagai dokumen text/html (bukan URL web).
+ *  2) HTML, game papan, dan Sonic terlihat langsung di halaman utama Game Center.
+ *  3) Semua game registry bisa ditemukan lewat daftar berp halaman (maks. 10 opsi).
  *  4) File berisi tiga mini-game, script valid, dan tanpa CDN/fetch/aset luar.
  *
  * Jalankan: AUDIT_MODE=1 node audit-game-html.js
@@ -42,19 +42,73 @@ const cek = (nama, ok, ket) => {
   console.log('\n== 3. TERPASANG DI GAME CENTER ==');
   const panel = require('./lib/panel');
   const sendAsli = panel.sendInteractive;
+  const gc = reg.get('gamecenter');
   let panelData = null;
   panel.sendInteractive = async (_sock, _jid, payload) => { panelData = payload; return { mock: true }; };
   try {
-    const gc = reg.get('gamecenter');
-    await gc.run({ sock, m });
+    await gc.run({ sock, m, args: [] });
   } finally {
     panel.sendInteractive = sendAsli;
   }
-  const grupHtml = panelData && panelData.buttons.find((b) => b.type === 'select' && /HTML/.test(b.title || ''));
-  const rowHtml = grupHtml && grupHtml.rows.find((r) => r.id === cfg.prefix[0] + 'gamehtml');
-  cek('grup khusus Game HTML muncul di .gamecenter', !!grupHtml, grupHtml && grupHtml.title);
-  cek('baris Game HTML memanggil .gamehtml', !!rowHtml, rowHtml && rowHtml.id);
-  cek('jumlah game dan kategori HTML di caption', !!panelData && /game siap main/i.test(panelData.text) && /HTML: 1/.test(panelData.text));
+  const baris = payload => (payload?.buttons || []).filter((b) => b.type === 'select').flatMap((b) => b.rows || []);
+  const namaId = id => String(id || '').replace(/^[.!#/]/, '').trim().split(/\s+/)[0];
+  const homeRows = baris(panelData);
+  const homeIds = new Set(homeRows.map(r => namaId(r.id)));
+  const homeText = String(panelData?.text || '');
+  cek('HTML Arcade adalah pilihan pertama di Game Center', homeRows[0]?.id === cfg.prefix[0] + 'gamehtml', homeRows[0]?.title);
+  cek('HTML, game papan utama, dan Sonic terlihat di menu utama', ['gamehtml','chess','ludo','ut','uno','sonic'].every(n => homeIds.has(n)), [...homeIds].join(', '));
+  cek('teks Game Center memberi cara ketik untuk HTML/TicTacToe/papan/Sonic', ['gamehtml','ttt','chess','ludo','ut','uno','sonic'].every(n => homeText.includes(cfg.prefix[0] + n)));
+  cek('kategori Kuis, Seru, Papan, dan Game Lain tersedia', ['kuis','seru','papan','lain'].every(k => homeRows.some(r => r.id === `${cfg.prefix[0]}gamecenter ${k}${k === 'lain' ? ' 1' : ''}`)));
+  cek('teks fallback menjelaskan cara mengetik kategori', ['kuis','seru','papan','lain 1'].every(k => homeText.includes(`${cfg.prefix[0]}gamecenter ${k}`)));
+  cek('menu utama muat satu daftar dengan ≤10 opsi', panelData?.buttons.filter(b => b.type === 'select').length === 1 && panel.kumpulkanOpsi(panelData.buttons).length <= 10, String(panel.kumpulkanOpsi(panelData?.buttons || []).length) + ' opsi');
+  cek('jalur Game Center tidak menautkan ke situs luar', !/https?:\/\//i.test(homeText));
+
+  console.log('  ... audit seluruh halaman kategori dan registry');
+  const terlihat = new Set(homeIds);
+  let batasPollAman = true, teksHalamanLengkap = true, navigasiLengkap = true;
+  let papanUtamaAda = false, sonicDiGameLain = false, jumlahHalaman = 0;
+  panel.sendInteractive = async (_sock, _jid, payload) => { panelData = payload; return { mock: true }; };
+  try {
+    for (const kategori of ['kuis', 'seru', 'papan', 'lain']) {
+      panelData = null;
+      await gc.run({ sock, m, args: [kategori, '1'] });
+      const mJumlah = String(panelData?.text || '').match(/halaman\s+(\d+)\/(\d+)/i);
+      const total = mJumlah ? Number(mJumlah[2]) : 0;
+      if (!total) { batasPollAman = false; continue; }
+      for (let halaman = 1; halaman <= total; halaman++) {
+        if (halaman > 1) {
+          panelData = null;
+          await gc.run({ sock, m, args: [kategori, String(halaman)] });
+        }
+        jumlahHalaman++;
+        const selects = (panelData?.buttons || []).filter(b => b.type === 'select');
+        const opsi = panel.kumpulkanOpsi(panelData?.buttons || []);
+        if (selects.length !== 1 || opsi.length > 10) batasPollAman = false;
+        const pageRows = baris(panelData).filter(r => namaId(r.id) !== 'gamecenter');
+        for (const row of pageRows) {
+          terlihat.add(namaId(row.id));
+          if (!String(panelData?.text || '').includes(`*${row.id}*`)) teksHalamanLengkap = false;
+        }
+        const ids = new Set(pageRows.map(r => namaId(r.id)));
+        if (kategori === 'papan' && halaman === 1) papanUtamaAda = ['ttt','chess','ludo','ut','uno'].every(n => ids.has(n));
+        if (kategori === 'lain' && ids.has('sonic')) sonicDiGameLain = true;
+        const navRows = baris(panelData).map(r => r.id);
+        if (halaman > 1 && !navRows.includes(`${cfg.prefix[0]}gamecenter ${kategori} ${halaman - 1}`)) navigasiLengkap = false;
+        if (halaman < total && !navRows.includes(`${cfg.prefix[0]}gamecenter ${kategori} ${halaman + 1}`)) navigasiLengkap = false;
+      }
+    }
+  } finally {
+    panel.sendInteractive = sendAsli;
+  }
+  const semuaGame = [...new Map([...reg.values()].map(c => [c.name, c])).values()]
+    .filter(c => c.category === 'game' && !c.hidden && !['gamecenter','join','stopgame'].includes(c.name));
+  const belumTampil = semuaGame.map(c => c.name).filter(n => !terlihat.has(n));
+  cek('semua halaman tetap ≤10 opsi agar cocok untuk menu WA dan poll', batasPollAman, jumlahHalaman + ' halaman diaudit');
+  cek('daftar teks fallback memuat setiap perintah pada halaman', teksHalamanLengkap);
+  cek('navigasi halaman sebelumnya/berikutnya tersedia', navigasiLengkap);
+  cek('semua ' + semuaGame.length + ' game registry dapat ditemukan', belumTampil.length === 0, belumTampil.slice(0, 12).join(', ') || 'tidak ada yang terlewat');
+  cek('Game Papan menampilkan TicTacToe/Catur/Ludo/UT/UNO', papanUtamaAda);
+  cek('Sonic ada di daftar Game Lain dan halaman utama', sonicDiGameLain && homeIds.has('sonic'));
 
   console.log('\n== 4. AUDIT FILE HTML OFFLINE ==');
   const html = fs.readFileSync(HTML_PATH, 'utf8');
