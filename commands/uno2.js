@@ -9,6 +9,7 @@
  *          .uno start bot        -> langsung lawan 1 bot (normal)
  *          .uno start bot 2 easy -> 2 bot, tingkat mudah
  *          .uno start flip bot 3 -> UNO Flip lawan 3 bot
+ *          .uno varian           -> lihat 3 varian (dengan gambar)
  *          .uno join             -> teman gabung
  *          .uno mulai            -> host memulai (kartu dibagi ke DM)
  *   DM   : .uno kartu            -> lihat kartu
@@ -25,6 +26,7 @@
  * ========================================================================== */
 const cfg = require('../config');
 const { Uno2 } = require('../lib/uno2');
+const unog = require('../lib/uno-gambar');   // gambar varian (klasik/flip/nomercy)
 
 /* chat grup -> { game, host } */
 const sesi = new Map();
@@ -82,6 +84,7 @@ const PANDUAN =
   `• *+2/skip/balik* = lawan ambil/kehilangan giliran; balik di 2 pemain = skip\n` +
   `• sisa 1 kartu *wajib bilang UNO* — ketik \`uno p merah5 uno\`\n` +
   `• stacking *tidak* aktif di klasik (bukan aturan resmi) — host bisa *${P()}uno stack on*\n\n` +
+  `*Lihat gambar varian:* *${P()}uno varian*\n\n` +
   `*Kartu khusus per varian:*\n` +
   `• *FLIP* — kartu *flip* membalik sisi semua kartu. Terang: *draw one*, *wild draw 2*.\n` +
   `  Gelap: *draw five*, *skip semua*, *wild draw color* (tarik sampai dapat warna).\n` +
@@ -180,6 +183,8 @@ module.exports = {
           const mode = /\bflip\b/i.test(teks) ? 'flip'
             : /(nomercy|no\s*mercy|nomerci|tanpa\s*ampun)/i.test(teks) ? 'nomercy'
               : 'classic';
+          /* banner varian dikirim lebih dulu supaya pemain lihat kartunya */
+          await unog.kirim(sock, m.chat, mode, { quoted: m.raw });
           const g = new Uno2({ chat: m.chat, sock, kirim, tunda: 1400, mode });
           g.tambahPemain(m.sender, m.pushName || String(m.sender).split('@')[0]);
           const pakaiBot = /bot/i.test(teks);
@@ -225,6 +230,31 @@ module.exports = {
           const r = await s.game.mulai();
           if (!r.ok) return m.reply(`⚠️ ${r.alasan}`);
           return true;
+        }
+
+        if (sub === 'varian' || sub === 'variant' || sub === 'gambar' || sub === 'pilihan') {
+          /* tampilkan 3 varian sekaligus, masing-masing dengan gambarnya */
+          const daftarVarian = unog.semua();
+          let terkirim = 0;
+          for (const v of daftarVarian) {
+            const ok = await unog.kirim(sock, m.chat, v.mode, { quoted: m.raw });
+            if (ok) terkirim++;
+            else await m.reply(unog.caption(v.mode));
+          }
+          if (!terkirim) {
+            return m.reply(
+              `🎴 *3 VARIAN UNO*\n\n` +
+              daftarVarian.map(v => unog.caption(v.mode)).join('\n\n') +
+              `\n\n_Gambar varian belum tersedia di server — teks di atas tetap bisa dipakai._`
+            );
+          }
+          return m.reply(
+            `🎴 *3 VARIAN UNO* — gambar dikirim di atas 👆\n\n` +
+            `• *${P()}uno start* — klasik 108 kartu\n` +
+            `• *${P()}uno start flip* — FLIP! 112 kartu dua sisi\n` +
+            `• *${P()}uno start nomercy* — Show 'em NO MERCY 168 kartu\n\n` +
+            `Tambah *bot* di belakang untuk lawan bot: *${P()}uno start flip bot 2*`
+          );
         }
 
         if (sub === 'stack') {

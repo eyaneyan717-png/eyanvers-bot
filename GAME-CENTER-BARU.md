@@ -145,11 +145,29 @@ uno p merah7 lawan 2    uno d                  uno kartu
 Catatan penulisan kartu: **`+4 biru`** = wild +4 warna biru (klasik), sedangkan
 **`merah +4`** = +4 berwarna merah (No Mercy). Posisi warnanya yang menentukan.
 
+### Gambar varian
+
+Tiga gambar asli (bukan hasil AI) ada di `assets/games/`:
+
+| Varian | File | Isi gambar |
+|---|---|---|
+| klasik | `uno-klasik.jpg` | foto kartu UNO klasik + tumpukan dek |
+| FLIP! | `uno-flip.jpg` | poster resmi "Flip to the Dark Side" (sisi terang & gelap) |
+| No Mercy | `uno-nomercy.jpg` | foto kartu +2/+4/wild reverse +4/+6/+10 + kotak dek |
+
+- Banner otomatis dikirim saat lobby/permainan dibuat: `.uno start`,
+  `.uno start flip`, `.uno start nomercy` (termasuk varian `bot`).
+- `.uno varian` mengirim **ketiga gambar** sekaligus + ringkasan cara mulai.
+- Kalau file gambar hilang atau gagal diunggah, bot **tetap** membuat lobby dan
+  mengirim teks — tidak error, tidak diam.
+- Sumber & catatan lisensi tiap gambar: `assets/games/SUMBER-GAMBAR.md`.
+
 ## 4. Yang benar-benar diuji (bukan klaim)
 
 ```
 AUDIT_MODE=1 node audit-uno-baru.js     -> 89 cek, SEMUA LULUS
 AUDIT_MODE=1 node audit-uno-varian.js   -> 75 cek, SEMUA LULUS
+AUDIT_MODE=1 node audit-uno-gambar.js   -> 44 cek, SEMUA LULUS (aset + kirim gambar)
 ```
 
 Cakupannya:
