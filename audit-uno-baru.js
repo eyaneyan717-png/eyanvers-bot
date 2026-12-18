@@ -49,7 +49,13 @@ function buatGame(opsi = {}) {
   const g = new Uno2({
     chat: GRUP,
     tunda: 1e9,                       // bot tidak jalan sendiri -> audit deterministik
-    kirim: async (jid, teks) => { log.push({ jid, teks }); return { key: { id: 'm' + log.length } }; }
+    /* DM sekarang bisa berupa GAMBAR {image, caption} -> simpan teksnya saja
+       (caption) supaya seluruh cek lama tetap valid. */
+    kirim: async (jid, isi) => {
+      const teks = typeof isi === 'string' ? isi : (isi && isi.caption) || '';
+      log.push({ jid, teks, gambar: typeof isi === 'object' && !!isi.image });
+      return { key: { id: 'm' + log.length } };
+    }
   });
   if (opsi.pemain) opsi.pemain.forEach(([jid, nama], i) => g.tambahPemain(jid, nama));
   else { g.tambahPemain(A, 'Eyan'); g.tambahPemain(B, 'Rina'); }
@@ -392,7 +398,7 @@ const keDm = (log) => log.filter(x => !String(x.jid).endsWith('@g.us'));
       return { m, balas };
     };
     const terkirim = [];
-    const sock = { user: { id: '628999@s.whatsapp.net' }, sendMessage: async (jid, c) => { terkirim.push({ jid, teks: (c && c.text) || '' }); return { key: { id: 'x' } }; } };
+    const sock = { user: { id: '628999@s.whatsapp.net' }, sendMessage: async (jid, c) => { terkirim.push({ jid, teks: (c && (c.text || c.caption)) || '', gambar: !!(c && c.image) }); return { key: { id: 'x' } }; } };
 
     /* lobby dibuat di grup, teman join, host mulai */
     const gA = buatM(GRUP, A);

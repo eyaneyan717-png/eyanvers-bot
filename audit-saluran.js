@@ -70,7 +70,14 @@ function buatM({ sender = A, chat = GRUP, isOwner = false, arg = '', args = [] }
   console.log('\n== 3. UPDATE-BOT.md ==');
   const entri = sal.entriUpdate();
   cek('file changelog terbaca (≥4 entri)', entri.length >= 4, entri.length + ' entri');
-  cek('entri terbaru memuat saluran & info update', /saluran/i.test(entri[0].judul), entri[0].judul);
+  /* entri terbaru harus yang paling baru tanggalnya, dan changelog harus
+     memuat kabar saluran (tidak harus di entri paling atas) */
+  const tanggalEntri = entri.map(e => e.tanggal).filter(Boolean);
+  cek('entri tersusun dari yang terbaru',
+    tanggalEntri.length === 0 || tanggalEntri.join('|') === [...tanggalEntri].sort().reverse().join('|'),
+    tanggalEntri[0] + ' … ' + tanggalEntri[tanggalEntri.length - 1]);
+  cek('ada entri tentang saluran / info update',
+    entri.some(e => /saluran/i.test(e.judul)), entri.map(e => e.judul.slice(0, 24)).join(' | '));
   cek('update UNO Flip/No Mercy tercatat',
     entri.some(e => /flip/i.test(e.isi) && /mercy/i.test(e.isi)), entri.map(e => e.judul).join(' | ').slice(0, 70));
   const teks = sal.teksChangelog(2);

@@ -4,6 +4,13 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — Gambar kartu UNO (tangan pemain)
+
+- Tangan pemain sekarang dikirim sebagai **gambar kartu** di DM (bukan cuma daftar teks), lengkap dengan warna & simbol aslinya.
+- 231 gambar kartu: klasik 54, FLIP sisi terang 54, FLIP sisi gelap 54 (pink/teal/oranye/ungu), No Mercy 69 (+2/+4/+6/+10, wild reverse +4, roulette, buang semua, skip semua).
+- Perintah baru `.uno meja` — lihat gambar 3 kartu teratas di meja (aman di grup, tanpa membuka kartu siapa pun).
+- Grup tetap tidak pernah menerima gambar tangan pemain.
+
 ## 2026-12-10 — Auto-post update & statistik saluran
 
 - **Auto-post**: owner tinggal `.autopost on`, lalu setiap `.tambahupdate` langsung terkirim ke saluran. Matikan dengan `.autopost off`.

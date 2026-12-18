@@ -221,9 +221,12 @@ eyanvers-bot/
 │   ├── adzan.js        # adzan otomatis per grup
 │   ├── antispam.js     # anti flood/spam
 │   ├── saluran.js      # link/JID saluran + changelog (UPDATE-BOT.md)
+│   ├── kartu-gambar.js # gambar kartu UNO + montase tangan pemain
 │   └── utils.js        # helper
 ├── commands/           # semua perintah per kategori
 ├── assets/banners/     # banner waifu + banner live animasi
+├── assets/games/       # gambar varian UNO (klasik / FLIP / NO MERCY)
+├── assets/kartu/       # 231 gambar kartu UNO (dibuat scripts/buat-kartu.js)
 ├── UPDATE-BOT.md       # catatan update bot (dibaca .changelog / .postupdate)
 ├── database/db.json    # data user/grup (auto-create)
 └── sessions/           # session login WA (auto-create)

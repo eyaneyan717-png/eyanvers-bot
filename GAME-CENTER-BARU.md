@@ -162,12 +162,36 @@ Tiga gambar asli (bukan hasil AI) ada di `assets/games/`:
   mengirim teks — tidak error, tidak diam.
 - Sumber & catatan lisensi tiap gambar: `assets/games/SUMBER-GAMBAR.md`.
 
+### Gambar kartu (tangan pemain)
+
+Selain banner varian, **setiap kartu punya gambar sendiri** — jadi kartu tangan
+dikirim sebagai gambar, bukan cuma daftar teks:
+
+- 231 gambar di `assets/kartu/`, semuanya **digambar dari kode** (SVG → PNG
+  lewat `sharp`), bukan hasil AI: angka 7 ya 7, kartu +10 ya +10.
+  - `classic/` 54 kartu (0-9, skip, balik, +2 per warna + wild & wild +4)
+  - `flip-terang/` 54 kartu (draw one, flip, wild draw 2 …)
+  - `flip-gelap/` 54 kartu (warna pink/teal/oranye/ungu, draw five, skip semua,
+    wild draw color) — kode hasil balik, sama persis dengan yang dipakai mesin
+  - `nomercy/` 69 kartu (+2/+4/+6/+10, wild reverse +4, roulette warna,
+    buang semua, skip semua)
+- Ukuran 220×330 px, ±4 KB per kartu; total folder ±1,1 MB.
+- `lib/kartu-gambar.js` menyusun **montase** (5 kartu per baris) memakai `sharp`
+  yang memang sudah jadi dependensi bot.
+- DM: setiap update tangan (`uno kartu`, setelah main kartu, setelah ambil)
+  dikirim sebagai **gambar tangan + caption daftar kartu**.
+- Grup: **tidak pernah** menerima gambar tangan (tetap rahasia). Yang ada di
+  grup hanya `uno meja` — gambar 3 kartu teratas di meja + rekap.
+- Kalau `sharp`/aset hilang, bot otomatis kembali ke teks biasa (tidak error).
+- Mau gambar baru/ganti desain: `node scripts/buat-kartu.js` (sekali jalan).
+
 ## 4. Yang benar-benar diuji (bukan klaim)
 
 ```
 AUDIT_MODE=1 node audit-uno-baru.js     -> 89 cek, SEMUA LULUS
 AUDIT_MODE=1 node audit-uno-varian.js   -> 75 cek, SEMUA LULUS
-AUDIT_MODE=1 node audit-uno-gambar.js   -> 44 cek, SEMUA LULUS (aset + kirim gambar)
+AUDIT_MODE=1 node audit-uno-gambar.js   -> 44 cek, SEMUA LULUS (banner varian)
+AUDIT_MODE=1 node audit-uno-kartu.js    -> 36 cek, SEMUA LULUS (231 kartu + tangan)
 ```
 
 Cakupannya:

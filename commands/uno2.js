@@ -84,7 +84,8 @@ const PANDUAN =
   `• *+2/skip/balik* = lawan ambil/kehilangan giliran; balik di 2 pemain = skip\n` +
   `• sisa 1 kartu *wajib bilang UNO* — ketik \`uno p merah5 uno\`\n` +
   `• stacking *tidak* aktif di klasik (bukan aturan resmi) — host bisa *${P()}uno stack on*\n\n` +
-  `*Lihat gambar varian:* *${P()}uno varian*\n\n` +
+  `*Lihat gambar varian:* *${P()}uno varian*\n` +
+  `*Lihat kartu meja:* *${P()}uno meja*\n\n` +
   `*Kartu khusus per varian:*\n` +
   `• *FLIP* — kartu *flip* membalik sisi semua kartu. Terang: *draw one*, *wild draw 2*.\n` +
   `  Gelap: *draw five*, *skip semua*, *wild draw color* (tarik sampai dapat warna).\n` +
@@ -112,7 +113,9 @@ module.exports = {
         const sub = kata[0] || '';
         const kirim = async (jid, isi) => {
           if (!jid) return null;
-          try { return await sock.sendMessage(jid, { text: isi }); } catch (_) { return null; }
+          /* `isi` teks biasa, atau { image, caption } untuk gambar tangan */
+          const pesan = (typeof isi === 'string' || isi === undefined) ? { text: String(isi || '') } : isi;
+          try { return await sock.sendMessage(jid, pesan); } catch (_) { return null; }
         };
 
         /* ================= AKSI DI DM ================= */
@@ -255,6 +258,28 @@ module.exports = {
             `• *${P()}uno start nomercy* — Show 'em NO MERCY 168 kartu\n\n` +
             `Tambah *bot* di belakang untuk lawan bot: *${P()}uno start flip bot 2*`
           );
+        }
+
+        if (sub === 'meja' || sub === 'table' || sub === 'papan') {
+          const sMeja = sesi.get(m.chat) || (cariSesiPemain(m.sender) || {}).sesi;
+          if (!sMeja || !sMeja.game || !sMeja.game.mulaiBerjalan || sMeja.game.selesai) {
+            return m.reply(`🎴 Belum ada permainan berjalan. Mulai: *${P()}uno start* (atau *start flip* / *start nomercy*).`);
+          }
+          const g = sMeja.game;
+          const jumlah = Math.max(1, Math.min(5, parseInt(/(\d+)/.test(String(kata[1] || '')) ? String(kata[1]) : '3', 10) || 3));
+          const cap =
+            `🎴 *MEJA ${g.mode === 'flip' ? 'UNO FLIP' : g.mode === 'nomercy' ? 'NO MERCY' : 'UNO'}*` +
+            (g.mode === 'flip' ? ` • sisi *${g.sisi.toUpperCase()}*` : '') + '\n' +
+            `Kartu teratas: *${g.tampil(g.top)}* • warna *${g.namaWarna(g.warnaAktif)}*\n\n` +
+            g.rekap();
+          const gambar = await g.gambarMeja(jumlah);
+          if (gambar) {
+            try {
+              await sock.sendMessage(m.chat, { image: gambar, caption: cap }, { quoted: m.raw });
+              return true;
+            } catch (_) { /* jatuh ke teks */ }
+          }
+          return m.reply(cap);
         }
 
         if (sub === 'stack') {
