@@ -61,7 +61,8 @@ const modules = [
   require('./batch14'),
   require('./batch15'),
   require('./update'),
-  require('./changelog')
+  require('./changelog'),
+  require('./arenaai')
 ];
 
 const registry = new Map();

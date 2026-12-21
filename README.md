@@ -67,10 +67,49 @@ npm start
 | `GEMINI_API_KEY` | API key Google AI Studio (Gemini) |
 | `GROQ_API_KEY` | API key Groq (model Llama) |
 | `OPENROUTER_API_KEY` | API key OpenRouter (DeepSeek) |
+| `ARENA_API_KEY` | API key Arena AI (`api.arena.ai/v1`, OpenAI-compatible) — **berbayar**, saldo harus diisi |
+| `ARENA_MODEL` | Model Arena yang dipakai (default `arena-auto`; boleh daftar: `arena-auto,claude-fable-5-2`) |
 | `DANA_NUMBER` / `GOPAY_NUMBER` | Nomor donasi |
 | `PUBLIC_MODE` | `true` = semua orang bisa pakai |
 
 > ⚠️ **PENTING:** Jangan pernah membagikan API key ke publik/chat umum. Jika key sudah terlanjur tersebar, segera **regenerate/rotate** di dashboard masing-masing layanan.
+
+---
+
+## 🧠 Lapisan AI (rantai provider)
+
+Bot tidak bergantung pada satu layanan. Setiap jawaban dicoba berurutan, dan
+kalau satu gagal bot otomatis turun ke berikutnya — pengguna tidak pernah
+dibiarkan tanpa jawaban:
+
+| # | Provider | Keterangan |
+|---|---|---|
+| 1 | **Arena AI** | gateway `api.arena.ai/v1` (satu key untuk claude/gpt/gemini). **Berbayar** — bila saldo kosong, bot mematikannya 6 jam lalu lanjut ke bawah |
+| 2 | Gemini | kuota besar, akurat |
+| 3 | Groq | paling cepat, kuota kecil |
+| 4 | OpenRouter | DeepSeek & model lain |
+| 5 | Mistral | tier gratis |
+| 6 | Pollinations | tanpa key |
+| 7 | Kilo | cadangan terakhir |
+
+Perilaku saat ada masalah (agar bot tetap ringan):
+
+- saldo kosong / `insufficient_credits` → Arena dimatikan **6 jam**
+- key ditolak (401/403) → dimatikan **24 jam**
+- gangguan jaringan / model dibatasi → tidak dimatikan, hanya dilewati
+
+Owner bisa memeriksa tanpa membaca `.env`:
+
+```
+.cekarena          status Arena AI (key, model, aktif/dimatikan + alasan)
+.cekarena tes      coba satu permintaan sungguhan
+.cekarena reset    hidupkan lagi (mis. setelah saldo diisi)
+```
+
+Kalau `.cekarena tes` menjawab *saldo kosong*: key-nya sah, hanya perlu isi
+saldo di <https://platform.arena.ai/dashboard/billing>.
+
+Audit: `node audit-ai-arena.js` (59 pemeriksaan, tanpa jaringan sungguhan).
 
 ---
 

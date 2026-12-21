@@ -4,6 +4,13 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — Arena AI jadi lapisan AI paling depan
+
+- Bot sekarang memakai **Arena AI** (`api.arena.ai/v1`) sebagai provider pertama sebelum Gemini, Groq, dan lainnya — satu key untuk model kelas atas.
+- Kalau Arena bermasalah, bot **tidak menunggu**: saldo kosong → dimatikan 6 jam, key ditolak → 24 jam, lalu jawaban tetap keluar dari provider cadangan.
+- Perintah owner baru: `.cekarena` (status), `.cekarena tes` (uji sungguhan), `.cekarena reset` (hidupkan lagi setelah saldo diisi).
+- Catatan: Arena AI berbayar. Selama saldo akun masih 0, bot otomatis memakai provider lain — fitur lain tidak terpengaruh.
+
 ## 2026-12-10 — Gambar kartu UNO (tangan pemain)
 
 - Tangan pemain sekarang dikirim sebagai **gambar kartu** di DM (bukan cuma daftar teks), lengkap dengan warna & simbol aslinya.

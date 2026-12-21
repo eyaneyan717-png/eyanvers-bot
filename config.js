@@ -12,6 +12,18 @@ const cfg = {
   sessionDir: process.env.SESSION_DIR || (require('fs').existsSync('/data') ? '/data/sessions' : './sessions'),
 
   ai: {
+    /* ============ ARENA AI (gateway OpenAI-compatible) ============
+     * Diukur 2026-12-10 dari server:
+     *   GET  https://api.arena.ai/v1/models          -> 200 + daftar model
+     *   POST https://api.arena.ai/v1/chat/completions-> key sah, tapi akun
+     *        belum punya saldo: code=insufficient_credits_for_request
+     *        (isi saldo di https://platform.arena.ai/dashboard/billing)
+     * Jadi provider ini DIPASANG dan otomatis dipakai begitu saldo ada;
+     * selama saldo kosong, bot mematikannya 6 jam supaya tidak memperlambat.
+     */
+    arena: process.env.ARENA_API_KEY || process.env.EXTRA_API_KEY || '',
+    arenaUrl: process.env.ARENA_BASE_URL || 'https://api.arena.ai/v1',
+    arenaModel: process.env.ARENA_MODEL || 'arena-auto',
     /* Bisa BANYAK key, dipisah koma. Diuji: satu key Gemini mulai kena 429
        pada panggilan ke-7, jadi beberapa key membuat bot bergiliran otomatis.
        GEMINI_API_KEY=key1,key2,key3 */

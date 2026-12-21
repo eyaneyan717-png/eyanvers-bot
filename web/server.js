@@ -190,6 +190,7 @@ function html(cfg, st) {
       <label>Gemini / Google AI Studio</label><input id="GEMINI_API_KEY" type="password" placeholder="AIza...">
       <label>Groq</label><input id="GROQ_API_KEY" type="password" placeholder="gsk_...">
       <label>OpenRouter</label><input id="OPENROUTER_API_KEY" type="password" placeholder="sk-or-...">
+      <label>Arena AI (ARENA_API_KEY)</label><input id="ARENA_API_KEY" type="password" placeholder="sk-arena-...">
       <label>Extra API</label><input id="EXTRA_API_KEY" type="password" placeholder="opsional">
       <button class="btn-pink" onclick="simpan()">🔑 Simpan API Keys</button>
       <div class="note">API key tersimpan aman di file <b>.env</b> server — tidak ditampilkan kembali.</div>
@@ -219,7 +220,7 @@ async function muat() {
 }
 async function simpan() {
   const body = {};
-  for (const k of ['BOT_NAME','OWNER_NAME','OWNER_NUMBER','PREFIX','PAIRING_NUMBER','DANA_NUMBER','GOPAY_NUMBER','GEMINI_API_KEY','GROQ_API_KEY','OPENROUTER_API_KEY','EXTRA_API_KEY','PUBLIC_MODE']) {
+  for (const k of ['BOT_NAME','OWNER_NAME','OWNER_NUMBER','PREFIX','PAIRING_NUMBER','DANA_NUMBER','GOPAY_NUMBER','GEMINI_API_KEY','GROQ_API_KEY','OPENROUTER_API_KEY','ARENA_API_KEY','EXTRA_API_KEY','PUBLIC_MODE']) {
     const v = $(k).value.trim(); if (v) body[k] = v;
   }
   const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -314,7 +315,7 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       try {
         const data = JSON.parse(body || '{}');
-        const boleh = ['BOT_NAME', 'OWNER_NAME', 'OWNER_NUMBER', 'PREFIX', 'PAIRING_NUMBER', 'DANA_NUMBER', 'GOPAY_NUMBER', 'GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'EXTRA_API_KEY', 'PUBLIC_MODE'];
+        const boleh = ['BOT_NAME', 'OWNER_NAME', 'OWNER_NUMBER', 'PREFIX', 'PAIRING_NUMBER', 'DANA_NUMBER', 'GOPAY_NUMBER', 'GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'ARENA_API_KEY', 'EXTRA_API_KEY', 'PUBLIC_MODE'];
         const upd = {};
         for (const k of boleh) if (typeof data[k] === 'string' && data[k].trim()) upd[k] = data[k].trim();
         saveEnv(upd);
