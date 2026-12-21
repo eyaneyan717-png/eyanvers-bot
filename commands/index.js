@@ -62,7 +62,11 @@ const modules = [
   require('./batch15'),
   require('./update'),
   require('./changelog'),
-  require('./arenaai')
+  require('./arenaai'),
+  require('./suara'),
+  require('./cek'),
+  require('./nama-zireku'),
+  require('./cekfitur')
 ];
 
 const registry = new Map();
@@ -135,6 +139,26 @@ for (const mod of modules) {
     }
   }
 }
+
+/* ================= ALIAS NAMA KATALOG ZIREKU =================
+ * Modul boleh menyediakan pasangAlias(registry). Dipanggil SETELAH registry
+ * selesai dibangun supaya bisa memeriksa perintah tujuan tanpa circular
+ * require (dulu semua alias hilang karena masalah ini).
+ * ============================================================ */
+const aliasZireku = [];
+for (const mod of modules) {
+  if (typeof mod.pasangAlias !== 'function') continue;
+  try {
+    const hasil = mod.pasangAlias(registry);
+    if (hasil && hasil.dibuat) aliasZireku.push(...hasil.dibuat);
+    if (process.env.ALIAS_LOG && hasil) {
+      console.log('[ALIAS] dibuat:', hasil.dibuat.length, '| dilewati:', hasil.dilewati.join(', '));
+    }
+  } catch (e) {
+    console.error('[ALIAS] gagal:', e.message);
+  }
+}
+registry.__aliasZireku = aliasZireku;
 
 registry.duplikat = duplikat;
 

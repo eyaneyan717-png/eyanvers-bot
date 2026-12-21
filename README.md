@@ -303,3 +303,55 @@ Ringkas:
 git push origin main          # dari komputermu (repo sudah siap)
 # hosting: start command = npm run hosting
 ```
+
+---
+
+## 🔎 Perintah CEK (data resmi, bukan karangan)
+
+Semua di bawah memakai sumber terbuka/resmi — tanpa key, tanpa scraping situs
+berbayar. Ketik **`.cek`** untuk daftar lengkapnya.
+
+| Kelompok | Perintah |
+|---|---|
+| Dokumen | `.ceknik` `.ceknpwp` `.cekbpjs` `.ceksim` `.cekplat` `.cekstnk` |
+| Nomor & akun | `.cekhp` `.cekwa` `.stalkgithub` `.stalknpm` `.stalkroblox` `.stalktiktok` |
+| Harian | `.cekcuaca` `.cekgempa` `.cekkurs` `.cekip` `.cekresi` |
+| Diri sendiri | `.cekusia` `.cekweton` `.cekzodiak` |
+| Bantuan negara | `.cekbansos` `.cekpajak` `.cekpip` `.cekinsentif` |
+
+Prinsipnya: data yang memang publik → diambil langsung (BMKG, wilayah.id,
+open-meteo, kurs, GitHub, npm, Roblox). Data yang milik negara & butuh login
+(BPJS, DJP, PIP, bansos) → bot memandu langkah + tautan resminya, **tidak
+dikarang**.
+
+---
+
+## 🎙️ Voice Changer (191 nama suara)
+
+`.abigail <teks>` … `.xavier <teks>` — teks diubah menjadi **voice note** dengan
+karakter suara berbeda. Mesin: Edge TTS (Microsoft Neural, gratis) → opus/PTT.
+
+```
+.suara                 panduan
+.daftarsuara [hal]     daftar 191 nama
+.suarainfo abigail     detail profil (voice/pitch/rate)
+.suararandom <teks>    suara acak
+```
+
+Pemetaan nama → suara bersifat **deterministik** (hash nama), jadi suara tiap
+nama selalu sama. Yang dipakai hanya pemilihan suara neural + nada, **bukan**
+kloning suara orang.
+
+---
+
+## 📊 Cek cakupan fitur vs katalog Zireku
+
+```
+.cekfitur              ringkasan % per kategori
+.cekfitur <kategori>   nama yang belum ada di kategori itu
+.cekfitur semua        seluruh nama yang belum ada
+```
+
+Pembandingnya `data/katalog-zireku.json` (1342 nama, 28 kategori) — disimpan
+apa adanya supaya bisa diperiksa. Analisis lengkap + alasan setiap celah:
+**LAPORAN-ZIREKU-3.md**. Audit: `node audit-cek-zireku.js` (100 pemeriksaan).

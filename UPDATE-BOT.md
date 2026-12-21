@@ -4,6 +4,14 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-21 — Cek lengkap, Voice Changer 191 nama, cakupan Zireku 49%
+
+- **Perintah cek baru**: `.ceknik` `.cekplat` `.cekhp` `.cekwa` `.cekresi` `.cekcuaca` `.cekgempa` `.cekkurs` `.cekip` `.cekusia` `.cekweton` `.cekzodiak` `.ceknpwp` `.cekbpjs` `.ceksim` `.cekbansos` `.cekpajak` `.cekpip` `.cekinsentif` `.stalkgithub` `.stalknpm` `.stalkroblox` `.stalktiktok` — semuanya data resmi/terbuka, bukan karangan. Lihat semuanya: `.cek`.
+- **Voice Changer 191 nama**: `.abigail <teks>` … `.xavier <teks>` jadi voice note; `.daftarsuara` untuk daftar, `.suarainfo` untuk detail suara.
+- **Nama katalog Zireku** yang dulu "tidak dikenal" sekarang jalan: `.allmenu` `.check` `.profile` `.pocket` `.gc` `.everyone` `.captcha` dan lainnya (19 alias).
+- **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
+- **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
+
 ## 2026-12-10 — Arena AI jadi lapisan AI paling depan
 
 - Bot sekarang memakai **Arena AI** (`api.arena.ai/v1`) sebagai provider pertama sebelum Gemini, Groq, dan lainnya — satu key untuk model kelas atas.

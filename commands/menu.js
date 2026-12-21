@@ -94,7 +94,11 @@ const CATEGORY_META = {
   toko: { emoji: '🏪', title: 'TOKO & MARKETPLACE', desc: 'Produk, invoice, bayar, order, iklan' },
   owner: { emoji: '👑', title: 'OWNER MENU', desc: 'Kontrol penuh untuk owner' },
   info: { emoji: 'ℹ️', title: 'INFO & SERVER', desc: 'Botstat, server, storage, checkapi, totalfitur' },
-  '🌟 Fitur Spesial': { emoji: '🌟', title: 'FITUR SPESIAL', desc: 'Niche kreatif, hiburan ekstra, game baru & kuis tap' }
+  '🌟 Fitur Spesial': { emoji: '🌟', title: 'FITUR SPESIAL', desc: 'Niche kreatif, hiburan ekstra, game baru & kuis tap' },
+  /* DUA KATEGORI BARU — sengaja diletakkan PALING AKHIR supaya
+     penomoran .menu1 … .menu18 yang sudah dipakai pengguna tidak bergeser */
+  cek: { emoji: '🔎', title: 'CEK & STALKER', desc: 'NIK, plat, resi, cuaca, gempa, kurs, IP, weton, zodiak, stalk GitHub/npm/Roblox/TikTok' },
+  suara: { emoji: '🎙️', title: 'VOICE CHANGER', desc: '191 nama suara: teks jadi voice note dengan karakter berbeda' },
 };
 
 /* =====================================================================
