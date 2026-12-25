@@ -5,6 +5,43 @@ dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
 
+## Gelombang 6 — 66 fitur baru dari ide sendiri (waktu, uang, gizi, hitung, desain, grup, teknis)
+
+- **66 perintah baru** di `commands/ide2.js`, semuanya dirancang sendiri — bukan
+  salinan nama dari bot lain, dan **tanpa API luar** (tidak bisa mati karena kuota situs lain).
+- Kelompok fitur:
+  - **Waktu & produktif (11)**: `.deadline` `.selisihhari` `.pekanini` `.agendaku`
+    `.tidur` `.catatanku` `.rencanaku` `.rotasi` `.juara` `.jurnal` `.syukur` —
+    agenda/catatan/rencana/jurnal benar-benar tersimpan per pengguna.
+  - **Uang (12)**: `.hutang` `.inflasi` `.anggaran` `.kembalian` `.ppn` `.denda`
+    `.targetdana` `.bagihasil` `.uangjajan` `.dompetku` `.cicilanku` `.belanjaku`.
+  - **Kesehatan (9)**: `.protein` `.lemak` `.serat` `.kafein` `.detakjantung`
+    `.langkah` `.napas` `.stretching` `.ukur` (riwayat berat/badan + selisih).
+  - **Hitung (10)**: `.statistika` `.peluang` `.pecahan` `.fpbkpk` `.skala`
+    `.luas` `.kecepatan` `.ukurandata` `.suhu` `.urutkan`.
+  - **Teks & desain (8)**: `.caesar` `.palindrom` `.singkat` `.hitungspasi`
+    `.gantikata` `.gradien` `.bayangan` `.kontras` (rasio kontras WCAG).
+  - **Keputusan & grup (7)**: `.spin` `.tim` `.pilihacak` `.undi` `.antrian`
+    `.keputusan` `.papanperingkat`.
+  - **Teknis (4)**: `.resistor` (kode warna), `.tabelperiodik` (32 unsur),
+    `.ipcalc` (subnet), `.lorem`.
+  - **Harian (5)**: `.palet` `.motivasihari` `.targetbaca` `.daftarbelanja` `.cekemoji`.
+- **Angka sekarang**: registry **3.720 kunci / 1.756 perintah unik / 1.609 tampil di menu**;
+  kategori bertambah tools 32, info 14, ekonomi 13, grup 4, fun 3. Gambar menu ikut
+  naik otomatis karena angkanya dibaca dari registry.
+- **Audit baru `audit-ide2.js`: 134 cek, semua lulus.** Audit ini membandingkan
+  hasil hitung dengan jawaban benar, jadi menemukan **3 bug nyata** yang langsung
+  diperbaiki: `.resistor` membuang warna pertama (220 Ω terbaca 2,1 Ω), pemisah
+  daftar nama salah (`.spin sate bakso nasi` dianggap satu opsi), dan alias
+  `.sikdustidur` yang salah ketik.
+- Seluruh audit lama dijalankan ulang: `audit-ide` 61, `audit-menu-zireku` 36,
+  `audit-batchlain4` 98, `audit-penegakan` 16, `audit-duplikat`, `audit-menu`,
+  `audit-visual`, `audit-saluran`, `audit-fitur-lain` — semuanya bersih.
+- **Audit penuh `audit-semua.js` setelah registrasi: 1.609 perintah → 0 rusak,
+  0 gantung, 0 diam, 0 nomor LID bocor.** Angka menu juga sudah dicek ulang:
+  `.menu` menampilkan 1.609 fitur / 20 kategori.
+- Dokumen rinci (tabel 66 perintah + contoh keluaran): `LAPORAN-IDE-GELOMBANG6.md`.
+
 ## 2026-12-21 — Cek lengkap, Voice Changer 191 nama, cakupan Zireku 49%
 
 - **Perintah cek baru**: `.ceknik` `.cekplat` `.cekhp` `.cekwa` `.cekresi` `.cekcuaca` `.cekgempa` `.cekkurs` `.cekip` `.cekusia` `.cekweton` `.cekzodiak` `.ceknpwp` `.cekbpjs` `.ceksim` `.cekbansos` `.cekpajak` `.cekpip` `.cekinsentif` `.stalkgithub` `.stalknpm` `.stalkroblox` `.stalktiktok` — semuanya data resmi/terbuka, bukan karangan. Lihat semuanya: `.cek`.

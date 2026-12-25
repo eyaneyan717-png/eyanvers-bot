@@ -501,3 +501,72 @@ tidak crash.
 | `audit-penegakan.js` | 16/16 |
 | `audit-semua.js` (penuh) | **1.543 perintah → 0 rusak, 0 gantung, 0 diam, 0 LID bocor** |
 | `audit-fitur-lain` / `audit-visual` / `audit-saluran` | lulus |
+
+---
+
+# LAPORAN GELOMBANG 6 — 66 fitur dari ide sendiri (bukan panen bot lain)
+
+Gelombang 1–5 mengambil nama perintah dari katalog Zireku, README bot GitHub, dan
+folder plugin. **Gelombang 6 berbeda**: 66 perintah di bawah dirancang sendiri dari
+masalah nyata pengguna Indonesia, tanpa menyalin nama dari bot lain, dan **tanpa API
+luar** — jadi tidak ikut mati ketika situs pihak ketiga down atau kuota habis.
+
+## 1. Isi gelombang
+
+| Kelompok | Jumlah | Perintah |
+|---|---|---|
+| A. Waktu & produktif | 11 | deadline, selisihhari, pekanini, agendaku, tidur, catatanku, rencanaku, rotasi, juara, jurnal, syukur |
+| B. Uang | 12 | hutang, inflasi, anggaran, kembalian, ppn, denda, targetdana, bagihasil, uangjajan, dompetku, cicilanku, belanjaku |
+| C. Kesehatan | 9 | protein, lemak, serat, kafein, detakjantung, langkah, napas, stretching, ukur |
+| D. Hitung | 10 | statistika, peluang, pecahan, fpbkpk, skala, luas, kecepatan, ukurandata, suhu, urutkan |
+| E. Teks & desain | 8 | caesar, palindrom, singkat, hitungspasi, gantikata, gradien, bayangan, kontras |
+| F. Keputusan & grup | 7 | spin, tim, pilihacak, undi, antrian, keputusan, papanperingkat |
+| G. Teknis | 4 | resistor, tabelperiodik, ipcalc, lorem |
+| H. Harian | 5 | palet, motivasihari, targetbaca, daftarbelanja, cekemoji |
+
+Tabel rinci (fungsi + cara pakai + alias) ada di `LAPORAN-IDE-GELOMBANG6.md`.
+Modul: `commands/ide2.js`, 1 berkas, 8 kelompok, helper hitung sendiri
+(`pecahan`, `hexKeRgb`, `rgbKeHsl`, `hslKeRgb`, tabel warna resistor, 32 unsur kimia).
+
+## 2. Data yang benar-benar tersimpan
+
+Sepuluh perintah menyimpan state per pengguna di `db.user()` sehingga berguna
+lintas hari, bukan sekadar kalkulator sekali pakai: `agenda` (agendaku),
+`catatan` (catatanku), `rencana` (rencanaku), `jurnal`, `syukur`, `hutang`,
+`cicilan` (cicilanku), `belanja` (belanjaku), `belanja2` (daftarbelanja),
+`ukur` (riwayat berat/badan). Satu perintah memakai `db.group()`: `antrian`
+(nomor antrean per grup). Semua diuji: tambah → list → hapus/reset terbukti
+mengubah data di audit.
+
+## 3. Angka setelah gelombang 6
+
+| Ukuran | Gelombang 5 | **Gelombang 6** |
+|---|---|---|
+| Kunci registry | 3.526 | **3.720** |
+| Perintah unik | 1.690 | **1.756** |
+| Tampil di menu | 1.543 | **1.609** |
+| Duplikat aktif | 0 | **0** (36 kelompok, 48 disembunyikan) |
+| Modul perintah | 76 | **77** |
+
+## 4. Audit (bukan sekadar "tidak error")
+
+`audit-ide2.js` membandingkan hasil hitung dengan jawaban yang benar, bukan hanya
+memeriksa balasan tidak kosong. Hasil: **134 cek, semua lulus**. Audit ini
+menemukan 3 bug nyata di kode yang baru ditulis:
+
+1. `.resistor` membuang warna pertama → `merah merah coklat emas` terbaca 2,1 Ω
+   (seharusnya 220 Ω ±5%).
+2. Pemisah daftar nama salah (regex escape ganda) → `.spin sate bakso nasi`
+   dianggap satu opsi sehingga selalu menolak.
+3. Alias `.sikdustidur` salah ketik (tidak pernah bisa dipanggil) → `.siklustidur`.
+
+| Audit | Hasil |
+|---|---|
+| `audit-ide2.js` | **134/134** |
+| `audit-ide.js` | 61/61 |
+| `audit-menu-zireku.js` | 36/36 |
+| `audit-batchlain4.js` | 98/98 |
+| `audit-penegakan.js` | 16/16 |
+| `audit-duplikat` / `audit-menu` / `audit-visual` / `audit-saluran` / `audit-fitur-lain` | lulus |
+| `audit-semua.js` (`HANYA=` 66 nama baru) | 66 perintah, 0 rusak / 0 gantung / 0 diam / 0 LID bocor |
+| `audit-semua.js` (penuh) | **1.609 perintah → 0 rusak, 0 gantung, 0 diam, 0 LID bocor** (9 pesan bernada "tidak berhasil" semuanya dari layanan luar/teks aturan, bukan kode) |

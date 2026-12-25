@@ -77,7 +77,8 @@ const modules = [
   require('./duplikat'),
   require('./batchlain3'),
   require('./batchlain4'),
-  require('./ide')
+  require('./ide'),
+  require('./ide2')
 ];
 
 const registry = new Map();
