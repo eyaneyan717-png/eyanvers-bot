@@ -501,7 +501,20 @@ async function handleMessage(msg) {
   db.addStat('messages');
   const g = m.isGroup ? db.group(m.chat) : null;
   const settings = db.settings();
-  const ownerMode = isOwner(m.sender, cfg) || m.isOwner;
+  /* ===== SUDO (fitur dari bot lain) =====
+     Owner bisa menunjuk nomor lain sebagai "sudo": aksesnya seperti owner.
+     Daftar disimpan di settings.sudo lewat .sudo / .delsudo. */
+  const sudoList = Array.isArray(settings.sudo) ? settings.sudo : [];
+  const nomorKirim = String(m.sender || '').split('@')[0].split(':')[0];
+  const ownerMode = isOwner(m.sender, cfg) || m.isOwner || sudoList.includes(nomorKirim);
+
+  /* ===== BAN CHAT =====
+     .banchat menutup layanan bot untuk satu grup/nomor. Owner tetap dilayani
+     supaya bisa membuka blokir. */
+  try {
+    const banChat = Array.isArray(settings.banChat) ? settings.banChat : [];
+    if (!ownerMode && (banChat.includes(String(m.chat)) || banChat.includes(nomorKirim + '@s.whatsapp.net'))) return;
+  } catch (_) {}
 
   /* ===== SAKELAR HIDUP/MATI BOT (khusus owner, tugas 30) =====
      .mati -> settings.botMati = true  : bot DIAM TOTAL untuk semua orang
@@ -1114,6 +1127,27 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     if (sudah) return;                 // sudah dijawab, jangan lanjut jalur lain
   } catch (e) { console.error('[TAG]', String((e && e.message) || e).slice(0, 110)); }
 
+  /* ===== ANTI BADWORD & AUTO-REPLY GRUP (.antibadword / .autoreply) =====
+     Dua fitur dari bot lain yang belum ada: kata terlarang per grup (pesan
+     dihapus) dan balasan otomatis untuk kata kunci tertentu. */
+  if (g && !ownerMode && m.isGroup) {
+    try {
+      const teksPesan = String(m.text || '').toLowerCase();
+      if (g.antibadword && Array.isArray(g.bannedWords) && g.bannedWords.length && teksPesan) {
+        const kena = g.bannedWords.find(k => k && teksPesan.includes(String(k).toLowerCase()));
+        if (kena) {
+          await sock.sendMessage(m.chat, { delete: m.raw.key }).catch(() => {});
+          await m.reply(`🚫 Kata *${kena}* dilarang di grup ini (anti badword).`).catch(() => {});
+          return;
+        }
+      }
+      if (g.autoReplyAktif && g.autoReply && teksPesan) {
+        const kunci = Object.keys(g.autoReply).find(k => teksPesan.includes(k));
+        if (kunci) await m.reply(g.autoReply[kunci]).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
   /* ---- dispatch command ---- */
   if (m.prefix && m.command) {
     const cmd = registry.get(m.command);
@@ -1211,6 +1245,19 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
       }
       return;
     }
+    /* ===== PERINTAH KUSTOM GRUP (.cmdset) =====
+       Admin grup bisa membuat perintah sendiri berisi teks/gambar. Disimpan di
+       db.group(chat).cmdKustom supaya tidak bentrok dengan registry pusat. */
+    try {
+      const kustom = (g && g.cmdKustom && g.cmdKustom[m.command]) ||
+        ((db.settings().cmdKustom || {})[m.command]);
+      if (kustom) {
+        db.addStat('cmd:kustom');
+        if (kustom.gambar) return await sock.sendMessage(m.chat, { image: { url: kustom.gambar }, caption: kustom.teks || '' }, { quoted: m.raw });
+        return await m.reply(kustom.teks || '(perintah kustom kosong)');
+      }
+    } catch (_) {}
+
     // command tidak ditemukan → saran
     if (m.command.length > 2 && !registry.has(m.command)) {
       /* Cari saran yang lebih pintar: awalan sama ATAU kemiripan huruf. */

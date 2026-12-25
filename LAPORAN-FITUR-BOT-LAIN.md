@@ -93,3 +93,72 @@ Semuanya tetap **tidak** dibuat walaupun muncul di README bot lain.
 ```
 
 Semua perintah baru punya `desc` + `usage`, jadi otomatis muncul di `.menu`, `.allmenu`, `.carifitur`, dan saran salah-ketik.
+
+
+---
+
+# LAPORAN GELOMBANG 2 — panen lebih dalam (590 README + 208 folder plugin)
+
+**Tanggal:** 10 Desember 2026 · **Pemicu:** _"Masih kurang lengkapin tu dari bot wa lain"_
+
+## 1. Sumber baru yang dipanen
+
+| Tahap | Cara | Hasil |
+|---|---|---|
+| Repo bot WhatsApp | GitHub Search API (22 kueri baru: `wabot indonesia`, `bot wa termux`, `whatsapp bot plugin cjs`, dst.) | **643 repo** (dari 449) |
+| README | `raw.githubusercontent.com` paralel 12 koneksi | **590 README** (dari 397) |
+| **Folder plugin/commands** | jsDelivr data API (`data.jsdelivr.com/.../flat`) — tanpa kena batas GitHub | **208 repo**, isi `plugins/**` terbaca |
+| Nama dari nama berkas plugin | `plugins/grup/antilink.js` → `antilink` | 20.869 entri |
+| Nama dari isi berkas | 1.600 berkas `plugins/*.js` dipindai (`name:`, `command: [...]`, `case '...'`) | +783 nama |
+
+Katalog disimpan: `data/katalog-bot-lain.json` (391 repo, 4.569 nama bersih) dan
+`data/katalog-plugin.json` (208 repo, 8.294 nama bersih). Penyaringan membuang nama
+infrastruktur (`session_id`, `dockerfile`, `gemini_api_key`, `_antilink`, `owner-exec`, …)
+supaya angka cakupan tidak menipu.
+
+## 2. Yang ditambahkan gelombang ini
+
+| Modul | Isi |
+|---|---|
+| `commands/batchlain.js` | 32 perintah: `banchat` `unbanchat` `listbanchat` `sudo` `delsudo` `listsudo` `broadcastgroups` `upload` `fetch` `githubsearch` `viewonce` `yts` `lirik` `tahta` `braille` `wasted` `runningtext` `ship` `kapankah` `fact` `simsimi` `character` `totalpesan` `caripesan` `setbye` `menfess` `definisi` `cmdset` `cmdlist` `cmddel` `del` `tebakkimia` + 10 tambahan (`enphoto360` `ttpdark` `hlh` `buylimit` `resetlimit` `unregister` `addmsg` `getmsg` `listmsg` `inspectlink`) |
+| `commands/batchlain2.js` | 29 perintah: `alay` `styletext` `tagme` `antibadword` `autoreply` `shorten` `advice` `random` `jid` `plugins` `getplugin` `contacts` `blocklist` `clear` `settings` `setbotpp` `rename` `simpcard` `hornycard` `slap` `bonk` `kill` `crime` + alias `invite` `feature(s)` `system` `variable` `stickermeme` `surah` `screenshot` `fish` `resetprefix` `setprefixbot` |
+| `lib/unduh-media.js` | pintu tunggal unduh media (bisa di-stub saat audit) |
+| `lib/kuis-online.js` | bank lokal 87 soal/15 jenis + generator hitung cepat (kuis tidak pernah mati) |
+| `index.js` | penegakan `sudo`, `banchat`, `cmdset` (perintah kustom), `antibadword`, `autoreply` |
+| `commands/cekfitur.js` | baris pembanding **ketiga** (folder plugin) |
+
+## 3. Angka
+
+| Ukuran | Awal sesi | Gelombang 1 | **Gelombang 2** |
+|---|---|---|---|
+| Nama perintah terdaftar | 2.798 | 3.072 | **3.319** |
+| Cakupan katalog Zireku | 49,3% | 50,8% | **52,2% (697/1336)** |
+| Nama README GitHub dikenali | 31,5%* | 31,5%* | **613/4.569 (13,4%)** |
+| Nama folder plugin dikenali | — | — | **962/8.294 (11,6%)** |
+
+\* Persentase gelombang 1 memakai katalog kecil (1.139 nama). Setelah panen diperluas,
+penyebutnya 4× lebih besar (4.569), jadi **persen turun walau jumlah nyata naik**
+(359 → 613 nama). Ini disengaja: lebih jujur daripada menyembunyikan sisa yang belum ada.
+
+## 4. Audit gelombang 2 (semua hijau)
+
+`audit-batchlain` **85/85** · `audit-batchlain2` **57/57** · `audit-lainkit` 58 · `audit-fitur-lain` 122 ·
+`audit-cek-zireku` 100 · `audit-menu` 52 · `audit-game-html` 60 · `audit-saluran` 88 · `audit-tag-game` (lulus) ·
+`audit-visual` 47 · `audit-cocok` 266 perintah 0 tak cocok · `audit-semua` 290 perintah: 0 rusak, 0 gantung, 0 diam.
+
+## 5. Tetap tidak dibuat (alasan)
+
+| Kelompok | Contoh nama | Alasan |
+|---|---|---|
+| Subbot / jadibot | `jadibot`, `listjadibot`, `stopjadibot`, `broadcastjadibot`, `token` | bot harus menjalankan sesi WA kedua atas nama orang lain — risiko penyalahgunaan & butuh izin |
+| Asupan / loli / hentai / cosplay 18+ | `asupan`, `loli`, `hentai`, `pixiv`, `randomloli` | konten dewasa, dilarang di WhatsApp |
+| Scraper anime/manga | `nekonime`, `neonime`, `wibu`, `layarkaca` | hak cipta + Cloudflare |
+| AI generatif `to*` berbayar | `toanime`, `tohijab`, `tofigure` | butuh API berbayar; bot sudah punya jalur AI sendiri |
+| Pelacakan & alat hack | `hack`, `spamcall`, `igstalk`, `carigrup` | melanggar privasi/toS; tanpa API resmi |
+| Text-to-speech kloning | `voicechanger` custom, `smule` | butuh model/API pihak ketiga (bot punya Voice Changer 191 nama sendiri) |
+
+## 6. Catatan teknis
+
+- Banyak nama dari folder plugin berformat `folder-berkas` (`group-info`, `sticker-wm`) — itu **nama berkas**, bukan perintah. Semua varian pentingnya tetap didaftarkan sebagai alias (`group-info` → `groupinfo`, `sticker-wm` → `stickerwm`).
+- Audit memakai DB nyata, jadi pengujian memakai kata/nomor unik per jalan agar tidak bentrok dengan sisa uji sebelumnya.
+- Media diuji lewat stub `lib/unduh-media` (tanpa jaringan); unggah/github/youtube hanya diuji sampai tahap panduan atau pesan gagal yang sopan.

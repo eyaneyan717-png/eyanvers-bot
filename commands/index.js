@@ -71,7 +71,9 @@ const modules = [
   require('./grupkit'),
   require('./medkit'),
   require('./carifitur'),
-  require('./lainkit')
+  require('./lainkit'),
+  require('./batchlain'),
+  require('./batchlain2')
 ];
 
 const registry = new Map();

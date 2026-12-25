@@ -18,11 +18,12 @@ const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 
 const BERKAS = path.join(__dirname, '..', 'data', 'katalog-zireku.json');
 const BERKAS_LAIN = path.join(__dirname, '..', 'data', 'katalog-bot-lain.json');
+const BERKAS_PLUGIN = path.join(__dirname, '..', 'data', 'katalog-plugin.json');
 
 /** katalog dari README ~400 bot WhatsApp di GitHub (nama unik + sumbernya) */
-function muatKatalogLain() {
+function muatKatalogLain(berkas = BERKAS_LAIN) {
   try {
-    const isi = JSON.parse(fs.readFileSync(BERKAS_LAIN, 'utf8'));
+    const isi = JSON.parse(fs.readFileSync(berkas, 'utf8'));
     const union = new Set();
     let sumber = 0;
     for (const v of Object.values(isi || {})) {
@@ -116,6 +117,8 @@ module.exports = {
 
         /* ---- ringkasan ---- */
         const lain = muatKatalogLain();
+        const plugin = muatKatalogLain(BERKAS_PLUGIN);
+        const kurangPlugin = plugin.union.filter(n => !punyaBot(reg).has(n));
         const kurangLain = lain.union.filter(n => !punyaBot(reg).has(n));
         const urut = [...h.per].sort((a, b) => (a.ada / a.total) - (b.ada / b.total));
         const baris = urut.map(p => {
@@ -132,8 +135,12 @@ module.exports = {
             `README ${lain.sumber} repo → ${lain.union.length} nama unik, ` +
             `belum ada *${kurangLain.length}* ` +
             `(${(((lain.union.length - kurangLain.length) / lain.union.length) * 100).toFixed(1)}% dikenali)\n\n` : '') +
+          (plugin.union.length ? `*Pembanding ketiga (folder plugin)*\n` +
+            `${plugin.sumber} repo → ${plugin.union.length} nama unik, ` +
+            `belum ada *${kurangPlugin.length}* ` +
+            `(${(((plugin.union.length - kurangPlugin.length) / plugin.union.length) * 100).toFixed(1)}% dikenali)\n\n` : '') +
           `Rincian yang belum ada:\n• *${P()}cekfitur <kategori>*\n• *${P()}cekfitur semua*\n\n` +
-          `_Sumber pembanding: panduan publik Zireku (1342 perintah, 28 kategori)._`
+          `_Sumber pembanding: panduan Zireku, README bot GitHub, dan nama berkas plugin bot lain._`
         );
       }
     }

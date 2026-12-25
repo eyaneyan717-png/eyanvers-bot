@@ -5,16 +5,6 @@ dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
 
-## 2026-12-10 — Fitur dari 108 bot GitHub: 3.072 perintah, 50,8% katalog Zireku
-
-- **Katalog pembanding baru**: 449 repo bot WhatsApp di GitHub dipanen, 397 README disimpan, 108 di antaranya menghasilkan **1.139 nama perintah unik** → `data/katalog-bot-lain.json`. Cek sendiri: `.cekfitur` (sekarang ada baris pembanding bot GitHub).
-- **4 modul baru**: `tekskit` (90 perintah teks/sandi/hash/hitung), `grupkit` (18 alat grup + **23 anti-fitur yang benar-benar ditegakkan**), `medkit` (9 konversi media: `img2png`, `img2jpg`, `img2webp`, `imageinfo`, `mediainfo`, `vtoimg`, `videotovn`, `audio2mp3`, `qr`), `carifitur` (`.carifitur`, `.fiturkategori`, `.infofitur`).
-- **Anti-fitur baru**: anti-link TikTok/IG/FB/YouTube/capcut/saluran/daget, anti-forward, anti-kata porno, anti-video/foto/voice-note, anti-tag-status/admin, anti-swgc, anti-virtex, **anti-call** (tolak panggilan), **automute/autounmute** (tutup grup 5 menit), **autopromote/autodemote**.
-- **Modul `lainkit` (66 nama)**: variabel bot (`.setvar` `.getvar` `.delvar` `.listvar`), sakelar perintah (`.enable` `.disable` `.fiturmati`), info (`.hello` `.source` `.metrics` `.countstats` `.privacy` `.donation`), grup (`.groupbackup` `.grouprestore` `.whois` `.feedback` `.bacasaran`), hiburan (`.say` `.rps`) + 13 alias (`video`, `fb`, `insta`, `img`, `stats`, `test`, `gemini`, `deepseek`, `ask`, `agent`, `schedule`, `infogc`).
-- **Kuis tidak pernah mati lagi**: `lib/kuis-online.js` kini punya bank soal lokal (77 soal, 14 jenis) + generator hitung cepat. Kalau API publik tumbang, soal tetap keluar.
-- **Game Center**: arcade HTML jadi tombol pertama dan dijelaskan di katalog, plus keterangan label "Diteruskan".
-- **Rincian lengkap**: `LAPORAN-FITUR-BOT-LAIN.md` (termasuk daftar fitur yang sengaja tidak dibuat: AI berbayar, manga/anime, hosting subbot, struk palsu).
-
 ## 2026-12-21 — Cek lengkap, Voice Changer 191 nama, cakupan Zireku 49%
 
 - **Perintah cek baru**: `.ceknik` `.cekplat` `.cekhp` `.cekwa` `.cekresi` `.cekcuaca` `.cekgempa` `.cekkurs` `.cekip` `.cekusia` `.cekweton` `.cekzodiak` `.ceknpwp` `.cekbpjs` `.ceksim` `.cekbansos` `.cekpajak` `.cekpip` `.cekinsentif` `.stalkgithub` `.stalknpm` `.stalkroblox` `.stalktiktok` — semuanya data resmi/terbuka, bukan karangan. Lihat semuanya: `.cek`.
@@ -22,6 +12,16 @@ Entri **terbaru selalu di paling atas**.
 - **Nama katalog Zireku** yang dulu "tidak dikenal" sekarang jalan: `.allmenu` `.check` `.profile` `.pocket` `.gc` `.everyone` `.captcha` dan lainnya (19 alias).
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
+
+## 2026-12-10 — Panen besar bot GitHub: 3.319 perintah, Zireku 52,2%
+
+- **Pembanding diperluas**: 643 repo bot WhatsApp dipanen → 590 README + **folder plugin 208 repo** (10.056 nama perintah). Katalog tersimpan di `data/katalog-bot-lain.json` dan `data/katalog-plugin.json`; `.cekfitur` sekarang menampilkan **tiga baris pembanding**.
+- **Perintah bot lain yang sekarang jalan** (nama asli dari bot lain, diuji): `.alay` `.styletext` `.tagme` `.antibadword` `.autoreply` `.shorten` `.upload` `.fetch` `.yts` `.lirik` `.githubsearch` `.viewonce` `.tahta` `.braille` `.wasted` `.runningtext` `.enphoto360` `.ttpdark` `.ship` `.kapankah` `.fact` `.simsimi` `.character` `.hlh` `.advice` `.random` `.simpcard` `.hornycard` `.slap` `.bonk` `.kill` `.crime` `.settings` `.clear` `.plugins` `.getplugin` `.contacts` `.blocklist` `.jid` `.setbotpp` `.rename` `.buylimit` `.resetlimit` `.unregister` `.addmsg` `.getmsg` `.listmsg` `.inspectlink` `.menfess` `.definisi` `.totalpesan` `.caripesan` `.setbye` `.cmdset` `.cmdlist` `.cmddel` `.del` `.tebakkimia`.
+- **Kontrol owner baru**: `.banchat`/`.unbanchat`/`.listbanchat` (tutup layanan per chat), `.sudo`/`.delsudo`/`.listsudo` (delegasi akses owner), `.broadcastgroups` (siaran ke semua grup), `.resetlimit`, `.contacts`, `.blocklist`, `.setbotpp`, `.rename`, `.getplugin`. Semua **ditegakkan di `index.js`**, bukan tombol hiasan.
+- **Perintah kustom grup**: `.cmdset`/`.cmdlist`/`.cmddel` — admin bisa membuat perintah sendiri (teks/gambar) yang langsung dijalankan bot.
+- **Anti badword & auto-reply grup**: `.antibadword on|tambah|hapus` (pesan berisi kata terlarang otomatis dihapus) dan `.autoreply on|tambah <kata> | <balasan>`.
+- **Kuis anti-mati**: `lib/kuis-online.js` kini punya bank lokal 87 soal (15 jenis) + generator hitung cepat; `.tebakkimia` ikut memakainya.
+- **Pembanding angka**: cakupan katalog Zireku naik ke **697/1336 (52,2%)**; nama dari README bot GitHub **613/4569** dan dari folder plugin **962/8294** dikenali. Rincian & alasan fitur yang tidak dibuat: `LAPORAN-FITUR-BOT-LAIN.md`.
 
 ## 2026-12-10 — Arena AI jadi lapisan AI paling depan
 
