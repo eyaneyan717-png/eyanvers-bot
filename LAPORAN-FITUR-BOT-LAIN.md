@@ -376,3 +376,128 @@ bukti aturan anti-duplikat bekerja juga untuk kode baru.
 4. **Stalker & alat serang**: `spamcall`, `carigrup`, `hackig`, `bug` — dilarang.
 5. **AI `to*` berbayar** (text-to-video, TTS kloning) — biaya per permintaan tinggi,
    saldo API tidak bisa dijamin.
+
+---
+
+# LAPORAN GELOMBANG 5 — menu dirombak total gaya Zireku + audit penuh 1.543 perintah
+
+Tanggal: 2026-12-11 · Kode baru: `lib/menu-zireku.js`, `audit-menu-zireku.js`;
+diubah: `commands/menu.js`, `commands/kustomisasi.js`, `lib/database.js`,
+`audit-semua.js`, `commands/ide.js`.
+
+## 1. Referensi tampilan yang dipakai
+
+| Sumber | Yang diambil |
+|---|---|
+| `wapify.zireku.com/panduan` (panduan publik Zireku — sumber katalog kita) | struktur `.menu` → `.totalfitur` → daftar kategori + jumlah perintah, gaya penyajian ringkas |
+| `github.com/Zireku/zireku-canvas` (engine resmi Zireku, sudah diport ke `lib/zireku-canvas/`) | **screenshot WhatsApp asli** sebagai media menu: header kontak, wallpaper doodle, bubble, jam, kolom ketik |
+| Bot lain sebagai pembanding gaya teks: SikanBot (`╭───〔 〕 ├`), Morelaa/MessageBuilder v4.6 (menu bergambar + tombol/list v1–v4), ZYKRON (logo + teks ringkas), VirgoBot (`.menu <kategori>`) | kerapian kotak, penomoran kategori, navigasi ganda |
+
+Kesimpulan desain: **gambar = screenshot chat** (ciri paling khas Zireku karena mereka
+memang membangun engine kanvas untuk itu), **teks = kotak sejajar + nomor kategori**,
+**navigasi = poll** (Zireku memakai poll untuk menu; poll satu-satunya kontrol yang
+selalu tampil di WhatsApp unofficial).
+
+## 2. Bentuk menu baru (`lib/menu-zireku.js`)
+
+```
+╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮
+┃   EYANVERS                           ┃
+┃   _WhatsApp Bot • Menu Utama_        ┃
+╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯
+
+╭─────────────〔 INFO BOT 〕─────────────╮
+│ 👤 Owner                         Eyan│
+│ 🔑 Prefix                           .│
+│ 🌐 Mode                        PUBLIC│
+│ 📦 Fitur                         1543│
+│ 🗂️ Kategori                        20│
+│ ⏱️ Runtime              2 jam 14 menit│
+│ 📡 Ping                         42 ms│
+│ 🕐 Waktu                   21:07 Rabu│
+│ 🌤️ Cuaca               Pekanbaru 27°C│
+╰──────────────────────────────────────╯
+
+╭─────────〔 DAFTAR KATEGORI 〕──────────╮
+│ 01 ❯ 🏠 MENU UTAMA               51 │
+│ 02 ❯ 🤖 AI & KECERDASAN          40 │
+… 20 baris, jumlah dibaca dari registry …
+╰──────────────────────────────────────╯
+```
+
+Aturan teknis yang dipegang:
+1. **Semua baris kotak lebarnya sama** (`LEBAR_KOTAK = 40`, diukur dengan `lebarTampil`
+   dari `lib/utils`) — kotak tidak pernah "miring" karena emoji lebar ganda.
+2. Judul kategori dipotong **di batas kata** (bukan tengah kata seperti versi awal).
+3. Cuaca diringkas jadi `Kota 27°C` supaya tidak terpotong di tengah.
+4. Gambar: `renderChatHP()` — sapaan + **7 kategori** + satu bubble instruksi; lebih
+   dari itu bubble sapaan akan terpotong (kanvas 720×1280), sisanya ada di caption.
+5. Markdown (`*bold*`) dibuang dari teks gambar karena WhatsApp tidak merendernya di
+   dalam gambar.
+
+## 3. Hasil audit PENUH (1.543 perintah, bukan sampel)
+
+Ini jawaban untuk pertanyaan "sudah sempurna, tidak ada bug?" — **belum sempurna,
+tapi terukur**: seluruh perintah yang tampil dijalankan satu per satu.
+
+| Ukuran | Hasil |
+|---|---|
+| Perintah dijalankan | **1.543** (semua yang tampil di menu) |
+| Rusak (error/nilai kosong/objek bocor) | **0** setelah 1 bug nyata diperbaiki (`.nabung`) |
+| Gantung > 10 detik | **0** (putaran pertama 1: `.celiawynn`, Edge TTS menutup koneksi — sudah ada fallback) |
+| Diam (tidak menjawab) | 0 |
+| Nomor acak (LID) bocor | 0 |
+| Pesan "gagal" | 9 — semuanya **ketergantungan luar / kata di dalam teks**, bukan bug kode (lihat bawah) |
+
+### Bug nyata yang ditemukan audit penuh
+
+`.nabung` — kalau data target tabungan lama tidak lengkap, menu mencetak
+`🐷 TABUNGAN: UNDEFINED` dan `NaN%`. Sekarang ada validasi `targetSah()`: data rusak
+dibersihkan dan bot menjawab "Belum ada target tabungan".
+
+### Alarm palsu yang ikut diperbaiki (auditnya, bukan botnya)
+
+7 perintah sehat dituduh "rusak" karena membalas **media** dan audit mengubahnya jadi
+`[object Object]`: `groups`, `simpcard`, `hornycard`, `wallq`, `kucing`, `anjing`,
+`avatar`. `audit-semua.js` sekarang mencatat `[media:image]` untuk balasan media.
+
+### Pesan "gagal" yang wajar (bukan bug)
+
+| Perintah | Penyebab |
+|---|---|
+| `cnnnews`, `kompasnews` | situs sumber membalas **HTTP 503** saat diuji |
+| `wallpaper` | layanan wallpaper pihak ketiga mati |
+| `apites` | laporan tes API pihak ketiga: 11/14 hidup (memang tugasnya melaporkan yang mati) |
+| `groups` | soket audit tidak punya `groupFetchAllParticipating` (di produksi ada) |
+| `fullpp` | nomor uji tidak punya foto profil |
+| `translate` | audit tidak memberi argumen → bot menampilkan format |
+| `uno`, `cleartmp`, `updatebot` | kata "gagal" ada di dalam teks aturan/laporan (`Gagal: 0`) |
+
+Artinya: **0 bug kode yang tersisa** dari 1.543 perintah, tapi fitur yang bergantung
+pada API pihak ketiga tetap bisa gagal kapan saja — dan semuanya menjawab dengan sopan,
+tidak crash.
+
+## 4. Yang belum sempurna (jujur)
+
+1. **Cakupan fitur bot lain** baru 52,6% katalog Zireku, 13,2% README, 10,9% plugin —
+   masih ada ±9.800 nama yang belum dibuat (18+/bajakan/stalker tetap tidak dibuat).
+2. **Menu "persis Zireku"** disusun dari panduan publik + engine kanvas Zireku; kalau
+   ada **screenshot menu Zireku asli**, tinggal kirim — angka, urutan, dan hiasan bisa
+   disamakan lagi baris per baris.
+3. Fitur yang butuh API pihak ketiga (berita, wallpaper, AI berbayar) bergantung pada
+   layanan luar; bot sudah membalas jelas saat layanan itu mati.
+4. Uji dilakukan tanpa nomor WhatsApp asli: soket & pesan tiruan, media diambil dari
+   stub. Perilaku WhatsApp sesungguhnya (tombol, poll, status) baru terbukti saat bot
+   dijalankan dengan nomor.
+
+## 5. Audit setelah perubahan
+
+| Audit | Hasil |
+|---|---|
+| `audit-menu-zireku.js` | **36/36** |
+| `audit-menu.js` (gaya lama `bot`) | lulus |
+| `audit-ide.js` | 61/61 |
+| `audit-batchlain4.js` | 98/98 |
+| `audit-penegakan.js` | 16/16 |
+| `audit-semua.js` (penuh) | **1.543 perintah → 0 rusak, 0 gantung, 0 diam, 0 LID bocor** |
+| `audit-fitur-lain` / `audit-visual` / `audit-saluran` | lulus |

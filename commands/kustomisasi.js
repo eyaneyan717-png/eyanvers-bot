@@ -15,21 +15,23 @@ module.exports = {
   commands: {
     /* ---------- GANTI TAMPILAN MENU (setmenu) ---------- */
     setmenu: {
-      name: 'setmenu', desc: 'Ganti tampilan menu: kartu / live / teks', usage: 'setmenu kartu|live|teks|status',
+      name: 'setmenu', desc: 'Ganti tampilan menu: zireku / bot / kartu / teks', usage: 'setmenu zireku|bot|kartu|teks',
       alias: ['gantimenu', 'menustyle'],
       owner: true,
       async run({ sock, m, args }) {
         if (!(isOwner(m.sender, cfg) || m.isOwner)) return m.reply('Khusus owner');
         const style = (args[0] || '').toLowerCase();
         const s = db.settings();
-        s.menuStyle = s.menuStyle || 'kartu';
+        s.menuStyle = s.menuStyle || 'zireku';
         const daftar = {
-          kartu: 'KARTU GAMBAR (profil bot + daftar kategori)',
+          zireku: 'ZIREKU — screenshot chat WA + kotak ╭─〔 〕 + poll kategori (DEFAULT)',
+          bot: 'GAYA 4 BOT — kartu statistik + teks bernomor + tombol',
+          kartu: 'KARTU GAMBAR (profil bot + daftar kategori) + poll',
           live: 'LIVE VIDEO (banner bergerak + teks)',
           teks: 'TEKS SAJA (ringan, hemat kuota)'
         };
-        if (!style || !['kartu', 'live', 'teks'].includes(style)) {
-          return m.reply(`Tampilan menu sekarang: *${s.menuStyle.toUpperCase()}*\n_${daftar[s.menuStyle] || ''}_\n\nGanti:\n${P()}setmenu kartu\n${P()}setmenu live\n${P()}setmenu teks`);
+        if (!style || !daftar[style]) {
+          return m.reply(`Tampilan menu sekarang: *${String(s.menuStyle).toUpperCase()}*\n_${daftar[s.menuStyle] || ''}_\n\nGanti:\n${P()}setmenu zireku\n${P()}setmenu bot\n${P()}setmenu kartu\n${P()}setmenu live\n${P()}setmenu teks`);
         }
         s.menuStyle = style;
         db.save();

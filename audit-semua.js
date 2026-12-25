@@ -20,6 +20,9 @@ const ai = require(__dirname + '/lib/ai');
 
 const unik = [...new Map([...reg.values()].map(c => [c.name, c])).values()].filter(c => !c.hidden);
 const BATAS = parseInt(process.env.BATAS || '290', 10);
+/* HANYA=nama1,nama2 -> uji perintah tertentu saja (untuk memeriksa ulang
+   satu perintah tanpa menjalankan 1.543 perintah). */
+const HANYA = (process.env.HANYA || '').split(',').map(x => x.trim()).filter(Boolean);
 const TUNGGU = 10000;
 const CONTOH_ARG = {
   translate: 'good morning', ss: 'https://example.com', ytinfo: 'never gonna give you up',
@@ -38,7 +41,10 @@ process.on('unhandledRejection', e => { console.log('REJECT:', String(e).slice(0
   let dijalankan = 0;
 
   const MULAI = parseInt(process.env.MULAI || '0', 10);
-  for (const c of unik.slice(MULAI, MULAI + BATAS)) {
+  const daftarUji = HANYA.length
+    ? unik.filter(c => HANYA.includes(c.name))
+    : unik.slice(MULAI, MULAI + BATAS);
+  for (const c of daftarUji) {
     const log = [];
     let dikirim = 0;
     const arg = CONTOH_ARG[c.name] || '';
@@ -46,7 +52,17 @@ process.on('unhandledRejection', e => { console.log('REJECT:', String(e).slice(0
       chat: '120363428912345678@g.us', sender: '6281234567890@s.whatsapp.net',
       isOwner: true, isGroup: true, arg, args: arg ? arg.split(' ') : [], text: '.' + c.name + (arg ? ' ' + arg : ''),
       pushName: 'Audit', mentions: [], quoted: null, isPremium: true,
-      reply: async (t) => { log.push(String(t)); dikirim++; },
+      /* Balasan berupa MEDIA (image/document/video/audio) dulu diubah jadi
+         "[object Object]" -> audit menuduh perintah itu RUSAK padahal sehat
+         (contoh: groups, simpcard, wallq, kucing, avatar). Sekarang dicatat
+         sebagai [media:...] supaya tidak jadi alarm palsu. */
+      reply: async (t) => {
+        const jenisMedia = t && typeof t === 'object'
+          ? ['image', 'document', 'video', 'audio', 'sticker'].find(k => t[k])
+          : null;
+        log.push(jenisMedia ? `[media:${jenisMedia}]` : String(t));
+        dikirim++;
+      },
       reply2: async () => {}, react: async () => {}, download: async () => Buffer.alloc(0),
       msg: { message: {} }, raw: { key: {} }, key: {},
     };
@@ -77,6 +93,7 @@ process.on('unhandledRejection', e => { console.log('REJECT:', String(e).slice(0
       readMessages: async () => ({}),
       presenceSubscribe: async () => ({}),
       onWhatsApp: async (n) => [{ jid: n + '@s.whatsapp.net', exists: true }],
+      groupFetchAllParticipating: async () => ({ '120363428912345678@g.us': { id: '120363428912345678@g.us', subject: 'Grup Audit', participants: peserta } }),
       getBusinessProfile: async () => ({}),
       signalRepository: { lidMapping: { getPNForLID: async () => null } },
     };
@@ -112,7 +129,7 @@ process.on('unhandledRejection', e => { console.log('REJECT:', String(e).slice(0
     if (!log.length && !adaReturn && !gantung.includes(c.name) && !rusak.some(r => r.startsWith(c.name))) diam.push(c.name);
     if (/Gagal|gagal mengambil|rate limit/i.test(isi)) gagalPesan.push(c.name);
     dijalankan++;
-    if (dijalankan % 25 === 0) console.log(`  ... ${dijalankan + MULAI}/${unik.length} | terakhir: ${c.name} (rusak ${rusak.length})`);
+    if (dijalankan % 25 === 0) console.log(`  ... ${dijalankan + (HANYA.length ? 0 : MULAI)}/${daftarUji.length} | terakhir: ${c.name} (rusak ${rusak.length})`);
     const k = c.category || '?';
     perKategori[k] = perKategori[k] || { total: 0, masalah: 0 };
     perKategori[k].total++;

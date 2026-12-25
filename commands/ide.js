@@ -16,6 +16,13 @@ const db = require('../lib/database');
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 const nomorDari = (jid) => String(jid || '').split('@')[0].split(':')[0];
 const rupiah = (n) => 'Rp' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+/* BUG YANG DIPERBAIKI: data target dari versi lama / hasil uji bisa tidak
+ * lengkap (tanpa `jumlah`), dan dulu menu mencetak "TABUNGAN: UNDEFINED" +
+ * "NaN%". Sekarang target dianggap ada HANYA bila bentuknya benar. */
+const targetSah = (u) => {
+  const t = u && u.target;
+  return !!(t && typeof t === 'object' && t.nama && Number(t.jumlah) > 0);
+};
 const commands = {};
 
 /* ============================ 1. MENU PINTAR ============================ */
@@ -284,21 +291,22 @@ commands.nabung = {
   async run({ m, args }) {
     const u = db.user(m.sender);
     const sub = String(args[0] || '').toLowerCase();
+    if (!targetSah(u) && u && u.target) delete u.target;   // bersihkan data rusak
     if (sub === 'tambah' || sub === 'isi') {
       const n = parseFloat(String(args[1] || '').replace(/[^0-9.]/g, ''));
-      if (!u.target || !n) return m.reply(`🐷 Buat target dulu: *${P()}nabung laptop 8000000*`);
-      u.target.terkumpul = (u.target.terkumpul || 0) + n;
+      if (!targetSah(u) || !n) return m.reply(`🐷 Buat target dulu: *${P()}nabung laptop 8000000*`);
+      u.target.terkumpul = (Number(u.target.terkumpul) || 0) + n;
       db.save();
-      const persen = Math.min(100, (u.target.terkumpul / u.target.jumlah) * 100).toFixed(1);
+      const persen = Math.min(100, ((Number(u.target.terkumpul) || 0) / Number(u.target.jumlah)) * 100).toFixed(1);
       return m.reply(`🐷 *TABUNGAN DIPERBARUI*\n\n💰 Terkumpul: ${rupiah(u.target.terkumpul)} / ${rupiah(u.target.jumlah)}\n📊 Progres: ${persen}%`);
     }
     if (!args.length) {
-      if (!u.target) return m.reply(`🐷 Belum ada target tabungan.\nBuat: *${P()}nabung laptop 8000000*`);
-      const persen = Math.min(100, (u.target.terkumpul || 0) / u.target.jumlah * 100).toFixed(1);
-      const kotak = '█'.repeat(Math.round(persen / 10)).padEnd(10, '░');
+      if (!targetSah(u)) return m.reply(`🐷 Belum ada target tabungan.\nBuat: *${P()}nabung laptop 8000000*`);
+      const persen = Math.min(100, ((Number(u.target.terkumpul) || 0) / Number(u.target.jumlah)) * 100).toFixed(1);
+      const kotak = '█'.repeat(Math.max(0, Math.round(Number(persen) / 10))).padEnd(10, '░');
       return m.reply(`🐷 *TABUNGAN: ${String(u.target.nama).toUpperCase()}*\n\n${kotak} ${persen}%\n\n` +
         `💰 ${rupiah(u.target.terkumpul || 0)} dari ${rupiah(u.target.jumlah)}\n` +
-        `📉 Sisa: ${rupiah(Math.max(0, u.target.jumlah - (u.target.terkumpul || 0)))}\n\n` +
+        `📉 Sisa: ${rupiah(Math.max(0, Number(u.target.jumlah) - (Number(u.target.terkumpul) || 0)))}\n\n` +
         `Tambah: *${P()}nabung tambah 500000*`);
     }
     const nama = String(args[0]).slice(0, 30);

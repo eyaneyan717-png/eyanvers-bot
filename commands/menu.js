@@ -567,7 +567,78 @@ module.exports = {
            * Default sekarang 'bot'. Bisa dikembalikan lewat:
            *   .setmenu kartu+live   -> gaya lama (poster + poll)
            * ================================================================= */
-          const gayaMenu = (db.settings().menuStyle || 'bot');
+          /* =================================================================
+           * GAYA MENU — DEFAULT BARU: 'zireku' (permintaan pemilik bot:
+           * "ubah tampilan menu, rombak total, persis seperti Zireku").
+           *
+           * Gaya ini memakai lib/menu-zireku.js:
+           *   • gambar  = screenshot chat WhatsApp asli (engine kanvas yang
+           *               sama dengan zireku-canvas) berisi bubble kategori
+           *   • caption = kotak ╭─〔 〕 rapi: INFO BOT + DAFTAR KATEGORI 01..20
+           *   • navigasi= POLL native (ikut dihitung), tombol, dan balas angka
+           * Gaya lama tetap bisa dipakai: .setmenu bot | kartu+live | teks
+           * ================================================================= */
+          const gayaMenu = (db.settings().menuStyle || 'zireku');
+          if (gayaMenu === 'zireku' || gayaMenu === 'zi' || gayaMenu === 'zireku2' || gayaMenu === 'default') {
+            const zireku = require('../lib/menu-zireku');
+            const unikZ = uniqueCommands(registry).filter(c => !c.hidden);
+            const daftarKatZ = Object.entries(CATEGORY_META)
+              .map(([cat, meta]) => ({
+                cat, judul: meta.title, emoji: meta.emoji,
+                jumlah: unikZ.filter(c => c.category === cat).length
+              }))
+              .filter(k => k.jumlah > 0);
+            const pingZ = (() => {
+              try {
+                const w = sock.ws;
+                if (w && w._lastPong && w._lastPing) return Math.max(1, w._lastPong - w._lastPing) + ' ms';
+              } catch (_) {}
+              return '-';
+            })();
+            const isiZ = {
+              nama: cfg.botName, owner: cfg.ownerName, prefix: cfg.prefix[0],
+              mode: db.settings().public ? 'PUBLIC' : 'SELF',
+              total: unikZ.length, kategori: daftarKatZ,
+              runtime: runtime(process.uptime()), ping: pingZ,
+              jam: jam(), hari: tanggal(),
+              cuaca: await ambilCuacaKota().catch(() => ''),
+              sapaan: `Halo *${String(m.pushName || 'kak').split(' ')[0]}* 👋`
+            };
+            // daftar bernomor untuk jalur "balas angka"
+            simpanTingkat(m.chat, 'kategori', daftarKatZ.map(k => ({ id: idKat(k.cat), text: k.judul })));
+            let kartuZ = null;
+            try { kartuZ = await zireku.kartuMenu(isiZ); } catch (e) {
+              console.warn('[MENU-ZIREKU] gambar gagal:', String(e && e.message).slice(0, 70));
+            }
+            const captionZ = zireku.teksMenu(isiZ);
+            try {
+              if (kartuZ) await sock.sendMessage(m.chat, { image: kartuZ, caption: captionZ }, { quoted: m.raw });
+              else await m.reply(captionZ);
+            } catch (e) {
+              await m.reply(captionZ).catch(() => {});
+            }
+            /* POLL kategori — satu saja (jangan dobel seperti bug lama) */
+            try {
+              const pt = require('../lib/poll-tombol');
+              const opsiZ = daftarKatZ.map(k => ({
+                label: `${k.emoji} ${k.judul} (${k.jumlah})`, id: idKat(k.cat), ket: 'buka'
+              }));
+              if (opsiZ.length <= 12) {
+                await pt.kirimTombol(sock, m.chat, { judul: '📂 Pilih Kategori Menu', opsi: opsiZ, quoted: m.raw });
+              } else {
+                await pt.kirimTombol(sock, m.chat, {
+                  judul: '📂 Kategori (1/2)',
+                  opsi: opsiZ.slice(0, 11).concat([
+                    { label: '➡️ Halaman 2', id: `${cfg.prefix[0]}menu halaman2`, ket: 'lanjut' }
+                  ]),
+                  quoted: m.raw
+                });
+              }
+            } catch (e) {
+              console.warn('[MENU-ZIREKU] poll gagal:', String(e && e.message).slice(0, 60));
+            }
+            return;
+          }
           if (gayaMenu === 'bot' || gayaMenu === 'empatbot' || gayaMenu === '4bot') {
             /* ===== GAYA 4 BOT: video/gambar + teks rapi + tombol quick-reply ===== */
             const unikBot = uniqueCommands(registry).filter(c => !c.hidden);

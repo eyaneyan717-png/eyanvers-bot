@@ -13,6 +13,32 @@ Entri **terbaru selalu di paling atas**.
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
+## 2026-12-11 — Gelombang 5: menu dirombak total gaya Zireku + audit 1.543 perintah
+
+- **Menu utama sekarang bergaya Zireku** (`lib/menu-zireku.js`): gambar menu berupa
+  **screenshot chat WhatsApp asli** (bubble kategori + wallpaper doodle, dirender
+  engine kanvas yang sama dengan `zireku-canvas`) dan caption kotak `╭─〔 〕` berisi
+  **INFO BOT** + **DAFTAR KATEGORI 01–20** dengan jumlah perintah di kanan.
+- **Navigasi 3 lapis**: POLL kategori (paling tahan di WA unofficial), tombol native,
+  dan **balas angka** 1–20. Dijamin **satu poll saja** (bug dua poll bertumpuk tidak
+  kembali).
+- **Angka menu dibaca dari registry**, bukan hardcode: `.menu` selalu menampilkan
+  jumlah fitur/kategori yang benar setelah fitur ditambah.
+- Gaya lama tetap tersedia: `.setmenu bot` (kartu + teks bernomor), `.setmenu kartu`,
+  `.setmenu live`, `.setmenu teks`. Instalasi lama otomatis dimigrasikan sekali ke
+  gaya Zireku (`menuMigrasiZireku`), pilihan owner setelahnya tidak ditimpa.
+- **Audit seluruh 1.543 perintah** dijalankan (bukan sampel 290): hasilnya menemukan
+  **1 bug nyata** — `.nabung` mencetak nama target kosong dan persentase tidak valid
+  kalau data target lama tidak lengkap. Sudah diperbaiki (validasi bentuk data +
+  pembersihan data rusak).
+- **Audit diperbaiki**: balasan berupa media (`image`/`document`/`video`/`audio`)
+  tidak lagi dihitung "rusak" — sebelumnya 7 perintah sehat (groups, simpcard,
+  hornycard, wallq, kucing, anjing, avatar) dituduh rusak. Soket audit juga
+  dilengkapi `groupFetchAllParticipating` supaya `.groups` tidak dituduh gagal.
+- Audit baru: `audit-menu-zireku.js` **36/36**.
+- Dokumen: bagian **GELOMBANG 5** di `LAPORAN-FITUR-BOT-LAIN.md`, pratinjau tampilan
+  di `preview/menu-zireku.html` + `preview/menu-zireku-kartu.png`.
+
 ## 2026-12-11 — Gelombang 4: 54 fitur baru + 17 ide orisinal + penegakan setelan
 
 - **37 perintah hasil panen nama bot lain** (semua benar-benar memanggil sumber nyata):

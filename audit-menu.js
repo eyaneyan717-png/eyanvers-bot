@@ -54,6 +54,14 @@ async function jalankanMenu(arg) {
 }
 
 (async () => {
+  /* CATATAN: audit ini menguji GAYA LAMA ('bot': kartu + teks tanpa kotak).
+     Sejak gelombang 5 gaya default adalah 'zireku' (kotak ╭─〔 〕 + gambar
+     chat). Gaya Zireku diuji terpisah di audit-menu-zireku.js, jadi di sini
+     gaya 'bot' dipaksa dulu supaya pemeriksaan lama tetap sah. */
+  const _s = db.settings();
+  _s.menuStyle = 'bot';
+  db.save();
+
   console.log('== 1. MENU UTAMA ==');
   const utama = await jalankanMenu('');
   const gambarUtama = utama.filter(o => o.jenis === 'gambar');
