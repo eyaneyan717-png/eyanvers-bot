@@ -26,7 +26,7 @@ Bot WhatsApp lengkap dengan **login kode pairing** (tanpa QR), **menu interaktif
 | 🖼️ **Gambar & Kartu** | `.tahta` (papan tulis), `.braille` (seni braille), `.wasted`, `.runningtext`, `.enphoto360` (HD-lite), `.ttpdark`, `.simpcard`, `.hornycard` — semua digambar lokal dengan sharp/SVG |
 | 🌐 **Perkakas Web** | `.upload` (media → tautan), `.fetch` (judul+cuplikan URL), `.yts` (pencarian YouTube), `.lirik` (lrclib), `.githubsearch`, `.shorten` (TinyURL), `.inspectlink` (periksa tautan), `.viewonce` |
 | 🎲 **Hiburan Ringan** | `.ship` `.kapankah` `.fact` `.simsimi` `.character` `.hlh` `.advice` `.random` `.slap` `.bonk` `.kill` `.crime` `.menfess` |
-| 🧬 **Anti Duplikat Menu** | `lib/dedup.js` menggabungkan perintah kembar (36 kelompok, 48 nama) → menu memajang **1.609 fitur unik** dari 1.756 perintah; nama lama tetap jalan sebagai alias. Laporan: `.duplikat`, `.duplikat cek`, `.duplikat semua` |
+| 🧬 **Anti Duplikat Menu** | `lib/dedup.js` menggabungkan perintah kembar (36 kelompok, 48 nama) → menu memajang **1.688 fitur unik** dari 1.835 perintah; nama lama tetap jalan sebagai alias. Laporan: `.duplikat`, `.duplikat cek`, `.duplikat semua` |
 | 🌏 **Info Dunia** | `.animeinfo` (Kitsu), `.manga` (Kitsu), `.movie`/`.serial` (TVMaze), `.islam`, `.doa` — data resmi, tanpa API berbayar |
 | 🖨️ **Perkakas Berkas** | `.barcode` (encoder Code128B sendiri), `.kartunama` (vCard+QR), `.readqr`/`.scan` (jsQR), `.pdf` (penulis PDF 1.4 sendiri), `.pastebin`, `.extract`, `.fullpp`, `.avatar`, `.kucing`, `.anjing` |
 | 💡 **Ide Orisinal Bot Ini** | 17 fitur yang tidak ada di bot lain: `.favorit` `.riwayat` `.tophari` `.cicilan` `.diskon` `.tip` `.kalori` `.air` `.hitungnilai` `.pomodoro` `.nabung` `.uang` `.laporanuangan` `.kas` `.izin` `.diagnosa` — daftar: `.menuide` |
@@ -35,6 +35,7 @@ Bot WhatsApp lengkap dengan **login kode pairing** (tanpa QR), **menu interaktif
 | 🧰 **Kit Teks & Media** | `tekskit` (90 perintah: slug/camel/snake, hash md5–sha512, AES, morse, romawi, prima, fibonacci, bmi, hitung), `medkit` (`img2png` `img2jpg` `img2webp` `imageinfo` `mediainfo` `vtoimg` `videotovn` `audio2mp3` `qr`), `.carifitur` `.fiturkategori` `.infofitur` |
 | 🚨 **Anti-Fitur Tegas** | 23 sakelar per grup yang **benar-benar menghapus** pesan: anti-link (TT/IG/FB/YT/capcut/saluran/daget), anti-forward, anti-porno, anti-video/foto/voice-note, anti-tag-status/admin, anti-swgc, anti-virtex, **anti-call**, **automute/autounmute**, **autopromote/autodemote** |
 | 🧑‍💼 **Operasional Owner** | `.setvar` `.getvar` `.delvar`, `.enable` `.disable` `.fiturmati`, `.metrics`, `.source`, `.groupbackup`/`.grouprestore`, `.whois`, `.feedback`/`.bacasaran` |
+| 🆕 **80 fitur Gelombang 8** | `commands/gelombang8.js`: konversi satuan (16), teks (18), uang (12), angka & bangun (20), waktu & pribadi (14) — semuanya hitung lokal tanpa API luar |
 | 🎀 **Menu** | Menu **tampilan awal**: `*.menu*` mengirim **kartu menu** (gambar + caption pendek) lalu **panel tombol flow** nativeFlow (`BUKA MENU`, `SALURAN`, tombol kategori); `*.menu <kategori>*` membuka daftar perintah kategori itu. **Tanpa poll, tanpa banner tambahan, tanpa gaya Zireku.** Gaya lain: `*.setmenu*` (`bot` / `kartu` / `live` / `teks`). Plus **Cari fitur** (`cari`), **Polling native WA** (`poll`), **Trivia AI** |
 
 ---

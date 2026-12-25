@@ -75,6 +75,28 @@ Bukti: `audit-menu.js` **semua cek lulus** (kartu + panel BUKA MENU + SALURAN +
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
+## 2026-12-10 — Gelombang 8: 80 fitur baru (hitung lokal, tanpa API luar)
+
+Permintaan pemilik bot: *"tambahkan fitur menu, yang kamu tambahkan sangat dikit"*.
+
+Berkas baru: **`commands/gelombang8.js`** — **80 perintah** yang semuanya murni
+hitungan/data lokal (tidak bergantung API pihak ketiga, jadi tidak bisa mati):
+
+| Kelompok | Jumlah | Contoh |
+|---|---|---|
+| Konversi satuan | 16 | `kgleb` `cminch` `celre` `areal` `volumeair` `knotkm` `stonekg` `jamdetik` `dosisair` `suhuudara` `cepatlari` |
+| Teks | 18 | `jumlahkata` `hurufhidup` `judulrapi` `slugteks` `hapustag` `potongteks` `bandingteks` `sensor` `capslock` `hurufacak` `balikkata` `binerteks` `hexteks` `hurufunik` |
+| Uang | 12 | `pajakhitung` `tiphitung` `bagirata` `hematpersen` `hargacoret` `uangmakan` `danadarurat` `bungaflat` `bungaefektif` `depresiasi` `cuanpersen` `rugipersen` |
+| Angka & bangun | 20 | `pangkatfaktor` `akarpangkat` `primacek` `segitiga` `pythagoras` `lingkaran` `balok` `kubus` `tabung` `bola` `prisma` `limasmuka` `trapesium` `jajargenjang` `belahketupat` `layanglayang` `bitwise` `morseteks` |
+| Waktu & pribadi | 14 | `umurku` `mingguke` `sisahari` `tanggaljawa` `zodiakku` `ramalanhari` `nasiblintang` `pantunreceh` `tebakpilihan` `kartuterbalik` `tipspagi` `gelarku` `nilairapor` `konversinilai` `skorielts` |
+
+- **Angka sekarang**: registry **3.811 kunci / 1.688 fitur tampil di menu**, 20 kategori.
+  Sebelum gelombang 8: 3.724 kunci / 1.609 tampil.
+- Smoketest khusus: **80 perintah × 2 mode (tanpa argumen & dengan contoh) → 0 gagal, 0 diam**.
+- `audit-duplikat` 33 lulus, `audit-menus`/`audit-menu` bersih, `audit-semua`
+  **0 rusak / 0 diam / 0 gantung** (catatan: 1 pesan "gagal" berasal dari `.uno`
+  yang memang menolak dijalankan di luar grup — bukan dari fitur baru).
+
 ## 2026-12-11 — Gelombang 5: menu dirombak total gaya Zireku + audit 1.543 perintah
 
 - **Menu utama sekarang bergaya Zireku** (`lib/menu-zireku.js`): gambar menu berupa
