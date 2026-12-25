@@ -24,7 +24,7 @@ module.exports = {
         const s = db.settings();
         s.menuStyle = s.menuStyle || 'zireku';
         const daftar = {
-          zireku: 'ZIREKU — screenshot chat WA + kotak ╭─〔 〕 + poll kategori (DEFAULT)',
+          zireku: 'ZIREKU — poster banner anime + kotak ╭─〔 〕 + poll kategori (DEFAULT)',
           bot: 'GAYA 4 BOT — kartu statistik + teks bernomor + tombol',
           kartu: 'KARTU GAMBAR (profil bot + daftar kategori) + poll',
           live: 'LIVE VIDEO (banner bergerak + teks)',

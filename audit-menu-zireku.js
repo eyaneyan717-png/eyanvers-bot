@@ -106,18 +106,28 @@ const kategoriAsli = () => {
   cek('jumlah kategori = jumlah baris kategori', (teksReg.match(/│ \d\d ❯/g) || []).length === 1);
   cek('prefix mengikuti config', mz.teksMenu({ prefix: '#', kategori: [], total: 1 }).includes('#menu'));
 
-  judul('3. BUBBLE GAMBAR');
-  const pesan = mz.pesanKartu({
-    nama: 'EYANVERS', total: 1543, prefix: '.', jam: '21:07', sapaan: 'Halo kak 👋',
-    kategori: daftarKat
-  });
-  cek('bubble pertama = sapaan + total', /1543/.test(pesan[0].teks) && /Halo/.test(pesan[0].teks));
-  cek('bubble kategori memakai nomor 01,02,03', /01/.test(pesan[1].teks) && /03/.test(pesan[3].teks));
-  cek('bubble terakhir milik bot (dariSaya)', pesan[pesan.length - 1].dariSaya === true);
-  cek('maksimal 7 kategori di gambar (sapaan tetap muat)', mz.pesanKartu({ kategori: new Array(20).fill({ judul: 'X', emoji: '📁', jumlah: 1 }) }).length === 1 + 7 + 1);
-  cek('markdown *bold* dibuang dari teks gambar', !/\*[^*]+\*/.test(mz.pesanKartu({ nama: 'X', total: 1, kategori: daftarKat, sapaan: 'Halo *Eyan*' })[0].teks));
-  const buf = await mz.kartuMenu({ nama: 'EYANVERS', total: 1543, kategori: daftarKat, jam: '21:07', prefix: '.' });
-  cek('kartu ter-render jadi PNG', Buffer.isBuffer(buf) && buf.slice(1, 4).toString() === 'PNG' && buf.length > 20000, buf.length + ' byte');
+  judul('3. POSTER: BANNER KARAKTER + GRID KATEGORI');
+  const poster = require('./lib/menu-poster');
+  cek('konstanta tata letak tersedia', typeof poster.W === 'number' && typeof poster.SEL_H === 'number' && typeof poster.BANNER_H === 'number', `W=${poster.W} sel=${poster.SEL_H} banner=${poster.BANNER_H}`);
+  const buf = await mz.kartuMenu({ nama: 'EYANVERS', total: 1609, kategori: daftarKat, jam: '21:07', prefix: '.', owner: 'Eyan', mode: 'SELF', runtime: '1m', ping: '42 ms' });
+  cek('kartu ter-render jadi PNG', Buffer.isBuffer(buf) && buf.slice(1, 4).toString() === 'PNG', buf.length + ' byte');
+  const dim = (() => { const b = buf; return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; })();
+  cek('lebar kanvas 720 px (pas untuk WhatsApp)', dim.w === 720, dim.w + 'x' + dim.h);
+  const tinggiHarapan = poster.BANNER_H + 52 + 34 + Math.ceil(daftarKat.length / 2) * poster.SEL_H + (Math.ceil(daftarKat.length / 2) - 1) * poster.SEL_GAP + 116;
+  cek('tinggi mengikuti jumlah kategori (tidak ada ruang kosong)', dim.h === tinggiHarapan, `${dim.h} vs ${tinggiHarapan}`);
+  const kat21 = Array.from({ length: 21 }, (_, i) => ({ cat: 'c' + i, judul: 'KATEGORI ' + (i + 1), emoji: '📁', jumlah: i + 1 }));
+  const bufPenuh = await mz.kartuMenu({ nama: 'EYANVERS', total: 999, kategori: kat21 });
+  const tinggiPenuh = bufPenuh.readUInt32BE(20);
+  cek('20+ kategori tetap muat sebagai grid 2 kolom', tinggiPenuh > dim.h && tinggiPenuh < 2000, tinggiPenuh + ' px');
+  cek('tinggi wajar (< 2000 px, tidak dipotong WhatsApp)', tinggiPenuh > 900 && tinggiPenuh < 2000, tinggiPenuh + ' px');
+  const bufSedikit = await mz.kartuMenu({ nama: 'EYANVERS', total: 10, kategori: daftarKat.slice(0, 2) });
+  const dimKecil = { h: bufSedikit.readUInt32BE(20) };
+  cek('4 kategori -> kanvas lebih pendek', dimKecil.h < dim.h, `${dimKecil.h} < ${dim.h}`);
+  const kr = require('./lib/zireku-canvas/karakter-anime');
+  cek('karakter anime = gambar kanvas (modul vektor ada)', typeof kr.gambarKarakterAnime === 'function' && typeof kr.renderKarakter === 'function');
+  const karBuf = await kr.renderKarakter({ w: 240, h: 240 });
+  cek('karakter bisa dirender sendiri jadi PNG', karBuf.slice(1, 4).toString() === 'PNG' && karBuf.length > 3000, karBuf.length + ' byte');
+  cek('tidak memakai file gambar eksternal (nol aset)', !/loadImage|\.jpg|\.png'/.test(String(require('fs').readFileSync('./lib/zireku-canvas/karakter-anime.js', 'utf8'))));
 
   judul('4. .menu GAYA ZIREKU (soket tiruan)');
   db.settings().menuStyle = 'zireku'; db.save();

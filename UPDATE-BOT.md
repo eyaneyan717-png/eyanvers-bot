@@ -5,6 +5,34 @@ dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
 
+## Gelombang 7 — menu dirombak jadi POSTER + banner karakter anime (digambar kanvas)
+
+- **Tampilan menu utama dibuat ulang total.** Versi lama (tangkapan layar chat)
+  terasa aneh: tiap bubble membawa jam yang sama, separuh atas kanvas kosong, dan
+  hanya **7 dari 20** kategori yang tampil. Sekarang `.menu` mengirim **poster**:
+  - **banner karakter anime** di kanan atas — **digambar langsung dengan kanvas**
+    (`lib/zireku-canvas/karakter-anime.js`, murni path vektor: nol file aset,
+    tanpa AI-image, tanpa pencarian gambar), lengkap dengan headset & rim light;
+  - **judul besar bergradasi** + chip info (owner, mode, prefix, runtime, ping, jam);
+  - **grid 2 kolom berisi SEMUA kategori** bernomor dengan jumlah perintah di
+    kanan (dibaca dari registry, jadi tidak pernah basi);
+  - footer instruksi: balas angka, `.menu <kategori>`, `.menulist`.
+- **Tinggi kanvas mengikuti jumlah kategori** — tidak ada lagi ruang kosong
+  menganga di bawah (4 kategori = 652 px, 20 kategori = 1.352 px, lebar tetap 720 px).
+- Nama kategori panjang memakai label pendek yang tetap jelas (AI, TOOLS, GRUP,
+  EKONOMI, RPG, ISLAMI, HIBURAN, TOKO, OWNER, INFO, CEK, VOICE, SPESIAL) supaya
+  tidak muncul "MAKER & TO…".
+- **Pratinjau bisa dibuat sendiri tanpa WhatsApp**: `node tools/pratinjau-menu.js`
+  → `preview/menu-poster.png` + `preview/menu-poster.html` (gambar, caption, dan
+  daftar poll kategori).
+- Caption kotak `╭─〔 〕`, poll kategori, tombol, dan jalur "balas angka" tetap
+  seperti sebelumnya; gaya lama `.setmenu bot|kartu|live|teks` tidak disentuh.
+- **Audit `audit-menu-zireku.js`: 40 cek, semua lulus** (termasuk tinggi kanvas,
+  grid >20 kategori, dan pengecekan bahwa karakter benar-benar digambar kanvas
+  tanpa file gambar). `audit-menu`, `audit-visual`, `audit-duplikat`, `audit-ide`,
+  `audit-ide2` (134), `audit-fitur-lain`, serta `audit-semua` untuk `menu`,
+  `setmenu`, `menulist` juga dijalankan ulang: bersih.
+
 ## Gelombang 6 — 66 fitur baru dari ide sendiri (waktu, uang, gizi, hitung, desain, grup, teknis)
 
 - **66 perintah baru** di `commands/ide2.js`, semuanya dirancang sendiri — bukan

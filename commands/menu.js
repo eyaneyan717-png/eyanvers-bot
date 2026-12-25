@@ -480,6 +480,7 @@ function findCmd(registry, name) {
 
 module.exports = {
   category: 'utama',
+  CATEGORY_META,
   commands: {
     menu: {
       name: 'menu', desc: 'Menu lengkap semua fitur', usage: 'menu [kategori]',
@@ -572,8 +573,8 @@ module.exports = {
            * "ubah tampilan menu, rombak total, persis seperti Zireku").
            *
            * Gaya ini memakai lib/menu-zireku.js:
-           *   • gambar  = screenshot chat WhatsApp asli (engine kanvas yang
-           *               sama dengan zireku-canvas) berisi bubble kategori
+           *   • gambar  = poster menu: banner karakter anime hasil gambar
+           *               kanvas (lib/menu-poster.js) + grid SEMUA kategori
            *   • caption = kotak ╭─〔 〕 rapi: INFO BOT + DAFTAR KATEGORI 01..20
            *   • navigasi= POLL native (ikut dihitung), tombol, dan balas angka
            * Gaya lama tetap bisa dipakai: .setmenu bot | kartu+live | teks
