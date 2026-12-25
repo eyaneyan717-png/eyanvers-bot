@@ -615,6 +615,7 @@ module.exports = {
         const teks =
           `🎮 *GAME CENTER — ${String(cfg.botName).toUpperCase()}*\n` +
           `━━━━━━━━━━━━━━━━━━━━\n\n` +
+          `🕹️ *${prefix}gamehtml* — arcade HTML (Tap Flight, Puzzle 8, Memory) main langsung di chat\n\n` +
           `🃏 *GAME BARU (aturan jelas)*\n` +
           `${kat.baru.map(baris).join('\n') || '• (belum ada)'}\n` +
           `   bosan bot? main 2 orang: *${prefix}uno start* → teman *${prefix}uno join* → *${prefix}uno mulai*\n\n` +
@@ -622,17 +623,20 @@ module.exports = {
           `${kat.kuis.map(baris).join('\n')}\n\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `🗄️ Game kartu/papan lama (UNO lama, catur, ludo, ular tangga, poker, dsb.) sudah *dipensiunkan* — aturannya salah dan botnya terlalu pintar.\n` +
-          `🔎 Cari: *${prefix}gamecenter <kata>* — contoh *${prefix}gamecenter kuis*`;
+          `🔎 Cari: *${prefix}gamecenter <kata>* — contoh *${prefix}gamecenter kuis*\n` +
+          `ℹ️ Kartu arcade tampil sebagai pesan *Diteruskan* karena dikirim lewat jalur bot — bukan dari orang lain.`;
         await m.reply(teks);
 
         return panel.sendInteractive(sock, m.chat, {
           title: '🎮 GAME CENTER',
           text:
             `*${kat.baru.length + kat.kuis.length} game* tersedia.\n\n` +
+            `🕹️ *${prefix}gamehtml* — arcade HTML tanpa unduh\n` +
             `🃏 *${prefix}uno* — aturan resmi, kartu di DM\n` +
             `🧠 Kuis: *${prefix}kuispg* • *${prefix}kuiskilat* • *${prefix}wordle* • *${prefix}susunkata*\n\n` +
             `Game lama dipensiunkan — bukan dihapus, cuma disembunyikan.`,
           buttons: [
+            { id: `${prefix}gamehtml`, text: '🕹️ Arcade HTML' },
             { id: `${prefix}uno`, text: '🃏 Main UNO' },
             { id: `${prefix}kuispg`, text: '❓ Kuis PG' },
             { id: `${prefix}kuiskilat`, text: '⚡ Kuis Kilat' },

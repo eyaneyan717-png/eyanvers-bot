@@ -26,6 +26,10 @@ const level = require('./lib/level');
 const reminder = require('./lib/reminder');
 const adzan = require('./lib/adzan');
 const antispam = require('./lib/antispam');
+/* Tabel anti-fitur lanjutan (antilink per platform, antiforward, antiphoto, …)
+   dibaca SEKALI di sini supaya handler pesan tidak require berulang. */
+let antiLanjut = null;
+try { antiLanjut = require('./commands/grupkit').__anti; } catch (_) { antiLanjut = null; }
 const aiLib = require('./lib/ai');
 const tools = require('./lib/tools');
 const registry = require('./commands');
@@ -203,6 +207,24 @@ async function startBot() {
   });
 
   /* ---- PARTISIPAN GRUP (welcome/left) ---- */
+  /* ================= ANTI-CALL (per grup) =================
+   * Sebelumnya tidak ada sama sekali: panggilan masuk diterima terus.
+   * Sekarang ditolak otomatis bila grup menyalakan `.anticall on`.
+   * ======================================================== */
+  sock.ev.on('call', async (daftar) => {
+    try {
+      for (const c of (daftar || [])) {
+        if (!c || c.status !== 'offer') continue;
+        const gCall = db.group(c.chatId || c.from || '');
+        if (!gCall || !gCall.anticall) continue;
+        await sock.rejectCall(c.id, c.from).catch(() => {});
+        await sock.sendMessage(c.chatId || c.from, {
+          text: '📵 *ANTI-CALL* — panggilan ditolak otomatis. Silakan kirim pesan teks.'
+        }).catch(() => {});
+      }
+    } catch (e) { console.error('[ANTI-CALL]', e.message); }
+  });
+
   sock.ev.on('group-participants.update', async (update) => {
     try {
       const g = db.group(update.id);
@@ -225,6 +247,32 @@ async function startBot() {
           return;
         }
       }
+      /* AUTO-PROMOTE / AUTO-DEMOTE (daftar nomor dari .setpromote/.setdemote) */
+      try {
+        const gAuto = db.group(update.id);
+        const nomor = (p2) => String(p2).split('@')[0].split(':')[0];
+        if (update.action === 'add' && gAuto.autopromote && (gAuto.promoteList || []).length) {
+          const target = update.participants.filter(x => (gAuto.promoteList || []).includes(nomor(x)));
+          if (target.length) {
+            await sock.groupParticipantsUpdate(update.id, target, 'promote').catch(() => {});
+            await sock.sendMessage(update.id, {
+              text: `📈 *AUTO-PROMOTE* — ${target.map(x => '@' + nomor(x)).join(', ')} langsung dijadikan admin.`,
+              mentions: target
+            }).catch(() => {});
+          }
+        }
+        if (update.action === 'promote' && gAuto.autodemote && (gAuto.demoteList || []).length) {
+          const target = update.participants.filter(x => (gAuto.demoteList || []).includes(nomor(x)));
+          if (target.length) {
+            await sock.groupParticipantsUpdate(update.id, target, 'demote').catch(() => {});
+            await sock.sendMessage(update.id, {
+              text: `📉 *AUTO-DEMOTE* — ${target.map(x => '@' + nomor(x)).join(', ')} diturunkan dari admin.`,
+              mentions: target
+            }).catch(() => {});
+          }
+        }
+      } catch (e) { console.error('[AUTO-PROMOTE]', e.message); }
+
       for (const p of update.participants) {
         const tag = '@' + p.split('@')[0];
         if (update.action === 'add' && g.welcome) {
@@ -713,6 +761,103 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         }
       }
     } catch (_) {}
+  }
+
+  /* =====================================================================
+   * ANTI-FITUR LANJUTAN (commands/grupkit.js)
+   * Dulu bot lain punya antilinktt/ig/fb/yt, antiforward, antiporn, antivideo,
+   * antiphoto, antivoicechat, antitagadmin, antivirtex … dan bot ini hanya
+   * punya antilink biasa. Sekarang setelannya dibaca di sini dan DIPAKSA:
+   *   - link per platform + "semua link"
+   *   - pesan diteruskan (isForwarded)
+   *   - kata porno
+   *   - tipe media (video/foto/voice note)
+   *   - tag admin & tag status
+   *   - file APK/EXE
+   *   - automute: grup ditutup 5 menit lalu dibuka lagi (autounmute)
+   * ===================================================================== */
+  if (m.isGroup && g && antiLanjut && !ownerMode) {
+    try {
+      const teksA = String(m.text || '');
+      const tipeA = String(m.type || '');
+      const ctxA = (msg.message && (
+        (msg.message.extendedTextMessage && msg.message.extendedTextMessage.contextInfo) ||
+        (msg.message.imageMessage && msg.message.imageMessage.contextInfo) ||
+        (msg.message.videoMessage && msg.message.videoMessage.contextInfo))) || {};
+      let kenaA = '', labelA = '';
+      const adminA = m.isAdmin;
+
+      const POLA = {
+        'link:tt': [/(tiktok\.com|vt\.tiktok|vm\.tiktok)/i, 'Link TikTok'],
+        'link:ig': [/(instagram\.com|instagr\.am)/i, 'Link Instagram'],
+        'link:fb': [/(facebook\.com|fb\.watch|fb\.me)/i, 'Link Facebook'],
+        'link:yt': [/(youtube\.com|youtu\.be)/i, 'Link YouTube'],
+        'link:capcut': [/capcut\.com/i, 'Link CapCut'],
+        'link:channel': [/whatsapp\.com\/channel/i, 'Link saluran WhatsApp'],
+        'link:daget': [/(chat\.whatsapp\.com|wa\.me\/)/i, 'Link grup WhatsApp'],
+        'link:all': [/https?:\/\/|www\./i, 'Link']
+      };
+      const KATA_PORNO = /\b(bokep|porno|sex|seks|nude|telanjang|colmek|ngentot|onlyfans)\b/i;
+
+      for (const [namaA, infoA] of Object.entries(antiLanjut)) {
+        if (!g[namaA] || kenaA) continue;
+        const jenisA = infoA[1];
+        if (jenisA === 'call' || jenisA.startsWith('auto:')) continue;
+        if (adminA && jenisA !== 'tipe:ptt') continue;      /* admin bebas, kecuali voice chat */
+        if (jenisA.startsWith('link:')) {
+          const p2 = POLA[jenisA];
+          if (p2 && p2[0].test(teksA)) { kenaA = jenisA; labelA = p2[1]; }
+        } else if (jenisA === 'forward') {
+          if (ctxA.isForwarded || ctxA.forwardingScore >= 1) { kenaA = jenisA; labelA = 'Pesan diteruskan'; }
+        } else if (jenisA === 'kata:porn') {
+          if (KATA_PORNO.test(teksA)) { kenaA = jenisA; labelA = 'Kata tidak senonoh'; }
+        } else if (jenisA === 'tipe:video') {
+          if (tipeA === 'videoMessage') { kenaA = jenisA; labelA = 'Video'; }
+        } else if (jenisA === 'tipe:image') {
+          if (tipeA === 'imageMessage' || tipeA === 'stickerMessage') { kenaA = jenisA; labelA = 'Foto/stiker'; }
+        } else if (jenisA === 'tipe:audio') {
+          if (tipeA === 'audioMessage') { kenaA = jenisA; labelA = 'Voice note'; }
+        } else if (jenisA === 'tipe:ptt') {
+          if (tipeA === 'audioMessage' && msg.message?.audioMessage?.ptt) { kenaA = jenisA; labelA = 'Obrolan suara'; }
+        } else if (jenisA === 'file:apk') {
+          const namaFile = String(msg.message?.documentMessage?.fileName || '');
+          if (/\.(apk|exe|scr|bat|cmd|vbs|msi|jar)$/i.test(namaFile)) { kenaA = jenisA; labelA = 'File ' + namaFile.slice(-4); }
+        } else if (jenisA === 'tag:admin') {
+          if (m.mentionedJid && m.mentionedJid.length) {
+            const meta2 = await sock.groupMetadata(m.chat).catch(() => null);
+            const adminIds = (meta2?.participants || []).filter(x => x.admin).map(x => String(x.id).split('@')[0].split(':')[0]);
+            if (m.mentionedJid.some(j => adminIds.includes(String(j).split('@')[0].split(':')[0]))) {
+              kenaA = jenisA; labelA = 'Tag admin';
+            }
+          }
+        } else if (jenisA === 'tag:status') {
+          if (String(ctxA.remoteJid || '') === 'status@broadcast') { kenaA = jenisA; labelA = 'Tag status'; }
+        }
+      }
+
+      if (kenaA) {
+        await sock.sendMessage(m.chat, { delete: m.key }).catch(() => {});
+        await sock.sendMessage(m.chat, {
+          text: `🛡️ *${labelA.toUpperCase()} DILARANG*\nPesan dari @${String(m.sender).split('@')[0]} dihapus otomatis.`,
+          mentions: [m.sender]
+        }).catch(() => {});
+        /* automute: tutup grup 5 menit, lalu buka lagi kalau autounmute */
+        if (g.automute) {
+          try {
+            await sock.groupSettingUpdate(m.chat, 'announcement');
+            await sock.sendMessage(m.chat, { text: '🔒 Grup ditutup 5 menit karena pelanggaran (automute).' }).catch(() => {});
+            if (g.autounmute) {
+              setTimeout(() => {
+                sock.groupSettingUpdate(m.chat, 'not_announcement')
+                  .then(() => sock.sendMessage(m.chat, { text: '🔓 Automute selesai — grup dibuka lagi.' }))
+                  .catch(() => {});
+              }, 5 * 60 * 1000);
+            }
+          } catch (_) {}
+        }
+        return;
+      }
+    } catch (e) { console.error('[ANTI-LANJUT]', e.message); }
   }
 
   /* =====================================================================

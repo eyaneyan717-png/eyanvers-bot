@@ -17,6 +17,20 @@ const cfg = require('../config');
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 
 const BERKAS = path.join(__dirname, '..', 'data', 'katalog-zireku.json');
+const BERKAS_LAIN = path.join(__dirname, '..', 'data', 'katalog-bot-lain.json');
+
+/** katalog dari README ~400 bot WhatsApp di GitHub (nama unik + sumbernya) */
+function muatKatalogLain() {
+  try {
+    const isi = JSON.parse(fs.readFileSync(BERKAS_LAIN, 'utf8'));
+    const union = new Set();
+    let sumber = 0;
+    for (const v of Object.values(isi || {})) {
+      if (Array.isArray(v) && v.length) { sumber++; v.forEach(n => union.add(String(n).toLowerCase())); }
+    }
+    return { union: [...union], sumber };
+  } catch (_) { return { union: [], sumber: 0 }; }
+}
 
 function muatKatalog() {
   try {
@@ -101,6 +115,8 @@ module.exports = {
         }
 
         /* ---- ringkasan ---- */
+        const lain = muatKatalogLain();
+        const kurangLain = lain.union.filter(n => !punyaBot(reg).has(n));
         const urut = [...h.per].sort((a, b) => (a.ada / a.total) - (b.ada / b.total));
         const baris = urut.map(p => {
           const persen = Math.round((p.ada / p.total) * 100);
@@ -112,6 +128,10 @@ module.exports = {
           `${h.ada}/${h.total} nama perintah dikenali = *${h.persen.toFixed(1)}%*\n` +
           `Perintah bot ini: *${reg.size}* (lebih banyak dari katalog)\n\n` +
           `${baris}\n\n` +
+          (lain.union.length ? `*Pembanding kedua (bot GitHub)*\n` +
+            `README ${lain.sumber} repo → ${lain.union.length} nama unik, ` +
+            `belum ada *${kurangLain.length}* ` +
+            `(${(((lain.union.length - kurangLain.length) / lain.union.length) * 100).toFixed(1)}% dikenali)\n\n` : '') +
           `Rincian yang belum ada:\n• *${P()}cekfitur <kategori>*\n• *${P()}cekfitur semua*\n\n` +
           `_Sumber pembanding: panduan publik Zireku (1342 perintah, 28 kategori)._`
         );

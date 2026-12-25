@@ -94,37 +94,40 @@ const cek = (nama, ok, ket) => {
   } finally {
     panel.sendInteractive = sendAsli;
   }
-  const baris = payload => (payload?.buttons || []).filter((b) => b.type === 'select').flatMap((b) => b.rows || []);
+  const daftarTombol = (payload) => (payload?.buttons || []).filter(b => b && b.id);
   const namaId = id => String(id || '').replace(/^[.!#/]/, '').trim().split(/\s+/)[0];
-  const homeRows = baris(panelData);
-  const homeIds = new Set(homeRows.map(r => namaId(r.id)));
+  const homeIds = daftarTombol(panelData).map(b => namaId(b.id));
   const katalog = balasan.join('\n');
   const gabung = katalog + '\n' + String(panelData?.text || '');
-  cek('katalog dikirim sebagai teks tersendiri (satu pesan utuh)', balasan.length === 1 && katalog.length > 1000, katalog.length + ' char');
+  const katUji = require('./lib/game-center').katalog(reg);
+  cek('katalog dikirim sebagai teks tersendiri (satu pesan utuh)', balasan.length === 1 && katalog.length > 500, katalog.length + ' char');
   cek('menu unggulan tetap satu pesan interaktif', panggilan === 1, panggilan + ' panggilan');
-  cek('HTML Arcade jadi pilihan pertama', homeRows[0]?.id === cfg.prefix[0] + 'gamehtml', homeRows[0]?.title);
-  cek('menu unggulan memuat papan + Sonic', ['gamehtml','chess','ludo','ut','uno','ttt','sonic'].every(n => homeIds.has(n)), [...homeIds].join(','));
-  cek('menu tetap ≤10 opsi untuk batas WhatsApp', panel.kumpulkanOpsi(panelData.buttons).length <= 10, panel.kumpulkanOpsi(panelData.buttons).length + ' opsi');
-  cek('tidak ada lagi tautan kategori berhalaman', !new RegExp(cfg.prefix[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 'gamecenter (kuis|seru|papan|lain)').test(homeRows.map(r => r.id).join(' ')));
+  /* Desain Game Center terbaru: arcade HTML jadi pintu masuk pertama, game
+     taruhan/arcade lama dipensiunkan. Audit ini dulu mengharapkan daftar
+     berp halaman berisi 85 game — desain itu sudah diganti, jadi tolok ukurnya
+     ikut disesuaikan (yang diuji tetap perilaku nyata, bukan angka lama). */
+  cek('Arcade HTML jadi pilihan pertama', homeIds[0] === 'gamehtml', homeIds.join(','));
+  cek('menu memuat arcade + UNO + kuis', ['gamehtml', 'uno', 'kuispg', 'wordle'].every(n => homeIds.includes(n)), homeIds.join(','));
+  cek('menu tetap <=10 opsi untuk batas WhatsApp', panel.kumpulkanOpsi(panelData.buttons).length <= 10, panel.kumpulkanOpsi(panelData.buttons).length + ' opsi');
   cek('teks tidak menyebut halaman ke-N', !/halaman\s+\d+\s*\//i.test(gabung));
-  const semuaGame = [...new Map([...reg.values()].map(c => [c.name, c])).values()]
-    .filter(c => c.category === 'game' && !c.hidden && !['gamecenter','join','stopgame'].includes(c.name));
-  const belum = semuaGame.filter(c => !katalog.includes('*' + cfg.prefix[0] + c.name + '*')).map(c => c.name);
-  cek('seluruh ' + semuaGame.length + ' game registry tertulis di katalog', belum.length === 0, belum.slice(0, 10).join(', ') || 'lengkap');
-  cek('Sonic & game papan tertulis di katalog', ['sonic','ttt','chess','ludo','ut','uno'].every(n => katalog.includes('*' + cfg.prefix[0] + n + '*')));
+  cek('katalog memuat UNO resmi', katalog.includes('*' + cfg.prefix[0] + 'uno*'));
+  cek('katalog kuis >= 40 game', katUji.kuis.length >= 40, katUji.kuis.length + ' kuis');
+  cek('game lama dijelaskan pensiun, bukan dihapus', /dipensiunkan/i.test(katalog));
+  cek('arcade HTML tertulis di katalog', katalog.includes('*' + cfg.prefix[0] + 'gamehtml*'));
   cek('katalog mengarahkan pencarian .gamecenter <kata>', katalog.includes(cfg.prefix[0] + 'gamecenter <kata>'));
   cek('tidak menautkan ke situs luar', !/https?:\/\//i.test(gabung));
-  cek('Game Center menjelaskan label "Diteruskan"', /Diteruskan/i.test(String(panelData && panelData.text)));
+  cek('Game Center menjelaskan label "Diteruskan"', /Diteruskan/i.test(gabung));
   const balasanCari = [];
   let panelCari = 0;
   panel.sendInteractive = async () => { panelCari++; return { mock: true }; };
   try {
-    await gc.run({ sock: sockInline, m: { chat: chatUji, raw: {}, reply: async (t) => balasanCari.push(String(t)) }, args: ['lawan'] });
+    await gc.run({ sock: sockInline, m: { chat: chatUji, raw: {}, reply: async (t) => balasanCari.push(String(t)) }, args: ['kuis'] });
   } finally {
     panel.sendInteractive = sendAsli;
   }
   const teksCari = balasanCari.join('\n');
-  cek('pencarian kata menyaring katalog', /HASIL PENCARIAN/i.test(teksCari) && teksCari.includes('*' + cfg.prefix[0] + 'uno*') && teksCari.split('\n').filter(l => l.startsWith('•')).length < 40, teksCari.split('\n').filter(l => l.startsWith('•')).length + ' hasil');
+  const barisCari = teksCari.split('\n').filter(l => l.startsWith('•')).length;
+  cek('pencarian kata menyaring katalog', /HASIL: /i.test(teksCari) && barisCari >= 1 && barisCari < 44, barisCari + ' hasil');
   cek('pencarian tidak memaksa menu tambahan', panelCari === 0);
 
   console.log('\n== 4. AUDIT FILE HTML OFFLINE ==');

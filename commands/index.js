@@ -66,7 +66,12 @@ const modules = [
   require('./suara'),
   require('./cek'),
   require('./nama-zireku'),
-  require('./cekfitur')
+  require('./cekfitur'),
+  require('./tekskit'),
+  require('./grupkit'),
+  require('./medkit'),
+  require('./carifitur'),
+  require('./lainkit')
 ];
 
 const registry = new Map();

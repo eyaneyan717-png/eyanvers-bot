@@ -4,6 +4,17 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+
+## 2026-12-10 — Fitur dari 108 bot GitHub: 3.072 perintah, 50,8% katalog Zireku
+
+- **Katalog pembanding baru**: 449 repo bot WhatsApp di GitHub dipanen, 397 README disimpan, 108 di antaranya menghasilkan **1.139 nama perintah unik** → `data/katalog-bot-lain.json`. Cek sendiri: `.cekfitur` (sekarang ada baris pembanding bot GitHub).
+- **4 modul baru**: `tekskit` (90 perintah teks/sandi/hash/hitung), `grupkit` (18 alat grup + **23 anti-fitur yang benar-benar ditegakkan**), `medkit` (9 konversi media: `img2png`, `img2jpg`, `img2webp`, `imageinfo`, `mediainfo`, `vtoimg`, `videotovn`, `audio2mp3`, `qr`), `carifitur` (`.carifitur`, `.fiturkategori`, `.infofitur`).
+- **Anti-fitur baru**: anti-link TikTok/IG/FB/YouTube/capcut/saluran/daget, anti-forward, anti-kata porno, anti-video/foto/voice-note, anti-tag-status/admin, anti-swgc, anti-virtex, **anti-call** (tolak panggilan), **automute/autounmute** (tutup grup 5 menit), **autopromote/autodemote**.
+- **Modul `lainkit` (66 nama)**: variabel bot (`.setvar` `.getvar` `.delvar` `.listvar`), sakelar perintah (`.enable` `.disable` `.fiturmati`), info (`.hello` `.source` `.metrics` `.countstats` `.privacy` `.donation`), grup (`.groupbackup` `.grouprestore` `.whois` `.feedback` `.bacasaran`), hiburan (`.say` `.rps`) + 13 alias (`video`, `fb`, `insta`, `img`, `stats`, `test`, `gemini`, `deepseek`, `ask`, `agent`, `schedule`, `infogc`).
+- **Kuis tidak pernah mati lagi**: `lib/kuis-online.js` kini punya bank soal lokal (77 soal, 14 jenis) + generator hitung cepat. Kalau API publik tumbang, soal tetap keluar.
+- **Game Center**: arcade HTML jadi tombol pertama dan dijelaskan di katalog, plus keterangan label "Diteruskan".
+- **Rincian lengkap**: `LAPORAN-FITUR-BOT-LAIN.md` (termasuk daftar fitur yang sengaja tidak dibuat: AI berbayar, manga/anime, hosting subbot, struk palsu).
+
 ## 2026-12-21 — Cek lengkap, Voice Changer 191 nama, cakupan Zireku 49%
 
 - **Perintah cek baru**: `.ceknik` `.cekplat` `.cekhp` `.cekwa` `.cekresi` `.cekcuaca` `.cekgempa` `.cekkurs` `.cekip` `.cekusia` `.cekweton` `.cekzodiak` `.ceknpwp` `.cekbpjs` `.ceksim` `.cekbansos` `.cekpajak` `.cekpip` `.cekinsentif` `.stalkgithub` `.stalknpm` `.stalkroblox` `.stalktiktok` — semuanya data resmi/terbuka, bukan karangan. Lihat semuanya: `.cek`.

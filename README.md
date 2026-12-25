@@ -21,6 +21,9 @@ Bot WhatsApp lengkap dengan **login kode pairing** (tanpa QR), **menu interaktif
 | 🎉 **Fun & Anime** | Waifu random, Anime quote, Pantun, Truth/Dare, Kerang ajaib, Apakah/Bisakah/Siapa, Rate, Fakta unik, Dilan mode |
 | 👑 **Owner** | Mode public/self, Backup/**Restore database**, Statistik, Broadcast, Premium user, **Ban/Unban user**, **Block/Unblock WA**, **Set foto profil & bio bot**, Join/Leave grup, Restart |
 | 📢 **Saluran & Update** | Saluran WhatsApp resmi **EYANVERS • Eyan** terpasang di bot: `.infosaluran` (kartu + link ikut), `.changelog` (info update dinamis dari `UPDATE-BOT.md`), tombol **BUKA SALURAN** di menu, label "diteruskan dari saluran"; owner: `.postupdate` kirim update ke saluran, `.tambahupdate` catat rilis baru |
+| 🧰 **Kit Teks & Media** | `tekskit` (90 perintah: slug/camel/snake, hash md5–sha512, AES, morse, romawi, prima, fibonacci, bmi, hitung), `medkit` (`img2png` `img2jpg` `img2webp` `imageinfo` `mediainfo` `vtoimg` `videotovn` `audio2mp3` `qr`), `.carifitur` `.fiturkategori` `.infofitur` |
+| 🚨 **Anti-Fitur Tegas** | 23 sakelar per grup yang **benar-benar menghapus** pesan: anti-link (TT/IG/FB/YT/capcut/saluran/daget), anti-forward, anti-porno, anti-video/foto/voice-note, anti-tag-status/admin, anti-swgc, anti-virtex, **anti-call**, **automute/autounmute**, **autopromote/autodemote** |
+| 🧑‍💼 **Operasional Owner** | `.setvar` `.getvar` `.delvar`, `.enable` `.disable` `.fiturmati`, `.metrics`, `.source`, `.groupbackup`/`.grouprestore`, `.whois`, `.feedback`/`.bacasaran` |
 | 🎀 **Menu** | Menu interaktif (list kategori), **Dashboard akses cepat**, **Cari fitur** (`cari`), **Polling native WA** (`poll`), **Trivia AI** (`trivia`), **Banner live bergerak** (GIF animasi), Banner waifu asli per kategori, Saran fitur random, Fuzzy command suggestion |
 
 ---
