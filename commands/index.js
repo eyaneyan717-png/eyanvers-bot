@@ -1,6 +1,9 @@
 'use strict';
 /* ================= REGISTRY PERINTAH ================= */
 const modules = [
+  /* gelombang 8: 80 fitur baru — ditaruh paling depan supaya muncul di
+     halaman pertama daftar kategori (bukan terkubur di halaman 12) */
+  require('./gelombang8'),
   /* game baru generasi ke-2 (menang atas versi lama lewat flag baru:true) */
   require('./uno2'),
   require('./menu'),
@@ -78,8 +81,7 @@ const modules = [
   require('./batchlain3'),
   require('./batchlain4'),
   require('./ide'),
-  require('./ide2'),
-  require('./gelombang8')
+  require('./ide2')
 ];
 
 const registry = new Map();

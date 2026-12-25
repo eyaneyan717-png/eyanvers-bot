@@ -1157,5 +1157,44 @@ commands.skorielts = {
   }
 };
 
+
+/* daftar fitur gelombang 8 — dipanggil pemilik bot lewat .menubaru */
+commands.menubaru = {
+  name: 'menubaru', category: 'utama',
+  desc: '🆕 Daftar 80 fitur baru gelombang 8', usage: `${P()}menubaru [tools|ekonomi|info|fun]`,
+  async run({ m, args }) {
+    const GRUP = {
+      satuan: ['kgleb', 'gramons', 'cminch', 'kmmil', 'celre', 'areal', 'volumeair', 'litergal',
+        'knotkm', 'stonekg', 'tahundetik', 'jamdetik', 'mingguhari', 'dosisair', 'suhuudara', 'cepatlari'],
+      teks: ['jumlahkata', 'hurufhidup', 'hurufmati', 'judulrapi', 'slugteks', 'hapustag', 'potongteks',
+        'jumlahparagraf', 'awalanakhiran', 'bandingteks', 'hitungkalimat', 'hurufunik', 'sensor',
+        'capslock', 'hurufacak', 'balikkata', 'binerteks', 'hexteks'],
+      uang: ['pajakhitung', 'tiphitung', 'bagirata', 'hematpersen', 'hargacoret', 'uangmakan',
+        'danadarurat', 'bungaflat', 'bungaefektif', 'depresiasi', 'cuanpersen', 'rugipersen'],
+      bangun: ['pangkatfaktor', 'akarpangkat', 'primacek', 'segitiga', 'pythagoras', 'lingkaran',
+        'rumusluas', 'balok', 'kubus', 'tabung', 'bola', 'prisma', 'limasmuka', 'trapesium',
+        'jajargenjang', 'belahketupat', 'layanglayang', 'bitwise', 'morseteks'],
+      pribadi: ['umurku', 'mingguke', 'sisahari', 'tanggaljawa', 'zodiakku', 'ramalanhari',
+        'nasiblintang', 'pantunreceh', 'tebakpilihan', 'kartuterbalik', 'tipspagi', 'gelarku',
+        'nilairapor', 'konversinilai', 'skorielts']
+    };
+    const pilih = String(args[0] || '').toLowerCase();
+    const total = Object.values(GRUP).reduce((a, g) => a + g.length, 0);
+    if (pilih) {
+      const kunci = Object.keys(GRUP).find(k => k.startsWith(pilih.slice(0, 4)));
+      if (!kunci) return m.reply(`🆕 Grup *${pilih}* tidak ada.\n\nPilihan: ${Object.keys(GRUP).join(' · ')}\nLihat semua: *${P()}menubaru*`);
+      return m.reply(`🆕 *FITUR BARU — ${kunci.toUpperCase()}* (${GRUP[kunci].length})\n${GARIS}\n` +
+        GRUP[kunci].map((n, i) => `${i + 1}. *${P()}${n}*`).join('\n') +
+        `\n\n💡 Detail cara pakai: *${P()}help <perintah>*`);
+    }
+    let out = `🆕 *FITUR BARU (GELOMBANG 8)*\n${GARIS}\n🧩 ${total} perintah baru, semua hitung lokal.\n\n`;
+    for (const [k, g] of Object.entries(GRUP)) {
+      out += `*${k.toUpperCase()}* (${g.length})\n${g.map(n => P() + n).join(' · ')}\n\n`;
+    }
+    out += `💡 *${P()}menubaru <grup>* untuk daftar bernomor\nGrup: ${Object.keys(GRUP).join(' · ')}`;
+    return m.reply(out);
+  }
+};
+
 /* ================================ EXPORT ================================ */
 module.exports = { category: 'tools', commands, __jumlah: Object.keys(commands).length };

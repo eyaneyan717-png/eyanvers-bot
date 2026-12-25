@@ -90,6 +90,10 @@ hitungan/data lokal (tidak bergantung API pihak ketiga, jadi tidak bisa mati):
 | Angka & bangun | 20 | `pangkatfaktor` `akarpangkat` `primacek` `segitiga` `pythagoras` `lingkaran` `balok` `kubus` `tabung` `bola` `prisma` `limasmuka` `trapesium` `jajargenjang` `belahketupat` `layanglayang` `bitwise` `morseteks` |
 | Waktu & pribadi | 14 | `umurku` `mingguke` `sisahari` `tanggaljawa` `zodiakku` `ramalanhari` `nasiblintang` `pantunreceh` `tebakpilihan` `kartuterbalik` `tipspagi` `gelarku` `nilairapor` `konversinilai` `skorielts` |
 
+- **`.menubaru`** (baru): daftar 80 fitur itu per grup, dan `.menubaru <grup>`
+  untuk daftar bernomor. Modul `gelombang8` sengaja ditaruh **paling depan** di
+  `commands/index.js` supaya fitur baru muncul di **halaman pertama** daftar
+  kategori, bukan terkubur di halaman 12.
 - **Angka sekarang**: registry **3.811 kunci / 1.688 fitur tampil di menu**, 20 kategori.
   Sebelum gelombang 8: 3.724 kunci / 1.609 tampil.
 - Smoketest khusus: **80 perintah × 2 mode (tanpa argumen & dengan contoh) → 0 gagal, 0 diam**.
