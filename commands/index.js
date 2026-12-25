@@ -75,7 +75,9 @@ const modules = [
   require('./batchlain'),
   require('./batchlain2'),
   require('./duplikat'),
-  require('./batchlain3')
+  require('./batchlain3'),
+  require('./batchlain4'),
+  require('./ide')
 ];
 
 const registry = new Map();
@@ -159,9 +161,13 @@ for (const mod of modules) {
   if (typeof mod.pasangAlias !== 'function') continue;
   try {
     const hasil = mod.pasangAlias(registry);
-    if (hasil && hasil.dibuat) aliasZireku.push(...hasil.dibuat);
-    if (process.env.ALIAS_LOG && hasil) {
-      console.log('[ALIAS] dibuat:', hasil.dibuat.length, '| dilewati:', hasil.dilewati.join(', '));
+    // Modul lama mengembalikan jumlah alias (number), yang baru
+    // { dibuat: [], dilewati: [] } -> dua-duanya diterima.
+    if (hasil && Array.isArray(hasil.dibuat)) aliasZireku.push(...hasil.dibuat);
+    if (process.env.ALIAS_LOG) {
+      const jml = typeof hasil === 'number' ? hasil : (hasil && hasil.dibuat ? hasil.dibuat.length : 0);
+      const lewat = hasil && Array.isArray(hasil.dilewati) ? hasil.dilewati.join(', ') : '-';
+      console.log('[ALIAS]', (mod.category || '?'), 'dibuat:', jml, '| dilewati:', lewat);
     }
   } catch (e) {
     console.error('[ALIAS] gagal:', e.message);

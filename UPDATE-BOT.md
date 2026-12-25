@@ -13,6 +13,22 @@ Entri **terbaru selalu di paling atas**.
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
+## 2026-12-11 — Gelombang 4: 54 fitur baru + 17 ide orisinal + penegakan setelan
+
+- **37 perintah hasil panen nama bot lain** (semua benar-benar memanggil sumber nyata):
+  - *Info dunia*: `.animeinfo`/`.anime`/`.animesearch` (Kitsu), `.manga` (Kitsu), `.movie`/`.film`/`.serial` (TVMaze), `.islam`
+  - *Hewan & gambar*: `.kucing` (cataas → cadangan dog.ceo), `.anjing` (dog.ceo), `.avatar` (DiceBear 5 gaya)
+  - *Perkakas berkas*: `.barcode` (encoder Code128B ditulis sendiri → PNG), `.kartunama` (vCard + QR), `.readqr`/`.scan` (jsQR + sharp), `.pdf` (penulis PDF 1.4 sendiri), `.pastebin` (paste.rs), `.extract` (tautan/email/nomor), `.fullpp` (foto profil HD)
+  - *Owner*: `.upsw` (status WA), `.opromote`/`.odemote`/`.okick`, `.banuser`/`.bannedlist`/`.unbanuser`, `.presence`, `.webhook`, `.slowmode`
+  - *Hiburan*: `.insult` `.pickup` `.shayari` `.wink` `.cry` `.blush` `.dance` `.beg` `.simp` `.fitnah` `.pikachu` `.suitduel` (duel 2 langkah, pilihan disembunyikan) `.reactions` `.idfreefire`
+- **17 fitur ide sendiri** (tidak disalin dari bot mana pun): `.favorit` `.riwayat` `.tophari` `.menuide` `.cicilan` `.diskon` `.tip` `.kalori` `.air` `.hitungnilai` `.pomodoro` `.nabung` `.uang` `.laporanuangan` `.kas` `.izin` `.diagnosa`. Daftarnya bisa dibuka dengan `.menuide`.
+- **Penegakan setelan baru — `lib/penegakan.js`**: `.banuser` dan `.slowmode` dulu hanya menyimpan angka/daftar tanpa ada kode yang membacanya. Sekarang `index.js` memeriksanya sebelum perintah jalan: nomor yang dibanned diabaikan total (reaksi 🚫), slow mode **menghapus pesan** yang terlalu cepat dan membalas sisa detiknya, admin grup & owner tidak terkena. Audit khusus: `audit-penegakan.js` **16/16**.
+- **Anti-duplikat tetap jalan**: 2 perintah baru (`.doa`, `.konversi`) ternyata kalah lengkap dari versi yang sudah ada, jadi otomatis digabung sebagai alias — menu tetap **0 entri ganda**.
+- **Angka sekarang**: registry **3.526 kunci / 1.690 perintah unik / 1.543 tampil**, 37 kelompok duplikat, 49 nama disembunyikan.
+- **Cakupan pembanding naik**: Zireku **703/1.336 = 52,6%**, README bot GitHub **13,2%** (6.545 nama), folder plugin **10,9%** (10.351 nama).
+- **Audit gelombang ini**: `audit-batchlain4` **98/98**, `audit-ide` **61/61**, `audit-penegakan` **16/16**, plus audit lama semua hijau (duplikat 33, menu, fitur-lain 122, lainkit 58, batchlain 86, batchlain2 57, batchlain3 31, cek-zireku 100, semua 290 perintah → 0 rusak/0 gantung/0 diam).
+- Laporan lengkap: `LAPORAN-FITUR-BOT-LAIN.md` bagian **GELOMBANG 4**.
+
 ## 2026-12-10 — Anti duplikat menu + referensi diperluas (878 repo)
 
 - **Anti duplikat menu fitur**: `lib/dedup.js` menggabungkan perintah yang fungsinya sama tapi namanya beda (37 kelompok, **49 nama** disembunyikan, contoh `.neontext` = `.neon`, `.leave` = `.leavegroup`, `.listgroup` = `.groups`). Yang disembunyikan **tetap bisa dipakai** karena dijadikan alias. Menu sekarang memajang **1.491 fitur unik** tanpa kembaran. Laporan: `.duplikat` · `.duplikat cek` · `.duplikat semua`.

@@ -1150,6 +1150,25 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
 
   /* ---- dispatch command ---- */
   if (m.prefix && m.command) {
+    /* ===== PENEGAKAN SETELAN (.banuser & .slowmode) =====
+       Permintaan pemilik bot: fitur gelombang 4 harus BENAR-BENAR bekerja.
+       Dulu `.banuser` hanya menulis daftar dan `.slowmode on` hanya menyimpan
+       angka — tak ada kode yang membacanya. Sekarang diperiksa di sini
+       (logikanya di lib/penegakan.js, punya audit sendiri). */
+    try {
+      const tegak = await require('./lib/penegakan').periksa({ m, db, ownerMode, sock });
+      if (tegak.blokir) {
+        if (tegak.reaksi) await m.react(tegak.reaksi).catch(() => {});
+        if (tegak.hapus && m.raw && m.raw.key) {
+          await sock.sendMessage(m.chat, { delete: m.raw.key }).catch(() => {});
+        }
+        if (tegak.pesan) await m.reply(tegak.pesan).catch(() => {});
+        return;
+      }
+    } catch (e) {
+      console.error('[PENEGAKAN]', String((e && e.message) || e).slice(0, 110));
+    }
+
     const cmd = registry.get(m.command);
     if (cmd) {
       /* statistik pemakaian + riwayat (untuk menu .cepat) */

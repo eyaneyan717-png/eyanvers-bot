@@ -225,3 +225,154 @@ Perintah laporan: `.duplikat` (ringkasan), `.duplikat cek` (harus bersih), `.dup
 `neon≠3d`) · `audit-batchlain3` **31/31** · `audit-batchlain` **86/86** (diulang 3× stabil) ·
 `audit-menu` 52 · `audit-fitur-lain` 122 · `audit-cek-zireku` 100 · `audit-saluran` 88 · `audit-cocok` 0 tak cocok ·
 `audit-semua` 290 perintah: 0 rusak, 0 gantung, 0 diam.
+
+---
+
+# LAPORAN GELOMBANG 4 — 54 fitur baru + ide orisinal + penegakan setelan
+
+Tanggal: 2026-12-11 · Kode: `commands/batchlain4.js` (37 perintah), `commands/ide.js`
+(17 perintah), `lib/penegakan.js`, `audit-batchlain4.js`, `audit-ide.js`,
+`audit-penegakan.js`.
+
+## 1. Dari mana nama-namanya diambil
+
+| Sumber | Jumlah | Cara |
+|---|---|---|
+| `data/katalog-zireku.json` | 1.336 nama | panduan publik Zireku |
+| `data/katalog-bot-lain.json` | 6.545 nama | 515 README bot WhatsApp di GitHub |
+| `data/katalog-plugin.json` | 10.351 nama | 270 repo (nama berkas plugin) |
+| Analisis sisa | **9.804 nama** belum ada | diurutkan menurut frekuensi lintas repo |
+
+Nama yang paling sering muncul dan **bisa dibuat dengan data terbuka** itulah yang
+dikerjakan gelombang ini: `anime`, `movie`, `manga`, `kucing`, `scan`, `database`,
+`prefixes`, `audio`, `tag`, `request`, … Sedangkan yang 18+ / bajakan / stalker
+tetap **tidak dibuat** (alasannya di bagian 4).
+
+## 2. Yang ditambahkan (semua ada implementasi nyata + diuji)
+
+### a. Info dunia — data resmi, bukan karangan
+
+| Perintah | Sumber data | Isi balasan |
+|---|---|---|
+| `.animeinfo` `.anime` `.animesearch` `.infotanime` | `kitsu.io/api/edge/anime` (butuh `Accept: application/vnd.api+json`) | judul EN/JP, episode, status, rating, tanggal rilis, sinopsis |
+| `.manga` `.mangainfo` `.bacakomik` | `kitsu.io/api/edge/manga` | chapter, volume, rating, status, sinopsis |
+| `.movie` `.film` `.serial` `.tvshow` | `api.tvmaze.com/search/shows` | nama, bahasa, skor, tanggal tayang, jaringan, sinopsis (tag HTML dibuang) |
+| `.islam` | lokal | menu fitur islami |
+
+> Catatan: `api.jikan.moe` **mati/kosong** saat diuji, jadi anime/manga memakai
+> Kitsu; film/serial memakai TVMaze. Tidak ada API berbayar yang dipakai.
+
+### b. Hewan, avatar, berkas
+
+| Perintah | Teknik | Bukti uji |
+|---|---|---|
+| `.kucing` | `cataas.com/cat?json=true`, gagal → `dog.ceo` | gambar terkirim |
+| `.anjing` | `dog.ceo/api/breeds/image/random` | gambar terkirim |
+| `.avatar` | DiceBear 9.x, 5 gaya | PNG > 50 byte, seed = nama/ nomor |
+| `.barcode` | **encoder Code128B ditulis sendiri** (tabel 107 pola + checksum `%103`) → SVG → sharp → PNG | PNG sah, tolak > 32 karakter & non-ASCII |
+| `.kartunama` | vCard 3.0 → QR (`qrcode`) | QR kontak terkirim |
+| `.readqr` `.scan` | `sharp` → raw RGBA → **jsQR** | QR 400 px buatan uji **berhasil dibaca ulang** |
+| `.pdf` | **penulis PDF 1.4 sendiri** (objek, xref, trailer, Latin-1, pembungkus 88 kolom) | diawali `%PDF-1.4`, ada `startxref` & `%%EOF` |
+| `.pastebin` | POST `text/plain` ke `paste.rs` | tautan hasil dikembalikan |
+| `.extract` | regex tautan/email/nomor | 3 jenis terdeteksi |
+
+`jsqr` sudah masuk `package.json` (dependensi baru). Bila modulnya hilang,
+perintah membalas pesan rapi, bukan crash.
+
+### c. Owner & grup
+
+`.opromote` `.odemote` `.okick` (bungkus `groupParticipantsUpdate`, khusus owner dan
+grup), `.banuser`/`.bannedlist`/`.unbanuser` (`settings.bannedUsers`), `.presence`
+(`sendPresenceUpdate`), `.webhook` (POST JSON + laporan status), `.upsw` (kirim ke
+`status@broadcast`), `.fullpp` (profil HD), `.slowmode` (`group.slowmode`).
+
+### d. Hiburan
+
+`.insult` `.pickup` `.shayari` `.wink` `.cry` `.blush` `.dance` `.beg` `.simp`
+`.fitnah` (bank balasan lokal), `.pikachu`, `.suitduel` (duel 2 langkah dengan
+pilihan disembunyikan sampai lawan menjawab), `.reactions` (daftar reaksi nyata
+yang memang terdaftar), `.idfreefire` (hiburan, diberi label jelas bukan data asli).
+
+## 3. IDE ORISINAL BOT INI (bukan hasil salin) — halaman `.menuide`
+
+Permintaan pemilik bot juga "kamu tambahkan ide menu fitur". Karena itu ada 17
+fitur yang **tidak ada di katalog mana pun**, semuanya berguna sehari-hari:
+
+| Perintah | Gunanya |
+|---|---|
+| `.favorit` | simpan maksimal 15 perintah favorit (anti dobel, otomatis mengenali alias) |
+| `.riwayat` | 10 perintah terakhir yang dipakai |
+| `.tophari` | statistik fitur paling sering dipakai (dari `stats.cmd:*`) |
+| `.menuide` | halaman daftar ide ini sendiri |
+| `.cicilan` | simulasi cicilan flat (pokok, bunga %/tahun, tenor) — hasil dibulatkan rupiah |
+| `.diskon` | diskon tunggal **dan bertingkat** (20% + 10%) + hemat berapa |
+| `.tip` | tip % dan pembagian tagihan per orang |
+| `.kalori` | BMR Mifflin-St Jeor + 4 tingkat aktivitas, disertai catatan disclaimer |
+| `.air` | target minum harian (30 ml/kg) + jumlah gelas |
+| `.hitungnilai` | nilai angka → huruf → bobot IPK + status kelulusan |
+| `.pomodoro` | timer fokus (default 25 menit), bot mengingatkan di chat yang sama |
+| `.nabung` | target tabungan + bilah progres `████░░░░░░` |
+| `.uang` | catatan pemasukan/pengeluaran pribadi (maks 200 baris) + saldo berjalan |
+| `.laporanuangan` | rekap 7 hari + 5 pengeluaran terbesar |
+| `.kas` | kas/iuran grup: setor, rekap penyetor, target (admin) |
+| `.izin` | catatan izin tidak hadir di grup + daftar |
+| `.diagnosa` | uji kesehatan bot: jumlah perintah, user/grup, RAM, uptime, disk, latensi |
+
+## 4. Penegakan yang ikut diperbaiki (temuan penting)
+
+Dua perintah gelombang ini tadinya "hiasan": `.banuser` hanya menulis
+`settings.bannedUsers` dan `.slowmode` hanya menyimpan `group.slowmode`, tanpa satu
+baris kode yang membacanya. Sekarang **`lib/penegakan.js`** dipanggil `index.js`
+sebelum setiap perintah:
+
+- nomor yang dibanned → diabaikan total (reaksi 🚫, tanpa balasan, juga di japri);
+- slow mode → pesan yang terlalu cepat **dihapus** + balasan `Tunggu N detik lagi`;
+- admin grup (cache metadata 60 detik) dan owner selalu dilewati;
+- metadata grup gagal diambil → dianggap anggota biasa (aman, tidak bocor).
+- Cache jeda dibersihkan otomatis supaya memori tidak membengkak.
+
+## 5. Angka akhir
+
+| Ukuran | Gelombang 3 | Gelombang 4 |
+|---|---|---|
+| Kunci registry | 3.358 | **3.526** |
+| Perintah unik | 1.638 | **1.690** |
+| Tampil di menu | 1.491 | **1.543** |
+| Duplikat aktif | 0 | **0** (37 kelompok, 49 disembunyikan) |
+| Cakupan Zireku | 699/1.336 (52,3%) | **703/1.336 (52,6%)** |
+| Cakupan README | 806/6.545 (12,3%) | **864/6.545 (13,2%)** |
+| Cakupan folder plugin | 1.059/10.351 (10,2%) | **1.126/10.351 (10,9%)** |
+
+Dua perintah baru (`.doa`, `.konversi`) ternyata kalah lengkap dari versi lama,
+jadi dedup otomatis memakai versi lama dan menambahkan milik baru sebagai alias —
+bukti aturan anti-duplikat bekerja juga untuk kode baru.
+
+## 6. Audit gelombang 4 (semua hijau)
+
+| Audit | Hasil |
+|---|---|
+| `audit-batchlain4.js` | **98/98** (jaringan diganti stub `fetch`, termasuk QR nyata dibaca jsQR) |
+| `audit-ide.js` | **61/61** (semua 17 ide diuji keluaran & penolakan masukannya) |
+| `audit-penegakan.js` | **16/16** (ban, slowmode, admin, owner, japri, metadata gagal) |
+| `audit-duplikat` | 33/33 |
+| `audit-menu` | lulus (`.menu18`, `.menu` spesial, halaman sticker) |
+| `audit-fitur-lain` | 122/122 |
+| `audit-lainkit` | 58/58 |
+| `audit-batchlain` | 86/86 |
+| `audit-batchlain2` | 57/57 |
+| `audit-batchlain3` | 31/31 |
+| `audit-cek-zireku` | 100/100 |
+| `audit-game-html` `audit-visual` `audit-saluran` `audit-cocok` | lulus |
+| `audit-semua` | 290 perintah dijalankan → **0 rusak, 0 gantung, 0 diam** |
+
+## 7. Tetap TIDAK dibuat (dan alasannya tidak berubah)
+
+1. **Subbot / jadibot** (`jadibot` 22× muncul) — butuh sesi WhatsApp tambahan per
+   pengguna, rawan penyalahgunaan & membebani server.
+2. **18+**: `asupan`, `loli`, `hentai`, `pixiv`, `rule34` — tidak pantas & melanggar
+   ketentuan layanan.
+3. **Downloader bajakan**: `igstalk`, `tiktokdl` versi tanpa izin, scraper anime/manga
+   ilegal — hanya tautan resmi/embed yang dipakai.
+4. **Stalker & alat serang**: `spamcall`, `carigrup`, `hackig`, `bug` — dilarang.
+5. **AI `to*` berbayar** (text-to-video, TTS kloning) — biaya per permintaan tinggi,
+   saldo API tidak bisa dijamin.
