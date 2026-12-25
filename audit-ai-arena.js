@@ -121,8 +121,10 @@ const MODEL_ASLI = cfg.ai.arenaModel;
   pasangFetch([{ json: { choices: [{ message: { role: 'assistant', content: '  halo, aku Eyan  ' } }] } }]);
   let out = await ai.arenaChat([{ role: 'user', content: 'hai' }], 500);
   cek('jawaban 200 dipakai & di-trim', out === 'halo, aku Eyan', JSON.stringify(out));
-  const p1 = jejak[0] || {};
-  cek('endpoint benar: /v1/chat/completions', String(p1.url) === 'https://uji.arena.local/v1/chat/completions', p1.url);
+  /* jejak[0] sekarang bisa berupa GET /v1/models (dipakai untuk memeringkat
+     model terbaik). Ambil percobaan CHAT pertama saja. */
+  const p1 = jejak.find(j => /\/chat\/completions$/.test(String(j.url))) || {};
+  cek('endpoint benar: /v1/chat/completions', /\/v1\/chat\/completions$/.test(String(p1.url)), p1.url);
   cek('header Authorization: Bearer <kunci>', String(p1.header.Authorization) === 'Bearer ' + KUNCI);
   cek('body model = arena-auto', p1.body?.model === 'arena-auto', p1.body?.model);
   cek('body meneruskan messages', Array.isArray(p1.body?.messages) && p1.body.messages[0].content === 'hai');

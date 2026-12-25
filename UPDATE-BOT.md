@@ -75,6 +75,51 @@ Bukti: `audit-menu.js` **semua cek lulus** (kartu + panel BUKA MENU + SALURAN +
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
+## 2026-12-10 — AI tidak lagi basi: data live jabatan + prioritas model terbaik
+
+Keluhan pemilik bot: *"kok model AI jadul, kutanya wakil presiden sekarang masih
+Gibran, ni ketinggalan zaman — pasang prioritas model AI yg terbaik"*.
+
+**A. Prioritas model (kualitas dulu, bukan yang paling cepat)**
+- `lib/aimodels.js`: fungsi baru **`rankArena()`** — urutan model Arena diambil
+  dinamis dari `GET /v1/models` lalu diperingkat: claude opus/sonnet → gpt-5 →
+  gemini pro → grok → deepseek → qwen/kimi → haiku/gpt-4 → `arena-auto`,
+  dengan varian mini/lite diturunkan dan model embedding/gambar/suara dibuang.
+  Diuji langsung: yang terpilih `claude-opus-5-6`, `claude-opus-5-5`,
+  `claude-opus-5`, `kimi-k3p1-pro`.
+- `lib/ai.js`: `arenaChat()` memakai daftar itu (`modelArenaTerbaik()`),
+  `ARENA_MODEL` dari env tetap didahulukan, cache 1 jam.
+- `rankGemini()` diubah: **flash terbaru dulu** (gemini-3.8-flash), lalu pro,
+  lalu flash-lite di urutan terakhir — sebelumnya lite yang diutamakan.
+  Varian `customtools` dibuang.
+- **Bug laten diperbaiki:** huruf "mini" di dalam kata "ge**mini**" membuat model
+  Gemini dianggap varian kecil dan terturun ke urutan bawah.
+- **Anti-menggantung:** percobaan Gemini dibatasi 8 kali dan 45 detik total;
+  model yang 429 di 3 kunci dilewati 30 menit, model yang timeout 2x dilewati
+  10 menit, timeout per permintaan 25 detik (dulu 40 detik × 7 kunci).
+
+**B. Fakta jabatan live (akar jawaban "masih Gibran")**
+- `lib/fakta-live.js`: fungsi baru **`faktaJabatan()`** memakai **SPARQL Wikidata**
+  pada properti **P39 (position held)** untuk `Wakil Presiden RI` (Q3543445) dan
+  `Presiden RI` (Q11755916) — sebelumnya hanya **P35 (kepala negara)**, sehingga
+  pertanyaan wapres tidak pernah dapat data live dan dijawab dari ingatan model.
+- Hasilnya menyebut **nama petahana + tanggal mulai menjabat**, dan menangani
+  kasus "sudah ditetapkan tapi belum dilantik" (menyebut pengganti DAN pejabat
+  yang masih menjabat).
+- Perbaikan salah negara: alias `amerika/as/us` ditambahkan dan kata negara lain
+  menolak jalur Indonesia (dulu "presiden amerika" dijawab presiden Indonesia).
+- Prompt sistem: aturan tegas "untuk SIAPA yang menjabat, JANGAN jawab dari
+  ingatan; DATA LIVE menang atas hasil pencarian web untuk nama & tanggal".
+
+**C. Hasil uji**
+- Uji nyata `chatAI("siapa wakil presiden indonesia sekarang?")` →
+  **Andi Amran Sulaiman** (menjawab benar, bukan Gibran lagi).
+- `audit-freshness.js` **baru: 32 cek, semua lulus** (peringkat model, batas
+  waktu, QID jabatan, anti-salah-negara, aturan prompt).
+- `audit-ai-arena.js`: 59 lulus, 0 gagal (audit disesuaikan karena jejak
+  permintaan pertama sekarang `GET /v1/models`).
+- `audit-cariweb.js`: semua lulus.
+
 ## 2026-12-10 — Gelombang 8: 80 fitur baru (hitung lokal, tanpa API luar)
 
 Permintaan pemilik bot: *"tambahkan fitur menu, yang kamu tambahkan sangat dikit"*.
