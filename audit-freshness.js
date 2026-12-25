@@ -58,10 +58,19 @@ const srcFakta = fs.readFileSync(path.join(REPO, 'lib', 'fakta-live.js'), 'utf8'
 
   judul('A3. WAKTU PERCOBAAN GEMINI DIBATASI (tidak menggantung)');
   cek('ada batas jumlah percobaan', /MAKS_PERCOBAAN/.test(srcAi));
-  cek('ada batas total waktu 45 detik', /BATAS_WAKTU_GEMINI\s*=\s*45000/.test(srcAi));
+  cek('ada batas total waktu Gemini (<= 20 detik)', /BATAS_WAKTU_GEMINI\s*=\s*(\d+)/.test(srcAi) &&
+    Number(srcAi.match(/BATAS_WAKTU_GEMINI\s*=\s*(\d+)/)[1]) <= 20000,
+    srcAi.match(/BATAS_WAKTU_GEMINI\s*=\s*(\d+)/)[1]);
   cek('model yang 429 di banyak kunci dilewati 30 menit', /dilewati 30 menit/.test(srcAi));
   cek('model yang timeout 2x dilewati', /timeout \$\{nt\}x/.test(srcAi));
-  cek('timeout per permintaan 25 detik', /25000\s*\n?\s*\);/.test(srcAi) || /}, 25000/.test(srcAi));
+  const toGemini = (srcAi.match(/}\s*,\s*(\d{5})\s*\n\s*\);/g) || []).map(x => Number(x.match(/(\d{5})/)[1]));
+  cek('timeout per permintaan Gemini <= 15 detik', toGemini.length > 0 && Math.min(...toGemini) <= 15000,
+    toGemini.join('/'));
+  cek('ada batas total rantai AI (<= 25 detik)', /BATAS_RANTAI\s*=\s*(\d+)/.test(srcAi) &&
+    Number(srcAi.match(/BATAS_RANTAI\s*=\s*(\d+)/)[1]) <= 25000,
+    srcAi.match(/BATAS_RANTAI\s*=\s*(\d+)/)[1]);
+  cek('batas percobaan Gemini <= 6', Number((srcAi.match(/MAKS_PERCOBAAN\s*=\s*(\d+)/) || [])[1]) <= 6,
+    (srcAi.match(/MAKS_PERCOBAAN\s*=\s*(\d+)/) || [])[1]);
 
   judul('A4. DAFTAR MODEL ARENA DIAMBIL DINAMIS');
   cek('models.arena terdaftar', typeof aim.models.arena === 'function');

@@ -4,6 +4,7 @@ const modules = [
   /* gelombang 8: 80 fitur baru — ditaruh paling depan supaya muncul di
      halaman pertama daftar kategori (bukan terkubur di halaman 12) */
   require('./gelombang8'),
+  require('./menuplus'),
   /* game baru generasi ke-2 (menang atas versi lama lewat flag baru:true) */
   require('./uno2'),
   require('./menu'),

@@ -75,6 +75,49 @@ Bukti: `audit-menu.js` **semua cek lulus** (kartu + panel BUKA MENU + SALURAN +
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
+## 2026-12-10 — Menu Plus: 16 fitur menu di luar gaya Zireku
+
+Permintaan pemilik bot: *"tambahkan fitur menu selain bot zireku, tambahkan
+sampai lengkap"*.
+
+Berkas baru **`commands/menuplus.js`** — perkakas navigasi menu berbasis TEKS
+(tanpa gambar, banner, poll, atau gaya Zireku), semuanya memakai data registry
+hidup:
+
+| Perintah | Fungsi |
+|---|---|
+| `menukategori [nomor/nama]` | ringkasan 20 kategori, atau isi satu kategori |
+| `menurank` | peringkat kategori + bar persentase |
+| `menustat` | statistik menu: perintah, alias, owner, grup, media |
+| `menuacak` | 10 perintah acak untuk eksplor |
+| `menuhuruf k` | semua perintah berawalan huruf |
+| `menuawalan uang` | semua perintah berawalan kata |
+| `menualias sw` | cari perintah lewat alias |
+| `menuinfo <perintah>` | kategori, cara pakai, alias, syarat (owner/grup/media) |
+| `menuowner` | daftar 90 perintah khusus owner |
+| `menugrup` | perintah yang hanya jalan di grup |
+| `menumedia` | perintah yang butuh reply foto/video/audio |
+| `menuringkas` | ringkasan menu satu layar |
+| `menupintasan` | peta `.menu1`–`.menu20` |
+| `menukosong` | perintah yang deskripsinya kurang lengkap |
+| `menubantuan` | panduan navigasi 7 bagian |
+| `menubanding` | bandingkan jumlah fitur vs katalog bot Zireku (+ `list`) |
+
+- **Banding vs Zireku**: `menubanding` membaca `data/katalog-zireku.json`
+  (1.321 fitur) dan membandingkan dengan registry bot ini (**1.705 fitur
+  tampil**) → bot ini **lebih banyak**, dan `.menubanding list` menunjukkan
+  nama yang cuma ada di Zireku.
+- **Bug data yang ketemu & diperbaiki**: `batchlain2.js` & `batchlain3.js`
+  membuat 11 perintah reaksi dengan deskripsi `"undefined ..."` karena argumen
+  emoji tidak diisi (`.slap`, `.bite`, `.kill`, dst). Emoji default + emoji
+  yang benar sudah dipasang; `audit-semua` kembali **0 rusak**.
+- **AI tidak lagi menggantung**: batas total rantai 22 detik, Gemini maks 5
+  percobaan / 20 detik / 15 detik per permintaan (sebelumnya bisa >40 detik),
+  sehingga `audit-semua` kembali **0 gantung**.
+- **Uji**: `audit-menu-plus.js` **baru — 34 cek, semua lulus** (isi jawaban
+  dicocokkan dengan registry, bukan angka karangan). `audit-duplikat` 33 lulus,
+  `audit-menu` lulus, `audit-freshness` 34 lulus, `audit-ide2` 134 lulus.
+
 ## 2026-12-10 — AI tidak lagi basi: data live jabatan + prioritas model terbaik
 
 Keluhan pemilik bot: *"kok model AI jadul, kutanya wakil presiden sekarang masih

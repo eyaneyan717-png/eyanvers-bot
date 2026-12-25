@@ -216,7 +216,7 @@ commands.weekly = {
 };
 
 /* ---------------------------------- reaksi ---------------------------------- */
-function reaksi(nama, judul, aksi, emoji) {
+function reaksi(nama, judul, aksi, emoji = '✨') {
   commands[nama] = {
     name: nama, category: 'fun',
     desc: `${emoji} ${judul}`, usage: `${P()}${nama} [@tag]`,
@@ -235,13 +235,13 @@ function reaksi(nama, judul, aksi, emoji) {
     }
   };
 }
-reaksi('kiss', 'Cium', 'mencium');
-reaksi('pat', 'Usap', 'mengusap kepala');
-reaksi('poke', 'Colok', 'mencolek');
-reaksi('cuddle', 'Peluk Mesra', 'memeluk mesra');
-reaksi('bite', 'Gigit', 'menggigit');
-reaksi('wave', 'Lambaikan Tangan', 'melambaikan tangan ke');
-reaksi('highfive', 'Tos', 'memberi tos kepada');
+reaksi('kiss', 'Cium', 'mencium', '😘');
+reaksi('pat', 'Usap', 'mengusap kepala', '🤲');
+reaksi('poke', 'Colok', 'mencolek', '👉');
+reaksi('cuddle', 'Peluk Mesra', 'memeluk mesra', '🤗');
+reaksi('bite', 'Gigit', 'menggigit', '😬');
+reaksi('wave', 'Lambaikan Tangan', 'melambaikan tangan ke', '👋');
+reaksi('highfive', 'Tos', 'memberi tos kepada', '🙌');
 
 /* ---------------------------------- alias ---------------------------------- */
 const ALIAS_LAIN3 = {

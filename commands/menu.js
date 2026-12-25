@@ -2701,6 +2701,8 @@ module.exports = {
 
 // helper untuk stopgame: bersihkan sesi tebakfitur
 module.exports._stopFitur = (chat) => fiturSessions.delete(chat);
+module.exports.CATEGORY_META = CATEGORY_META;
+module.exports.uniqueCommands = uniqueCommands;
 module.exports._menuAngka = menuAngka;
 module.exports.tingkatMenu = tingkatMenu;
 module.exports.pilihAngka = pilihAngka;

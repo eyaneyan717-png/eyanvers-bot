@@ -417,7 +417,7 @@ commands.hornycard = {
   }
 };
 
-function reaksi(nama, judul, aksi, emoji) {
+function reaksi(nama, judul, aksi, emoji = '✨') {
   commands[nama] = {
     name: nama, category: 'fun',
     desc: `${emoji} ${judul}`, usage: `${P()}${nama} [@tag]`,
@@ -436,10 +436,10 @@ function reaksi(nama, judul, aksi, emoji) {
     }
   };
 }
-reaksi('slap', 'Tampar', 'menampar');
-reaksi('bonk', 'Bonk', 'membonk');
-reaksi('kill', 'Habisi', 'menghabisi');
-reaksi('crime', 'Kejahatan', 'melakukan kejahatan pada');
+reaksi('slap', 'Tampar', 'menampar', '👋');
+reaksi('bonk', 'Bonk', 'membonk', '🔨');
+reaksi('kill', 'Habisi', 'menghabisi', '💀');
+reaksi('crime', 'Kejahatan', 'melakukan kejahatan pada', '🕵️');
 
 /* ================================= 5. ALIAS ================================= */
 const ALIAS_LAIN2 = {
