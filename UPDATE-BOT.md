@@ -5,23 +5,30 @@ dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
 
-## Gelombang 7 — menu DIKEMBALIKAN ke gaya asli (tanpa Zireku, tanpa banner)
+## Gelombang 7 — menu kembali ke tampilan awal: kartu + TOMBOL FLOW
 
-Permintaan pemilik bot: *"Jangan pakai gaya Zireku, balikin kayak awal tampilan
-menu, jangan dipasang banner."* Semua percobaan gaya baru **dibatalkan total**:
+Permintaan pemilik bot: *"jangan pakai gaya Zireku, balikin kayak awal
+tampilan menu"*, lanjut *"mana tombol flow, ini berbeda jauh"*.
 
-- `lib/menu-zireku.js`, `audit-menu-zireku.js`, `tools/pratinjau-menu.js`, dan
-  folder `preview/` **dihapus** dari repo.
+Yang dikembalikan:
 - `commands/menu.js`, `commands/kustomisasi.js`, `lib/database.js`,
-  `audit-menu.js` **dikembalikan persis** ke versi sebelum gelombang 5
-  (commit `fe86680`) — jadi tidak ada lagi migrasi `menuStyle -> zireku`.
-- Menu kembali **teks murni**: satu pesan berisi header + daftar kategori
-  bernomor (01–20) + jumlah perintah. `.menu <kategori>` mengirim daftar
-  perintah kategori itu (40 per halaman, lanjut `.menu <kategori> 2`).
-  **Tanpa gambar, tanpa banner, tanpa kotak ASCII, tanpa poll.**
-- `.menu` tidak lagi mengirim media apa pun: audit `audit-menu.js` menolak
-  bila ada `image`/`video`/`poll` di jalur default.
-- Gaya lain tetap ada lewat `.setmenu` (`bot` / `kartu` / `live` / `teks`).
+  `audit-menu.js` **persis** seperti sebelum gelombang 5 (commit `fe86680`):
+  kartu menu (gambar) + caption pendek + **panel tombol flow nativeFlow**
+  (`BUKA MENU`, `SALURAN`, tombol kategori) — bukan teks telanjang.
+- **Tanpa poll**: jalur gaya Zireku tidak pernah dijalankan lagi.
+- **Tanpa banner tambahan**: banner triptych/anime yang sempat dipasang
+  dihapus, tidak ada lagi `bannerList` di jalur menu.
+- `settings.menuStyle` yang masih bernilai `'zireku'` (sisa migrasi gelombang 5)
+  **dibersihkan otomatis** jadi `'bot'` saat `.menu` dipanggil, dan nilai gaya
+  di luar daftar sah diabaikan.
+- `lib/menu-zireku.js`, `audit-menu-zireku.js`, `tools/pratinjau-menu.js`,
+  folder `preview/` dihapus dari repo.
+- `.setmenu` tetap ada untuk memilih gaya lain (`bot` / `kartu` / `live` / `teks`);
+  gaya `teks` sekarang memakai `buildMenuTeksLengkap` (40 perintah per halaman).
+
+Bukti: `audit-menu.js` **semua cek lulus** (kartu + panel BUKA MENU + SALURAN +
+18 kategori beremoji), `HANYA=menu node audit-semua.js` 0 rusak/0 diam/0 gantung,
+`audit-ide2` 134 lulus.
 
 ## Gelombang 6 — 66 fitur baru dari ide sendiri (waktu, uang, gizi, hitung, desain, grup, teknis)
 

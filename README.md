@@ -35,7 +35,7 @@ Bot WhatsApp lengkap dengan **login kode pairing** (tanpa QR), **menu interaktif
 | 🧰 **Kit Teks & Media** | `tekskit` (90 perintah: slug/camel/snake, hash md5–sha512, AES, morse, romawi, prima, fibonacci, bmi, hitung), `medkit` (`img2png` `img2jpg` `img2webp` `imageinfo` `mediainfo` `vtoimg` `videotovn` `audio2mp3` `qr`), `.carifitur` `.fiturkategori` `.infofitur` |
 | 🚨 **Anti-Fitur Tegas** | 23 sakelar per grup yang **benar-benar menghapus** pesan: anti-link (TT/IG/FB/YT/capcut/saluran/daget), anti-forward, anti-porno, anti-video/foto/voice-note, anti-tag-status/admin, anti-swgc, anti-virtex, **anti-call**, **automute/autounmute**, **autopromote/autodemote** |
 | 🧑‍💼 **Operasional Owner** | `.setvar` `.getvar` `.delvar`, `.enable` `.disable` `.fiturmati`, `.metrics`, `.source`, `.groupbackup`/`.grouprestore`, `.whois`, `.feedback`/`.bacasaran` |
-| 🎀 **Menu** | Menu **teks murni (tampilan awal)**: `.menu` = header + **DAFTAR KATEGORI** bernomor dengan jumlah perintah dari registry; `.menu <kategori>` = daftar perintah kategori itu (40/halaman). **Tanpa gambar, banner, kotak ASCII, maupun poll.** Gaya gambar lama tetap bisa dipilih owner lewat `.setmenu` (`bot` / `kartu` / `live`). Plus **Cari fitur** (`cari`), **Polling native WA** (`poll`), **Trivia AI** |
+| 🎀 **Menu** | Menu **tampilan awal**: `*.menu*` mengirim **kartu menu** (gambar + caption pendek) lalu **panel tombol flow** nativeFlow (`BUKA MENU`, `SALURAN`, tombol kategori); `*.menu <kategori>*` membuka daftar perintah kategori itu. **Tanpa poll, tanpa banner tambahan, tanpa gaya Zireku.** Gaya lain: `*.setmenu*` (`bot` / `kartu` / `live` / `teks`). Plus **Cari fitur** (`cari`), **Polling native WA** (`poll`), **Trivia AI** |
 
 ---
 

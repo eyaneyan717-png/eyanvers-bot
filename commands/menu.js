@@ -507,6 +507,15 @@ module.exports = {
     menu: {
       name: 'menu', desc: 'Menu lengkap semua fitur', usage: 'menu [kategori]',
       async run({ sock, m, registry, args }) {
+        /* BERSIH-BERSIH GAYA LAMA: dulu migrasi gelombang 5 menulis
+           menuStyle = 'zireku' ke database. Nilai itu sekarang TIDAK DIPAKAI
+           (pemilik bot minta tampilan awal: kartu + tombol flow). Kembalikan
+           ke 'bot' sekali saja supaya jalur kode yang benar yang jalan. */
+        const GAYA_VALID = ['bot', 'empatbot', '4bot', 'teks', 'kartu', 'live', 'kartu+live'];
+        if (db.settings().menuStyle && !GAYA_VALID.includes(db.settings().menuStyle)) {
+          db.settings().menuStyle = 'bot';
+          try { db.save(); } catch (_) {}
+        }
         /* Gabungkan SEMUA argumen supaya kategori multi-kata yang diketik
            manual ("🌟 Fitur Spesial", "fitur spesial") tetap dikenali.
            Dulu hanya args[0] yang dibaca -> ".menu 🌟 Fitur Spesial"
@@ -576,22 +585,8 @@ module.exports = {
           return m.reply(`❓ Kategori *${String(argSemua).slice(0, 24)}* belum ada.\n\n📂 Yang tersedia:\n${daftar}\n\nContoh: *${cfg.prefix[0]}menu game*`);
         }
         const targetCat = argSemua && validCat ? validCat : null;
-        /* =================================================================
-         * MODE TAMPILAN AWAL (DEFAULT): TEKS MURNI.
-         * Permintaan pemilik bot: "jangan pakai gaya Zireku, balikin kayak
-         * awal tampilan menu, jangan dipasang banner."
-         * -> satu pesan teks: daftar kategori bernomor / daftar perintah satu
-         *    kategori. TANPA gambar, TANPA banner, TANPA kotak ASCII,
-         *    TANPA poll. Gaya gambar lama masih bisa dipilih lewat .setmenu.
-         * ================================================================= */
-        const GAYA_GAMBAR = ['bot', 'empatbot', '4bot', 'kartu', 'live', 'kartu+live'];
-        const gayaTersimpan = db.settings().menuStyle || 'teks';
-        if (!GAYA_GAMBAR.includes(gayaTersimpan)) {
-          const halTeks = Number(String(halamanDariArg || (args && args[1]) || '').replace(/[^0-9]/g, '')) || 1;
-          return m.reply(buildMenuTeksLengkap(registry, targetCat, halTeks));
-        }
-        // HALAMAN: ".menu game 2" -> daftar perintah game halaman 2 (dipakai navigasi poll)
-        const halamanDiminta = Number(String(halamanDariArg || args[1] || '').replace(/[^0-9]/g, '')) || 1;
+        /* HALAMAN: ".menu game 2" -> halaman 2 daftar perintah kategori */
+        const halamanDiminta = Number(String(halamanDariArg || (args && args[1]) || '').replace(/[^0-9]/g, '')) || 1;
 
         if (!targetCat) {
           // ===== MENU UTAMA: ikut pilihan .setmenu (kartu / live / teks) =====
@@ -613,9 +608,9 @@ module.exports = {
            * TANPA poll. Gaya lain tetap bisa dipilih owner lewat .setmenu
            * (bot / kartu / live / teks). Nilai lama 'zireku' diabaikan.
            * ================================================================= */
-          const GAYA_SAH = ['teks', 'bot', 'empatbot', '4bot', 'kartu', 'live', 'kartu+live'];
-          let gayaMenu = (db.settings().menuStyle || 'teks');
-          if (!GAYA_SAH.includes(gayaMenu)) gayaMenu = 'teks';   // 'zireku' & sisa gaya lama -> teks
+          const GAYA_SAH = ['bot', 'empatbot', '4bot', 'teks', 'kartu', 'live', 'kartu+live'];
+          let gayaMenu = (db.settings().menuStyle || 'bot');
+          if (!GAYA_SAH.includes(gayaMenu)) gayaMenu = 'bot';   // sisa gaya lama -> gaya awal
           if (gayaMenu === 'bot' || gayaMenu === 'empatbot' || gayaMenu === '4bot') {
             /* ===== GAYA 4 BOT: video/gambar + teks rapi + tombol quick-reply ===== */
             const unikBot = uniqueCommands(registry).filter(c => !c.hidden);
@@ -754,7 +749,7 @@ module.exports = {
             return;
           }
           if (gayaMenu === 'teks') {
-            await m.reply(buildMenuRingkas(registry, null));
+            await m.reply(buildMenuTeksLengkap(registry, targetCat, halamanDiminta));
             return;
           }
           if (gayaMenu === 'live') {
