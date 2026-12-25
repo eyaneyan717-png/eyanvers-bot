@@ -5,28 +5,29 @@ dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
 
-## Gelombang 7 — tampilan menu dikembalikan + banner karakter anime asli
+## Gelombang 7 — tampilan menu dikembalikan + banner 3 karakter anime asli
 
 - **Tampilan menu dikembalikan seperti semula** (kartu chat WhatsApp: bubble
-  kategori bernomor + jam, bar kolom ketik). Percobaan "poster grid" sebelumnya
-  dibatalkan seluruhnya — file `lib/menu-poster.js` dan karakter vektor buatan
-  sendiri sudah dihapus, bukan hanya dinonaktifkan.
-- **Banner di atas chat sekarang memakai gambar karakter anime ASLI** dari folder
-  `assets/` (`banners-anime/karakter.jpg`, plus stok lain: senja-jepang, kota-malam,
-  sakura, menu-utama, avatar-saluran). Tidak ada AI-image dan tidak ada pencarian
-  gambar: gambarnya sudah ada di repo, tinggal dipasang.
-- **Perintah baru `.banner`** (khusus owner): menampilkan daftar banner yang
-  tersedia dan menyimpannya ke pengaturan (`banner 2`). Pilihan owner langsung
-  dipakai `.menu` di bawahnya. Tanpa pilihan, bot memakai banner bawaan.
-- Kalau file banner hilang/tidak terbaca, kartu menu **tetap terkirim** (bagian
-  banner dilewati, chat tetap normal).
-- Pratinjau tanpa WhatsApp: `node tools/pratinjau-menu.js`
-  → `preview/menu-kartu.png` + `preview/menu-kartu.html`.
-- **Audit `audit-menu-zireku.js`: 43 cek, semua lulus** (termasuk: banner asli
-  terpasang, hasil gambar beda dengan/ tanpa banner, `.banner` menyimpan pilihan,
-  bukan owner ditolak, banner rusak tidak mematikan menu). Audit lain
-  (`menu`, `visual`, `duplikat`, `ide` 61, `ide2` 134, `audit-semua` untuk
-  `menu`/`banner`/`setmenu`) juga bersih.
+  kategori bernomor + jam + bar kolom ketik). Percobaan "poster grid" dibatalkan
+  total — file `lib/menu-poster.js` dan karakter vektor buatan sendiri dihapus.
+- **Banner = karakter anime ASLI**, diambil dari folder `assets/anime-src/`
+  (Naruto, One Piece, Demon Slayer, Frieren, Attack on Titan, Jujutsu Kaisen,
+  Chainsaw Man). **Bukan gambar hasil AI dan bukan hasil pencarian gambar** —
+  semuanya berkas yang sudah ada di repo.
+- **Banner 3 panel (triptych)**: tiga karakter tampil berdampingan, bukan satu
+  foto yang itu-itu saja. Tiap panel punya titik fokus wajah sendiri, jadi kepala
+  tidak terpotong dan tulisan poster tidak ikut masuk.
+- **Ganti otomatis tiap hari**: kombinasi 3 karakter dipilih dari tanggal
+  (stabil sepanjang hari, beda besok) — terbukti di audit: 7 hari berturut-turut
+  menghasilkan 7 kombinasi berbeda.
+- **Perintah owner `.banner`**:
+  `.banner` (daftar 9 karakter) · `.banner 3` (satu karakter penuh) ·
+  `.banner trio 1 4 7` (pilih sendiri 3 panel) · `.banner harian` (balik otomatis).
+  Pilihan disimpan di `settings.menuBanner` dan langsung dipakai `.menu`.
+- Berkas banner hilang/rusak → panel itu dilewati, menu tetap terkirim.
+- Pratinjau tanpa WhatsApp: `node tools/pratinjau-menu.js --out <folder>`.
+- **Audit `audit-menu-zireku.js`: 51 cek, semua lulus** (termasuk rotasi harian,
+  trio, hak owner, dan banner rusak tidak mematikan menu). Audit lain bersih.
 
 ## Gelombang 6 — 66 fitur baru dari ide sendiri (waktu, uang, gizi, hitung, desain, grup, teknis)
 

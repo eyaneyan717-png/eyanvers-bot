@@ -41,41 +41,51 @@ module.exports = {
 
     /* ---------- BANNER KARAKTER ANIME UNTUK GAMBAR MENU ---------- */
     banner: {
-      name: 'banner', desc: '🖼️ Pilih banner gambar menu dari koleksi anime di folder assets', usage: 'banner | banner <nomor>',
+      name: 'banner', desc: '🖼️ Pilih karakter anime untuk banner gambar menu (owner)', usage: 'banner | banner <nomor> | banner trio <a> <b> <c> | banner harian',
       alias: ['setbanner', 'bannermenu', 'banneranime'],
       owner: true,
       async run({ sock, m, args }) {
         if (!(isOwner(m.sender, cfg) || m.isOwner)) return m.reply('Khusus owner');
-        const fs = require('node:fs');
+        const mz = require('../lib/menu-zireku');
         const path = require('node:path');
-        const AKAR = path.join(__dirname, '..');
-        /* kumpulan gambar banner yang benar-benar ada di folder assets —
-           gambar ASLI (bukan hasil AI / pencarian gambar) */
-        const kandidat = [
-          path.join(AKAR, 'assets', 'banners-anime', 'karakter.jpg'),
-          path.join(AKAR, 'assets', 'banners-anime', 'senja-jepang.jpg'),
-          path.join(AKAR, 'assets', 'banners-anime', 'kota-malam.jpg'),
-          path.join(AKAR, 'assets', 'banners-anime', 'sakura.jpg'),
-          path.join(AKAR, 'assets', 'banner', 'menu-utama.jpg'),
-          path.join(AKAR, 'assets', 'avatar-saluran.jpg'),
-          path.join(AKAR, 'assets', 'avatar-saluran2.jpg')
-        ].filter(f => { try { return fs.existsSync(f); } catch (_) { return false; } });
+        const karakter = mz.daftarKarakterAnime();
         const s = db.settings();
-        const sekarang = s.menuBanner || '';
-        const pilih = parseInt(args[0], 10);
-        if (Number.isFinite(pilih)) {
-          if (!kandidat[pilih - 1]) return m.reply(`Nomor ${pilih} tidak ada. Lihat daftar: *${P()}banner*`);
-          s.menuBanner = kandidat[pilih - 1];
-          db.save();
-          return m.reply(`🖼️ Banner menu diganti ke *${path.basename(s.menuBanner)}*\nCek: *${P()}menu*`);
-        }
-        const daftar = kandidat.map((f, i) => {
-          const pakai = f === sekarang ? ' ✅ dipakai' : '';
-          return `${i + 1}. ${path.basename(path.dirname(f))}/${path.basename(f)}${pakai}`;
+        const mode = String(args[0] || '').toLowerCase();
+        const daftar = karakter.map((k, i) => {
+          const pakai = (Array.isArray(s.menuBanner) && s.menuBanner.includes(k.file)) || s.menuBanner === k.file;
+          return `${i + 1}. ${k.judul} — ${path.basename(k.file)}${pakai ? ' ✅' : ''}`;
         }).join('\n');
-        return m.reply(`🖼️ *BANNER GAMBAR MENU*\n────────────────────\n${daftar}\n\n` +
-          `Sekarang: *${sekarang ? path.basename(sekarang) : 'bawaan (karakter.jpg)'}*\n` +
-          `Ganti: *${P()}banner 2*\n\n_Gambar diambil dari folder assets — tidak ada gambar AI / hasil pencarian._`);
+
+        if (mode === 'harian' || mode === 'reset' || mode === 'auto') {
+          s.menuBanner = null; db.save();
+          const hariIni = mz.karakterHarian().map(k => k.judul).join(' · ');
+          return m.reply(`🖼️ Banner kembali ke mode *HARIAN*\nHari ini: *${hariIni}*\n_Ganti otomatis tiap hari, jadi tidak itu-itu saja._`);
+        }
+        if (mode === 'trio') {
+          const pilih = args.slice(1).map(x => parseInt(x, 10)).filter(n => Number.isFinite(n));
+          if (pilih.length !== 3 || pilih.some(n => !karakter[n - 1])) {
+            return m.reply(`🖼️ Pakai: *${P()}banner trio 1 4 7* (3 nomor, lihat daftar: *${P()}banner*)`);
+          }
+          s.menuBanner = pilih.map(n => karakter[n - 1].file);
+          db.save();
+          return m.reply(`🖼️ Banner 3 panel dipasang:\n${pilih.map(n => '• ' + karakter[n - 1].judul).join('\n')}\n\nCek: *${P()}menu*`);
+        }
+        const pilihSatu = parseInt(mode, 10);
+        if (Number.isFinite(pilihSatu)) {
+          if (!karakter[pilihSatu - 1]) return m.reply(`Nomor ${pilihSatu} tidak ada. Daftar: *${P()}banner*`);
+          s.menuBanner = karakter[pilihSatu - 1].file;
+          db.save();
+          return m.reply(`🖼️ Banner menu diganti ke *${karakter[pilihSatu - 1].judul}*\nCek: *${P()}menu*`);
+        }
+        const sekarang = Array.isArray(s.menuBanner)
+          ? s.menuBanner.map(f => path.basename(f, '.jpg')).join(' + ')
+          : s.menuBanner ? path.basename(s.menuBanner) : `harian (${mz.karakterHarian().map(k => k.judul).join(' · ')})`;
+        return m.reply(`🖼️ *BANNER KARAKTER ANIME*\n────────────────────\n${daftar}\n\n` +
+          `Sekarang: *${sekarang}*\n` +
+          `• Satu karakter: *${P()}banner 3*\n` +
+          `• Tiga panel: *${P()}banner trio 1 5 9*\n` +
+          `• Balik ke harian: *${P()}banner harian*\n\n` +
+          `_Gambar diambil dari folder assets/anime-src — karakter anime asli, bukan gambar AI._`);
       }
     },
 
