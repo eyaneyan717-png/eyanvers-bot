@@ -5,29 +5,23 @@ dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
 
-## Gelombang 7 — tampilan menu dikembalikan + banner 3 karakter anime asli
+## Gelombang 7 — menu DIKEMBALIKAN ke gaya asli (tanpa Zireku, tanpa banner)
 
-- **Tampilan menu dikembalikan seperti semula** (kartu chat WhatsApp: bubble
-  kategori bernomor + jam + bar kolom ketik). Percobaan "poster grid" dibatalkan
-  total — file `lib/menu-poster.js` dan karakter vektor buatan sendiri dihapus.
-- **Banner = karakter anime ASLI**, diambil dari folder `assets/anime-src/`
-  (Naruto, One Piece, Demon Slayer, Frieren, Attack on Titan, Jujutsu Kaisen,
-  Chainsaw Man). **Bukan gambar hasil AI dan bukan hasil pencarian gambar** —
-  semuanya berkas yang sudah ada di repo.
-- **Banner 3 panel (triptych)**: tiga karakter tampil berdampingan, bukan satu
-  foto yang itu-itu saja. Tiap panel punya titik fokus wajah sendiri, jadi kepala
-  tidak terpotong dan tulisan poster tidak ikut masuk.
-- **Ganti otomatis tiap hari**: kombinasi 3 karakter dipilih dari tanggal
-  (stabil sepanjang hari, beda besok) — terbukti di audit: 7 hari berturut-turut
-  menghasilkan 7 kombinasi berbeda.
-- **Perintah owner `.banner`**:
-  `.banner` (daftar 9 karakter) · `.banner 3` (satu karakter penuh) ·
-  `.banner trio 1 4 7` (pilih sendiri 3 panel) · `.banner harian` (balik otomatis).
-  Pilihan disimpan di `settings.menuBanner` dan langsung dipakai `.menu`.
-- Berkas banner hilang/rusak → panel itu dilewati, menu tetap terkirim.
-- Pratinjau tanpa WhatsApp: `node tools/pratinjau-menu.js --out <folder>`.
-- **Audit `audit-menu-zireku.js`: 51 cek, semua lulus** (termasuk rotasi harian,
-  trio, hak owner, dan banner rusak tidak mematikan menu). Audit lain bersih.
+Permintaan pemilik bot: *"Jangan pakai gaya Zireku, balikin kayak awal tampilan
+menu, jangan dipasang banner."* Semua percobaan gaya baru **dibatalkan total**:
+
+- `lib/menu-zireku.js`, `audit-menu-zireku.js`, `tools/pratinjau-menu.js`, dan
+  folder `preview/` **dihapus** dari repo.
+- `commands/menu.js`, `commands/kustomisasi.js`, `lib/database.js`,
+  `audit-menu.js` **dikembalikan persis** ke versi sebelum gelombang 5
+  (commit `fe86680`) — jadi tidak ada lagi migrasi `menuStyle -> zireku`.
+- Menu kembali **teks murni**: satu pesan berisi header + daftar kategori
+  bernomor (01–20) + jumlah perintah. `.menu <kategori>` mengirim daftar
+  perintah kategori itu (40 per halaman, lanjut `.menu <kategori> 2`).
+  **Tanpa gambar, tanpa banner, tanpa kotak ASCII, tanpa poll.**
+- `.menu` tidak lagi mengirim media apa pun: audit `audit-menu.js` menolak
+  bila ada `image`/`video`/`poll` di jalur default.
+- Gaya lain tetap ada lewat `.setmenu` (`bot` / `kartu` / `live` / `teks`).
 
 ## Gelombang 6 — 66 fitur baru dari ide sendiri (waktu, uang, gizi, hitung, desain, grup, teknis)
 

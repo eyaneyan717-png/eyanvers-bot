@@ -434,6 +434,29 @@ function buildMenuText(registry, category) {
   return buildMenuRingkas(registry, category);
 }
 
+/** daftar perintah satu kategori sebagai TEKS rapi (mode tampilan awal) */
+function buildMenuTeksLengkap(registry, category, halaman = 1) {
+  const unik = uniqueCommands(registry).filter(c => !c.hidden);
+  if (!category || !CATEGORY_META[category]) return buildMenuRingkas(registry, null);
+  const meta = CATEGORY_META[category];
+  const cmds = unik.filter(c => c.category === category);
+  const PER = 40;
+  const jmlHal = Math.max(1, Math.ceil(cmds.length / PER));
+  const hal = Math.min(Math.max(1, Number(halaman) || 1), jmlHal);
+  const potong = cmds.slice((hal - 1) * PER, hal * PER);
+  let out = `✨ *${cfg.botName.toUpperCase()}* ✨\n`;
+  out += `${meta.emoji} *${meta.title}* — _${meta.desc || ''}_\n`;
+  out += `🧩 ${cmds.length} perintah${jmlHal > 1 ? ` • halaman ${hal}/${jmlHal}` : ''}\n\n`;
+  out += potong.map((c, i) => {
+    const no = (hal - 1) * PER + i + 1;
+    const ket = c.desc ? ' — ' + String(c.desc).replace(/\s+/g, ' ').slice(0, 70) : '';
+    return `${no}. *${cfg.prefix[0]}${c.name}*${ket}`;
+  }).join('\n');
+  if (jmlHal > 1 && hal < jmlHal) out += `\n\n➡️ Lanjut: *${cfg.prefix[0]}menu ${category} ${hal + 1}*`;
+  out += `\n\n💡 *${cfg.prefix[0]}menu* (daftar kategori) • *${cfg.prefix[0]}cari <kata>* • *${cfg.prefix[0]}menulist* (semua)`;
+  return out;
+}
+
 const fiturSessions = new Map(); // sesi tebakfitur per chat
 const pollSessions = new Map();  // sesi polling tap per id
 const targetSessions = new Map(); // sesi voting siapa paling
@@ -480,7 +503,6 @@ function findCmd(registry, name) {
 
 module.exports = {
   category: 'utama',
-  CATEGORY_META,
   commands: {
     menu: {
       name: 'menu', desc: 'Menu lengkap semua fitur', usage: 'menu [kategori]',
@@ -554,6 +576,20 @@ module.exports = {
           return m.reply(`❓ Kategori *${String(argSemua).slice(0, 24)}* belum ada.\n\n📂 Yang tersedia:\n${daftar}\n\nContoh: *${cfg.prefix[0]}menu game*`);
         }
         const targetCat = argSemua && validCat ? validCat : null;
+        /* =================================================================
+         * MODE TAMPILAN AWAL (DEFAULT): TEKS MURNI.
+         * Permintaan pemilik bot: "jangan pakai gaya Zireku, balikin kayak
+         * awal tampilan menu, jangan dipasang banner."
+         * -> satu pesan teks: daftar kategori bernomor / daftar perintah satu
+         *    kategori. TANPA gambar, TANPA banner, TANPA kotak ASCII,
+         *    TANPA poll. Gaya gambar lama masih bisa dipilih lewat .setmenu.
+         * ================================================================= */
+        const GAYA_GAMBAR = ['bot', 'empatbot', '4bot', 'kartu', 'live', 'kartu+live'];
+        const gayaTersimpan = db.settings().menuStyle || 'teks';
+        if (!GAYA_GAMBAR.includes(gayaTersimpan)) {
+          const halTeks = Number(String(halamanDariArg || (args && args[1]) || '').replace(/[^0-9]/g, '')) || 1;
+          return m.reply(buildMenuTeksLengkap(registry, targetCat, halTeks));
+        }
         // HALAMAN: ".menu game 2" -> daftar perintah game halaman 2 (dipakai navigasi poll)
         const halamanDiminta = Number(String(halamanDariArg || args[1] || '').replace(/[^0-9]/g, '')) || 1;
 
@@ -569,77 +605,17 @@ module.exports = {
            *   .setmenu kartu+live   -> gaya lama (poster + poll)
            * ================================================================= */
           /* =================================================================
-           * GAYA MENU — DEFAULT BARU: 'zireku' (permintaan pemilik bot:
-           * "ubah tampilan menu, rombak total, persis seperti Zireku").
-           *
-           * Gaya ini memakai lib/menu-zireku.js:
-           *   • gambar  = screenshot chat WhatsApp asli (engine kanvas yang
-           *               sama dengan zireku-canvas) berisi bubble kategori
-           *   • caption = kotak ╭─〔 〕 rapi: INFO BOT + DAFTAR KATEGORI 01..20
-           *   • navigasi= POLL native (ikut dihitung), tombol, dan balas angka
-           * Gaya lama tetap bisa dipakai: .setmenu bot | kartu+live | teks
+           * GAYA MENU — DIKEMBALIKAN KE AWAL (permintaan pemilik bot:
+           * "jangan pakai gaya Zireku, balikin kayak awal tampilan menu,
+           *  jangan dipasang banner").
+           * Default sekarang 'teks': SATU pesan teks rapi berisi daftar
+           * kategori bernomor + cara pakai. TANPA gambar, TANPA banner,
+           * TANPA poll. Gaya lain tetap bisa dipilih owner lewat .setmenu
+           * (bot / kartu / live / teks). Nilai lama 'zireku' diabaikan.
            * ================================================================= */
-          const gayaMenu = (db.settings().menuStyle || 'zireku');
-          if (gayaMenu === 'zireku' || gayaMenu === 'zi' || gayaMenu === 'zireku2' || gayaMenu === 'default') {
-            const zireku = require('../lib/menu-zireku');
-            const unikZ = uniqueCommands(registry).filter(c => !c.hidden);
-            const daftarKatZ = Object.entries(CATEGORY_META)
-              .map(([cat, meta]) => ({
-                cat, judul: meta.title, emoji: meta.emoji,
-                jumlah: unikZ.filter(c => c.category === cat).length
-              }))
-              .filter(k => k.jumlah > 0);
-            const pingZ = (() => {
-              try {
-                const w = sock.ws;
-                if (w && w._lastPong && w._lastPing) return Math.max(1, w._lastPong - w._lastPing) + ' ms';
-              } catch (_) {}
-              return '-';
-            })();
-            const isiZ = {
-              nama: cfg.botName, owner: cfg.ownerName, prefix: cfg.prefix[0],
-              mode: db.settings().public ? 'PUBLIC' : 'SELF',
-              total: unikZ.length, kategori: daftarKatZ,
-              runtime: runtime(process.uptime()), ping: pingZ,
-              jam: jam(), hari: tanggal(),
-              cuaca: await ambilCuacaKota().catch(() => ''),
-              sapaan: `Halo *${String(m.pushName || 'kak').split(' ')[0]}* 👋`
-            };
-            // daftar bernomor untuk jalur "balas angka"
-            simpanTingkat(m.chat, 'kategori', daftarKatZ.map(k => ({ id: idKat(k.cat), text: k.judul })));
-            let kartuZ = null;
-            try { kartuZ = await zireku.kartuMenu(isiZ); } catch (e) {
-              console.warn('[MENU-ZIREKU] gambar gagal:', String(e && e.message).slice(0, 70));
-            }
-            const captionZ = zireku.teksMenu(isiZ);
-            try {
-              if (kartuZ) await sock.sendMessage(m.chat, { image: kartuZ, caption: captionZ }, { quoted: m.raw });
-              else await m.reply(captionZ);
-            } catch (e) {
-              await m.reply(captionZ).catch(() => {});
-            }
-            /* POLL kategori — satu saja (jangan dobel seperti bug lama) */
-            try {
-              const pt = require('../lib/poll-tombol');
-              const opsiZ = daftarKatZ.map(k => ({
-                label: `${k.emoji} ${k.judul} (${k.jumlah})`, id: idKat(k.cat), ket: 'buka'
-              }));
-              if (opsiZ.length <= 12) {
-                await pt.kirimTombol(sock, m.chat, { judul: '📂 Pilih Kategori Menu', opsi: opsiZ, quoted: m.raw });
-              } else {
-                await pt.kirimTombol(sock, m.chat, {
-                  judul: '📂 Kategori (1/2)',
-                  opsi: opsiZ.slice(0, 11).concat([
-                    { label: '➡️ Halaman 2', id: `${cfg.prefix[0]}menu halaman2`, ket: 'lanjut' }
-                  ]),
-                  quoted: m.raw
-                });
-              }
-            } catch (e) {
-              console.warn('[MENU-ZIREKU] poll gagal:', String(e && e.message).slice(0, 60));
-            }
-            return;
-          }
+          const GAYA_SAH = ['teks', 'bot', 'empatbot', '4bot', 'kartu', 'live', 'kartu+live'];
+          let gayaMenu = (db.settings().menuStyle || 'teks');
+          if (!GAYA_SAH.includes(gayaMenu)) gayaMenu = 'teks';   // 'zireku' & sisa gaya lama -> teks
           if (gayaMenu === 'bot' || gayaMenu === 'empatbot' || gayaMenu === '4bot') {
             /* ===== GAYA 4 BOT: video/gambar + teks rapi + tombol quick-reply ===== */
             const unikBot = uniqueCommands(registry).filter(c => !c.hidden);
