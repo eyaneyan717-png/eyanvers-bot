@@ -13,6 +13,14 @@ Entri **terbaru selalu di paling atas**.
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
+## 2026-12-10 — Anti duplikat menu + referensi diperluas (878 repo)
+
+- **Anti duplikat menu fitur**: `lib/dedup.js` menggabungkan perintah yang fungsinya sama tapi namanya beda (37 kelompok, **49 nama** disembunyikan, contoh `.neontext` = `.neon`, `.leave` = `.leavegroup`, `.listgroup` = `.groups`). Yang disembunyikan **tetap bisa dipakai** karena dijadikan alias. Menu sekarang memajang **1.491 fitur unik** tanpa kembaran. Laporan: `.duplikat` · `.duplikat cek` · `.duplikat semua`.
+- **Referensi diperluas**: 643 → **878 repo** bot WhatsApp; README tersimpan **769**, folder plugin terbaca **270 repo** (10.351 nama unik). `.cekfitur` menampilkan tiga baris pembanding (Zireku, README, folder plugin).
+- **Perintah baru**: `.time` `.device` `.vcf` (ekspor kontak grup) `.pair`/`.getcode` `.save` (simpan media ke folder bot) `.wallq` (kartu kutipan) `.weekly` (hadiah mingguan) + reaksi `.kiss` `.pat` `.poke` `.cuddle` `.bite` `.wave` `.highfive` + alias `addowner` `addprem` `delprem` `slots`.
+- **Perbaikan audit**: pengecekan `tebakkimia` tidak lagi bergantung pada kata dalam soal acak (sebelumnya bisa gagal acak), dan pemilihan pemenang duplikat memakai kode `run` terpanjang + nama bersih supaya fitur yang lebih lengkap yang bertahan.
+- Audit: `audit-duplikat` 33/33 · `audit-batchlain3` 31/31 · `audit-batchlain` 86/86 (stabil 3×) · audit lain hijau.
+
 ## 2026-12-10 — Panen besar bot GitHub: 3.319 perintah, Zireku 52,2%
 
 - **Pembanding diperluas**: 643 repo bot WhatsApp dipanen → 590 README + **folder plugin 208 repo** (10.056 nama perintah). Katalog tersimpan di `data/katalog-bot-lain.json` dan `data/katalog-plugin.json`; `.cekfitur` sekarang menampilkan **tiga baris pembanding**.

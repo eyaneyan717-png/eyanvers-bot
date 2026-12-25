@@ -162,3 +162,66 @@ penyebutnya 4× lebih besar (4.569), jadi **persen turun walau jumlah nyata naik
 - Banyak nama dari folder plugin berformat `folder-berkas` (`group-info`, `sticker-wm`) — itu **nama berkas**, bukan perintah. Semua varian pentingnya tetap didaftarkan sebagai alias (`group-info` → `groupinfo`, `sticker-wm` → `stickerwm`).
 - Audit memakai DB nyata, jadi pengujian memakai kata/nomor unik per jalan agar tidak bentrok dengan sisa uji sebelumnya.
 - Media diuji lewat stub `lib/unduh-media` (tanpa jaringan); unggah/github/youtube hanya diuji sampai tahap panduan atau pesan gagal yang sopan.
+
+
+---
+
+# LAPORAN GELOMBANG 3 — anti duplikat menu + referensi 878 repo
+
+**Tanggal:** 10 Desember 2026 · **Pemicu:** _"Cari referensi bot lain dan anti duplikat menu fitur nya"_
+
+## 1. Referensi diperluas
+
+| Sumber | Sebelum | Sesudah |
+|---|---|---|
+| Repo bot WhatsApp | 643 | **878** |
+| README tersimpan | 590 | **769** (515 berisi nama perintah) |
+| Repo dengan folder `plugins/` terbaca | 208 | **270** |
+| Nama unik dari README | 4.569 | **6.545** |
+| Nama unik dari folder plugin | 8.294 | **10.351** |
+
+Kueri baru: `bot whatsapp bahasa indonesia`, `bot wa rpg`, `wa bot sticker maker`, `whatsapp bot menu`,
+`bot whatsapp jadibot`, `whatsapp bot premium`, `whatsapp bot primbon`, `whatsapp bot cek resi`, dll.
+(GitHub Search tanpa token dibatasi ±60 permintaan/jam, jadi panen berhenti sendiri saat limit.)
+
+## 2. Anti duplikat menu — cara kerjanya (`lib/dedup.js`)
+
+Masalahnya nyata: satu fitur bisa masuk lewat tiga jalur berbeda (katalog Zireku, README bot, folder plugin),
+lalu muncul dua kali di menu dengan nama lain.
+
+Aturan penggabungan (sengaja **konservatif** — hanya yang benar-benar kembar):
+
+1. **Deskripsi identik** setelah dinormalkan (mis. `neon` vs `neontext`).
+2. **Nama hanya beda akhiran** `text/maker/gambar/pic/img/foto/v2` **dan** kategori sama **dan** deskripsi mirip ≥ 0,6.
+
+Yang **tidak** dipakai sebagai bukti (karena bisa salah gabung, sudah dicoba lalu dibatalkan):
+`usage` sama (bikin `neon`, `3d`, `logo` ikut tergabung), potongan kode `run` identik (bikin `brat2`/`brat3`
+tergabung padahal gayanya beda), dan pemotongan akhiran angka (bikin `menu1`/`menu12` tergabung).
+
+Pemilihan pemenang: bukan hidden → nama "bersih" (tanpa akhiran) → paling banyak alias → kode `run` terpanjang
+→ nama lebih pendek. Contoh efeknya: `.leave` (khusus owner) **kalah** dari `.leavegroup` (punya cek admin +
+pesan) sehingga versi yang lebih lengkap yang bertahan.
+
+Hasil: **37 kelompok**, **49 nama disembunyikan**, semua tetap bisa dipakai lewat alias.
+
+| Angka | Nilai |
+|---|---|
+| Nama perintah terdaftar | 3.358 |
+| Fitur unik (objek) | 1.638 |
+| **Tampil di menu** | **1.491** |
+| Disembunyikan (duplikat/retired) | 147 |
+| Duplikat aktif di menu | **0** |
+
+Perintah laporan: `.duplikat` (ringkasan), `.duplikat cek` (harus bersih), `.duplikat semua` (semua pasangan).
+
+## 3. Fitur baru gelombang ini
+
+`commands/batchlain3.js`: `.time` `.device` `.vcf` `.pair` `.getcode` `.save` `.wallq` `.weekly`
+`.kiss` `.pat` `.poke` `.cuddle` `.bite` `.wave` `.highfive` + alias `addowner` `addprem` `delprem` `slots`.
+
+## 4. Audit
+
+`audit-duplikat` **33/33** (termasuk uji bahwa fitur BEDA tidak ikut tergabung: `menu1≠menu12`, `brat≠brat2`,
+`neon≠3d`) · `audit-batchlain3` **31/31** · `audit-batchlain` **86/86** (diulang 3× stabil) ·
+`audit-menu` 52 · `audit-fitur-lain` 122 · `audit-cek-zireku` 100 · `audit-saluran` 88 · `audit-cocok` 0 tak cocok ·
+`audit-semua` 290 perintah: 0 rusak, 0 gantung, 0 diam.

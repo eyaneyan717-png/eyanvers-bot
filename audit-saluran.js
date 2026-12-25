@@ -127,7 +127,13 @@ function buatM({ sender = A, chat = GRUP, isOwner = false, arg = '', args = [] }
     const { m, balas } = buatM({ sender: B });
     await cmdLog.run({ sock, m, cfg, args: [], arg: '' });
     const t = balas.concat(kirim).join('\n');
-    cek('`.changelog` memuat catatan update terbaru', /Saluran resmi|UNO/i.test(t), t.slice(0, 60));
+    /* uji yang tahan waktu: ambil judul entri TERBARU dari UPDATE-BOT.md,
+       lalu pastikan salah satu katanya muncul di keluaran .changelog. */
+    const isiMd = require('fs').readFileSync(require('path').join(__dirname, 'UPDATE-BOT.md'), 'utf8');
+    const judulBaru = (isiMd.match(/^##\s+(.+)$/m) || [])[1] || '';
+    const kataKunci = judulBaru.replace(/^[0-9-]+\s*—\s*/, '').split(/\s+/).filter(w => w.length > 4);
+    const cocokJudul = kataKunci.some(w => new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(t));
+    cek('`.changelog` memuat catatan update terbaru', cocokJudul || /Saluran resmi|UNO/i.test(t), judulBaru.slice(0, 50));
     cek('`.changelog` memuat link saluran', t.includes(LINK));
     cek('`.changelog` menyebut versi bot', t.includes('v' + cfg.version));
   }

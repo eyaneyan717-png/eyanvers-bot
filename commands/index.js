@@ -73,7 +73,9 @@ const modules = [
   require('./carifitur'),
   require('./lainkit'),
   require('./batchlain'),
-  require('./batchlain2')
+  require('./batchlain2'),
+  require('./duplikat'),
+  require('./batchlain3')
 ];
 
 const registry = new Map();
@@ -185,6 +187,28 @@ try {
   }
 } catch (e) {
   console.error('[GAME CENTER] gagal menerapkan daftar:', e.message);
+}
+
+
+/* =========================================================================
+ * ANTI DUPLIKAT MENU (permintaan pemilik bot: "anti duplikat menu fitur").
+ *
+ * Satu fitur cukup tampil SATU KALI di menu. Duplikat (nama berbeda, fungsi
+ * sama) disembunyikan dan dijadikan alias, jadi ketikan lamanya tetap jalan.
+ * Aturan & alasannya ada di lib/dedup.js (konservatif: hanya deskripsi yang
+ * benar-benar sama atau nama yang cuma beda akhiran text/maker/v2).
+ * ========================================================================= */
+try {
+  const dedup = require('../lib/dedup');
+  const hasil = dedup.rapikan(registry);
+  registry.__dedup = hasil;
+  if (process.env.DEDUP_LOG) {
+    console.log('[DEDUP] kelompok:', hasil.kelompok.length,
+      '| disembunyikan:', hasil.disembunyikan.length,
+      '| contoh:', hasil.disembunyikan.slice(0, 5).map(d => d.nama + '→' + d.dari).join(', '));
+  }
+} catch (e) {
+  console.error('[DEDUP] gagal:', e.message);
 }
 
 module.exports = registry;

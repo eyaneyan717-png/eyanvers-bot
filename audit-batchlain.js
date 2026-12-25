@@ -168,7 +168,11 @@ async function jalankan(nama, opts = {}) {
   cek('del mengirim perintah hapus', delOk.sock.kirim.some(k => k.isi && k.isi.delete), JSON.stringify(delOk.sock.kirim[0] || {}).slice(0, 60));
   cek('del menolak non-admin', /Hanya admin/i.test((await jalankan('del')).teks));
   games.sessions.clear();
-  cek('tebakkimia membuat sesi', /TEBAK|kimia|unsur|Lambang/i.test((await jalankan('tebakkimia')).teks) && !!games.get('1203639@g.us'));
+  const tk = await jalankan('tebakkimia');
+  /* soal diacak dari bank lokal → jangan bergantung pada kata tertentu,
+     cukup pastikan ada pertanyaan terkirim + sesi terbentuk. */
+  cek('tebakkimia mengirim soal', tk.teks.length > 20 && /detik|jawab/i.test(tk.teks), tk.teks.split('\n')[0]);
+  cek('tebakkimia membuat sesi', !!games.get('1203639@g.us'));
   const soal = games.get('1203639@g.us');
   cek('sesi punya pertanyaan & jawaban', !!(soal && soal.question && soal.question.a));
   games.sessions.clear();
