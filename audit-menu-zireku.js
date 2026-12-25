@@ -106,28 +106,54 @@ const kategoriAsli = () => {
   cek('jumlah kategori = jumlah baris kategori', (teksReg.match(/│ \d\d ❯/g) || []).length === 1);
   cek('prefix mengikuti config', mz.teksMenu({ prefix: '#', kategori: [], total: 1 }).includes('#menu'));
 
-  judul('3. POSTER: BANNER KARAKTER + GRID KATEGORI');
-  const poster = require('./lib/menu-poster');
-  cek('konstanta tata letak tersedia', typeof poster.W === 'number' && typeof poster.SEL_H === 'number' && typeof poster.BANNER_H === 'number', `W=${poster.W} sel=${poster.SEL_H} banner=${poster.BANNER_H}`);
-  const buf = await mz.kartuMenu({ nama: 'EYANVERS', total: 1609, kategori: daftarKat, jam: '21:07', prefix: '.', owner: 'Eyan', mode: 'SELF', runtime: '1m', ping: '42 ms' });
-  cek('kartu ter-render jadi PNG', Buffer.isBuffer(buf) && buf.slice(1, 4).toString() === 'PNG', buf.length + ' byte');
-  const dim = (() => { const b = buf; return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; })();
-  cek('lebar kanvas 720 px (pas untuk WhatsApp)', dim.w === 720, dim.w + 'x' + dim.h);
-  const tinggiHarapan = poster.BANNER_H + 52 + 34 + Math.ceil(daftarKat.length / 2) * poster.SEL_H + (Math.ceil(daftarKat.length / 2) - 1) * poster.SEL_GAP + 116;
-  cek('tinggi mengikuti jumlah kategori (tidak ada ruang kosong)', dim.h === tinggiHarapan, `${dim.h} vs ${tinggiHarapan}`);
-  const kat21 = Array.from({ length: 21 }, (_, i) => ({ cat: 'c' + i, judul: 'KATEGORI ' + (i + 1), emoji: '📁', jumlah: i + 1 }));
-  const bufPenuh = await mz.kartuMenu({ nama: 'EYANVERS', total: 999, kategori: kat21 });
-  const tinggiPenuh = bufPenuh.readUInt32BE(20);
-  cek('20+ kategori tetap muat sebagai grid 2 kolom', tinggiPenuh > dim.h && tinggiPenuh < 2000, tinggiPenuh + ' px');
-  cek('tinggi wajar (< 2000 px, tidak dipotong WhatsApp)', tinggiPenuh > 900 && tinggiPenuh < 2000, tinggiPenuh + ' px');
-  const bufSedikit = await mz.kartuMenu({ nama: 'EYANVERS', total: 10, kategori: daftarKat.slice(0, 2) });
-  const dimKecil = { h: bufSedikit.readUInt32BE(20) };
-  cek('4 kategori -> kanvas lebih pendek', dimKecil.h < dim.h, `${dimKecil.h} < ${dim.h}`);
-  const kr = require('./lib/zireku-canvas/karakter-anime');
-  cek('karakter anime = gambar kanvas (modul vektor ada)', typeof kr.gambarKarakterAnime === 'function' && typeof kr.renderKarakter === 'function');
-  const karBuf = await kr.renderKarakter({ w: 240, h: 240 });
-  cek('karakter bisa dirender sendiri jadi PNG', karBuf.slice(1, 4).toString() === 'PNG' && karBuf.length > 3000, karBuf.length + ' byte');
-  cek('tidak memakai file gambar eksternal (nol aset)', !/loadImage|\.jpg|\.png'/.test(String(require('fs').readFileSync('./lib/zireku-canvas/karakter-anime.js', 'utf8'))));
+  judul('3. BUBBLE GAMBAR');
+  const pesan = mz.pesanKartu({
+    nama: 'EYANVERS', total: 1543, prefix: '.', jam: '21:07', sapaan: 'Halo kak 👋',
+    kategori: daftarKat
+  });
+  cek('bubble pertama = sapaan + total', /1543/.test(pesan[0].teks) && /Halo/.test(pesan[0].teks));
+  cek('bubble kategori memakai nomor 01,02,03', /01/.test(pesan[1].teks) && /03/.test(pesan[3].teks));
+  cek('bubble terakhir milik bot (dariSaya)', pesan[pesan.length - 1].dariSaya === true);
+  cek('maksimal 7 kategori di gambar (sapaan tetap muat)', mz.pesanKartu({ kategori: new Array(20).fill({ judul: 'X', emoji: '📁', jumlah: 1 }) }).length === 1 + 7 + 1);
+  cek('markdown *bold* dibuang dari teks gambar', !/\*[^*]+\*/.test(mz.pesanKartu({ nama: 'X', total: 1, kategori: daftarKat, sapaan: 'Halo *Eyan*' })[0].teks));
+  const buf = await mz.kartuMenu({ nama: 'EYANVERS', total: 1543, kategori: daftarKat, jam: '21:07', prefix: '.' });
+  cek('kartu ter-render jadi PNG', Buffer.isBuffer(buf) && buf.slice(1, 4).toString() === 'PNG' && buf.length > 20000, buf.length + ' byte');
+
+  judul('3b. BANNER KARAKTER ANIME (GAMBAR ASLI DI assets/)');
+  const fsA = require('node:fs');
+  const pathA = require('node:path');
+  const akarA = __dirname;
+  const kandidatA = [
+    pathA.join(akarA, 'assets', 'banners-anime', 'karakter.jpg'),
+    pathA.join(akarA, 'assets', 'avatar-saluran.jpg')
+  ];
+  cek('ada file gambar anime asli di assets/', kandidatA.every(f => fsA.existsSync(f)), kandidatA.map(f => pathA.basename(f)).join(', '));
+  const bufBanner = await mz.kartuMenu({ nama: 'EYANVERS', total: 1609, kategori: daftarKat, jam: '21:07', prefix: '.' });
+  const bufTanpa = await require('./lib/zireku-canvas/layar').renderChatHP({ judul: 'EYANVERS', sub: 'x', pesan: mz.pesanKartu({ kategori: daftarKat }), jam: '21:07' });
+  cek('kartu menu memakai banner (hasil beda dari tanpa banner)', Buffer.isBuffer(bufBanner) && bufBanner.length !== bufTanpa.length, `${bufBanner.length} vs ${bufTanpa.length}`);
+  const sAwal = db.settings().menuBanner;
+  const panggil = async (arg) => {
+    const out = [];
+    const m = { chat: '6281@s.whatsapp.net', sender: cfg.owner && cfg.owner[0] ? cfg.owner[0] : '628999000111@s.whatsapp.net', isGroup: false, isOwner: true, pushName: 'Eyan', args: arg ? String(arg).split(' ') : [], arg: arg || '', quoted: null, raw: { key: { id: 'B' }, message: {} }, reply: async (t) => out.push(String(t)), react: async () => ({}) };
+    await reg.get('banner').run({ sock: {}, m, args: m.args, arg: m.arg, db, cfg, registry: reg });
+    return out.join('\n');
+  };
+  const daftarBanner = await panggil('');
+  cek('perintah .banner menampilkan pilihan banner', /BANNER GAMBAR MENU/.test(daftarBanner) && /banners-anime\/karakter\.jpg/.test(daftarBanner), daftarBanner.split('\n')[2]);
+  const gantiBanner = await panggil('4');
+  cek('.banner <nomor> menyimpan pilihan owner', /diganti ke \*/.test(gantiBanner) && !!db.settings().menuBanner, String(db.settings().menuBanner).split('/').pop());
+  const kartuSetelah = await mz.kartuMenu({ nama: 'EYANVERS', total: 1609, kategori: daftarKat, jam: '21:07', prefix: '.' });
+  cek('banner pilihan owner dipakai di kartu', Buffer.isBuffer(kartuSetelah) && kartuSetelah.length > 20000, kartuSetelah.length + ' byte');
+  const bukanOwner = await (async () => {
+    const out = [];
+    const m = { chat: '6281@s.whatsapp.net', sender: '628000000000@s.whatsapp.net', isGroup: false, isOwner: false, pushName: 'Orang', args: ['2'], arg: '2', quoted: null, raw: { key: { id: 'C' }, message: {} }, reply: async (t) => out.push(String(t)) };
+    await reg.get('banner').run({ sock: {}, m, args: m.args, arg: m.arg, db, cfg, registry: reg });
+    return out.join('\n');
+  })();
+  cek('bukan owner tidak bisa mengganti banner', /Khusus owner/i.test(bukanOwner), bukanOwner.slice(0, 40));
+  db.settings().menuBanner = sAwal; db.save();
+  const kartuRusak = await mz.kartuMenu({ nama: 'EYANVERS', total: 1, kategori: daftarKat, banner: '/tmp/tidak-ada.jpg' });
+  cek('banner tidak ditemukan -> kartu tetap ter-render', Buffer.isBuffer(kartuRusak) && kartuRusak.slice(1, 4).toString() === 'PNG', kartuRusak.length + ' byte');
 
   judul('4. .menu GAYA ZIREKU (soket tiruan)');
   db.settings().menuStyle = 'zireku'; db.save();

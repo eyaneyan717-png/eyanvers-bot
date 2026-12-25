@@ -7,8 +7,8 @@
  *   node tools/pratinjau-menu.js [--teks] [--out folder]
  *
  * Hasil default:
- *   preview/menu-poster.png   — gambar yang dikirim bot (.menu)
- *   preview/menu-poster.html  — pratinjau: gambar + caption + poll kategori
+ *   preview/menu-kartu.png    — gambar yang dikirim bot (.menu)
+ *   preview/menu-kartu.html   — pratinjau: gambar + caption + poll kategori
  * ========================================================================== */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -51,7 +51,7 @@ const isi = {
   fs.writeFileSync(path.join(keluar, 'menu-caption.txt'), caption);
 
   const buf = await mz.kartuMenu(isi);
-  fs.writeFileSync(path.join(keluar, 'menu-poster.png'), buf);
+  fs.writeFileSync(path.join(keluar, 'menu-kartu.png'), buf);
 
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const b64 = buf.toString('base64');
@@ -60,9 +60,9 @@ const isi = {
 <title>Menu ${esc(isi.nama)} — pratinjau</title></head>
 <body style="margin:0;background:#08060f;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:#f5f3ff;padding:24px 14px 48px">
 <div style="max-width:1060px;margin:0 auto">
-  <h1 style="font-size:22px;margin:0 0 6px">Pratinjau Menu — poster banner anime</h1>
+  <h1 style="font-size:22px;margin:0 0 6px">Pratinjau Menu — kartu chat + banner anime</h1>
   <p style="color:#9d94bd;font-size:13px;margin:0 0 20px;line-height:1.6">
-    Karakter anime <b>digambar langsung dengan kanvas</b> (bukan foto, bukan AI-image, bukan hasil pencarian gambar).
+    Banner memakai <b>gambar karakter anime asli</b> dari folder <code>assets/</code> (tanpa AI-image, tanpa pencarian gambar).
     Semua ${isi.total} fitur / ${kategori.length} kategori dibaca dari registry, jadi angka tidak pernah basi.
   </p>
   <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
@@ -89,9 +89,9 @@ const isi = {
     </div>
   </div>
 </div></body></html>`;
-  fs.writeFileSync(path.join(keluar, 'menu-poster.html'), html);
+  fs.writeFileSync(path.join(keluar, 'menu-kartu.html'), html);
 
-  const ukuran = require(path.join(ROOT, 'lib/menu-poster.js'));
-  console.log(`kategori: ${kategori.length} | fitur: ${isi.total} | png: ${buf.length} byte | kanvas ${ukuran.W}px lebar`);
-  console.log(`tersimpan: ${path.join(keluar, 'menu-poster.png')} dan .html`);
+  const dim = { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  console.log(`kategori: ${kategori.length} | fitur: ${isi.total} | png: ${buf.length} byte | kanvas ${dim.w}x${dim.h}`);
+  console.log(`tersimpan: ${path.join(keluar, 'menu-kartu.png')} dan .html`);
 })().catch(e => { console.error('pratinjau gagal:', e); process.exit(1); });

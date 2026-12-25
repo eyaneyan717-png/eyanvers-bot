@@ -24,7 +24,7 @@ module.exports = {
         const s = db.settings();
         s.menuStyle = s.menuStyle || 'zireku';
         const daftar = {
-          zireku: 'ZIREKU — poster banner anime + kotak ╭─〔 〕 + poll kategori (DEFAULT)',
+          zireku: 'ZIREKU — kartu chat WA + banner anime + kotak ╭─〔 〕 + poll kategori (DEFAULT)',
           bot: 'GAYA 4 BOT — kartu statistik + teks bernomor + tombol',
           kartu: 'KARTU GAMBAR (profil bot + daftar kategori) + poll',
           live: 'LIVE VIDEO (banner bergerak + teks)',
@@ -36,6 +36,46 @@ module.exports = {
         s.menuStyle = style;
         db.save();
         return m.reply(`Tampilan menu diubah ke *${style.toUpperCase()}*\n_${daftar[style]}_`);
+      }
+    },
+
+    /* ---------- BANNER KARAKTER ANIME UNTUK GAMBAR MENU ---------- */
+    banner: {
+      name: 'banner', desc: '🖼️ Pilih banner gambar menu dari koleksi anime di folder assets', usage: 'banner | banner <nomor>',
+      alias: ['setbanner', 'bannermenu', 'banneranime'],
+      owner: true,
+      async run({ sock, m, args }) {
+        if (!(isOwner(m.sender, cfg) || m.isOwner)) return m.reply('Khusus owner');
+        const fs = require('node:fs');
+        const path = require('node:path');
+        const AKAR = path.join(__dirname, '..');
+        /* kumpulan gambar banner yang benar-benar ada di folder assets —
+           gambar ASLI (bukan hasil AI / pencarian gambar) */
+        const kandidat = [
+          path.join(AKAR, 'assets', 'banners-anime', 'karakter.jpg'),
+          path.join(AKAR, 'assets', 'banners-anime', 'senja-jepang.jpg'),
+          path.join(AKAR, 'assets', 'banners-anime', 'kota-malam.jpg'),
+          path.join(AKAR, 'assets', 'banners-anime', 'sakura.jpg'),
+          path.join(AKAR, 'assets', 'banner', 'menu-utama.jpg'),
+          path.join(AKAR, 'assets', 'avatar-saluran.jpg'),
+          path.join(AKAR, 'assets', 'avatar-saluran2.jpg')
+        ].filter(f => { try { return fs.existsSync(f); } catch (_) { return false; } });
+        const s = db.settings();
+        const sekarang = s.menuBanner || '';
+        const pilih = parseInt(args[0], 10);
+        if (Number.isFinite(pilih)) {
+          if (!kandidat[pilih - 1]) return m.reply(`Nomor ${pilih} tidak ada. Lihat daftar: *${P()}banner*`);
+          s.menuBanner = kandidat[pilih - 1];
+          db.save();
+          return m.reply(`🖼️ Banner menu diganti ke *${path.basename(s.menuBanner)}*\nCek: *${P()}menu*`);
+        }
+        const daftar = kandidat.map((f, i) => {
+          const pakai = f === sekarang ? ' ✅ dipakai' : '';
+          return `${i + 1}. ${path.basename(path.dirname(f))}/${path.basename(f)}${pakai}`;
+        }).join('\n');
+        return m.reply(`🖼️ *BANNER GAMBAR MENU*\n────────────────────\n${daftar}\n\n` +
+          `Sekarang: *${sekarang ? path.basename(sekarang) : 'bawaan (karakter.jpg)'}*\n` +
+          `Ganti: *${P()}banner 2*\n\n_Gambar diambil dari folder assets — tidak ada gambar AI / hasil pencarian._`);
       }
     },
 
