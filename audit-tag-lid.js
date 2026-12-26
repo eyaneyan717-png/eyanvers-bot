@@ -139,6 +139,61 @@ const semuaMentions = (kirim, reply) => {
   }
   cek('tidak ada lagi participants.map(... => x.id) untuk tag', pelanggar.length === 0, pelanggar.slice(0, 5).join(', ') || 'bersih');
 
+  /* ==================================================================
+   * 6. JAWAB CEPAT SOAL MENU (tanpa AI)
+   *
+   * Permintaan pemilik bot: "bot respon langsung ketika di balas chat bot
+   * atau ditag". Untuk pertanyaan tentang fitur/menu, jawabannya diambil dari
+   * lib/pengetahuan.js — TIDAK lewat AI. Audit ini memakai aiLib yang SELALU
+   * GAGAL: kalau jawaban tetap keluar, berarti benar-benar tidak butuh AI.
+   * ================================================================ */
+  console.log('\n== 6. JAWAB CEPAT SOAL MENU (TANPA AI) ==');
+  {
+    const tag = require('./lib/tag-balas');
+    const reg = require('./commands');
+    const BOT = '628999999999@s.whatsapp.net';
+    const aiMati = { chatAI: async () => { throw new Error('AI dimatikan untuk audit'); } };
+    const aiHidup = { chatAI: async () => 'Sapaan dari AI.' };
+
+    const jalankan = async (opsi) => {
+      if (global.__tagJeda) global.__tagJeda = {};
+      tag.hapusRiwayat(opsi.grup === false ? '628777@s.whatsapp.net' : '120363000000000000@g.us');
+      const keluar = [];
+      const sock = {
+        user: { id: BOT },
+        sendMessage: async (ch, isi) => { if (isi && (isi.text || isi.caption)) keluar.push(String(isi.text || isi.caption)); return {}; },
+      };
+      const m = {
+        chat: opsi.grup === false ? '628777@s.whatsapp.net' : '120363000000000000@g.us',
+        sender: '628777777777@s.whatsapp.net', isGroup: opsi.grup !== false, fromMe: false,
+        text: opsi.teks, prefix: false, mentions: opsi.tag ? [BOT] : [],
+        quoted: opsi.kutip ? { sender: BOT, text: 'Pesan bot' } : null,
+        raw: { key: { id: 'AUDIT' } },
+        reply: async (t) => { keluar.push(String(t)); return {}; },
+      };
+      const hasil = await tag.tangani({ sock, m, msg: { key: { id: 'AUDIT' } }, db: null, aiLib: opsi.ai || aiMati, g: null, registry: reg });
+      return { hasil, teks: keluar.join(' ') };
+    };
+
+    const a = await jalankan({ teks: 'fitur islami apa aja', tag: true });
+    cek('di-tag + tanya kategori dijawab walau AI mati', a.hasil === true && /KATEGORI ISLAMI/i.test(a.teks), a.teks.slice(0, 60));
+
+    const b = await jalankan({ teks: 'cara pakai waifu', kutip: true });
+    cek('balas pesan bot + "cara pakai X" dijawab', b.hasil === true && /WAIFU/i.test(b.teks), b.teks.slice(0, 60));
+
+    const c = await jalankan({ teks: 'ada berapa fitur', grup: false });
+    cek('japri tanpa tag/reply tetap dijawab (soal fitur)', c.hasil === true && /Perintah tampil/i.test(c.teks), c.teks.slice(0, 60));
+
+    const d = await jalankan({ teks: 'halo apa kabar', tag: true, ai: aiHidup });
+    cek('sapaan TIDAK dibajak jadi daftar fitur', d.hasil === true && !/FITUR YANG COCOK|KATEGORI/i.test(d.teks), d.teks.slice(0, 60));
+
+    const e = await jalankan({ teks: 'waifu kenapa dihapus', tag: true });
+    cek('ditanya riwayat fitur: keluar catatan aslinya', e.hasil === true && /RIWAYAT FITUR/i.test(e.teks), e.teks.slice(0, 60));
+
+    const f = await jalankan({ teks: 'halo', grup: false });
+    cek('japri cuma "halo" tidak dibalas (bukan pertanyaan fitur)', f.hasil === false, String(f.hasil));
+  }
+
   console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
   process.exit(gagal === 0 ? 0 : 1);
 })().catch((e) => { console.error('FATAL', e && e.stack ? e.stack.slice(0, 600) : e); process.exit(1); });

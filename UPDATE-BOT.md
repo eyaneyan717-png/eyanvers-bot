@@ -4,6 +4,39 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — Bot menjawab sendiri saat di-tag / dibalas (tanpa nunggu perintah)
+
+Pemilik bot: *"tanya menu itu gak berguna — bot respon langsung ketika dibalas
+chat bot atau ditag"*. Jadi tidak perlu lagi mengetik `.tanyamenu`: cukup
+**balas pesan bot** atau **tag bot** lalu tanya biasa.
+
+**Jalur cepat baru di `lib/tag-balas.js`** (dipanggil `index.js` tiap pesan):
+
+| Yang diketik user | Dulu | Sekarang |
+|---|---|---|
+| tag/reply + "fitur islami apa aja" | nunggu AI 5–45 detik | **langsung** dari `lib/pengetahuan.js`, ikon reaksi ⚡ |
+| tag/reply + "cara pakai waifu" | AI nebak-nebak | kartu perintah asli (cara pakai, alias, kategori, kerabat) |
+| tag/reply + "waifu kenapa dihapus" | AI tidak tahu | riwayat aslinya dari `data/fitur-riwayat.js` |
+| japri + "ada berapa fitur" | bot diam (dulu harus `.tanyamenu`) | dijawab langsung |
+| tag + "halo apa kabar" | AI | tetap AI (sapaan tidak dibajak jadi daftar fitur) |
+| AI sedang mati + tanya fitur | hanya salam | jawaban dari data bot tetap keluar |
+
+Detail teknis:
+* Deteksi niat lewat `pengetahuan.jelaskanInten()`: statistik, kategori,
+  cara pakai, riwayat, butuh-key, dan pencarian fitur.
+* Jeda balasan dipecah: **1,2 detik** untuk jawaban data bot, **4 detik** untuk
+  jawaban AI — supaya tidak banjir di grup tapi tetap responsif.
+* Penjagaan sapaan (`halo`, `pagi`, `ping`, `tes`, `p`) supaya tidak dicocokkan
+  ke `.start` lalu dibalas daftar fitur.
+* Kalau ada kandidat perintah, bot tetap mengirim **panel tombol flow**
+  ("LANGSUNG COBA") berisi `.help <perintah>` — tombol flow tidak dihapus.
+* `.tanyamenu` tetap ada sebagai jalur manual/cadangan.
+
+Audit baru (bagian 6 di `audit-tag-lid.js`, memakai AI yang sengaja dimatikan):
+di-tag + tanya kategori ✅, balas pesan bot + "cara pakai" ✅, japri tanya
+jumlah fitur ✅, sapaan tidak dibajak ✅, riwayat fitur ✅, japri "halo" tetap
+diam ✅.
+
 ## 2026-12-10 (koreksi) — Fitur dipulihkan + bot sadar menu
 
 Pemilik bot menegur: *"yang A kenapa dihapus, itu kemarin bisa berfungsi dan

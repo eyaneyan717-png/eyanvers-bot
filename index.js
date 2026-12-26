@@ -1122,6 +1122,7 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
   try {
     const sudah = await require('./lib/tag-balas').tangani({
       sock, m, msg, db, g,
+      registry: registry,            /* supaya bisa jawab soal menu tanpa AI */
       aiLib: require('./lib/ai')
     });
     if (sudah) return;                 // sudah dijawab, jangan lanjut jalur lain
