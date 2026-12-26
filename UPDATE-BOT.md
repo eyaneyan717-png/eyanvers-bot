@@ -4,6 +4,49 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — AIRich (kartu balasan gaya Meta AI)
+
+Permintaan pemilik bot: *"tambahkan airich"*. AIRich adalah format pesan rich
+yang dipakai asisten AI resmi WhatsApp: judul, teks, **tabel**, **blok kode**,
+tip, dan saran tombol dalam satu kartu.
+
+**Kenyataan teknis (dicek dulu, bukan diasumsikan):** library bot
+`@whiskeysockets/baileys` **7.2.2** belum punya tipe protobuf rich response
+(`BotForwardedMessage`/`RichResponseMessage`/`unifiedResponse`). Jadi
+`lib/airich.js` dibuat **3 tingkat otomatis**:
+
+| Tingkat | Kapan dipakai | Bentuk kiriman |
+|---|---|---|
+| **native** | hanya kalau library/fork mendukung rich response | `botForwardedMessage > richResponseMessage` (AIRich asli) |
+| **kartu** | sekarang (default) | `interactiveMessage` nativeFlow: header bot + badan kaya + footer + tombol; tabel & kode diformat monospace |
+| **teks** | kalau `relayMessage` tidak ada / `AIRICH=off` | teks biasa |
+
+Isi kartu **sama di ketiga tingkat**, jadi tidak ada informasi yang hilang.
+Kalau nanti bot dipindah ke fork ber-rich (mis. `@mikuhost/baileys`,
+`arsya-baileys`, `@vanzxy/baileys`), bot **otomatis** naik ke AIRich asli
+tanpa ubah kode — sudah diuji lewat `dukungNative()`.
+
+### Perintah baru: `.airich` (alias `.richcard` `.kartuai` `.aicard`)
+* `.airich` — kartu contoh berisi **data nyata**: total perintah, jumlah
+  kategori, tabel 10 kategori terbesar, blok kode contoh, tip, saran tombol.
+* `.airich <teks>` — teksmu dikirim sebagai kartu rich.
+* `.airich status` — tingkat yang aktif (native/kartu/teks) + alasan.
+* Variabel lingkungan `AIRICH=off` memaksa mode teks.
+
+### Ikut dipakai di kesadaran menu
+Jawaban **"kamu bisa apa aja"** dan **"ada berapa fitur"** sekarang dikirim
+sebagai **kartu AIRich** (tabel kategori + tip + tombol `.menu`), bukan teks
+panjang. Kalau kartu gagal, otomatis kembali ke teks — isi tetap sama.
+
+### Bug yang ketemu saat menulis ini
+`this.tip = []` menimpa method `tip()` di kelas AIRich → semua perintah error
+"kartu.tip is not a function". Diganti `this.tips`.
+
+Audit: `audit-tag-lid.js` bagian 6 bertambah 4 butir (kartu rich untuk jawaban
+kemampuan, pemilihan tingkat sesuai dukungan library, `AIRICH=off`, dan
+`.airich` mengirim tabel nyata) — semua LULUS. Audit lain: duplikat 37/0,
+menu LULUS, `.audit-semua` RUSAK 0 / DIAM 0 / GANTUNG 0 / gagal 0.
+
 ## 2026-12-10 (lanjutan) — Kesadaran menu diperbaiki sampai ke akarnya
 
 Laporan pemilik bot: *"ini bot masih belum ada kesadaran untuk tau menu

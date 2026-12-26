@@ -11,6 +11,7 @@ const modules = [
   require('./populer3'),
   require('./animelive'),
   require('./sadar'),
+  require('./airich'),
   require('./lokal'),
   require('./dokumen'),
   require('./alatgrup'),

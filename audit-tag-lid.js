@@ -163,7 +163,12 @@ const semuaMentions = (kirim, reply) => {
       const sock = {
         user: { id: BOT },
         sendMessage: async (ch, isi) => { if (isi && (isi.text || isi.caption)) keluar.push(String(isi.text || isi.caption)); return {}; },
-        relayMessage: async () => 'ok',
+        /* AIRich/kartu dikirim lewat relayMessage -> teksnya di dalam interactiveMessage */
+        relayMessage: async (jid, msg) => {
+          const im = msg && msg.viewOnceMessage && msg.viewOnceMessage.message && msg.viewOnceMessage.message.interactiveMessage;
+          if (im) keluar.push(String((im.body && im.body.text) || ''));
+          return 'ok';
+        },
       };
       const m = {
         chat: o.japri ? '628777@s.whatsapp.net' : '120363000000000000@g.us',
@@ -227,6 +232,37 @@ const semuaMentions = (kirim, reply) => {
     cek('AI agent membawa katalog fitur nyata', /KATALOG FITUR BOT/.test(sys) && /perintah tampil/.test(sys), sys.length + ' karakter');
     const tb = fs.readFileSync(path.join(__dirname, 'lib/tag-balas.js'), 'utf8');
     cek('AI tag-balas juga membawa katalog', /katalogRingkas/.test(tb), 'ada');
+
+    /* ---- AIRich: kartu rich untuk jawaban kemampuan/statistik ---- */
+    const kartuHasil = await jalankan({ teks: 'kamu bisa apa aja', tag: true });
+    cek('jawaban kemampuan dikirim sebagai kartu rich (AIRich)', /YANG BISA SAYA LAKUKAN/.test(kartuHasil.teks) && /Kategori/.test(kartuHasil.teks), kartuHasil.teks.split('\n')[0]);
+
+    const airichMod = require('./lib/airich');
+    const tingkatHarap = airichMod.dukungNative() ? 'native' : 'kartu';
+    const tingkatNyata = new airichMod.AIRich('uji').tingkat();
+    cek('AIRich memilih tingkat sesuai dukungan library', tingkatNyata === tingkatHarap, 'tingkat=' + tingkatNyata);
+    process.env.AIRICH = 'off';
+    const tingkatMati = new airichMod.AIRich('uji').tingkat();
+    delete process.env.AIRICH;
+    cek('AIRICH=off memaksa mode teks', tingkatMati === 'teks', 'tingkat=' + tingkatMati);
+
+    const cmdRich = reg.get('airich');
+    const keluarRich = [];
+    await cmdRich.run({
+      sock: {
+        user: { id: BOT },
+        relayMessage: async (jid, msg) => {
+          const im = msg && msg.viewOnceMessage && msg.viewOnceMessage.message && msg.viewOnceMessage.message.interactiveMessage;
+          if (im) keluarRich.push(String((im.body && im.body.text) || ''));
+          return 'ok';
+        },
+        sendMessage: async () => ({}),
+      },
+      m: { chat: '120363000000000000@g.us', raw: { key: { id: 'A' } }, reply: async (t) => { keluarRich.push(String(t)); return {}; } },
+      arg: '', args: [], registry: reg, cfg: { prefix: ['.'] },
+    });
+    const teksRich = keluarRich.join(' ');
+    cek('perintah .airich mengirim kartu berisi tabel nyata', /Total \*\d+\* perintah/.test(teksRich) && /Kategori/.test(teksRich), teksRich.split('\n')[0].slice(0, 50));
   }
 
   console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
