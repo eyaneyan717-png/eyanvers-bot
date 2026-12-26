@@ -131,9 +131,10 @@ const adaJenis = (keluar, jenis) => keluar.some((k) => k.jenis === jenis && k.uk
      teks + gambar biasa kalau perangkat tidak mendukung. Dua-duanya diterima. */
   const teksKartu = r.keluar.map((k) => String(k.isi.caption || k.isi.text || k.isi || '')).join('\n');
   const kartu = r.keluar.find((k) => k.jenis === 'image');
-  cek('spotifylive — kartu sampul + daftar bernomor',
-    /(^|\n)\s*\*?1\./.test(teksKartu) && /spotify/i.test(teksKartu),
-    kartu ? `${Math.round(kartu.ukuran / 1024)} KB sampul` : (r.galat ? r.galat.message : 'tidak ada gambar'));
+  /* kartu sekarang AIRich: grid sampul + tabel lagu (bukan teks bernomor) */
+  cek('spotifylive — kartu daftar lagu',
+    /spotify/i.test(teksKartu) && /(Never Gonna|Melukis)/i.test(teksKartu) && /(No|Lagu)/i.test(teksKartu),
+    kartu ? `${Math.round(kartu.ukuran / 1024)} KB sampul` : 'kartu teks + tabel');
 
   r = await jalankan('spotifylive', { args: ['1'] });
   const audio = r.keluar.find((k) => k.jenis === 'audio');

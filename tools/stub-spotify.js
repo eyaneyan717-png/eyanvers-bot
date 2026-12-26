@@ -19,6 +19,10 @@ function lagu(id, nama, artis, { preview = true, detik = 213, album = 'Contoh Al
   };
 }
 
+/* fetch asli disimpan SEKALI saat modul dimuat, supaya pemasangan stub berulang
+   tidak menumpuk (dulu stub kedua membungkus stub pertama → hasil palsu). */
+const FETCH_ASLI = global.fetch;
+
 const jawab = (isi, status = 200, headers = {}) => ({
   ok: status >= 200 && status < 300,
   status,
@@ -38,7 +42,7 @@ function pasang(opsi = {}) {
   process.env.SPOTIFY_SECRET = process.env.SPOTIFY_SECRET || 'uji-client-secret';
   process.env.SPOTIFY_TIER = opsi.tier || 'business';
 
-  const asli = global.fetch;
+  const asli = FETCH_ASLI;
   let panggilanGagal = 0;
 
   global.fetch = async (url, opsiFetch = {}) => {
@@ -73,10 +77,16 @@ function pasang(opsi = {}) {
   return true;
 }
 
+/** kembalikan fetch ke keadaan asli + hapus kunci uji */
+const pulihkan = () => {
+  global.fetch = FETCH_ASLI;
+  resetKunci();
+};
+
 const resetKunci = () => {
   delete process.env.SPOTIFY_ID;
   delete process.env.SPOTIFY_SECRET;
   delete process.env.SPOTIFY_TIER;
 };
 
-module.exports = { pasang, resetKunci, lagu, SAMPUL, PREVIEW };
+module.exports = { pasang, pulihkan, resetKunci, lagu, SAMPUL, PREVIEW, FETCH_ASLI };

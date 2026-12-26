@@ -53,7 +53,7 @@ const muatUlang = (p = './commands/spotifylive') => { delete require.cache[requi
   let cmd = muatUlang();
 
   let teks = await jalankan(cmd, 'melukis senja');
-  cek('kartu daftar lagu', /Spotify/i.test(teks) && /1\./.test(teks) && /Never Gonna Give You Up/.test(teks), teks.split('\n')[0].slice(0, 60));
+  cek('kartu daftar lagu', /Spotify/i.test(teks) && /Never Gonna Give You Up/.test(teks) && /Rick Astley/.test(teks), teks.split('\n')[0].slice(0, 60));
 
   teks = await jalankan(cmd, '1');
   const audio = kirim.find((k) => k.audio);
@@ -65,7 +65,7 @@ const muatUlang = (p = './commands/spotifylive') => { delete require.cache[requi
   stub.pasang({ tier: 'personal', tanpaPreview: true, paksa: true });
   cmd = muatUlang();
   teks = await jalankan(cmd, 'never gonna');
-  cek('tier personal: daftar tetap tampil', /Never Gonna Give You Up/.test(teks));
+  cek('tier personal: daftar tetap tampil', /Never Gonna Give You Up/.test(teks) && /Melukis Senja|Rick Astley/.test(teks));
   teks = await jalankan(cmd, '1');
   const audioPersonal = kirim.find((k) => k.audio);
   /* keputusan pemilik: audio 30 detik tetap dikirim walau Spotify tidak punya
@@ -95,20 +95,19 @@ const muatUlang = (p = './commands/spotifylive') => { delete require.cache[requi
 
   /* ---------------- 6: tanpa kunci ---------------- */
   for (const k of ['./lib/spotify', './commands/spotifylive']) delete require.cache[require.resolve(k)];
-  stub.resetKunci();
-  const fetchAsli = global.fetch;
+  stub.pulihkan();
   global.fetch = async () => { throw new Error('jaringan mati'); };
   cmd = muatUlang();
   teks = await jalankan(cmd, 'lagu uji');
   cek('tanpa Client ID/Secret: instruksi .env, bukan minta secret di chat', /\.env/.test(teks) && !/kirim.*secret/i.test(teks), teks.split('\n')[1] || '');
-  global.fetch = fetchAsli;
+  stub.pulihkan();
 
   /* ---------------- 7: tautan lagu → GET /tracks/{id} ---------------- */
   for (const k of ['./lib/spotify', './commands/spotifylive']) delete require.cache[require.resolve(k)];
   stub.pasang({ tier: 'business', paksa: true });
   cmd = muatUlang();
   teks = await jalankan(cmd, 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT');
-  cek('tautan lagu: detail langsung dari /tracks/{id}', /Never Gonna Give You Up/.test(teks) && /Rick Astley/.test(teks), teks.split('\n')[0].slice(0, 60));
+  cek('tautan lagu: detail langsung dari /tracks/{id}', /Never Gonna Give You Up/.test(teks) && /Rick Astley/.test(teks), teks.replace(/\n/g, ' · ').slice(0, 80));
 
   console.log(`\n${lulus} lulus, ${gagal} gagal`);
   process.exit(gagal ? 1 : 0);

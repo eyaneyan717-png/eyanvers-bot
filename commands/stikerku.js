@@ -18,6 +18,24 @@ const tools = require('../lib/tools');
 const media = require('../lib/jenis-pesan');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
+
+/* ---------------------------------------------------------------------------
+ * REAKSI PAKAI STIKER — cek dukungan protokol LIBRARY yang dipakai sekarang.
+ *
+ * WhatsApp memang sudah merilis "sticker reaction" (Android beta 2.26.46.5,
+ * Nov 2026, maks 20 stiker per pesan), TAPI:
+ *   ReactionMessage hanya punya field: key, text, groupingKey, senderTimestampMs
+ *   (dicek langsung dari WAProto fork yang terpasang).
+ * Tidak ada field media/stiker di situ, jadi BOT belum bisa mengirim reaksi
+ * berupa stiker. Begitu WhatsApp Web/proto-nya menambah field stiker, fungsi di
+ * bawah akan otomatis mendeteksinya dan `.stikreact` memakai jalur itu.
+ * ------------------------------------------------------------------------- */
+function dukungReaksiStiker() {
+  try {
+    const wa = require('../lib/wa');
+    return wa.dukunganReaksiStiker().ada;
+  } catch (_) { return false; }
+}
 const MAKS = 50;
 const AKAR = path.join(cfg.paths.root, 'data', 'stikerku');
 
@@ -197,6 +215,21 @@ module.exports = {
           reaksiTerpasang = true;
         } catch (_) {
           try { await m.react(amanEmoji); reaksiTerpasang = true; } catch (_) {}
+        }
+
+        /* Kalau protokol sudah mendukung reaksi stiker, pakai itu; kalau belum
+           (keadaan sekarang), stiker dikirim sebagai balasan + reaksi emoji. */
+        if (dukungReaksiStiker()) {
+          try {
+            await sock.sendMessage(m.chat, {
+              react: {
+                text: '',
+                key: target,
+                sticker: fs.readFileSync(f),
+              },
+            });
+            return;
+          } catch (_) { /* jatuh ke cara balasan di bawah */ }
         }
 
         /* stiker dikirim sebagai BALASAN ke pesan yang dibalas pengguna */

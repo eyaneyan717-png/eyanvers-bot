@@ -1827,6 +1827,24 @@ Platform / library yang mendukung `richResponseMessage` penuh — tidak bisa dib
 hanya dengan pesan Baileys. Yang dikirim bot sekarang adalah versi terdekat:
 kartu kaya (AIRich) + audio + lirik + tombol kendali.
 
+## Lanjutan 28 — ganti library ke fork terbaru + Meta AI lengkap
+
+- `package.json`: `@whiskeysockets/baileys` sekarang **alias npm ke kage-baileys
+  26.12.86** (kode tidak diubah sama sekali, banner fork dimatikan via
+  `KAGE_SILENT=1`). Node minimal 20.
+- `lib/wa.js`: tambah `dukunganReaksiStiker()` — uji encode→decode untuk melihat
+  apakah `ReactionMessage` sudah menerima field stiker.
+- `lib/wa-rich.js`: tambah submessage **GRID_IMAGE** (banyak gambar) dan
+  **LATEX**; `lib/airich.js` dapat `.grid()` dan `.latex()`.
+- `commands/spotifylive.js`: kartu pencarian sekarang **grid sampul + tabel**
+  (No/Lagu/Artis/Durasi), bukan teks berbaris.
+- `lib/airich.js`: lebar kolom tabel diperlebar (14 → 26–34 huruf) supaya judul
+  lagu tidak terpotong "Never Gonna G…".
+- Alat uji: `tools/uji-library.js` (matriks kemampuan) dan `tools/uji-airich.js`
+  (8/8 lulus).
+- Reaksi stiker: protobuf BELUM punya field stiker → bot belum bisa; penggantinya
+  `.stikreact` (stiker sebagai balasan + reaksi emoji). Rincian di `LIBRARY.md`.
+
 ## Lanjutan 27 — bersih-bersih workspace & audit duplikat menu
 
 - Workspace: `data/backup` (7 MB berisi 60+ snapshot db hasil uji), `tmp/*`,

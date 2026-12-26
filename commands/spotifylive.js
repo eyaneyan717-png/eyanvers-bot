@@ -93,7 +93,13 @@ function pesanGalat(e) {
 function kartuDaftar(kueri, daftar) {
   const kartu = new AIRich('🎧 Cari & Dengarkan Lagu')
     .text(`Hasil untuk *${kueri}*`)
-    .text(barisLagu(daftar))
+    /* sampul semua hasil sebagai GRID (kartu Meta AI bisa banyak gambar
+       sekaligus) + tabel rapi, bukan cuma teks berbaris */
+    .grid(daftar.map((s) => s.sampul).filter(Boolean))
+    .table([
+      ['No', 'Lagu', 'Artis', 'Durasi'],
+      ...daftar.map((s, i) => [String(i + 1), s.judul.slice(0, 34), s.artis.slice(0, 22), s.menit || '-']),
+    ])
     .tip('Balas nomornya, atau tekan tombol di bawah.');
   daftar.slice(0, 5).forEach((s, i) => {
     kartu.aksi(`${P()}spotifylive ${i + 1}`, `${i + 1}. ${s.judul} — ${s.artis}`);
@@ -247,7 +253,7 @@ module.exports = {
         const sampul = await ambilGambar(daftar.find((s) => s.sampul)?.sampul);
 
         /* satu tautan = langsung detail lagunya */
-        if (daftar.length === 1 && /open\\.spotify\\.com|spotify:track/i.test(kueri)) {
+        if (daftar.length === 1 && /open\.spotify\.com|spotify:track/i.test(kueri)) {
           return kirimKartu(sock, m, kartuLagu(daftar[0]), sampul,
             `🎧 *${daftar[0].judul}* — ${daftar[0].artis}${daftar[0].link ? `\n${daftar[0].link}` : ''}`);
         }

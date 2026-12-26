@@ -12,12 +12,12 @@
     "hosting": "node web/server.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.0.0"
   },
   "dependencies": {
     "@imgly/background-removal-node": "^1.4.5",
     "@napi-rs/canvas": "^1.2.1",
-    "@whiskeysockets/baileys": "^7.2.2",
+    "@whiskeysockets/baileys": "npm:kage-baileys@26.12.86",
     "dotenv": "^16.4.5",
     "ffmpeg-static": "^5.2.0",
     "jsqr": "^1.4.0",

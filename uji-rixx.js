@@ -41,7 +41,7 @@ function buatCtx(sender = '628111@s.whatsapp.net', chat = 'uji@g.us') {
     /* kartu sekarang AIRich: terima bentuk kartu rich, teks, atau gambar */
     const teks = keluar.map((k) => k.caption || k.t || '').join('\n');
     const kartu = keluar.find((k) => k.jenis === 'gambar');
-    cek(/spotify/i.test(teks) && /(^|\n)\s*\*?1\./.test(teks), 'spotifylive cari lagu', kartu ? 'kartu album + daftar bernomor' : 'kartu teks + daftar bernomor');
+    cek(/spotify/i.test(teks) && /(Never Gonna|Melukis)/i.test(teks), 'spotifylive cari lagu', kartu ? 'kartu album + daftar lagu' : 'kartu teks + tabel lagu');
 
     const { m: m2, sock: s2, keluar: k2 } = buatCtx();
     await r.get('spotifylive').run({ sock: s2, m: m2, args: ['1'], arg: '1', cfg });
