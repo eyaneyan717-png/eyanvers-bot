@@ -279,6 +279,20 @@ muat();
 /* ---------- server ---------- */
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
+
+  /* ---- HTML MINI: halaman yang dibuat bot (tombol open_webview) ----
+     Publik (tanpa Basic Auth) karena dibuka dari WhatsApp pengguna.
+     Isinya dibuat bot sendiri dari data internal, token acak 16 hex,
+     dan hanya hidup 2 jam — jadi tidak membuka data dashboard. */
+  if ((req.method === 'GET' || req.method === 'HEAD') && u.pathname.startsWith('/mini/')) {
+    const token = u.pathname.slice('/mini/'.length);
+    let html = null;
+    try { html = require('../lib/htmlmini').sajikan(token); } catch (_) { html = null; }
+    const badan = html || '<!doctype html><meta charset="utf-8"><p style="font-family:system-ui;padding:16px">Halaman mini tidak ditemukan atau sudah kedaluwarsa. Minta lagi dari bot.</p>';
+    res.writeHead(html ? 200 : 410, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(badan), 'Cache-Control': 'no-store' });
+    return req.method === 'HEAD' ? res.end() : res.end(badan);
+  }
+
   if (!bertoken(req)) {
     res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="EYANVERS"' });
     return res.end('Akses ditolak — isi username/password dashboard.');

@@ -12,6 +12,7 @@ const modules = [
   require('./animelive'),
   require('./sadar'),
   require('./airich'),
+  require('./htmlmini'),
   require('./lokal'),
   require('./dokumen'),
   require('./alatgrup'),

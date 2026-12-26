@@ -149,6 +149,110 @@ async function jalankanMenu(arg) {
   cek('desc sticker: brat 18 gaya', /brat 18 gaya/.test(kodeMenu), (kodeMenu.match(/brat \d+ gaya/) || [''])[0]);
 
 
+
+  /* ==================================================================
+   * 11. MENU SEBAGAI KARTU RICH (AIRich) & HTML MINI
+   *
+   * Permintaan pemilik bot: "tambahkan airich" lalu "tambahkan html mini".
+   * Keduanya menampilkan data menu yang SAMA, jadi ikut diaudit di sini:
+   *   - AIRich: kartu berisi tabel kategori nyata (bukan angka karangan)
+   *   - HTML mini: halaman self-contained, token acak, kedaluwarsa, dan
+   *     tombol open_webview hanya muncul kalau PUBLIC_URL diisi
+   * ================================================================ */
+  console.log('\n== 11. KARTU RICH (AIRich) & HTML MINI ==');
+  {
+    const fs = require('fs');
+    const path = require('path');
+    const mini = require('./lib/htmlmini');
+    const { AIRich } = require('./lib/airich');
+    const pen = require('./lib/pengetahuan');
+    const jml = pen.statistik(reg).total;
+
+    process.env.MINI_SERVER = 'off';
+    const simpanUrl = process.env.PUBLIC_URL;
+    delete process.env.PUBLIC_URL;
+
+    /* --- AIRich: kartu menu dari perintah .airich --- */
+    const relayRich = [];
+    const cmdRich = reg.get('airich');
+    await cmdRich.run({
+      sock: {
+        user: { id: '628999999999@s.whatsapp.net' },
+        relayMessage: async (jid, msg) => { relayRich.push(msg); return 'ok'; },
+        sendMessage: async () => ({}),
+      },
+      m: { chat: '120363000000000000@g.us', raw: { key: { id: 'AUDIT' } }, reply: async () => ({}) },
+      arg: '', args: [], registry: reg, cfg,
+    });
+    const bodyRich = relayRich[0] && relayRich[0].viewOnceMessage.message.interactiveMessage.body.text || '';
+    cek('.airich mengirim kartu berisi total perintah nyata', new RegExp('Total \\*' + jml + '\\*').test(bodyRich), bodyRich.split('\n')[0].slice(0, 40));
+    cek('.airich memuat tabel kategori', /Kategori/.test(bodyRich) && /tools|utama|game/.test(bodyRich));
+
+    /* --- HTML mini: halaman menu --- */
+    const htmlMenu = mini.buatHtml({
+      judul: 'Menu Uji',
+      blok: [
+        { tipe: 'tabel', judul: 'Kategori', baris: [['Kategori', 'Jumlah'], ...pen.statistik(reg).kategori.slice(0, 5)] },
+        { tipe: 'teks', judul: 'X', isi: 'halo <b> & "kutip"' },
+      ],
+    });
+    cek('HTML mini punya viewport mobile', /name="viewport"/.test(htmlMenu));
+    cek('HTML mini tanpa sumber eksternal', !/<link[^>]+href="https?:/i.test(htmlMenu) && !/<script[^>]+src=/i.test(htmlMenu));
+    cek('HTML mini meng-escape teks user', htmlMenu.includes('&lt;b&gt;') && htmlMenu.includes('&quot;'));
+
+    const token = mini.simpan(htmlMenu);
+    cek('token halaman 16 hex', /^[a-f0-9]{16}$/.test(token), token);
+    cek('halaman bisa disajikan', (mini.sajikan(token) || '').includes('Menu Uji'));
+    cek('token ngawur / traversal ditolak', mini.sajikan('../../etc/passwd') === null && mini.sajikan('0123456789abcdef') === null);
+
+    /* kedaluwarsa: mundurkan mtime file 3 jam */
+    try {
+      const p2 = path.join(mini.DIR, token + '.html');
+      const tua = new Date(Date.now() - (mini.TTL_MS + 3600000));
+      fs.utimesSync(p2, tua, tua);
+    } catch (_) {}
+    cek('halaman kedaluwarsa tidak dilayani', mini.sajikan(token) === null);
+
+    /* --- kirim tanpa PUBLIC_URL: jelaskan cara set --- */
+    const cmdMini = reg.get('htmlmini');
+    const keluarTeks = [];
+    await cmdMini.run({
+      sock: { user: { id: '628999999999@s.whatsapp.net' }, sendMessage: async (ch, i) => { if (i.text) keluarTeks.push(i.text); }, relayMessage: async () => 'ok' },
+      m: { chat: '120363000000000000@g.us', raw: { key: { id: 'AUDIT' } }, reply: async (t) => { keluarTeks.push(String(t)); } },
+      args: [], arg: '', registry: reg, cfg,
+    });
+    cek('tanpa PUBLIC_URL bot memberi instruksi', /PUBLIC_URL/.test(keluarTeks.join(' ')));
+
+    /* --- kirim dengan PUBLIC_URL: tombol open_webview --- */
+    process.env.PUBLIC_URL = 'https://bot.contoh.app';
+    const relayMini = [];
+    await cmdMini.run({
+      sock: {
+        user: { id: '628999999999@s.whatsapp.net' },
+        relayMessage: async (jid, msg, opt) => { relayMini.push({ msg, opt }); return 'ok'; },
+        sendMessage: async () => ({}),
+      },
+      m: { chat: '120363000000000000@g.us', raw: { key: { id: 'AUDIT' } }, reply: async () => ({}) },
+      args: [], arg: '', registry: reg, cfg,
+    });
+    const im = relayMini[0] && relayMini[0].msg.viewOnceMessage.message.interactiveMessage;
+    const tombolWeb = (im && im.nativeFlowMessage.buttons || []).find((b) => b.name === 'open_webview');
+    cek('.htmlmini mengirim tombol open_webview', !!tombolWeb);
+    let link = null;
+    try { link = JSON.parse(tombolWeb.buttonParamsJson).link; } catch (_) {}
+    cek('URL tombol menunjuk /mini/<token>', !!link && /^https:\/\/bot\.contoh\.app\/mini\/[a-f0-9]{16}$/.test(link.url), link && link.url);
+    cek('in_app_webview aktif', !!link && link.in_app_webview === true);
+
+    /* --- route /mini/ di web server dipasang SEBELUM Basic Auth --- */
+    const srv = fs.readFileSync(path.join(__dirname, 'web/server.js'), 'utf8');
+    const posMini = srv.indexOf("u.pathname.startsWith('/mini/')");
+    const posAuth = srv.indexOf('if (!bertoken(req))');
+    cek('route /mini/ publik (sebelum Basic Auth)', posMini > 0 && posAuth > 0 && posMini < posAuth, 'mini@' + posMini + ' auth@' + posAuth);
+
+    if (simpanUrl === undefined) delete process.env.PUBLIC_URL; else process.env.PUBLIC_URL = simpanUrl;
+    process.env.MINI_SERVER = 'off';
+  }
+
   console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));
   process.exit(gagal === 0 ? 0 : 1);
 })();

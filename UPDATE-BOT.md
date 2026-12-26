@@ -4,6 +4,54 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — HTML Mini (mini web app di dalam WhatsApp)
+
+Permintaan pemilik bot: *"tambahkan html mini"*. Sekarang bot bisa membuat
+halaman HTML kecil dari **data internalnya sendiri** lalu membukanya lewat
+tombol di WhatsApp (`nativeFlow open_webview`, tampil di dalam aplikasi).
+
+### Perintah baru: `.htmlmini` (alias `.miniapp` `.webmini` `.htmlapp`)
+| Perintah | Isi halaman |
+|---|---|
+| `.htmlmini` | Menu: tabel 12 kategori terbesar + 10 contoh perintah + blok "cara pakai cepat" |
+| `.htmlmini fitur stiker` | Hasil pencarian fitur: tabel perintah/kategori/kegunaan + contoh usage |
+| `.htmlmini statistik` | Semua kategori + jumlah perintah + kunci registry |
+| `.htmlmini status` | URL publik, mode aktif, jumlah halaman tersimpan, masa berlaku |
+
+### Cara kerjanya (`lib/htmlmini.js`)
+1. Halaman dibuat **self-contained**: CSS inline, tanpa `<link>`/`<script src>`
+   eksternal, tanpa gambar dari internet — aman dibuka di jaringan apa pun.
+2. Disimpan sebagai `tmp/mini/<token>.html` (token acak **16 hex**, TTL
+   **2 jam**, maksimal 200 halaman, auto-bersih). Ditulis ke disk supaya bisa
+   dilayani dua proses sekaligus.
+3. Pengiriman bertingkat seperti AIRich:
+   * **native** — kalau library mendukung HTML app (`sendHtmlApp`);
+   * **webview** — sekarang: tombol nativeFlow `open_webview`
+     (`link.in_app_webview: true`) ke `PUBLIC_URL/mini/<token>`;
+   * **teks** — kalau `PUBLIC_URL` belum diisi: bot menjelaskan cara mengisinya
+     (halaman tetap dibuat, token dikirim).
+4. `web/server.js` sekarang melayani `GET /mini/<token>` **sebelum Basic Auth**
+   (halaman ini dibuka dari WhatsApp pengguna, bukan dashboard), status 410 bila
+   token kedaluwarsa/tidak dikenal, dan tidak menerima path traversal.
+5. Env baru di `.env.example`: `PUBLIC_URL`, `MINI_PORT` (default 8090),
+   `MINI_SERVER=on|off`, `AIRICH=on|off`.
+
+### Bug yang ketemu saat uji
+Server mini menahan event loop → `audit-semua` **menggantung 28 menit** dan
+tidak pernah selesai. Diperbaiki: `server.unref()` + tidak dijalankan saat
+`AUDIT_MODE=1`.
+
+### Audit (audit-menu bagian 11 — 14 butir, semua LULUS)
+`.airich` mengirim total perintah nyata · tabel kategori · HTML mini punya
+viewport · tanpa sumber eksternal · escape teks user · token 16 hex · halaman
+bisa disajikan · traversal ditolak · halaman kedaluwarsa tidak dilayani ·
+tanpa `PUBLIC_URL` bot memberi instruksi · `.htmlmini` mengirim tombol
+`open_webview` · URL menunjuk `/mini/<token>` · `in_app_webview` aktif ·
+route `/mini/` publik dipasang sebelum Basic Auth.
+
+Contoh keluaran halaman: `docs/contoh-htmlmini.html`.
+Audit lain: duplikat 37/0 · `audit-semua` RUSAK 0 / DIAM 0 / GANTUNG 0 / gagal 0.
+
 ## 2026-12-10 — AIRich (kartu balasan gaya Meta AI)
 
 Permintaan pemilik bot: *"tambahkan airich"*. AIRich adalah format pesan rich
