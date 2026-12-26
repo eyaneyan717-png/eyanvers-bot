@@ -23,10 +23,13 @@ function buatCtx(sender = '628111@s.whatsapp.net', chat = 'uji@g.us') {
   };
   const sock = {
     sendMessage: async (c, isi) => {
-      if (isi.image) keluar.push({ jenis: 'gambar', caption: String(isi.caption || ''), url: isi.image.url, ukuran: (isi.image.length || 0) });
-      else if (isi.audio) keluar.push({ jenis: 'audio', ukuran: isi.audio.length || 0, nama: isi.fileName, isi });
-      else if (isi.sticker) keluar.push({ jenis: 'stiker', ukuran: isi.sticker.length || 0 });
-      else keluar.push({ jenis: 'teks', t: String(isi.text || '') });
+      const { teksDari } = require('./tools/periksa-ui');
+      const isiTeks = teksDari(isi);
+      if (isi.image) keluar.push({ jenis: 'gambar', caption: String(isi.caption || ''), url: isi.image.url, ukuran: (isi.image.length || 0), t: isiTeks });
+      else if (isi.song) keluar.push({ jenis: 'audio', ukuran: isi.song.audio.length || 0, nama: isi.song.title, isi, t: isiTeks });
+      else if (isi.audio) keluar.push({ jenis: 'audio', ukuran: isi.audio.length || 0, nama: isi.fileName, isi, t: isiTeks });
+      else if (isi.sticker) keluar.push({ jenis: 'stiker', ukuran: isi.sticker.length || 0, t: isiTeks });
+      else keluar.push({ jenis: 'teks', t: isiTeks || String(isi.text || '') });
       return {};
     },
   };
@@ -41,12 +44,13 @@ function buatCtx(sender = '628111@s.whatsapp.net', chat = 'uji@g.us') {
     /* kartu sekarang AIRich: terima bentuk kartu rich, teks, atau gambar */
     const teks = keluar.map((k) => k.caption || k.t || '').join('\n');
     const kartu = keluar.find((k) => k.jenis === 'gambar');
-    cek(/spotify/i.test(teks) && /(Never Gonna|Melukis)/i.test(teks), 'spotifylive cari lagu', kartu ? 'kartu album + daftar lagu' : 'kartu teks + tabel lagu');
+    cek(/spotify/i.test(teks) && /(Never Gonna|Melukis)/i.test(teks), 'spotifylive cari lagu', kartu ? 'kartu album + daftar lagu' : 'korsel kartu lagu');
 
     const { m: m2, sock: s2, keluar: k2 } = buatCtx();
     await r.get('spotifylive').run({ sock: s2, m: m2, args: ['1'], arg: '1', cfg });
     const audio = k2.find((k) => k.jenis === 'audio');
-    cek(!!audio && audio.ukuran > 200000 && !!audio.isi.jpegThumbnail, 'spotifylive putar lagu',
+    const thumb = audio && (audio.isi.song ? audio.isi.song.artwork : audio.isi.jpegThumbnail);
+    cek(!!audio && audio.ukuran > 200000 && !!thumb, 'spotifylive putar lagu',
       audio ? Math.round(audio.ukuran / 1024) + ' KB audio + thumbnail sampul' : 'tidak ada audio');
   }
 

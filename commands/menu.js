@@ -885,27 +885,48 @@ module.exports = {
                * Tanpa ini, saluran hanya diketahui orang yang tahu perintahnya.
                * ================================================================== */
               const linkSaluran = (cfg.links && cfg.links.channel || '').trim();
-              const tombolMenu = [{
-                type: 'select',
-                title: '📂 BUKA MENU',
-                sectionTitle: 'Pilih salah satu',
-                rows: daftarKat.map((k, i) => ({
-                  id: idKat(k.cat),
-                  title: `${i + 1}. ${menuBot.EMOJI_KAT[k.cat] || '📁'} ${k.judul}${k.jumlah != null ? ' (' + k.jumlah + ')' : ''}`,
-                  description: `Kategori ${i + 1} dari ${daftarKat.length}`
-                }))
-              }];
-              if (/^https?:\/\//i.test(linkSaluran)) {
-                tombolMenu.push({ type: 'url', text: '📢 BUKA SALURAN', url: linkSaluran });
-              } else {
-                tombolMenu.push({ type: 'reply', text: '📢 PASANG SALURAN', id: `${cfg.prefix[0]}salurkan` });
+              /* DAFTAR KETUK RESMI (listMessage) — dibangun library, tanpa
+                 pembungkus viewOnce, jadi tombol "BUKA MENU" benar-benar tampil
+                 di HP. Sebelumnya memakai panel manual yang dibungkus viewOnce
+                 sehingga di sebagian HP hanya tampil sebagai teks. */
+              const bagian = [];
+              for (let i = 0; i < daftarKat.length; i += 9) {
+                bagian.push({
+                  judul: i === 0 ? 'Pilih kategori' : `Kategori ${i + 1}+`,
+                  baris: daftarKat.slice(i, i + 9).map((k, j) => ({
+                    judul: `${i + j + 1}. ${menuBot.EMOJI_KAT[k.cat] || '📁'} ${k.judul}`.slice(0, 24),
+                    ket: `${k.jumlah} fitur`,
+                    id: idKat(k.cat)
+                  }))
+                });
               }
-              await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
-                text: '👇 Ketuk lalu pilih kategori yang ingin dibuka.' +
-                  (linkSaluran ? `\n\n📢 Saluran resmi: ${linkSaluran}` : ''),
-                footer: `${cfg.botName} • ${unikBot.length} fitur`,
-                buttons: tombolMenu
-              }, m.raw);
+              const waUIMenu = require('../lib/wa-ui');
+              const terkirimDaftar = await waUIMenu.daftar(sock, m.chat, {
+                judul: '📂 BUKA MENU',
+                teks: '👇 Ketuk *BUKA MENU* lalu pilih kategori yang ingin dibuka.' +
+                  (linkSaluran ? `\n\n📢 Saluran resmi: ${linkSaluran}` : `\n\n📢 Belum ada saluran — pasang dengan ${cfg.prefix[0]}salurkan`),
+                tombolDaftar: 'BUKA MENU',
+                bagian,
+                kaki: `${cfg.botName} • ${unikBot.length} fitur`,
+              }, { quoted: m.raw });
+              if (!terkirimDaftar) {
+                /* cadangan: panel manual lama (kalau server menolak listMessage) */
+                const tombolMenu = [{
+                  type: 'select',
+                  title: '📂 BUKA MENU',
+                  sectionTitle: 'Pilih salah satu',
+                  rows: daftarKat.map((k, i) => ({
+                    id: idKat(k.cat),
+                    title: `${i + 1}. ${menuBot.EMOJI_KAT[k.cat] || '📁'} ${k.judul}${k.jumlah != null ? ' (' + k.jumlah + ')' : ''}`,
+                    description: `Kategori ${i + 1} dari ${daftarKat.length}`
+                  }))
+                }];
+                await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
+                  text: '👇 Ketuk lalu pilih kategori yang ingin dibuka.',
+                  footer: `${cfg.botName} • ${unikBot.length} fitur`,
+                  buttons: tombolMenu
+                }, m.raw);
+              }
             } catch (e) { console.warn('[MENU] panel buka menu gagal:', e.message.slice(0, 70)); }
             return;
           }

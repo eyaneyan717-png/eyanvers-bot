@@ -47,9 +47,13 @@ function konteks(nama, opsi = {}) {
   const sock = {
     user: { id: '6280000@s.whatsapp.net' },
     sendMessage: async (chat, isi) => {
-      const jenis = isi.react ? 'reaksi' : Object.keys(isi)[0];
+      const jenis = isi.react ? 'reaksi' : isi.song ? 'audio' : Object.keys(isi)[0];
+      const { teksDari } = require('./tools/periksa-ui');
       if (isi.react) keluar.push({ jenis: 'reaksi', isi: isi.react.text });
-      else keluar.push({ jenis, isi, ukuran: (isi.image || isi.video || isi.audio || isi.sticker || isi.document || Buffer.alloc(0)).length });
+      else keluar.push({
+        jenis, isi, teks: teksDari(isi),
+        ukuran: (isi.image || isi.video || isi.audio || (isi.song && isi.song.audio) || isi.sticker || isi.document || Buffer.alloc(0)).length,
+      });
       return { key: { id: 'y' } };
     },
     groupMetadata: async () => ({ subject: 'Grup Uji', participants: [{ id: '6280000@s.whatsapp.net', admin: 'admin' }] }),
@@ -75,7 +79,7 @@ const registry = require('./commands');
   return { galat: null, keluar };
 }
 
-const teksDari = (keluar) => keluar.filter((k) => k.jenis === 'teks').map((k) => k.isi).join('\n');
+const teksDari = (keluar) => keluar.map((k) => (k.jenis === 'teks' ? k.isi : (k.teks || ''))).filter(Boolean).join('\n');
 const adaJenis = (keluar, jenis) => keluar.some((k) => k.jenis === jenis && k.ukuran > 100);
 
 (async () => {
@@ -129,18 +133,19 @@ const adaJenis = (keluar, jenis) => keluar.some((k) => k.jenis === jenis && k.uk
   r = await jalankan('spotifylive', { args: ['melukis', 'senja'] });
   /* kartu sekarang AIRich: isinya bisa berupa kartu rich (relayMessage) atau
      teks + gambar biasa kalau perangkat tidak mendukung. Dua-duanya diterima. */
-  const teksKartu = r.keluar.map((k) => String(k.isi.caption || k.isi.text || k.isi || '')).join('\n');
+  const teksKartu = r.keluar.map((k) => String(k.teks || k.isi.caption || k.isi.text || k.isi || '')).join('\n');
   const kartu = r.keluar.find((k) => k.jenis === 'image');
   /* kartu sekarang AIRich: grid sampul + tabel lagu (bukan teks bernomor) */
   cek('spotifylive — kartu daftar lagu',
-    /spotify/i.test(teksKartu) && /(Never Gonna|Melukis)/i.test(teksKartu) && /(No|Lagu)/i.test(teksKartu),
+    /spotify/i.test(teksKartu) && /Never Gonna Give You Up/i.test(teksKartu) && /Rick Astley/i.test(teksKartu),
     kartu ? `${Math.round(kartu.ukuran / 1024)} KB sampul` : 'kartu teks + tabel');
 
   r = await jalankan('spotifylive', { args: ['1'] });
   const audio = r.keluar.find((k) => k.jenis === 'audio');
+  const thumbLagu = audio && (audio.isi.song ? audio.isi.song.artwork : audio.isi.jpegThumbnail);
   cek('spotifylive — audio 30 dtk + thumbnail',
-    !!(audio && audio.ukuran > 200000 && audio.isi.jpegThumbnail && audio.isi.jpegThumbnail.length > 1000),
-    audio ? `${Math.round(audio.ukuran / 1024)} KB audio, thumb ${Math.round((audio.isi.jpegThumbnail || Buffer.alloc(0)).length / 1024)} KB` : (r.galat ? r.galat.message : 'tidak ada audio'));
+    !!(audio && audio.ukuran > 200000 && thumbLagu && thumbLagu.length > 1000),
+    audio ? `${Math.round(audio.ukuran / 1024)} KB audio, thumb ${Math.round((thumbLagu || Buffer.alloc(0)).length / 1024)} KB` : (r.galat ? r.galat.message : 'tidak ada audio'));
 
   /* ----------------------------- bersih-bersih --------------------------- */
   try { fs.rmSync(path.join(cfg.paths.root, 'data', 'stikerku'), { recursive: true, force: true }); } catch (_) {}

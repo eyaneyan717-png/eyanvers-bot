@@ -100,6 +100,7 @@ const modules = [
   require('./medkit'),
   require('./carifitur'),
   require('./uikit'),
+  require('./wa-baru'),
   require('./lainkit'),
   require('./batchlain'),
   require('./batchlain2'),

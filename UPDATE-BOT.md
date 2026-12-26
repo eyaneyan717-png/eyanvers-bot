@@ -1881,3 +1881,23 @@ kartu kaya (AIRich) + audio + lirik + tombol kendali.
 5. `commands/spotifylive.js` → korsel kartu lagu; `commands/stikerku.js` → korsel kartu stiker.
 6. Uji baru `tools/uji-ui-fitur.js`: 12 lulus, 0 gagal.
 7. Dokumen `PESAN-INTERAKTIF.md`: tabel format → menu pemakainya.
+
+---
+
+## Lanjutan 30 — pakai API tingkat tinggi library (akar "menu tidak berubah")
+
+1. **Diagnosis**: `lib/wa-ui.js` versi lama merakit protobuf sendiri + `viewOnceMessage`
+   + tanpa node `<biz>` → korsel tidak tampil, tombol jadi teks. Library punya API resmi
+   (`nativeFlow`, `sections`, `cards`, `song`, `album`) yang mengurus semuanya.
+2. `lib/wa-ui.js` **ditulis ulang** memakai API itu lewat `sock.sendMessage`, dengan
+   rantai cadangan: nativeFlow → buttons → daftar → teks.
+3. `commands/spotifylive.js`: hasil pencarian = **korsel** (caption kini memuat judul +
+   artis); memutar lagu = **pesan `song`** (audio + sampul besar + judul + tautan).
+4. `commands/menu.js`: panel BUKA MENU memakai `listMessage` resmi (bukan viewOnce),
+   cadangan panel lama dipertahankan.
+5. `commands/uikit.js`: contoh korsel memakai gambar nyata + perintah baru `.ujipesan`.
+6. Perintah baru `commands/wa-baru.js`: `ujipesan`, `album`, `statusgrup`, `bisnis`.
+7. Uji baru: `tools/periksa-ui.js`, `tools/uji-library-ui.js` (14/14) — memeriksa protobuf
+   hasil library, bukan sekadar "tidak error". Uji lama disesuaikan ke bentuk baru.
+8. Soal centang biru: read receipt bisa (`.ceklisbiru`), badge verifikasi profil mustahil
+   dipasang library — dijelaskan di `PESAN-INTERAKTIF.md`.

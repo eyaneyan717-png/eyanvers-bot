@@ -94,16 +94,23 @@ module.exports = {
           kaki: 'Ketik juga bisa: contoh .uno',
         }, { quoted: m.raw });
 
-        /* 3. korsel */
-        await waUI.korsel(sock, m.chat, {
-          teks: '🎠 *Korsel* — kartu bisa digeser, tiap kartu punya tombol sendiri.',
-          kartu: [
-            { judul: 'Kartu 1', teks: 'Contoh isi kartu pertama', tombol: { teks: 'Pilih', id: `${P()}uikit` } },
-            { judul: 'Kartu 2', teks: 'Contoh isi kartu kedua', tombol: { teks: 'Pilih', id: `${P()}uikit` } },
-            { judul: 'Kartu 3', teks: 'Contoh isi kartu ketiga', tombol: { teks: 'Pilih', id: `${P()}uikit` } },
-          ],
-          kaki: '2–10 kartu, tombol harus sejenis',
-        }, { quoted: m.raw });
+        /* 3. korsel — WhatsApp WAJIBI gambar di setiap kartu, jadi dibuatkan
+              gambar polos (bukan poster/kanvas menu) supaya kartunya tampil. */
+        try {
+          const sharp = require('sharp');
+          const warna = ['#25D366', '#128C7E', '#075E54'];
+          const kartu = [];
+          for (let i = 0; i < warna.length; i++) {
+            const gambar = await sharp({ create: { width: 600, height: 400, channels: 3, background: warna[i] } }).jpeg({ quality: 82 }).toBuffer();
+            kartu.push({ judul: `Kartu ${i + 1}`, teks: `Contoh isi kartu ke-${i + 1}`, gambar, tombol: { teks: 'Pilih', id: `${P()}uikit` } });
+          }
+          await waUI.korsel(sock, m.chat, {
+            judul: '🎠 Korsel',
+            teks: '🎠 *Korsel* — kartu bisa digeser, tiap kartu punya tombol sendiri.',
+            kartu,
+            kaki: '2–10 kartu, tombol harus sejenis',
+          }, { quoted: m.raw });
+        } catch (_) { /* tanpa sharp: lewati contoh korsel */ }
 
         /* 4. poll */
         await waUI.poll(sock, m.chat, { judul: '📊 Poll contoh — jam berapa mabar?', pilihan: ['20.00', '21.00', '22.00'] }, { quoted: m.raw });

@@ -194,14 +194,18 @@ module.exports = {
               if (r.ok) audio = Buffer.from(await r.arrayBuffer());
             } catch (_) {}
             if (audio && audio.length) {
-              const thumb = await kecilkan(sampul, 320);
+              const thumb = await kecilkan(sampul, 640);
+              /* PESAN LAGU (song) — fitur library yang belum dipakai bot:
+                 satu bubble = pemutar audio + sampul besar + judul + artis +
+                 tautan Spotify. Cadangan otomatis: audio biasa. */
               try {
-                await sock.sendMessage(m.chat, {
+                await waUI.lagu(sock, m.chat, {
                   audio,
-                  mimetype: /\\.mp3(\\?|$)/i.test(lagu.preview) ? 'audio/mpeg' : 'audio/mp4',
-                  ptt: false,
-                  fileName: `${lagu.judul} - ${lagu.artis}.mp3`,
-                  ...(thumb ? { jpegThumbnail: thumb } : {}),
+                  sampul: thumb || undefined,
+                  judulLagu: lagu.judul,
+                  artis: lagu.artis,
+                  url: lagu.link || undefined,
+                  mimetype: /\.mp3(\?|$)/i.test(sumberPreview) ? 'audio/mpeg' : 'audio/mp4',
                 }, { quoted: m.raw });
                 /* lirik: bagian yang bikin "now playing" terasa hidup seperti referensi */
                 let barisLirik = [];
@@ -264,7 +268,9 @@ module.exports = {
         try {
           const daftarKartu = await Promise.all(daftar.slice(0, 8).map(async (s, i) => ({
             judul: s.judul.slice(0, 60),
-            teks: `${s.artis}${s.menit ? ' · ' + s.menit : ''}`,
+            /* caption kartu = judul + artis, karena kartu WhatsApp hanya
+               menampilkan caption (judul kartu tidak dirender) */
+            teks: `🎵 ${s.judul} — ${s.artis}${s.menit ? ' · ' + s.menit : ''}`,
             gambar: await ambilGambar(s.sampul),
             tombol: { teks: 'Putar', id: `${P()}spotifylive ${i + 1}` },
           })));

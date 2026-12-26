@@ -1,65 +1,75 @@
-# PESAN INTERAKTIF — DI MANA DIPAKAI
+# PESAN INTERAKTIF — CARA PAKAI & BUKTI UJI
 
-Dokumen ini menjawab satu hal: **format pesan interaktif apa yang sekarang benar-benar
-dipakai di menu/fitur mana**, dan apa yang tetap punya cadangan teks.
-
-Library: `@whiskeysockets/baileys` = `kage-baileys@26.12.86` (alias npm).
-Helper: `lib/wa-ui.js` → `tombol()`, `daftar()`, `korsel()`, `poll()`, `kemampuan()`, `ringkas()`.
-Uji cepat: `node tools/uji-ui.js` dan `node tools/uji-ui-fitur.js`.
+Library: `@whiskeysockets/baileys` → **kage-baileys 26.12.86** (alias npm).
+Helper: `lib/wa-ui.js`. Uji: `node tools/uji-library-ui.js` (14/14), `node tools/uji-ui.js` (9/9),
+`node tools/uji-ui-fitur.js` (12/12).
 
 ---
 
-## 1. Tabel pemakaian
+## 1. Kenapa versi sebelumnya "tidak berubah"
 
-| Format WhatsApp | Dipakai di | Isi | Cadangan kalau HP tidak mendukung |
-|---|---|---|---|
-| **Tombol balas cepat** (`quick_reply`) | `.menu <kategori>`, `.infofitur`, `.owner`, `.uikit` | 3 tombol: buka kategori/kategori lain, jalankan perintah, cari mirip, donasi | teks perintah ditulis di badan pesan |
-| **Tombol tautan** (`cta_url`) | `.owner` (saluran resmi), `.uikit` | membuka link channel tanpa menyalin URL | link ditulis sebagai teks |
-| **Tombol telepon** (`cta_call`) | `.owner` | “📞 Telepon Owner” → langsung menelepon `cfg.ownerNumber` | nomor tampil di caption + vCard |
-| **Daftar ketuk** (`single_select`) | `.menu` (panel “📂 BUKA MENU”, 22 kategori), `.fiturkategori`, `.carifitur`, `.uikit` | maks 10 baris/pesan; baris = perintah yang bisa diketuk langsung | daftar bernomor sebagai teks |
-| **Korsel** (`carouselMessage`) | `.spotifylive` (kartu lagu), `.stikku` (kartu stiker) | 2–10 kartu bergambar, tiap kartu 1 tombol “Putar”/“Kirim” | kartu AIRich `.grid()`/`.table()` atau daftar teks |
-| **Poll** | `.uikit`, game (`lib/panel`) | contoh pilihan; **tidak** dipakai untuk tampilan menu (permintaan owner) | pilihan bernomor |
+Versi pertama merakit protobuf sendiri (`generateWAMessageFromContent` + `relayMessage`,
+dibungkus `viewOnceMessage`, tanpa node `<biz>`). Akibatnya di HP:
+korsel tidak muncul, tombol kadang hanya jadi teks, dan pesan terasa sama saja.
 
-## 2. Fungsi tiap helper di `lib/wa-ui.js`
+Library sebenarnya sudah punya **API tingkat tinggi** yang mengurus header media,
+`messageVersion`, node `<biz>`, dan unggahan media. Sekarang `lib/wa-ui.js` memakai itu
+semua lewat `sock.sendMessage()`, dan setiap fungsi punya rantai cadangan.
 
-- `kemampuan({paksa})` — cek protobuf/library mendukung tombol, daftar, korsel, poll. Hasil di-cache.
-- `ringkas()` — baris teks status kemampuan (dipakai `.uikit status`).
-- `tombol(sock, jid, {judul, teks, kaki, gambar, tombol[]})` — maks 3 tombol; tiap tombol
-  `{teks, id}` / `{teks, url}` / `{teks, telepon}`. `gambar` jadi header kartu.
-- `daftar(sock, jid, {judul, teks, kaki, tombolDaftar, bagian[]})` — satu `single_select`,
-  maks 10 baris per bagian, judul baris ≤24 karakter, keterangan ≤72.
-- `korsel(sock, jid, {judul, teks, kaki, kartu[]})` — 2–10 kartu; kalau hanya 1 kartu
-  otomatis jatuh ke `tombol()`.
-- `poll(sock, jid, {judul, pilihan[], pilihBanyak})` — maks 12 pilihan.
-- `siapkanMedia(sock, buffer)` — unggah gambar untuk header kartu/korsel; kalau server
-  tidak punya `waUploadToServer`, kartu dikirim **tanpa** gambar (bukan error).
+## 2. Format yang dipakai (dan kuncinya)
 
-## 3. Batas WhatsApp yang dipatuhi
+| Format | Kunci isi pesan | Dipakai di |
+|---|---|---|
+| Tombol (balas / tautan / telepon) | `nativeFlow: [{text,id}] · [{text,url}] · [{text,call}]` | `.menu <kategori>`, `.infofitur`, `.owner`, `.uikit`, `.ujipesan` |
+| Daftar ketuk | `sections`, `buttonText`, `title` | `.menu` (panel BUKA MENU), `.fiturkategori`, `.carifitur`, `.uikit` |
+| Korsel kartu | `cards: [{image, caption, nativeFlow}]` | `.spotifylive` (kartu lagu), `.stikku` (kartu stiker), `.uikit` |
+| Poll | `poll: {name, values, selectableCount}` | `.uikit`, game — **tidak** di menu |
+| Lagu (song) | `song: {audio, artwork, title, author, url}` | `.spotifylive <nomor>` |
+| Album | `album: [{image}, …]` | `.album`, `.ujipesan` |
+| Status grup | `groupStatus: true` | `.statusgrup` |
+| Profil bisnis | `sock.updateBusinessProfile()` | `.bisnis set/web/email/alamat` |
 
-- Tombol: **maks 3** per pesan, label ≤20 karakter.
-- Daftar: **maks 10 baris** per bagian (kode memotong otomatis, `fiturkategori` memecah
-  jadi beberapa pesan bila kategori lebih dari 9).
-- Korsel: **2–10 kartu**, semua kartu wajib memakai jenis tombol yang sama.
-- Poll: maks 12 pilihan; sengaja tidak dipakai di menu utama.
+Cadangan otomatis: `nativeFlow` → tombol lama (`buttons`) → daftar ketuk → teks.
+Korsel tanpa gambar tidak dikirim (WhatsApp menolaknya) — otomatis jadi daftar/teks.
 
-## 4. Bukti uji
+## 3. Alat bukti di HP sendiri
 
 ```
-node tools/uji-ui.js        → 10 lulus, 0 gagal   (tombol, daftar, korsel, poll, cadangan teks)
-node tools/uji-ui-fitur.js  → 12 lulus, 0 gagal   (spotifylive korsel, stikku korsel,
-                                                   fiturkategori & carifitur daftar,
-                                                   owner cta_call+quick_reply+cta_url,
-                                                   menu utama daftar 22 kategori,
-                                                   uikit korsel+daftar+poll)
-node tools/uji-library.js   → 8 lulus, 0 gagal
-node tools/uji-airich.js    → 8 lulus, 0 gagal
+.ujipesan          kirim tombol + daftar + korsel + poll + album ke chat sendiri
+.ujipesan korsel   hanya korsel
+.ujipesan status   jejak format terakhir (mana yang ditolak server)
 ```
 
-## 5. Yang belum bisa
+Ini jawaban untuk "kenapa masih aneh": kalau ada format yang tidak tampil di HP-mu,
+`.ujipesan status` menunjukkan pada tahap mana pesan gagal.
 
-- **Reaksi stiker**: WhatsApp sudah merilis (Nov 2026), tetapi `ReactionMessage` di
-  library belum punya field stiker → `.stikreact` masih memakai stiker balasan + reaksi emoji.
-- **Kartu korsel bergambar** butuh unggah media (`waUploadToServer`) yang hanya ada di
-  server bot hidup; di uji lokal kartu tampil tanpa gambar.
-- Submessage AIRich tipe 6 (GIF), 7 (peta), 9 (reel/contentItems) belum dipakai karena
-  butuh aset khusus (GIF berlisensi, koordinat peta, item toko).
+## 4. Perintah baru (fitur WhatsApp yang benar-benar ada)
+
+| Perintah | Fungsi |
+|---|---|
+| `.album <url1> <url2> …` | 2–10 foto dalam satu album |
+| `.statusgrup <teks>` | posting status grup (teks atau balas foto) |
+| `.bisnis` | lihat profil bisnis bot |
+| `.bisnis set/web/email/alamat` | ubah profil bisnis (akun WhatsApp Business) |
+| `.ceklisbiru on` | centang biru **pesan dibaca** (read receipt) |
+
+## 5. Soal "centang biru" — jujur
+
+* **Centang biru pesan dibaca** (✓✓ biru): BISA, sudah ada → `.ceklisbiru on` / `.autoread on`.
+* **Lencana terverifikasi di profil** (centang hijau/biru di nama): HANYA diberikan Meta
+  lewat WhatsApp Business API resmi. Tidak ada library — termasuk Baileys/kage —
+  yang bisa memasangnya; sertifikatnya ditandatangani server WhatsApp.
+  Yang bisa didekati: profil bisnis lengkap (`.bisnis`), katalog produk, dan bio profil.
+
+## 6. Batas WhatsApp yang dipatuhi
+
+- Tombol: maks 3 per pesan, label ≤20 karakter.
+- Daftar: maks 10 baris per bagian.
+- Korsel: 2–10 kartu, **setiap kartu wajib bergambar**, semua tombol sejenis.
+- Poll: maks 12 pilihan.
+
+## 7. Masih belum bisa
+
+- **Reaksi stiker**: `ReactionMessage` belum punya field stiker (dicek: encode→decode membuangnya).
+- **Music message** (`music`, gaya WhatsApp status): butuh `songUri` dari host musik Meta.
+- Submessage AIRich tipe 6 (GIF), 7 (peta), 9 (reel) butuh aset khusus.

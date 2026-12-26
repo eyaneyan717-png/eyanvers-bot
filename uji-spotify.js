@@ -31,7 +31,7 @@ function konteks(arg) {
     sendMessage: async (jid, isi) => {
       kirim.push(isi);
       /* kartu AIRich mengirim teks lewat sendMessage({text}) → ikut ditangkap */
-      keluar.push(String(isi.text || isi.caption || (isi.image ? '[gambar]' : JSON.stringify(Object.keys(isi)))));
+      keluar.push(require('./tools/periksa-ui').teksDari(isi) || (isi.image ? '[gambar]' : JSON.stringify(Object.keys(isi))));
       return { key: { id: 'y' } };
     },
   };
@@ -56,7 +56,7 @@ const muatUlang = (p = './commands/spotifylive') => { delete require.cache[requi
   cek('kartu daftar lagu', /Spotify/i.test(teks) && /Never Gonna Give You Up/.test(teks) && /Rick Astley/.test(teks), teks.split('\n')[0].slice(0, 60));
 
   teks = await jalankan(cmd, '1');
-  const audio = kirim.find((k) => k.audio);
+  const audio = kirim.map((k) => (k.song ? { audio: k.song.audio, jpegThumbnail: k.song.artwork } : k.audio ? { audio: k.audio, jpegThumbnail: k.jpegThumbnail } : null)).find(Boolean);
   cek('tier business: audio 30 dtk + thumbnail', !!(audio && audio.jpegThumbnail && audio.audio.length > 100000),
     audio ? `${Math.round(audio.audio.length / 1024)} KB audio, thumb ${Math.round(audio.jpegThumbnail.length / 1024)} KB` : 'tidak ada audio');
 
@@ -67,7 +67,7 @@ const muatUlang = (p = './commands/spotifylive') => { delete require.cache[requi
   teks = await jalankan(cmd, 'never gonna');
   cek('tier personal: daftar tetap tampil', /Never Gonna Give You Up/.test(teks) && /Melukis Senja|Rick Astley/.test(teks));
   teks = await jalankan(cmd, '1');
-  const audioPersonal = kirim.find((k) => k.audio);
+  const audioPersonal = kirim.map((k) => (k.song ? { audio: k.song.audio } : k.audio ? { audio: k.audio } : null)).find(Boolean);
   /* keputusan pemilik: audio 30 detik tetap dikirim walau Spotify tidak punya
      preview → diambil dari katalog pengganti dan diberi catatan jujur. */
   cek('tanpa preview Spotify: audio dari katalog pengganti + catatan',

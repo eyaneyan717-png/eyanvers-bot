@@ -161,7 +161,7 @@ module.exports = {
           if (kartuStiker.length >= 2) {
             const terkirim = await waUI.korsel(sock, m.chat, {
               judul: '📦 Pack Stiker Kamu',
-              teks: `${daftar.length}/${MAKS} stiker · geser kartunya, tekan *Kirim*.`,
+              teks: `📦 *PACK STIKER KAMU* — ${daftar.length}/${MAKS} stiker · geser kartunya, tekan *Kirim*.`,
               kaki: 'Powered by Eyanvers',
               kartu: kartuStiker,
             }, { quoted: m.raw });
