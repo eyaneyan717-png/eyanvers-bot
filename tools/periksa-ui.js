@@ -17,6 +17,9 @@ function rekamSocket() {
   return {
     rekam,
     user: { id: USER },
+    /* socket asli punya pengunggah media; tanpa ini korsel tidak bisa dibentuk
+       di mode uji (bukan karena fiturnya rusak) */
+    waUploadToServer: unggahPalsu,
     async sendMessage(jid, isi) { rekam.push({ jid, isi }); return { key: { id: 'X' + rekam.length } }; },
     async relayMessage(jid, pesan) { rekam.push({ jid, pesan }); return 'R'; },
   };

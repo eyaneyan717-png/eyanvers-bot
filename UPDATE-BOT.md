@@ -2184,3 +2184,51 @@ panggilan layar — semua bukan tipe pesan, jadi di luar jangkauan bot.
   (tanpa `node_modules`).
 
 **Uji:** `tools/uji-interaktif-2027.js` — 11/11.
+
+## Lanjutan 41 — katalog 2026→2027 bisa dibuka dari chat
+
+**`lib/fitur-wa.js`** (baru) — katalog **55 fitur** WhatsApp 2026 & 2027:
+`{id, nama, tahun, bidang, status, perintah, catatan}` + `cari()`, `ringkas()`,
+`ikonStatus()`. Status jujur: **siap 14 · sebagian 13 · tidak 28**
+(2026 = 47 entri, 2027 = 8 entri). Diuji: `id` unik, tiap entri punya catatan
+teknis, entri `siap` wajib punya perintah, entri `tidak` tidak menjanjikan
+perintah.
+
+**`commands/fiturwa.js`** (baru) — `.fiturwa` (ringkasan + 3 tombol),
+`.fiturwa 2027`, `.fiturwa siap|sebagian|tidak`, `.fiturwa <kata>`,
+`.fiturwa <id>` (detail + alasan teknis + alternatif).
+
+**`commands/wa-baru.js`** (baru) — tiga fitur yang tadinya cuma "tercatat":
+
+- `.kuitansi <judul> | <item> | <harga> | [jumlah]` → kartu rincian tagihan
+  (`viewOnceMessage > interactiveMessage` + nativeFlow `review_and_pay`).
+- `.htmlkartu <judul> | <isi>` → kartu rich HTML
+  (`botForwardedMessage > richResponseMessage`).
+- `.jadwalkan <waktu> <teks>` (+ `list`, `hapus <n>`) → penjadwal milik bot,
+  antrean di db, kirim otomatis tiap 20 detik; parser `10m/2j/20:30/tanggal`.
+
+**Bug yang ketemu & dibetulkan di putaran ini:**
+- Payload library sudah dibungkus `viewOnceMessage`/`botForwardedMessage`.
+  Dulu dibungkus lagi jadi `{interactiveMessage:{viewOnceMessage:…}}` →
+  pesan terkirim **25 byte kosong**. Sekarang ada `rapikan()` yang mengenali
+  pembungkus (`viewOnceMessage`, `viewOnceMessageV2`, `botForwardedMessage`,
+  `interactiveMessage`, `messageContextInfo`, `albumMessage`) → hasil uji
+  **877 byte** & **1120 byte**.
+- `buildRichHtmlPayload(html, label, botJid, quoted, trusted)` — argumen
+  pertama **HTML**, bukan judul. Urutan salah bikin kartu kosong.
+- `body` kartu tagihan dibiarkan kosong → sekarang diisi `item ×jumlah`.
+
+**`commands/ujipesan.js`** (baru) — `.ujipesan` mengirim **5 bentuk pesan
+sekaligus** (tombol, daftar, korsel, poll, album) lalu melaporkan ✅/❌ per
+bentuk. Ini menutup temuan `uji-ui-fitur`: perintah `.ujipesan` selama ini
+dirujuk uji tapi **belum pernah ada** (1 cek merah). Sekalian
+`tools/periksa-ui.js` diberi `waUploadToServer` pengganti — socket tiruan
+sebelumnya tidak punya pengunggah media, jadi korsel selalu gagal di uji
+(bukan karena fiturnya rusak).
+
+**Uji:** `tools/uji-fiturwa.js` — **33/33 lulus**; `uji-ui-fitur` **14/14**
+(dulu 13/1 karena `.ujipesan` hilang); `cek-menu-lengkap` **2351** fitur (katalog, filter, ikon,
+registrasi 4 perintah, encode kuitansi & HTML, parser waktu, `rapikan`).
+
+PANDUAN-BETA.md §11: tabel lengkap 2026 & 2027 + tabel "kenapa ⛔" dengan
+alternatif yang jalan.

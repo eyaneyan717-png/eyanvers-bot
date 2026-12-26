@@ -196,3 +196,144 @@ Batas WhatsApp: **maksimal 3 tombol** per pesan, korsel 2–10 kartu, dan setiap
 kartu korsel **wajib** berfoto.
 
 Belum bisa: Zaps, tema chat 2027 (warna bubble aplikasi), panggilan layar.
+---
+
+## 11. KATALOG LENGKAP 2026 → 2027 (`.fiturwa`, `.kuitansi`, `.htmlkartu`, `.jadwalkan`)
+
+Daftar ini **dibangkitkan dari kode** (`lib/fitur-wa.js`, 55 entri), jadi tidak
+mungkin berbeda dengan yang benar-benar jalan. Di chat, buka dengan:
+
+```
+.fiturwa                 ringkasan + 3 tombol (siap / sebagian / tidak)
+.fiturwa 2027            hanya fitur 2027
+.fiturwa siap            fitur yang benar-benar jalan
+.fiturwa sebagian        jalan, tapi tampilan tergantung versi WhatsApp
+.fiturwa tidak           di luar jangkauan bot + alasannya
+.fiturwa tema            cari kata (tema, stiker, status, panggilan, …)
+.fiturwa reaksistiker    detail satu fitur (id)
+```
+
+### Tiga perintah baru (putaran 41)
+
+```
+.kuitansi Pesanan Stiker | Paket 20 stiker | 15000 | 2
+   → kartu rincian tagihan (interactiveMessage review_and_pay di dalam viewOnceMessage)
+   → rincian saja, bot TIDAK menagih uang; pembayaran tetap di aplikasi/bank
+
+.htmlkartu Judul | kalimat isi
+   → kartu rich HTML (botForwardedMessage > richResponseMessage)
+   → kalau tampil polos, HP penerima belum mendukung rich HTML
+
+.jadwalkan 2j Selamat tahun baru 2027!
+.jadwalkan 20:30 Rapat pagi
+.jadwalkan 2027-01-01 09:00 Selamat tahun baru
+.jadwalkan list            lihat antrean
+.jadwalkan hapus 1         batalkan
+   → penjadwal milik bot (resmi: jadwal dibuat DI APLIKASI), kirim otomatis
+     selama bot hidup; antrean disimpan di db (bertahan setelah restart)
+```
+
+**Kenapa ada tiga status, bukan janji "semua bisa":**
+
+- ✅ **siap** — perintah bot ada, encode-decode pesan sudah diuji.
+- 🟡 **sebagian** — pesan terkirim utuh, tapi hasil di layar bergantung versi
+  WhatsApp penerima, atau sebagian langkah tetap harus di aplikasi.
+- ⛔ **tidak** — bukan soal malas: fiturnya **tidak berbentuk pesan**
+  (antarmuka aplikasi, VoIP, kamera, tema bubble, batas server) atau butuh
+  **kunci rahasia dari server WhatsApp** (`revealKey`, `stickerKey`).
+
+Bidang yang tercatat: pesan, interaktif, grup, status, kamera, tema, tampilan,
+akun, privasi, panggilan.
+
+### Alat bukti di HP — `.ujipesan`
+
+```
+.ujipesan      kirim 5 bentuk sekaligus: tombol, daftar, korsel, poll, album
+.ujipesan 3    satu bentuk saja (1 tombol · 2 daftar · 3 korsel · 4 poll · 5 album)
+```
+
+Bot melaporkan **✅/❌ per bentuk**. Kalau ada yang ❌ atau tampil polos, itu
+batas **versi WhatsApp di HP kamu**, bukan bot mati — dan laporannya menyebut
+bentuk mana persisnya. Batas WhatsApp: tombol maks 3/pesan, korsel 2–10 kartu
+berfoto, album ≥ 2 media.
+
+### Tabel lengkap
+
+### Fitur 2026 — 47 entri
+
+| | Fitur | Bidang | Perintah | Catatan teknis |
+|---|---|---|---|---|
+| ✅ | **Acara + RSVP + pengingat** | grup | `.acara` | eventMessage + reminderOffsetSec |
+| ✅ | **@all mention** | grup | `.tagall` | bot menyebut semua anggota lewat mentions |
+| ✅ | **Deskripsi grup berformat (bold/list/link)** | grup | `.setdesc` | bot mengirim teks berformat ke deskripsi grup |
+| ✅ | **Chat bar baru (aksi cepat)** | interaktif | `.bar` | A2UI widget; fallback tombol nativeFlow |
+| ✅ | **Carousel kartu geser** | interaktif | `.korsel` | carouselMessage, tiap kartu wajib berfoto |
+| ✅ | **Tombol cta_call / cta_copy / send_location** | interaktif | `.tombol` | nativeFlow: quick_reply, cta_url, cta_call, cta_copy, send_location, single_select |
+| ✅ | **Minta lokasi sekali ketuk** | interaktif | `.tombol` | tombol send_location |
+| ✅ | **Reaksi pesan pakai stiker** | pesan | `.reaksistiker` | messageAssociation 11 (STICKER_ANNOTATION) + node <meta sticker_annotation> |
+| ✅ | **Stiker bersuara (sound sticker)** | pesan | `.stikerbunyi` | stickerMessage.audioMessage + seconds/waveform |
+| ✅ | **Stiker bertanda AI** | pesan | `.stikerai` | isAiSticker + accessibilityLabel |
+| ✅ | **Teks sekali lihat (view once)** | pesan | `.sekaliteks` | viewOnceMessage > extendedTextMessage(viewOnce) |
+| ✅ | **Video pendek auto-loop** | pesan | `.videoloop` | videoMessage.gifPlayback |
+| ✅ | **Foto/video kualitas asli** | pesan | `.gambarberkas` | dokumen = byte utuh; opsi asli di editor milik aplikasi (WhatsApp Plus) |
+| ✅ | **Album 2–10 media** | pesan | `.album` | albumMessage + media berurutan |
+| 🟡 | **Poll: batas waktu, sembunyikan pemilih, edit 15 menit** | grup | `.poll` | bot mengirim poll; opsi lanjutan milik aplikasi |
+| 🟡 | **Buat grup dari opsi poll** | grup | `.poll` | bot bisa membaca hasil poll; pembuatan grup tetap manual |
+| 🟡 | **Pengingat ulang tahun kontak** | grup | `.ultah` | bot menyimpan tanggal sendiri di database |
+| 🟡 | **Kartu A2UI / Bloks** | interaktif | `.a2ui` | perlu root([...]); render hanya di klien yang mendukung |
+| 🟡 | **Kartu rincian tagihan (review & pay)** | interaktif | `.kuitansi` | interactiveMessage review_and_pay; pembayaran tetap di app |
+| 🟡 | **Kartu rich HTML** | interaktif | `.htmlkartu` | botForwardedMessage.richResponseMessage (HTML dibatasi klien) |
+| 🟡 | **Kartu musik + lirik** | pesan | `.musik` | musicMessage terkirim; render kartu tergantung versi klien |
+| 🟡 | **Transkrip voice note** | pesan | `.transkrip` | bot bisa mentranskrip voice note lewat alat sendiri bila tersedia |
+| 🟡 | **Reaksi stiker pada status** | status | — | statusStickerInteractionMessage butuh key status + stickerKey dari klien |
+| 🟡 | **Reaksi pada postingan saluran** | status | — | butuh id server postingan saluran |
+| ⛔ | **Badge WhatsApp Plus** | akun | — | milik langganan; tidak bisa dipalsukan (sudah dijelaskan ke owner) |
+| ⛔ | **Banyak passkey + 2FA lebih kuat** | akun | — | pengaturan akun di aplikasi |
+| ⛔ | **Backup awan WhatsApp 2 GB** | akun | — | layanan server WhatsApp |
+| ⛔ | **Laporan aktivitas lewat email** | akun | — | email dari WhatsApp |
+| ⛔ | **Username 6 karakter** | akun | — | dipesan lewat aplikasi |
+| ⛔ | **Batas grup 1.500 anggota** | grup | — | batas server WhatsApp; bot hanya bisa menambah anggota |
+| ⛔ | **Riwayat pesan untuk anggota baru** | grup | — | dijalankan server WhatsApp |
+| ⛔ | **Dual camera (depan + belakang)** | kamera | — | fitur kamera aplikasi |
+| ⛔ | **AI perluas foto ke 9:16** | kamera | — | butuh model Meta AI di aplikasi |
+| ⛔ | **Panggilan dari WhatsApp Web** | panggilan | — | VoIP, bukan pesan |
+| ⛔ | **Tamu tanpa akun di panggilan** | panggilan | — | VoIP + ruang tunggu |
+| ⛔ | **Pesan "buka setelah dijawab"** | pesan | — | buildConditionalRevealMessage butuh encPayload/encIv + revealKey dari server WhatsApp |
+| ⛔ | **Enkripsi pasca-kuantum** | privasi | — | lapisan kripto di library/server; tidak bisa diaktifkan bot |
+| ⛔ | **Scam Alert** | privasi | — | deteksi di aplikasi |
+| ⛔ | **Kontrol orang tua** | privasi | — | pengaturan akun |
+| ⛔ | **Status untuk grup** | status | — | diposting dari aplikasi; tidak ada tipe pesan bot untuk status grup |
+| ⛔ | **Status di saluran + like/reshare** | status | — | khusus admin saluran lewat aplikasi |
+| ⛔ | **Analitik per-postingan saluran** | status | — | layar admin di aplikasi, bukan pesan |
+| ⛔ | **Keyboard emoji/GIF/stiker desain baru** | tampilan | — | antarmuka aplikasi |
+| ⛔ | **Navigation bar mengambang (Android)** | tampilan | — | antarmuka aplikasi |
+| ⛔ | **Liquid Glass (iOS)** | tampilan | — | antarmuka aplikasi |
+| ⛔ | **Kustomisasi tray reaksi** | tampilan | — | pengaturan aplikasi |
+| ⛔ | **Tema chat (kategori & wallpaper)** | tema | — | warna bubble/wallpaper milik aplikasi; bot hanya bisa memberi tema kartu sendiri |
+
+### Fitur 2027 — 8 entri
+
+| | Fitur | Bidang | Perintah | Catatan teknis |
+|---|---|---|---|---|
+| 🟡 | **Tautan panggilan di Google Calendar/Outlook** | panggilan | `.acara` | bot bisa mengirim acara; tautan panggilan dibuat aplikasi |
+| 🟡 | **Pesan terjadwal (10 menit–14 hari)** | pesan | `.jadwalkan` | pintasan jadwal 2.27.1.6; penjadwalan resmi dilakukan APP; bot memakai penjadwal sendiri (tetap jalan saat bot hidup) |
+| 🟡 | **Animasi salju saat kirim ❄️** | tema | — | cukup kirim emoji ❄️; animasinya dijalankan aplikasi penerima (2.27.1.8) |
+| ⛔ | **Zaps (foto/video instan 24 jam)** | kamera | — | belum ada tipe pesan di protokol; kamera khusus aplikasi |
+| ⛔ | **Filter Zap (Retro, Prism, Kaleidoscope, …)** | kamera | — | pemrosesan gambar di aplikasi |
+| ⛔ | **Screen call (tanya alasan penelepon)** | panggilan | — | lapisan panggilan (VoIP) + transkripsi on-device |
+| ⛔ | **Bagikan tema ke semua peserta** | tema | — | aksi klien, bukan pesan |
+| ⛔ | **Tema Tahun Baru 2027 + kolaborasi Harry Potter** | tema | — | tema di aplikasi (beta 2.26.49.9 / 26.48.10.72); tidak bisa dikirim bot |
+
+**Ringkasan:** 55 fitur — ✅ siap **14** · 🟡 sebagian **13** · ⛔ tidak **28**
+
+### Contoh kenapa ⛔ (yang paling sering ditanyakan)
+
+| Fitur | Alasan teknis | Alternatif yang jalan di bot |
+|---|---|---|
+| Tema Tahun Baru 2027 / Harry Potter | warna bubble & wallpaper digambar aplikasi, bukan pesan | `.menu` bergaya kartu + `.korsel` (kartu berfoto) |
+| Zaps | kamera khusus aplikasi, belum ada tipe pesan di protokol | `.sekaliteks` (teks sekali lihat), `.album`, `.videoloop` |
+| Screen call / panggilan layar | lapisan VoIP, bukan pesan | `.jadwalkan` + `.acara` untuk janjian, `.tombol` cta_call |
+| PQE (pasca-kuantum) | lapisan kripto library/server | sudah otomatis, tidak perlu perintah |
+| Backup awan 2 GB, grup 1.500 | layanan/batas server WhatsApp | `.backup` lokal bot, `.setdesc`, `.tagall` |
+| Keyboard & nav bar baru, badge Plus | antarmuka aplikasi / langganan | `.bar` (chat bar) & korsel sebagai pengganti rasa "baru" |
+| Pesan "buka setelah dijawab" | butuh `revealKey`/`revealKeyId` dari server | `.sekaliteks` (sekali lihat) |
