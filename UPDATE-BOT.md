@@ -1796,3 +1796,11 @@ Uji: `uji-spotify.js` **9/9** (kartu, audio tier Business 352 KB + thumb 16 KB,
 tier Personal tanpa audio, 429 QUOTA_EXCEEDED berhenti 1 ms tanpa ulang, 403
 menyebut Premium/allowlist, tanpa kunci → instruksi `.env`, tautan → `/tracks/{id}`),
 `uji-media.js` 14/14, `uji-rixx.js` 11/11, `cek-menu-lengkap.js` 2.317 fitur.
+
+### Lanjutan 25b — tier dikonfirmasi
+
+Pemilik memastikan app-nya **tier Business** dan ingin audio 30 detik tetap ada.
+Maka: `SPOTIFY_TIER=business` jadi bawaan di `.env`, dan bila `preview_url` sebuah
+lagu kosong, bot mengambil potongan 30 detik dari katalog pengganti dengan catatan
+jujur di keterangan ("Spotify tidak menyediakan preview untuk lagu ini").
+Uji: `uji-spotify.js` 9/9, `uji-media.js` 14/14, `uji-rixx.js` 11/11.

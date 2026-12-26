@@ -10,6 +10,8 @@ Fitur: `.spotifylive <judul>` · `.spotifylive <nomor>` · `.spotifylive <tautan
 
 Client ID saja **tidak** menunjukkan tier. Kalau belum tahu, anggap **Personal**.
 
+**Tier app kamu: Business** (dikonfirmasi pemilik 2026-12-26) → `SPOTIFY_TIER=business`.
+
 | | Personal | Business |
 |---|---|---|
 | Pemakaian | pribadi, non-komersial; pemilik + maks 5 user di User Management | lebih luas / komersial |
@@ -52,6 +54,13 @@ pengikisan halaman HTML. Spec: `open-api-schema-personal.yaml`.
 
 Cache: pencarian 5 menit, lagu 30 menit, maksimal 120 entri — hanya untuk
 menampilkan hasil, tidak untuk apa pun lain dan tidak untuk melatih model AI.
+
+## 4b. Audio 30 detik
+
+- `preview_url` ada (tier Business, lagu yang punya preview) → audio resmi Spotify.
+- `preview_url` kosong → bot mengambil potongan 30 detik dari **katalog pengganti**
+  dan menulis catatan itu di keterangan, supaya tidak menyesatkan. Judul, artis,
+  dan sampul tetap dari Spotify.
 
 ## 5. Atribusi
 

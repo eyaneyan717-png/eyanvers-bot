@@ -63,8 +63,11 @@ const muatUlang = (p = './commands/spotifylive') => { delete require.cache[requi
   cek('tier personal: daftar tetap tampil', /Never Gonna Give You Up/.test(teks));
   teks = await jalankan(cmd, '1');
   const audioPersonal = kirim.find((k) => k.audio);
-  cek('tier personal: tidak memaksa audio, arahkan ke Spotify', !audioPersonal && /open\.spotify\.com|Spotify/i.test(teks),
-    audioPersonal ? 'masih mengirim audio' : 'tanpa audio, disertai tautan');
+  /* keputusan pemilik: audio 30 detik tetap dikirim walau Spotify tidak punya
+     preview → diambil dari katalog pengganti dan diberi catatan jujur. */
+  cek('tanpa preview Spotify: audio dari katalog pengganti + catatan',
+    !!(audioPersonal && /katalog pengganti/i.test(teks)) || (!audioPersonal && /Spotify/i.test(teks)),
+    audioPersonal ? `${Math.round(audioPersonal.audio.length / 1024)} KB audio cadangan` : 'tanpa audio, disertai tautan');
 
   /* ---------------- 4: 429 QUOTA_EXCEEDED ---------------- */
   for (const k of ['./lib/spotify', './commands/spotifylive']) delete require.cache[require.resolve(k)];

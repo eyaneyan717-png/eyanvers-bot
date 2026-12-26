@@ -51,6 +51,24 @@ async function kecilkan(buf, sisi = 320) {
   } catch (_) { return null; }
 }
 
+/** Potongan 30 detik cadangan bila `preview_url` Spotify kosong (lagu tertentu
+ *  memang tidak punya preview walau tier Business). Dipakai hanya untuk audio;
+ *  judul/artis/sampul tetap dari Spotify. */
+async function previewCadangan(lagu) {
+  try {
+    const q = `${lagu.judul} ${lagu.artis}`.trim();
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=1&country=ID`;
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 12000);
+    const r = await fetch(url, { signal: ctl.signal, headers: { 'user-agent': 'Mozilla/5.0' } });
+    clearTimeout(t);
+    if (!r.ok) return '';
+    const j = await r.json();
+    const satu = (j.results || [])[0];
+    return (satu && satu.previewUrl) || '';
+  } catch (_) { return ''; }
+}
+
 function barisLagu(daftar) {
   return daftar.map((s, i) => `${i + 1}. ${s.judul}\n     ${s.artis}${s.menit ? ` · ${s.menit}` : ''}`).join('\n');
 }
@@ -87,7 +105,8 @@ function kartuLagu(lagu) {
   const kartu = new AIRich('🎧 ' + lagu.judul)
     .text(`*${lagu.judul}* — ${lagu.artis}`)
     .text([lagu.album ? `💽 ${lagu.album}` : '', lagu.menit ? `⏱️ ${lagu.menit}` : ''].filter(Boolean).join(' · '))
-    .text(lagu.preview ? '▶️ Potongan 30 detik dikirim terpisah.' : 'ℹ️ App tier Personal tidak menyediakan potongan audio — putar di Spotify lewat tombol di bawah.');
+    .text(lagu.preview ? '▶️ Potongan 30 detik dikirim terpisah.'
+      : 'ℹ️ Lagu ini tanpa preview Spotify — bot mencoba potongan 30 detik dari katalog pengganti.');
   if (lagu.link) kartu.aksiUrl(lagu.link, 'Buka di Spotify');
   kartu.footer('Powered by Spotify');
   return kartu;
@@ -129,11 +148,19 @@ module.exports = {
           await reaksi(m, '🎵');
           const sampul = await ambilGambar(lagu.sampul);
 
-          /* audio hanya kalau tier mengizinkan (Business) */
-          if (lagu.preview) {
+          /* audio: preview resmi Spotify kalau ada; kalau tidak, pakai
+             cadangan (keputusan pemilik: "tetap mau audio 30 detik") */
+          let sumberPreview = lagu.preview || '';
+          let dariCadangan = false;
+          if (!sumberPreview) {
+            sumberPreview = await previewCadangan(lagu);
+            dariCadangan = !!sumberPreview;
+          }
+
+          if (sumberPreview) {
             let audio = null;
             try {
-              const r = await fetch(lagu.preview, { headers: { 'user-agent': 'Mozilla/5.0' } });
+              const r = await fetch(sumberPreview, { headers: { 'user-agent': 'Mozilla/5.0' } });
               if (r.ok) audio = Buffer.from(await r.arrayBuffer());
             } catch (_) {}
             if (audio && audio.length) {
@@ -147,8 +174,9 @@ module.exports = {
                   ...(thumb ? { jpegThumbnail: thumb } : {}),
                 }, { quoted: m.raw });
                 return m.reply(`🎧 *${lagu.judul}* — ${lagu.artis}` +
-                  `${lagu.menit ? `\n⏱️ ${lagu.menit}` : ''}\n\n_Powered by Spotify_` +
-                  `${lagu.link ? `\n${lagu.link}` : ''}`);
+                  `${lagu.menit ? `\n⏱️ ${lagu.menit}` : ''}` +
+                  `${dariCadangan ? '\n_(Spotify tidak menyediakan preview untuk lagu ini — potongan 30 detik diambil dari katalog pengganti)_' : ''}` +
+                  `\n\n_Powered by Spotify_${lagu.link ? `\n${lagu.link}` : ''}`);
               } catch (_) {}
             }
           }
