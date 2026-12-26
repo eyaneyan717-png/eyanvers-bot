@@ -44,6 +44,39 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 8) — FITUR BARU: game MULTIPLAYER (main bareng)
+
+Owner: *"Tambahkan fitur game multiplayer"*. Dulu game mini cuma "kamu lawan
+bot". Sekarang ada lobi dan bot jadi **wasit**.
+
+### Perintah
+| Perintah | Fungsi |
+|---|---|
+| `main ular` / `main ludo` | buka lobi (host otomatis ikut), 2–4 pemain |
+| `masuk` | pemain lain gabung |
+| `gas` (alias `mulaimulti`) | host memulai; giliran pertama diundi |
+| `lempar` / `lempar <n>` | lempar dadu · ludo: pilih bidak ke-n |
+| `mp papan` | kirim papan HTML — semua pion pemain kelihatan |
+| `mp` / `multiplayer` | status lobi + siapa giliran |
+| `mp batal`, `mundur` | bubarkan lobi / keluar |
+
+### Mesin (`lib/arena-multi.js`)
+- **Ular tangga 2–4 pemain**: dadu 1–6, 7 tangga & 8 ular, wajib **tepat di 100**.
+- **Ludo 2–4 pemain**: 4 bidak, keluar pangkalan butuh **6**, jalur 52 kotak,
+  8 kotak ★ aman, **bidak lawan dipulangkan** kalau didarati, dapat 6 =
+  lempar lagi, menang kalau 4 bidak masuk rumah (langkah berlebih ditolak).
+- Lobi **kedaluwarsa otomatis 5 menit**, host pindah otomatis kalau host keluar,
+  giliran dijaga ketat (lempar di luar giliran ditolak).
+- Papan HTML memakai shell arcade (chip Papan/Statistik/Cara/Ulang) sehingga
+  ikut dapat seluruh fitur interaksi sebelumnya.
+
+### Uji
+`node uji-multi.js` → **SEMUA LULUS (23 uji)**: aturan lobi, giliran, tangga &
+ular, tangkapan bidak ludo, aturan rumah, kemenangan, papan 100 kotak, lobi
+kedaluwarsa.
+
+Contoh: `contoh-multiplayer.txt` (transkrip 4 pemain) & `contoh-multi-ular.html`.
+
 ## 2026-12-10 (lanjutan 7) — wallpaper anime & PP couple dipotong pakai deteksi wajah
 
 ### 1. Wallpaper kartu sekarang VIDEO ANIME, bukan foto
