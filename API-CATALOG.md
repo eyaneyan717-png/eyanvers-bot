@@ -92,3 +92,30 @@ bukan dibiarkan membalas "layanan tidak bisa dihubungi".
 Pengganti berbasis data lokal (tidak butuh API sama sekali) ada di
 `commands/populer3.js` — 22 perintah kuis/islami/primbon/cek seru yang
 isinya ditulis di berkas sehingga tidak mungkin kena rate-limit.
+
+## 6. KOREKSI PENTING: nekos.best bukan mati, cuma butuh User-Agent
+
+Uji 2026-12-10:
+
+| Permintaan | Hasil |
+|---|---|
+| `curl` tanpa header | **403** "Your request has been blocked for using a missing or invalid User-Agent" |
+| `curl` dengan `User-Agent: eyanvers-bot/3.0` | **200** JSON berisi `url`, `artist_name`, `source_url` |
+| `nekos.best/api/v2/wallpaper` (UA benar) | **404** "This route doesn't exist" → endpoint memang tidak ada |
+
+Perbaikan permanen: `lib/tools.fetchJSON` mengirim
+`user-agent: eyanvers-bot/3.0 (+repo)` dan `accept: application/json` untuk
+**semua** panggilan API. Efeknya bukan hanya untuk nekos.best — API lain yang
+ketat soal UA juga ikut lancar.
+
+Endpoint gambar yang dipakai sekarang:
+
+| Endpoint | Kegunaan | Status |
+|---|---|---|
+| `nekos.best/api/v2/waifu` \| `neko` \| `kitsune` | `.waifu` `.anime` `.ppcouple` | 200 |
+| `nekos.best/api/v2/husbando` | `.husbu` | 200 |
+| `wallhaven.cc/api/v1/search?purity=100&atleast=1920x1080&sorting=random` | `.wallpaper` | 200 |
+| `api.waifu.pics/sfw/*` | — | **mati permanen**, jangan dipakai |
+
+Hikmah yang dicatat: **403 ≠ mati**. Sebelum menyimpulkan sebuah API mati,
+uji ulang dengan User-Agent, `Accept`, dan endpoint final (bukan root).

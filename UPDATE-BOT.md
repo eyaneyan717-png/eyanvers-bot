@@ -4,6 +4,62 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 (koreksi) — Fitur dipulihkan + bot sadar menu
+
+Pemilik bot menegur: *"yang A kenapa dihapus, itu kemarin bisa berfungsi dan
+API cari lah; kalau tidak ada alternatif baru baru hapus"*. Setelah diperiksa
+ulang, **sumbernya tidak mati** — bot yang salah kirim permintaan.
+
+### ♻️ Dipulihkan (5 fitur) — penyebab asli: User-Agent
+
+`nekos.best` membalas **403 "Your request has been blocked for using a missing
+or invalid User-Agent"**. Artinya API-nya hidup, hanya menolak permintaan tanpa
+identitas. `lib/tools.fetchJSON` sekarang mengirim
+`user-agent: eyanvers-bot/3.0` + `accept: application/json` untuk semua panggilan.
+
+| Fitur | Sumber baru (diuji 200) | Catatan |
+|---|---|---|
+| `.waifu` (+`.neko`) | `nekos.best/api/v2/waifu` | cadangan `neko`, `kitsune` |
+| `.husbu` | `nekos.best/api/v2/husbando` | kirim nama artist |
+| `.anime` | `nekos.best/api/v2/kitsune` | cadangan waifu/neko |
+| `.ppcouple` | `nekos.best/api/v2/waifu` (2×) | dua gambar pasangan |
+| `.wallpaper` | `wallhaven.cc/api/v1/search` | endpoint `nekos.best/wallpaper` memang **404** (tidak ada), jadi wallhaven yang dipakai: SFW, ≥1920×1080, bisa pakai kata kunci |
+
+Wajah baru: `.wallpaper anime girl` (kata kunci bebas), caption memuat resolusi,
+palet warna, dan tautan sumber. `api.waifu.pics` tetap **tidak** dipakai karena
+domainnya benar-benar mati.
+
+### 🧠 Bot sekarang SADAR menu fiturnya
+
+* **`lib/pengetahuan.js`** — mesin "tahu diri": daftar seluruh perintah tampil,
+  pencarian berbobot (nama → alias → deskripsi → kategori + kamus sinonim
+  "stiker→sticker/brat/attp", "download→tiktok/ig/yt", dst), kartu penjelasan,
+  statistik per kategori, dan pembaca pertanyaan bebas.
+* **`.tanyamenu` dirombak** (alias `.tanyatfitur`, `.tanyabot`): sekarang
+  **menjawab dari data bot sendiri lebih dulu**, AI hanya dipakai kalau data bot
+  tidak menemukan apa pun. Contoh yang dijawab tanpa AI:
+  * `.tanyamenu ada berapa fitur` → total + rincian per kategori
+  * `.tanyamenu cara pakai waifu` → deskripsi, cara pakai, alias, kerabat
+  * `.tanyamenu fitur islami apa aja` → daftar isi kategori
+  * `.tanyamenu mau bikin stiker` → `.s` (alias `sticker`) + alternatif
+  * `.tanyamenu waifu kenapa dihapus` → riwayat + alasan teknisnya
+* **`.riwayatfitur [nama]`** (alias `.statusfitur`, `.kenapadihapus`,
+  `.catatanfitur`) — 12 catatan perubahan di `data/fitur-riwayat.js`:
+  apa yang dipulihkan/diperbaiki/diganti/ditolak beserta alasannya.
+
+### 🐞 Dua bug yang ikut ketemu dan sudah diperbaiki
+
+1. **9 kuis Populer 3 tidak muncul di menu.** Semua perintah berkategori `game`
+   yang tidak ada di whitelist `lib/game-center.js` otomatis dipensiunkan
+   (`hidden`), jadi `.tebaknegara`…`.mathquiz` hanya balas "game dipensiunkan".
+   Kesembilannya sudah didaftarkan → sekarang tampil dan jalan.
+2. **`.kucing`/`.anjing`** balas objek mentah, bukan gambar (sudah dikirim lewat
+   `sock.sendMessage`).
+
+Registry: **4.097 kunci / 1.829 perintah tampil**. Audit: duplikat 37/0,
+menu LULUS, ide2 134/0, freshness lulus, `.audit-semua` RUSAK 0 · DIAM 0 ·
+GANTUNG 0 · pesan gagal 0.
+
 ## 2026-12-10 — Buang fitur mati + 22 fitur ala bot populer (Populer 3)
 
 **A. Fitur yang DIBUANG** — sumber API-nya mati dan tidak ada pengganti gratis,

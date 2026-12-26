@@ -9,6 +9,8 @@ const modules = [
   require('./populer2'),
   require('./apiid'),
   require('./populer3'),
+  require('./animelive'),
+  require('./sadar'),
   require('./lokal'),
   require('./dokumen'),
   require('./alatgrup'),

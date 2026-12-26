@@ -2075,43 +2075,63 @@ module.exports = {
     },
 
     tanyamenu: {
-      name: 'tanyamenu', desc: '🤖 Tanya kebutuhanmu — AI carikan fitur yang tepat!', usage: 'tanyamenu <kebutuhan>',
-      alias: ['tanyafitur', 'aifitur'],
+      name: 'tanyamenu', desc: '🤖 Tanya apa saja soal fitur bot — dijawab dari data bot sendiri', usage: 'tanyamenu <pertanyaan>',
+      alias: ['tanyafitur', 'aifitur', 'tanyabot'],
       async run({ sock, m, arg, ai, registry }) {
         const panel = require('../lib/panel');
+        const pengetahuan = require('../lib/pengetahuan');
         if (!arg) {
           return panel.sendInteractive(sock, m.chat, {
-            title: '🤖 TANYA MENU',
-            text: 'Ceritakan kebutuhanmu dengan bahasa biasa, AI yang carikan fiturnya!\n\nContoh: *"cara bikin stiker"* / *"mau download tiktok"*',
+            title: '🤖 TANYA BOT',
+            text:
+              'Bot ini tahu isi menunya sendiri. Tanya pakai bahasa biasa 👇\n\n' +
+              'Contoh:\n• *ada berapa fitur?*\n• *cara pakai waifu*\n• *fitur islami apa aja*\n' +
+              '• *waifu kenapa dulu dihapus*\n• *mau bikin stiker*',
             buttons: [
-              { id: `${cfg.prefix[0]}tanyamenu cara bikin stiker`, text: '🎨 Bikin Stiker' },
-              { id: `${cfg.prefix[0]}tanyamenu download video tiktok`, text: '📱 Download TikTok' },
-              { id: `${cfg.prefix[0]}tanyamenu game seru buat rame-rame`, text: '🎮 Game Rame' },
+              { id: `${cfg.prefix[0]}tanyamenu ada berapa fitur`, text: '📊 Jumlah Fitur' },
+              { id: `${cfg.prefix[0]}tanyamenu cara pakai waifu`, text: '💗 Cara Pakai Waifu' },
+              { id: `${cfg.prefix[0]}tanyamenu mau bikin stiker`, text: '🎨 Cari Fitur' },
               { id: `${cfg.prefix[0]}help`, text: '📖 Bantuan Manual' }
             ]
           }, m.raw);
         }
         await m.react('🤖');
-        const all = uniqueCommands(registry).filter(c => !c.hidden);
-        const daftar = all.map(c => `${c.name} (${(c.desc || '').slice(0, 35)})`).join('; ');
-        const out = await ai.chatAI(
-          `Kamu asisten menu bot WhatsApp EYANVERS. User butuh: "${arg}".\nDaftar fitur: ${daftar}.\nSebutkan maks 3 fitur paling cocok, format per baris: *nama_perintah* — alasan pendek. Bahasa Indonesia, maks 60 kata.`,
-          { maxTokens: 200 }
-        ).catch(() => '');
-        const cocok = all.filter(c => out.toLowerCase().includes(c.name.toLowerCase())).slice(0, 4);
-        await m.reply(`🤖 *REKOMENDASI FITUR*\n\n${out || 'Coba jelaskan lebih detail kebutuhanmu!'}`);
-        if (cocok.length) {
+        const j = pengetahuan.jelaskanInten(registry, arg);
+
+        /* 1) Jawaban pasti dari data bot (tanpa AI) — selalu tersedia. */
+        await m.reply(j.teks);
+        if (j.cocok && j.cocok.length) {
           return panel.sendInteractive(sock, m.chat, {
             title: '🤖 FITUR COCOK UNTUKMU',
-            text: 'Ketuk untuk lihat panduan & langsung pakai 👇',
+            text: 'Ketuk untuk lihat cara pakai & langsung coba 👇',
             buttons: [
               {
                 type: 'select', title: '✨ Rekomendasi',
-                rows: cocok.map(c => ({ id: `${cfg.prefix[0]}help ${c.name}`, title: `${cfg.prefix[0]}${c.name}`, description: (c.desc || '').slice(0, 50) }))
+                rows: j.cocok.slice(0, 8).map((n) => {
+                  const c = registry.get(n) || {};
+                  return { id: `${cfg.prefix[0]}help ${n}`, title: `${cfg.prefix[0]}${n}`, description: String(c.desc || '').slice(0, 50) };
+                })
               },
-              { id: `${cfg.prefix[0]}menu`, text: '📋 Menu Lengkap' }
+              { id: `${cfg.prefix[0]}menu`, text: '📋 Menu Lengkap' },
+              { id: `${cfg.prefix[0]}riwayatfitur`, text: '🗂️ Riwayat Fitur' }
             ]
           }, m.raw);
+        }
+
+        /* 2) Kalau data bot sendiri tidak menemukan apa pun, baru tanya AI —
+           dan hanya dengan kandidat hasil pencarian (bukan 1.800 nama). */
+        if (j.jenis === 'kosong' && ai && typeof ai.chatAI === 'function') {
+          const kandidat = pengetahuan.cari(registry, arg, 12);
+          if (kandidat.length) {
+            const daftar = kandidat.map((c) => `${c.name} (${(c.desc || '').slice(0, 40)})`).join('; ');
+            const out = await ai.chatAI(
+              `Kamu asisten menu bot WhatsApp EYANVERS. User bertanya: "${arg}".\n` +
+              `Kandidat fitur bot: ${daftar}.\n` +
+              `Pilih maksimal 3 yang paling mungkin, format per baris: *nama_perintah* — alasan singkat. Bahasa Indonesia, maks 50 kata, jangan mengarang nama perintah di luar daftar.`,
+              { maxTokens: 180 }
+            ).catch(() => '');
+            if (out) return m.reply(`🤖 *SARAN AI*\n────────────────────\n${out}`);
+          }
         }
       }
     },
