@@ -638,6 +638,9 @@ cmd.textpro = { name: 'textpro', desc: 'Buat teks gaya profesional', usage: P + 
 cmd.fakestory = { name: 'fakestory', desc: 'Buat gambar cerita palsu (story WA)', usage: P + 'fakestory <teks>', category: 'tools',
   async run({ sock, m }) {
     if (!SHARP) return m.reply('⚠️ sharp tidak tersedia.');
+    /* FIX: semua teks dinamis WAJIB di-escape — nama bot yang mengandung "&"
+       dulu membuat SVG tidak sah ("Opening and ending tag mismatch"). */
+    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const teks = String(m.arg || '').trim() || 'Story palsu dari ' + cfg.botName;
     const W = 720, H = 1280;
     const svg = '<svg width="' + W + '" height="' + H + '"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
@@ -646,8 +649,8 @@ cmd.fakestory = { name: 'fakestory', desc: 'Buat gambar cerita palsu (story WA)'
       '<rect x="0" y="0" width="' + W + '" height="8" fill="#25d366"/>' +
       '<text x="36" y="70" fill="#94a3b8" font-size="24" font-family="sans-serif">cerita • baru saja</text>' +
       '<text x="' + (W / 2) + '" y="' + (H / 2) + '" fill="#ffffff" font-size="40" font-family="sans-serif" text-anchor="middle">' +
-      teks.slice(0, 40).replace(/[<>&]/g, '') + '</text>' +
-      '<text x="36" y="' + (H - 50) + '" fill="#64748b" font-size="22" font-family="sans-serif">' + cfg.botName + '</text></svg>';
+      esc(teks.slice(0, 40)) + '</text>' +
+      '<text x="36" y="' + (H - 50) + '" fill="#64748b" font-size="22" font-family="sans-serif">' + esc(cfg.botName) + '</text></svg>';
     const buf = await SHARP(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer();
     await sock.sendMessage(m.chat, { image: buf, caption: '📱 story' }, { quoted: m.raw });
   } };

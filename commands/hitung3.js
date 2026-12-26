@@ -364,7 +364,9 @@ T('pupuksawit', '🌱 Dosis pupuk sawit per pokok sesuai umur (kg/pokok/tahun)',
     { max: 19, urea: 1.25, tsp: 1.0, mop: 1.0, kieserit: 0.5, dolomit: 1.75, borat: 0.10, catatan: 'TM 3' },
     { max: 999, urea: 1.25, tsp: 1.0, mop: 1.0, kieserit: 0.5, dolomit: 0, borat: 0, catatan: 'TM tua (>19 th)' }
   ];
-  const t = TABEL.find(x => umur <= x.max);
+  /* FIX: umur aneh (0, negatif, >999) dulu membuat TABEL.find() = undefined
+     lalu meledak "Cannot read properties of undefined (reading 'urea')". */
+  const t = TABEL.find(x => umur <= x.max) || TABEL[TABEL.length - 1];
   const jenis = [['Urea', t.urea], ['TSP/SP-36', t.tsp], ['MOP/KCl', t.mop], ['Kieserit', t.kieserit], ['Dolomit', t.dolomit], ['Borat', t.borat]];
   return m.reply(`🌱 *DOSIS PUPUK SAWIT*\n${GARIS}\n` +
     `Umur : ${num(umur, 0)} tahun (${t.catatan})\nPokok : ${num(pokok, 0)}\n\n` +

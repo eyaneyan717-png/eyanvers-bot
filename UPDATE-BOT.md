@@ -4,6 +4,14 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-26 — Judul
+
+isi update
+
+## 2026-12-26 — tes
+
+tes
+
 ## 2026-12-10 (lanjutan) — Menu dibuat MIRIP video TikTok · ular tangga, ludo, tetris, dino dihidupkan
 
 Owner mengirim video menu bot lain (`vt.tiktok.com/ZStdg9fbc`) lalu bilang

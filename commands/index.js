@@ -247,6 +247,22 @@ try {
 }
 
 /* =========================================================================
+ * ISI MENU DIRAPIKAN (laporan pemilik 2026-12-26: "fitur menu banyak yang
+ * nggak sesuai"). Varian *skip/*clue disembunyikan (tetap bisa diketik), dan
+ * perintah non-game yang nyasar di kategori game dipindah ke kategori benar.
+ * ========================================================================= */
+try {
+  const isiMenu = require('../lib/isi-menu');
+  registry.__isiMenu = isiMenu.rapikan(registry);
+  if (process.env.MENU_LOG) {
+    const l = registry.__isiMenu;
+    console.log('[ISI MENU] disembunyikan:', l.disembunyikan.length, '| dipindah:', l.dipindah.length);
+  }
+} catch (e) {
+  console.error('[ISI MENU] gagal:', e.message);
+}
+
+/* =========================================================================
  * MENU SELALU LENGKAP (permintaan pemilik bot: "menu fiturnya sampai lengkap").
  *
  * Kalau ada modul yang menaruh perintah di kategori yang belum punya entri
