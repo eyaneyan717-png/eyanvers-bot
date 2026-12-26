@@ -1594,3 +1594,25 @@ hitungan/data lokal (tidak bergantung API pihak ketiga, jadi tidak bisa mati):
 - UNO ditulis ulang: kartu tangan hanya dikirim ke **DM**, grup cuma dapat rekap meja.
 - Main pakai **nama kartu** (`uno p merah5`, `uno p +4 biru`, `uno d`), bukan nomor indeks.
 - +4 hanya sah kalau tidak punya kartu sewarna; lupa bilang UNO = ambil 2; bot 3 tingkat kesulitan.
+
+## Lanjutan 19 — menu Zireku dikejar sampai habis (gelombang 1–3)
+Sumber target: `data/katalog-zireku.json` (35 kategori · 1.336 nama). Awalnya bot
+hanya mengenali 704 nama (52,7%) → **632 nama belum ada**. Yang dikerjakan:
+
+| modul | isi | perintah |
+|---|---|---|
+| `commands/zireku9.js` | alat admin grup (approveall, rejectall, setwarn, nowarn, swgc, swgcall, setintro, setleft, belum-hadir, tag-belum-hadir, absen-selesai, sesuai, resetopen, resetclose, setgczone, resetgczone, resettc, norejoin, localonly, outsider, delete, invitemeta, getch, rvo, reactch, notifyrequest) + pengaturan owner (setwm, setcover, setfavicon, setwebp, setaudio, setpromosi, setstatusurl, setverify, setlang, setlanguage, settimezone, setmodel, setinstruction, setmsg, setheader, setfooter, setmetamsg, delheader, delfooter, delmetamsg, listmetamsg, resetmetamsg, setlora, setcp, setgeminikey, setgroqkey, setgithub, setvercel, setpakasir, setmidtrans, setpayment-group, set-testimonich, setproses, setmsglist, pengaturan) + repo (addrepo, delrepo, delrepository, listrepo, listrepositori, lihatrepo, updatelink, pushrepo) + file (delfile, clearfile, editfile, uploadfile2, uploadzip) + broadcast varian (bcgc, bcgcv, bcr, bcswgc, bcprem) + premium (amprem, amprem2, amverify, amverify2, viuprem, listpremgc, order-help) + info (online, det, deluser, noprefix, multiprefix, menuvoice, plugdis, plugen) | 85 |
+| `commands/zireku10.js` | stalker (stalktwitter, twstalk2, pinstalk, stalktiktokrepost, ttrepost2) · downloader (applemusic, itunes, tikmp3, doump3, douwm, pixeldrain, ytlist, ytpost, play2) · game (brankas, jebolbrankas, cryptarithm, otakcerdas, kuiz, tebakurutan, memoryemoji, cekkerang, kerangcheck, pilihkotak, putar, rusiaroulette, kasino-roulette, balapkuda, defuse, jinakkanbom, lemparbom, operbom, curi) | 26 |
+| `commands/zireku11.js` | studio gambar AI: ~75 perintah `to…` (foto → gaya), 8 teks→gambar (genimg, goimg, bardimg, nanobanana, flux, venice, sora, figure), 12 alias AI teks (alya, bard, kobo, koros, meta, felo, shizuku, waguri, wanglin, editor, ai-anime, ai-pixel, ai-real), reset sesi AI (5), alat lokal (hd2, hd3, hd4, hdr, toquickvideo, vid2img), penolakan tegas (nudeify, hentai-video, faceswap) | 128 |
+
+Hasil celah: **632 → 381 nama** (251 nama katalog sekarang dikenali) = 71,5% dari 1.336.
+
+Sumber yang benar-benar diuji 2026-12-10 dari sandbox:
+fxtwitter 200 · tikwm 200 · itunes 200 · pixeldrain 200 · pollinations txt2img 200 ·
+pollinations nano-banana img2img 200 · tmpfiles upload 200.
+Yang memblokir (jadi penghalang sisa menu): instagram 404 halaman login,
+api.jikan.moe tidak terjangkau, api.mangadex.org bot-challenge, catbox "Invalid uploader".
+
+Catatan penting: Pollinations gratis dibatasi **1 gambar / 45 detik per jaringan**;
+perintahnya mengantre & memberi tahu apa adanya. Isi `POLLINATIONS_TOKEN` di `.env`
+kalau ingin tanpa jeda.

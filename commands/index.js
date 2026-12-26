@@ -26,6 +26,7 @@ const modules = [
   require('./mabar-dino'),  /* mabar dino: lari bareng 2–4 pemain di grup */
   require('./zireku9'),     /* sisa menu Zireku: alat grup + pengaturan owner */
   require('./zireku10'),    /* sisa menu Zireku: stalker, downloader, game */
+  require('./zireku11'),    /* sisa menu Zireku: keluarga AI & studio gambar */
   require('./menu'),
   require('./info2'),
   require('./ai'),
