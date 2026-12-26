@@ -118,6 +118,7 @@ module.exports = {
           ...daftar.map((s, i) => `${i + 1}. ${s.nama}`),
           '────────────────────',
           `Kirim: *${P()}kirimstik <nomor>*`,
+          `Reaksi: *${P()}stikreact <nomor> [emoji]*`,
           `Hapus: *${P()}hapusstik <nomor>*`,
         ].join('\n');
         /* kirim 3 stiker pertama sebagai contoh */
@@ -152,21 +153,61 @@ module.exports = {
     },
     {
       name: 'stikreact',
-      desc: '🔥 Kirim stiker nomor n + reaksi cepat',
-      usage: 'stikreact <nomor>',
+      desc: '🔥 Kirim stiker nomor n sebagai balasan + reaksi emoji',
+      usage: 'stikreact <nomor> [emoji]',
       alias: ['reactstik', 'stikreaksi'],
       async run({ sock, m, args }) {
+        /* KENYATAAN PROTOKOL WHATSAPP (jangan dijual sebagai hal lain):
+         * field `reactionMessage.text` hanya boleh berisi emoji/teks pendek.
+         * Jadi "reaksi pakai stiker" TIDAK ADA di WhatsApp — tidak ada bot yang
+         * bisa. Yang bisa dilakukan: kirim stiker sebagai BALASAN pesan (mirip
+         * reaksi besar) dan menempelkan reaksi emoji ke pesan yang dibalas. */
         const daftar = bacaIndex(m.sender);
         const n = Number(args[0]);
-        if (!daftar.length) return m.reply(`📦 Pack kamu kosong. Tambah dulu: *${P()}addstik*`);
+        if (!daftar.length) {
+          return m.reply(
+            '📦 Pack kamu masih kosong.\n\n' +
+            `1. Balas stiker/foto/video dengan *${P()}addstik*\n` +
+            `2. Lihat isi pack: *${P()}stikku*\n` +
+            `3. Baru pakai *${P()}stikreact 1*`
+          );
+        }
         if (!Number.isInteger(n) || n < 1 || n > daftar.length) {
-          return m.reply(`Nomor 1–${daftar.length}. Contoh: *${P()}stikreact 1*`);
+          return m.reply(
+            `Nomor 1–${daftar.length}.\n\n` +
+            `• *${P()}stikreact 1* → stiker + reaksi 🔥\n` +
+            `• *${P()}stikreact 1 😭* → reaksi 😭 ke pesan yang kamu balas, lalu stikernya dikirim\n` +
+            `_Reaksi WhatsApp hanya bisa emoji — stiker tidak bisa jadi reaksi._`
+          );
         }
         const s = daftar[n - 1];
         const f = path.join(folder(m.sender), s.id + '.webp');
-        if (!fs.existsSync(f)) return m.reply('❌ File stiker hilang.');
-        await m.react('🔥');
-        return sock.sendMessage(m.chat, { sticker: fs.readFileSync(f) }, { quoted: m.raw });
+        if (!fs.existsSync(f)) return m.reply('❌ File stiker hilang, hapus dengan ' + P() + 'hapusstik ' + n);
+
+        /* emoji reaksi: dari argumen ke-2, kalau tidak ada pakai 🔥 */
+        const emoji = String(args[1] || '').trim() || '🔥';
+        const amanEmoji = emoji.length <= 8 ? emoji : '🔥';
+
+        /* reaksi ditempel ke pesan yang dibalas (kalau ada), supaya terasa
+           seperti "sticker reaction"; kalau tidak ada balasan, ke pesan perintah */
+        const target = (m.quoted && m.quoted.id) ? { remoteJid: m.chat, id: m.quoted.id, fromMe: false, participant: m.quoted.sender } : m.raw.key;
+        let reaksiTerpasang = false;
+        try {
+          await sock.sendMessage(m.chat, { react: { text: amanEmoji, key: target } });
+          reaksiTerpasang = true;
+        } catch (_) {
+          try { await m.react(amanEmoji); reaksiTerpasang = true; } catch (_) {}
+        }
+
+        /* stiker dikirim sebagai BALASAN ke pesan yang dibalas pengguna */
+        try {
+          await sock.sendMessage(m.chat, { sticker: fs.readFileSync(f) }, { quoted: m.quoted ? m.raw : m.raw });
+        } catch (e) {
+          return m.reply('❌ Gagal mengirim stiker: ' + e.message);
+        }
+        if (!reaksiTerpasang) {
+          return m.reply('ℹ️ Stiker terkirim, tapi reaksi emoji gagal ditempel (pesan terlalu lama / bukan anggota grup).');
+        }
       },
     },
     {

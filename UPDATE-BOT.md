@@ -1737,3 +1737,22 @@ Perbaikan:
   thumbnail 16 KB).
 
 Uji ulang setelah perubahan: `uji-media.js` 13/13, `uji-rixx.js` 11/11.
+
+## Lanjutan 24 — stikreact: panduan + batas protokol (2026-12-26)
+
+Pemilik bertanya: *"fitur stiker reaction gimana, panduan atau memang nggak bisa?"*
+
+Jawaban jujur: **reaksi WhatsApp hanya menerima emoji** (`reactionMessage.text`),
+jadi "stiker jadi reaksi" memang **tidak bisa** dilakukan bot mana pun. Yang bisa:
+
+- `.stikreact <nomor>` → stiker dikirim sebagai balasan + reaksi 🔥
+- `.stikreact <nomor> <emoji>` → reaksi emoji pilihan ditempel ke **pesan yang
+  dibalas** (bukan ke pesan perintah), lalu stikernya dikirim
+
+Perbaikan yang dibuat:
+- `commands/stikerku.js`: `stikreact` sekarang menerima emoji pilihan, menempelkan
+  reaksi ke `m.quoted.id` bila ada balasan, dan memberi panduan lengkap saat pack
+  kosong atau nomor salah (dulu cuma "Nomor 1–N").
+- `.stikku` menampilkan baris `Reaksi: .stikreact <nomor> [emoji]`.
+- `uji-media.js`: skenario baru `stikreact` → **14/14 lulus** (reaksi 😭 terpasang,
+  stiker terkirim). `uji-rixx.js` tetap 11/11.

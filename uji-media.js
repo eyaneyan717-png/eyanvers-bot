@@ -31,7 +31,7 @@ async function siapkanMedia() {
 function konteks(nama, opsi = {}) {
   const keluar = [];
   const quoted = opsi.jenis ? {
-    type: opsi.jenis, content: { mimetype: '' },
+    type: opsi.jenis, content: { mimetype: '' }, id: 'QUOTED-ID', sender: '6287777@s.whatsapp.net',
     download: async () => (opsi.jenis === 'stickerMessage' ? webpUji : jpgUji),
   } : null;
   const m = {
@@ -40,14 +40,16 @@ function konteks(nama, opsi = {}) {
     text: '.' + nama, type: 'extendedTextMessage', content: {},
     mentions: [], mentionedJid: [], quoted, pushName: 'Penguji',
     reply: async (t) => { keluar.push({ jenis: 'teks', isi: String(t) }); return { key: { id: 'x' } }; },
-    react: async () => {},
+    react: async (e) => { keluar.push({ jenis: 'reaksi', isi: String(e) }); },
     download: async () => jpgUji,
     raw: { key: { id: 'x' } },
   };
   const sock = {
     user: { id: '6280000@s.whatsapp.net' },
     sendMessage: async (chat, isi) => {
-      keluar.push({ jenis: Object.keys(isi)[0], isi, ukuran: (isi.image || isi.video || isi.audio || isi.sticker || isi.document || Buffer.alloc(0)).length });
+      const jenis = isi.react ? 'reaksi' : Object.keys(isi)[0];
+      if (isi.react) keluar.push({ jenis: 'reaksi', isi: isi.react.text });
+      else keluar.push({ jenis, isi, ukuran: (isi.image || isi.video || isi.audio || isi.sticker || isi.document || Buffer.alloc(0)).length });
       return { key: { id: 'y' } };
     },
     groupMetadata: async () => ({ subject: 'Grup Uji', participants: [{ id: '6280000@s.whatsapp.net', admin: 'admin' }] }),
@@ -92,6 +94,14 @@ const adaJenis = (keluar, jenis) => keluar.some((k) => k.jenis === jenis && k.uk
 
   r = await jalankan('kirimstik', { args: ['1'] });
   cek('kirimstik — mengirim stiker webp', adaJenis(r.keluar, 'sticker'), r.galat ? r.galat.message : '');
+
+  /* stikreact: reaksi emoji + stiker dikirim sebagai balasan.
+     (Reaksi WhatsApp hanya menerima emoji — stiker TIDAK bisa jadi reaksi.) */
+  r = await jalankan('stikreact', { args: ['1', '😭'], jenis: 'imageMessage' });
+  const adaReaksi = r.keluar.some((k) => k.jenis === 'reaksi');
+  cek('stikreact — reaksi emoji + stiker terkirim',
+    adaReaksi && adaJenis(r.keluar, 'sticker'),
+    (adaReaksi ? 'reaksi 😭 terpasang, ' : 'reaksi gagal, ') + (adaJenis(r.keluar, 'sticker') ? 'stiker terkirim' : 'stiker tidak terkirim'));
 
   r = await jalankan('hapusstik', { args: ['all'] });
   cek('hapusstik all — pack kosong', /dihapus|kosong/i.test(teksDari(r.keluar)), teksDari(r.keluar).split('\n')[0]);
