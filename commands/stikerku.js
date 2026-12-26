@@ -302,5 +302,50 @@ module.exports = {
         return m.reply(`🗑️ Stiker nomor *${n}* dihapus. Sisa: ${daftar.length}/${MAKS}`);
       },
     },
+
+    /* ------------------------------------------------------------------ */
+    {
+      name: 'paketstiker',
+      category: 'media',
+      desc: '📦 Kirim stiker simpananmu sebagai PAKET STIKER WhatsApp (bisa ditambahkan ke keyboard)',
+      usage: `${P()}paketstiker [nama paket]`,
+      alias: ['packstikerku', 'stikerpackku'],
+      async run({ sock, m, args }) {
+        const daftar = bacaIndex(m.sender);
+        if (!daftar.length) {
+          return m.reply(
+            '📦 *PAKET STIKER*\n\n' +
+            `Simpan stiker dulu:\n1. Balas stiker/foto dengan *${P()}addstik*\n` +
+            `2. Cek isi: *${P()}stikku*\n3. Lalu *${P()}paketstiker*\n\n` +
+            '_Paket stiker bisa ditambahkan ke keyboard WhatsApp, bukan cuma dikirim satu-satu._'
+          );
+        }
+        const berkas = daftar
+          .slice(0, 60)
+          .map((s) => ({ s, jalur: path.join(folder(m.sender), s.id + '.webp') }))
+          .filter((x) => fs.existsSync(x.jalur));
+        if (!berkas.length) return m.reply('❌ File stikernya tidak ditemukan. Coba simpan ulang.');
+
+        const nama = String((args || []).join(' ')).trim().slice(0, 40) || `Stiker ${m.pushName || 'Kamu'}`;
+        try {
+          /* Bentuk yang dibaca library: cover + stickers + name di TINGKAT ATAS
+             (bukan dibungkus { stickers: {...} }). */
+          await sock.sendMessage(m.chat, {
+            name: nama,
+            publisher: (cfg.ownerName || 'Eyanvers').slice(0, 40),
+            description: `${berkas.length} stiker dari ${cfg.botName}`,
+            cover: fs.readFileSync(berkas[0].jalur),
+            stickers: berkas.map((x) => ({ data: fs.readFileSync(x.jalur), emojis: ['✨'] })),
+          }, { quoted: m.raw });
+          return m.reply(
+            `📦 Paket *${nama}* terkirim — ${berkas.length} stiker.\n\n` +
+            '_Ketuk paketnya di WhatsApp untuk menambahkan ke keyboard stiker._'
+          );
+        } catch (e) {
+          return m.reply(`❌ WhatsApp menolak paket stiker (${String((e && e.message) || e).slice(0, 90)}).\n` +
+            `_Batasan: maksimal 60 stiker, tiap stiker <1 MB._`);
+        }
+      },
+    },
   ],
 };

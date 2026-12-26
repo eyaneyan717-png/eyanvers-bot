@@ -117,3 +117,21 @@ Uji bukti: `node tools/uji-library-ui.js` (14/14) dan `node tools/uji-fitur-baru
    - atau memang akun WhatsApp Business API yang sudah diverifikasi Meta.
 3. Yang bisa didekati dari sisi bot: profil bisnis lengkap (`.bisnis`), katalog produk,
    bio profil, dan label "✔" milik bot sendiri di dalam pesan (bukan badge WhatsApp).
+
+## Reaksi stiker — hasil pemeriksaan ulang (Des 2026)
+
+Diperiksa dari sumber proto TERBARU, bukan cuma paket yang terpasang:
+
+- fork terpasang `kage-baileys 26.12.86` → `ReactionMessage { key, text, groupingKey, senderTimestampMs }`
+- resmi `@whiskeysockets/baileys 7.3.1` → binding protobuf pindah ke paket `protococktail 3.1060740457.1`
+  → `IReactionMessage` juga hanya 4 field itu. **Tidak ada field stiker.**
+
+Artinya: belum ada build Baileys mana pun yang bisa MENGIRIM reaksi berupa stiker.
+`statusStickerInteractionMessage` yang ada di proto hanya untuk status (key + stickerKey + type),
+bukan reaksi di chat, dan `stickerKey` berupa hash rujukan — tidak bisa dipakai mengirim stiker.
+
+Yang dipakai sekarang:
+- `.stikreact <n> [emoji]` → reaksi emoji ditempel ke pesan yang dibalas + stiker dikirim
+  sebagai balasan (paling mirip "sticker reaction").
+- `.paketstiker` → stiker simpanan dikirim sebagai **paket stiker WhatsApp asli**
+  (`stickerPackMessage`, cover + metadata, bisa ditambahkan ke keyboard). Uji: 5/5.

@@ -1939,3 +1939,16 @@ Perbaikan:
 4. Balasan angka tanpa perintah: setelah `.spotifylive <judul>`, cukup balas `1`
    (atau `2`, `3`) → langsung diputar (index.js memeriksa sesi Spotify).
 5. Logika putar dijadikan satu fungsi `putarLagu()` supaya tidak dobel.
+
+---
+
+## Lanjutan 33 — reaksi stiker: jawaban final + paket stiker
+
+1. Dicek ulang ke proto terbaru (official 7.3.1 → `protococktail 3.1060740457.1`):
+   `IReactionMessage` tetap hanya `key/text/groupingKey/senderTimestampMs` → reaksi
+   berupa STIKER belum bisa dikirim library mana pun. Bukti di `LIBRARY.md`.
+2. `commands/stikerku.js` + `.paketstiker` (baru): stiker simpanan dikirim sebagai
+   `stickerPackMessage` (cover + metadata + emoji) → bisa ditambahkan ke keyboard
+   stiker WhatsApp, bukan cuma dikirim satu-satu.
+3. `tools/uji-stiker-pack.js` (5/5): memeriksa stickerPackMessage terbentuk,
+   cover jadi tray icon, dan balasan menyebut jumlah stiker.
