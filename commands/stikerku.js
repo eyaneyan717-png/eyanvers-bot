@@ -303,6 +303,89 @@ module.exports = {
       },
     },
 
+
+    /* ================================================================== */
+    {
+      /* REAKSI STIKER — WhatsApp beta 2.26.46.5 mengenalkan reaksi pesan
+         memakai STIKER (bukan emoji). Dulu sempat dinyatakan mustahil karena
+         ReactionMessage tidak punya field stiker. Ternyata jalurnya BUKAN di
+         situ, tapi di messageContextInfo.messageAssociation
+         (associationType 11 = STICKER_ANNOTATION) + node stanza
+         <meta message_association_type="sticker_annotation"/>.
+         Semua itu sudah ada di library yang dipakai (lihat lib/reaksi-stiker.js). */
+      name: 'reaksistiker',
+      category: 'sticker',
+      desc: '🎯 Reaksi pesan pakai STIKER (bukan emoji) — balas pesannya, fitur baru WA',
+      usage: `${P()}reaksistiker [nama] (balas pesan) · ${P()}reaksistiker daftar`,
+      alias: ['rsti', 'reaksistk', 'stikerreaction', 'reaksisticker'],
+      async run({ sock, m, args, arg }) {
+        const rs = require('../lib/reaksi-stiker');
+        const dir = path.join(__dirname, '..', 'assets', 'stiker-reaksi');
+        const daftarNama = (() => {
+          try { return fs.readdirSync(dir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, '')); }
+          catch (_) { return []; }
+        })();
+        const p = P();
+
+        if (/^(daftar|list|pilihan)$/i.test(String(args[0] || '').toLowerCase())) {
+          if (!daftarNama.length) return m.reply(`Belum ada stiker reaksi di server.`);
+          return m.reply(
+            `🎯 *REAKSI STIKER* — ${daftarNama.length} pilihan\n\n` +
+            daftarNama.map((n) => `• *${p}reaksistiker ${n}*`).join('\n') +
+            `\n\n*Cara pakai:* balas pesan orang dengan *${p}reaksistiker* (stiker pilih acak) ` +
+            `atau kirim stiker sambil balas pesan dengan caption *${p}reaksistiker* — stiker itulah yang dipakai.\n\n` +
+            `_Fitur ini asli dari WhatsApp (beta 2.26.46.5). Kalau WhatsApp-mu belum mendukung, ` +
+            `stiker akan tampil sebagai pesan biasa — itu batas aplikasi, bukan bot._`
+          );
+        }
+
+        /* PILIH STIKER: (1) stiker yang dikirim user, (2) nama di argumen, (3) acak */
+        let stiker = null;
+        let asal = '';
+        const tipePesan = String(m.type || '');
+        const adaStikerSendiri = /stickerMessage/.test(tipePesan) || (m.content && m.content.stickerMessage);
+        if (adaStikerSendiri) {
+          try { stiker = await m.download(); asal = 'stiker kamu'; } catch (_) {}
+        }
+        if (!stiker) {
+          const diminta = String(arg || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+          const pilih = (diminta && daftarNama.includes(diminta))
+            ? diminta
+            : daftarNama[Math.floor(Math.random() * daftarNama.length)];
+          if (!pilih) return m.reply(`Stiker reaksi bawaan belum ada di server. Jalankan: node tools/siapkan-stiker-reaksi.js`);
+          try {
+            stiker = fs.readFileSync(path.join(dir, pilih + '.webp'));
+            asal = `stiker *${pilih}*`;
+          } catch (e) { return m.reply('Stiker reaksi gagal dibaca: ' + String(e.message).slice(0, 60)); }
+        }
+
+        /* TARGET: pesan yang dibalas; kalau tidak ada, pesan perintah ini sendiri */
+        const keyTarget = (m.quoted && m.quoted.key)
+          || (m.quoted && m.quoted.id ? { remoteJid: m.chat, id: m.quoted.id } : null);
+        if (!keyTarget) {
+          return m.reply(
+            `🎯 *REAKSI STIKER*\n\n` +
+            `Balas dulu pesan yang mau direaksi, lalu ketik *${p}reaksistiker*.\n` +
+            `Contoh: balas pesan teman → ketik *${p}reaksistiker ketawa*\n\n` +
+            `Lihat pilihan: *${p}reaksistiker daftar*`
+          );
+        }
+
+        const hasil = await rs.kirim(sock, m.chat, keyTarget, stiker);
+        if (hasil.ok) {
+          try { await m.react('🎯'); } catch (_) {}
+          return m.reply(`🎯 Reaksi stiker terkirim (${asal}) — kalau WhatsApp kamu belum mendukung fitur ini, stiker tampil sebagai pesan biasa.`);
+        }
+        /* gagal → jangan diam: kirim stiker biasa yang mengutip pesan target */
+        try {
+          await sock.sendMessage(m.chat, { sticker: stiker }, { quoted: m.quoted || m.raw });
+          return m.reply(`⚠️ Reaksi stiker ditolak server (${String(hasil.alasan || '').slice(0, 60)}). Stiker dikirim sebagai utusan biasa.`);
+        } catch (_) {
+          return m.reply(`⚠️ Reaksi stiker gagal: ${String(hasil.alasan || '').slice(0, 80)}`);
+        }
+      },
+    },
+
     /* ------------------------------------------------------------------ */
     {
       name: 'paketstiker',

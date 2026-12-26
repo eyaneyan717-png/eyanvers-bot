@@ -118,20 +118,36 @@ Uji bukti: `node tools/uji-library-ui.js` (14/14) dan `node tools/uji-fitur-baru
 3. Yang bisa didekati dari sisi bot: profil bisnis lengkap (`.bisnis`), katalog produk,
    bio profil, dan label "✔" milik bot sendiri di dalam pesan (bukan badge WhatsApp).
 
-## Reaksi stiker — hasil pemeriksaan ulang (Des 2026)
+## Reaksi stiker — KOREKSI: bisa, dan sudah jalan (Des 2026)
 
-Diperiksa dari sumber proto TERBARU, bukan cuma paket yang terpasang:
+Pemeriksaan lama menyimpulkan "mustahil" karena mencari field stiker di
+`ReactionMessage`. **Kesimpulan itu salah alamat.** Reaksi stiker WhatsApp
+(fitur beta 2.26.46.5, roll-out Nov–Des 2026) TIDAK memakai `ReactionMessage`,
+melainkan kombinasi dua hal:
 
-- fork terpasang `kage-baileys 26.12.86` → `ReactionMessage { key, text, groupingKey, senderTimestampMs }`
-- resmi `@whiskeysockets/baileys 7.3.1` → binding protobuf pindah ke paket `protococktail 3.1060740457.1`
-  → `IReactionMessage` juga hanya 4 field itu. **Tidak ada field stiker.**
+1. `stickerMessage` biasa (stiker WebP yang diunggah seperti normal), dengan
+2. `messageContextInfo.messageAssociation`:
+   - `associationType = 11` → `STICKER_ANNOTATION`
+   - `parentMessageKey` = key pesan yang di-reaksi
 
-Artinya: belum ada build Baileys mana pun yang bisa MENGIRIM reaksi berupa stiker.
-`statusStickerInteractionMessage` yang ada di proto hanya untuk status (key + stickerKey + type),
-bukan reaksi di chat, dan `stickerKey` berupa hash rujukan — tidak bisa dipakai mengirim stiker.
+Ditambah satu node stanza saat relay: `<meta message_association_type="sticker_annotation"/>`.
+Tanpa node `<meta>` itu, stiker hanya terkirim sebagai pesan biasa — inilah
+sebab banyak percobaan "gagal" padahal payload-nya sudah benar.
 
-Yang dipakai sekarang:
-- `.stikreact <n> [emoji]` → reaksi emoji ditempel ke pesan yang dibalas + stiker dikirim
-  sebagai balasan (paling mirip "sticker reaction").
+Bukti dukungan di library yang SUDAH dipakai bot (tanpa ganti library, tanpa fork):
+- `kage-baileys 26.12.86` → `proto.MessageAssociation.AssociationType.STICKER_ANNOTATION = 11`
+  dan `proto.MessageContextInfo.messageAssociation` (diuji encode→decode, bukan diklaim).
+- Jalur kirim: `lib/reaksi-stiker.js` (`kirim`, `siapkanPayload`, `apakahReaksiStiker`).
+- Perintah: `.reaksistiker [nama]` — balas pesan target. Pilihan stiker:
+  stiker yang kamu kirim sendiri, nama bawaan (`keren`, `ketawa`, `kaget`,
+  `baper`, `bintang`, `rajin`, `kaya`, `jago`, `imut`, `ngaji`, `nyanyi`, `belanja`),
+  atau acak. `.reaksistiker daftar` untuk melihat pilihan.
+- Uji: `tools/uji-reaksi-stiker.js` — 15/15 (associationType 11, parentMessageKey,
+  stickerMessage, node `<meta>`, deteksi pesan masuk, perintah jalan).
+
+Catatan jujur: rendering reaksi stiker bergantung versi WhatsApp penerima
+(masih beta). Di aplikasi yang belum mendukung, stiker tampil sebagai pesan
+biasa — bukan karena bot salah kirim; payload-nya sudah benar.
+
 - `.paketstiker` → stiker simpanan dikirim sebagai **paket stiker WhatsApp asli**
   (`stickerPackMessage`, cover + metadata, bisa ditambahkan ke keyboard). Uji: 5/5.

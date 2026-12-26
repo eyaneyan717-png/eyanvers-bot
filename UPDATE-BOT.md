@@ -2039,3 +2039,37 @@ generate).
 **Uji baru:** `tools/uji-karakter-menu.js` — 8/8: 21/21 kategori punya foto,
 21 foto unik (MD5), ukuran 1280×720, dan `.menu game|ai|islami|suara` benar
 mengirim `interactiveMessage` dengan `header.hasMediaAttachment` + foto kategori.
+
+## Lanjutan 37 — REAKSI STIKER: dari "mustahil" jadi jalan
+
+**Keluhan owner:** *"coba lah baileys library yg reaction stiker kalau g bisa
+kenapa di video tiktok tu bisa"* — benar, memang bisa.
+
+**Akar kesalahan diagnosis lama:** dicari field stiker di `ReactionMessage`
+(4 field: key/text/groupingKey/senderTimestampMs) → tidak ada, lalu disimpulkan
+mustahil. Padahal WhatsApp TIDAK memakai `ReactionMessage` untuk reaksi stiker.
+
+**Jalur sebenarnya (WhatsApp beta 2.26.46.5):**
+1. `stickerMessage` biasa (WebP diunggah normal), plus
+2. `messageContextInfo.messageAssociation = { associationType: 11
+   (STICKER_ANNOTATION), parentMessageKey: key pesan target }`, plus
+3. node stanza `<meta message_association_type="sticker_annotation"/>` saat relay.
+
+**Bukti di library terpasang (kage-baileys 26.12.86):**
+`proto.MessageAssociation.AssociationType.STICKER_ANNOTATION = 11` ada, dan
+`MessageContextInfo.messageAssociation` tersimpan saat encode→decode. Jadi
+tanpa ganti library, tanpa fork, tanpa API resmi, tanpa kunci.
+
+**Yang ditambahkan:**
+- `lib/reaksi-stiker.js` — `kirim()` (upload stiker → bangun payload → relay +
+  node `<meta>`), `siapkanPayload()`, `apakahReaksiStiker()` untuk pesan masuk.
+  Kalau server menolak, perintah tidak diam: stiker dikirim sebagai pesan biasa
+  yang mengutip target + alasan penolakan.
+- `commands/stikerku.js` — `.reaksistiker [nama]` (alias `rsti`, `reaksistk`,
+  `stikerreaction`): balas pesan target, stiker dipilih dari stiker yang kamu
+  kirim sendiri / nama bawaan / acak. `.reaksistiker daftar` untuk pilihan.
+- `assets/stiker-reaksi/` — 12 stiker WebP 512×512 buatan
+  `tools/siapkan-stiker-reaksi.js` (dari gambar yang sudah ada di repo).
+- `LIBRARY.md` — bagian reaksi stiker DIKOREKSI (kesimpulan "mustahil" dicabut).
+
+**Uji:** `tools/uji-reaksi-stiker.js` — 15/15.
