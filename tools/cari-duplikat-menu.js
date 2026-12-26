@@ -74,7 +74,7 @@ function konteks(nama, arg) {
   return { sock, m, keluar };
 }
 
-async function kelakuan(cmd, arg, batasMs = 2500) {
+async function kelakuan(cmd, arg, batasMs = 1200) {
   const { sock, m, keluar } = konteks(cmd.name, arg);
   await Promise.race([
     (async () => {
@@ -119,32 +119,118 @@ function wakil(namaList, cmdMap) {
     cmdMap.set(nama, cmd);
   }
 
-  /* ------------------------ tahap 1: sumber identik ------------------------ */
-  const perHash = new Map();
-  for (const [nama, cmd] of cmdMap) {
-    const h = hash(norm(cmd.run));
-    if (!perHash.has(h)) perHash.set(h, []);
-    perHash.get(h).push(nama);
+  /* ---------------------- tahap 1: cari pasangan mirip ---------------------
+   * Dua pintu masuk, keduanya harus satu kategori:
+   *   a. nama sama setelah akhiran versi dibuang (mis. .ttp vs .ttp2, .stiker vs .stikertext)
+   *   b. deskripsi hampir sama (kemiripan kata ≥ 80%)
+   * Pasangan itu BELUM dianggap duplikat — tahap 2 mengujinya dengan menjalankan
+   * kedua perintah memakai masukan yang sama.
+   */
+  const normDesc = (c) => String(c.desc || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const STOP = new Set(['dan', 'yang', 'untuk', 'dari', 'dengan', 'ke', 'di', 'the', 'a', 'an', 'of', 'to', 'for', 'with', 'teks', 'text', 'gambar', 'image', 'video', 'lagu', 'song']);
+  const kata = (c) => new Set(normDesc(c).split(' ').filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w)));
+  const inti = (n) => String(n).toLowerCase().replace(/(v\d+|\d+)$/g, '').replace(/[^a-z0-9]/g, '');
+  const jaccard = (A, B) => {
+    if (!A.size || !B.size) return 0;
+    let sama = 0;
+    for (const w of A) if (B.has(w)) sama++;
+    return sama / (A.size + B.size - sama);
+  };
+
+  const daftarNama = [...cmdMap.keys()];
+  const kataDari = new Map();
+  const intiDari = new Map();
+  for (const n of daftarNama) {
+    kataDari.set(n, kata(cmdMap.get(n)));
+    intiDari.set(n, inti(n));
   }
 
-  const kandidat = [...perHash.values()].filter((g) => g.length > 1);
+  const perPasangan = new Map();          // nama -> Set(nama lain)
+  const tambahPasangan = (a, b) => {
+    if (!perPasangan.has(a)) perPasangan.set(a, new Set());
+    perPasangan.get(a).add(b);
+  };
+  const sudahKetemu = new Set();
+  for (let i = 0; i < daftarNama.length; i++) {
+    const a = daftarNama[i];
+    const ca = cmdMap.get(a);
+    for (let j = i + 1; j < daftarNama.length; j++) {
+      const b = daftarNama[j];
+      const cb = cmdMap.get(b);
+      if ((ca.category || '') !== (cb.category || '')) continue;
+      const kunci = a < b ? a + '|' + b : b + '|' + a;
+      if (sudahKetemu.has(kunci)) continue;
+      const namaSama = intiDari.get(a) === intiDari.get(b) && intiDari.get(a).length >= 4;
+      const mirip = jaccard(kataDari.get(a), kataDari.get(b)) >= 0.8;
+      if (namaSama || mirip) {
+        sudahKetemu.add(kunci);
+        tambahPasangan(a, b);
+        tambahPasangan(b, a);
+      }
+    }
+  }
+
+  /* kelompokkan pasangan menjadi grup terhubung */
+  const dikunjungi = new Set();
+  const kandidat = [];
+  for (const awal of perPasangan.keys()) {
+    if (dikunjungi.has(awal)) continue;
+    const grup = [];
+    const tumpuk = [awal];
+    while (tumpuk.length) {
+      const n = tumpuk.pop();
+      if (dikunjungi.has(n)) continue;
+      dikunjungi.add(n);
+      grup.push(n);
+      for (const t of perPasangan.get(n) || []) if (!dikunjungi.has(t)) tumpuk.push(t);
+    }
+    if (grup.length > 1) kandidat.push(grup);
+  }
   cetak(`Perintah tampil        : ${cmdMap.size}`);
-  cetak(`Kelompok sumber identik: ${kandidat.length} (${kandidat.reduce((n, g) => n + g.length, 0)} perintah)`);
+  cetak(`Kelompok sumber+deskripsi identik: ${kandidat.length} (${kandidat.reduce((n, g) => n + g.length, 0)} perintah)`);
 
   /* --------------------- tahap 2: bandingkan kelakuan ---------------------- */
-  const duplikatNyata = [];
+  const duplikatNyata = [];        // PASTI: sumber + deskripsi + kelakuan sama
+  const bertujuanSama = [];        // MIRIP: kelakuan sama, deskripsi beda → jangan dihapus otomatis
   const bedaWalauSumberSama = [];
-  const ARG_UJI = ['', 'tes'];
+
+  /* Masukan uji diambil dari perintah itu sendiri (kolom `contoh`), karena
+     banyak perintah cuma membalas "cara pakai" bila argumennya kosong — dulu
+     itu membuat 190 karakter AI terlihat "identik" padahal beda data. */
+  const argUji = (cmd) => {
+    const contoh = String(cmd.contoh || '').trim();
+    const dariUsage = String(cmd.usage || '').replace(/^[.!/#]?\S+\s*/, '').trim();
+    return ['', contoh || dariUsage || 'tes', '1'];
+  };
+
+
+  /* dijalankan bergelombang (20 sekaligus) supaya tidak butuh puluhan menit */
+  const GELOMBANG = 20;
+  const tugas = [];
+  for (const grup of kandidat) {
+    if (grup.some((n) => JANGAN.has(n))) continue;
+    for (const nama of grup) {
+      tugas.push(async () => {
+        const cmd = cmdMap.get(nama);
+        const keluaran = [];
+        for (const a of argUji(cmd)) keluaran.push(await kelakuan(cmd, a));
+        /* buang keluaran yang cuma "balasan sama" untuk semua: hanya dipakai
+           kalau ada balasan yang benar-benar berisi (>30 huruf) */
+        const berisi = keluaran.filter((x) => x && x.length > 30);
+        return [nama, hash((berisi.length ? berisi : keluaran).join('\u0001'))];
+      });
+    }
+  }
+  const jejakSemua = new Map();
+  for (let i = 0; i < tugas.length; i += GELOMBANG) {
+    const hasil = await Promise.all(tugas.slice(i, i + GELOMBANG).map((f) => f()));
+    for (const [nama, h] of hasil) jejakSemua.set(nama, h);
+  }
 
   for (const grup of kandidat) {
     if (grup.some((n) => JANGAN.has(n))) continue;
     const jejak = new Map();
-    for (const nama of grup) {
-      const cmd = cmdMap.get(nama);
-      const keluaran = [];
-      for (const a of ARG_UJI) keluaran.push(await kelakuan(cmd, a));
-      jejak.set(nama, hash(keluaran.join('\u0001')));
-    }
+    for (const nama of grup) jejak.set(nama, jejakSemua.get(nama));
     /* kelompokkan lagi berdasarkan kelakuan */
     const perKelakuan = new Map();
     for (const [nama, h] of jejak) {
@@ -152,14 +238,57 @@ function wakil(namaList, cmdMap) {
       perKelakuan.get(h).push(nama);
     }
     for (const [, namaSama] of perKelakuan) {
-      if (namaSama.length > 1) duplikatNyata.push(namaSama);
-      else bedaWalauSumberSama.push(namaSama[0]);
+      if (namaSama.length > 1) {
+        /* Tingkat "PASTI" hanya kalau sumber DAN deskripsi juga sama. Kalau
+           kelakuannya sama tapi deskripsi beda (mis. .urlencode vs .urldecode,
+           .tomorse vs .unmorse), itu dua fitur berbeda yang kebetulan membalas
+           teks petunjuk yang sama — TIDAK boleh dihapus otomatis. */
+        const descSama = namaSama.every((n) => normDesc(cmdMap.get(n)) === normDesc(cmdMap.get(namaSama[0])));
+        const sumberSama = namaSama.every((n) => hash(norm(cmdMap.get(n).run)) === hash(norm(cmdMap.get(namaSama[0]).run)));
+        if (descSama && sumberSama) duplikatNyata.push(namaSama);
+        else bertujuanSama.push(namaSama);
+      } else bedaWalauSumberSama.push(namaSama[0]);
+    }
+  }
+
+  /* --------------- tahap 3: kembar akhiran versi (.brat/.brat2/…) ---------
+   * Kelompok ini paling sering bikin menu terasa penuh: nama sama, hanya beda
+   * angka. Kalau kelakuannya benar-benar sama, simpan yang pertama. */
+  const kembarVersi = [];
+  {
+    const intiNama = (n) => String(n).toLowerCase().replace(/[-_ ]/g, '').replace(/(v\d+|\d+)$/g, '');
+    const perInti = new Map();
+    for (const nama of cmdMap.keys()) {
+      const i = intiNama(nama);
+      if (!perInti.has(i)) perInti.set(i, []);
+      perInti.get(i).push(nama);
+    }
+    const calon = [...perInti.values()].filter((g) => g.length > 1);
+    const tugasVersi = [];
+    for (const g of calon) for (const nama of g) tugasVersi.push(nama);
+    const jejakVersi = new Map();
+    for (let i = 0; i < tugasVersi.length; i += 20) {
+      const potong = tugasVersi.slice(i, i + 20);
+      const hasil = await Promise.all(potong.map(async (nama) => {
+        const cmd = cmdMap.get(nama);
+        const keluaran = [];
+        for (const a of argUji(cmd)) keluaran.push(await kelakuan(cmd, a));
+        const berisi = keluaran.filter((x) => x && x.length > 30);
+        return [nama, hash((berisi.length ? berisi : keluaran).join('\u0001'))];
+      }));
+      for (const [n, h] of hasil) jejakVersi.set(n, h);
+    }
+    for (const g of calon) {
+      const h0 = jejakVersi.get(g[0]);
+      if (g.every((n) => jejakVersi.get(n) === h0) && !g.some((n) => JANGAN.has(n))) kembarVersi.push(g);
     }
   }
 
   const berlebih = duplikatNyata.reduce((n, g) => n + g.length - 1, 0);
-  cetak(`Duplikat nyata         : ${duplikatNyata.length} kelompok → ${berlebih} perintah berlebih`);
-  cetak(`Sumber sama, hasil beda: ${bedaWalauSumberSama.length} (TIDAK dianggap duplikat)`);
+  cetak(`Duplikat PASTI         : ${duplikatNyata.length} kelompok → ${berlebih} perintah berlebih`);
+  cetak(`Kembar akhiran versi   : ${kembarVersi.length} kelompok → ${kembarVersi.reduce((n, g) => n + g.length - 1, 0)} perintah berlebih`);
+  cetak(`Bertujuan sama (mirip) : ${bertujuanSama.length} kelompok → hanya dilaporkan, TIDAK dihapus`);
+  cetak(`Sumber sama, hasil beda: ${bedaWalauSumberSama.length} (bukan duplikat)`);
 
   cetak('\nContoh kelompok duplikat:');
   duplikatNyata
@@ -171,6 +300,43 @@ function wakil(namaList, cmdMap) {
       cetak(`  • dipakai: ${w}  |  disembunyikan: ${g.filter((n) => n !== w).join(', ')}`);
     });
 
+  /* --------- laporan markdown supaya pemilik bisa menilai sendiri --------- */
+  try {
+    const fs2 = require('fs');
+    const baris = [
+      '# Laporan Duplikat Menu',
+      '',
+      `Dibuat: ${new Date().toISOString()}`,
+      `Perintah tampil: ${cmdMap.size}`,
+      '',
+      `## 1. Duplikat PASTI (${duplikatNyata.length} kelompok)`,
+      'Sumber fungsi, deskripsi, dan kelakuan sama → aman dihapus dari menu.',
+      '',
+      ...(duplikatNyata.length
+        ? duplikatNyata.map((g) => `- pakai **${wakil(g, cmdMap)}**; sembunyikan: ${g.filter((n) => n !== wakil(g, cmdMap)).join(', ')}`)
+        : ['_tidak ada_']),
+      '',
+      `## 2. Kembar akhiran versi (${kembarVersi.length} kelompok)`,
+      'Nama sama, beda angka, kelakuan sama saat diuji → aman disimpan satu.',
+      '',
+      ...(kembarVersi.length
+        ? kembarVersi.map((g) => `- pakai **${wakil(g, cmdMap)}**; sembunyikan: ${g.filter((n) => n !== wakil(g, cmdMap)).join(', ')}`)
+        : ['_tidak ada_']),
+      '',
+      `## 3. Bertujuan sama (${bertujuanSama.length} kelompok)`,
+      'Kelakuannya sama saat diuji, tapi deskripsinya berbeda — bisa jadi memang',
+      'fitur berbeda (mis. encode vs decode). **Tidak** dihapus otomatis; tandai',
+      'mana yang mau dibuang.',
+      '',
+      ...bertujuanSama.slice(0, 60).map((g) => `- ${g.join(' · ')}`),
+      '',
+      `## 4. Sumber sama tapi hasil beda (${bedaWalauSumberSama.length})`,
+      'Bukan duplikat.',
+    ];
+    fs2.writeFileSync(path.join(AKAR, 'LAPORAN-DUPLIKAT-MENU.md'), baris.join('\n') + '\n');
+    cetak('Laporan ditulis ke LAPORAN-DUPLIKAT-MENU.md');
+  } catch (_) {}
+
   if (!TERAPKAN) {
     cetak('\n(jalankan dengan --terapkan untuk menyembunyikan duplikat dan menjadikan nama lamanya alias)');
     process.exit(0);
@@ -181,7 +347,7 @@ function wakil(namaList, cmdMap) {
      lagi setiap bot start (lihat lib/dedup-nyata.js) tanpa mengubah perintah
      satu per satu. */
   const fs = require('fs');
-  const daftarSimpan = duplikatNyata.map((grup) => {
+  const daftarSimpan = [...duplikatNyata, ...kembarVersi].map((grup) => {
     const w = wakil(grup, cmdMap);
     return { dipakai: w, digabung: grup.filter((n) => n !== w) };
   });
@@ -201,7 +367,7 @@ function wakil(namaList, cmdMap) {
 
   let disembunyikan = 0;
   const contohAlias = [];
-  for (const grup of duplikatNyata) {
+  for (const grup of [...duplikatNyata, ...kembarVersi]) {
     const w = wakil(grup, cmdMap);
     const induk = cmdMap.get(w);
     for (const nama of grup) {

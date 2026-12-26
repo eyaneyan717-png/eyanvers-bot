@@ -1826,3 +1826,21 @@ Batas jujur: tampilan di video adalah **app/mini-app di dalam chat** (ada chrome
 Platform / library yang mendukung `richResponseMessage` penuh — tidak bisa dibuat
 hanya dengan pesan Baileys. Yang dikirim bot sekarang adalah versi terdekat:
 kartu kaya (AIRich) + audio + lirik + tombol kendali.
+
+## Lanjutan 27 — bersih-bersih workspace & audit duplikat menu
+
+- Workspace: `data/backup` (7 MB berisi 60+ snapshot db hasil uji), `tmp/*`,
+  `data/stikerku`, `data/media`, `sessions` dikosongkan; `.gitignore` ditambah
+  aturan `data/backup/`, `data/stikerku/`, `data/media/`, `tmp/*` supaya tidak
+  menumpuk lagi. Repo turun dari 37 MB → 30 MB (isi `.git` 101 MB tetap).
+- Alat baru `tools/cari-duplikat-menu.js`: mencari duplikat dengan tiga tahap —
+  (1) kandidat dari nama/deskripsi mirip dalam kategori sama, (2) uji kelakuan
+  dengan masukan dari kolom `contoh` masing-masing perintah (jaringan dimatikan),
+  (3) hanya menyembunyikan yang sumber + deskripsi + kelakuan benar-benar sama.
+  Hasil: **0 duplikat pasti**, 0 kembar versi, 4 kelompok "kelakuan sama tapi
+  fitur berbeda" (encode/decode, morse/unmorse, promote/demote, varian tebak),
+  74 perintah bersumber sama tapi hasilnya beda.
+- `lib/dedup-nyata.js` + `data/duplikat-menu.json`: kalau alat itu nanti
+  menemukan duplikat sungguhan, hasilnya diterapkan saat bot menyala (duplikat
+  hilang dari menu, nama lamanya jadi alias) tanpa mengubah file perintah.
+- Laporan lengkap: `LAPORAN-DUPLIKAT-MENU.md`.
