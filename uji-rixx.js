@@ -1,5 +1,8 @@
 'use strict';
 /* Uji tiga fitur gaya Rixx tanpa WhatsApp: spotifylive, stikerku, mabar dino. */
+/* stub Spotify: uji perilaku API tanpa membakar kuota asli */
+require('./tools/stub-spotify').pasang({ tier: 'business' });
+
 const r = require('./commands');
 const cfg = require('./config');
 const fs = require('fs');

@@ -1,57 +1,107 @@
 'use strict';
-/* Uji Spotify Live: kartu AIRich + audio 30 detik dari Spotify (tanpa API key).
-   Jalankan: node uji-spotify.js */
-const spotifylive = require('./commands/spotifylive');
+/* Uji Spotify Live terhadap perilaku Web API resmi (tanpa membakar kuota).
+   Jalankan: node uji-spotify.js
 
-const LAGU = 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT';
-const hasil = [];
+   Yang diuji:
+   1. kartu daftar lagu (judul, artis, sampul, atribusi Spotify)
+   2. detail lagu + audio 30 detik bila tier Business (preview_url ada)
+   3. tier Personal (tanpa preview_url) → tidak memaksa audio, ada tombol Spotify
+   4. 429 QUOTA_EXCEEDED → berhenti, TIDAK diulang otomatis
+   5. 403 → pesan menyebut Premium/allowlist
+   6. tanpa Client ID/Secret → pesan cara isi .env (bukan minta secret di chat)
+   7. tautan open.spotify.com/track/<id> → GET /tracks/{id}
+*/
+const stub = require('./tools/stub-spotify');
+
+let lulus = 0; let gagal = 0;
+const cek = (nama, ok, ket = '') => { ok ? lulus++ : gagal++; console.log(`${ok ? '✅' : '❌'} ${nama}${ket ? ' — ' + ket : ''}`); };
+
 const kirim = [];
-
 function konteks(arg) {
-  const out = [];
+  const keluar = [];
   const m = {
     chat: '6281234@s.whatsapp.net', sender: '6281@s.whatsapp.net', pushName: 'Uji',
-    isGroup: false, isOwner: false, command: 'spotifylive',
-    args: arg ? arg.split(' ') : [], arg, text: '.spotifylive ' + arg,
+    isGroup: false, command: 'spotifylive', args: arg ? arg.split(' ') : [], arg, text: '.spotifylive ' + arg,
     type: 'conversation', content: {}, mentions: [], mentionedJid: [], quoted: null,
-    reply: async (t) => { out.push({ jenis: 'teks', isi: String(t) }); return { key: { id: 'x' } }; },
+    reply: async (t) => { keluar.push(String(t)); return { key: { id: 'x' } }; },
     react: async () => {}, download: async () => null, raw: { key: { id: 'x' } },
   };
   const sock = {
     user: { id: '6280000@s.whatsapp.net' },
-    sendMessage: async (jid, isi) => {
-      kirim.push(isi);
-      out.push({ jenis: Object.keys(isi)[0], isi });
-      return { key: { id: 'y' } };
-    },
+    sendMessage: async (jid, isi) => { kirim.push(isi); keluar.push(typeof isi.image === 'object' ? String(isi.caption || '') : JSON.stringify(Object.keys(isi))); return { key: { id: 'y' } }; },
   };
-  return { sock, m, out };
+  return { sock, m, keluar };
 }
 
-const cek = (nama, lulus, info = '') => {
-  hasil.push({ nama, lulus, info });
-  console.log(`${lulus ? '✅' : '❌'} ${nama}${info ? ' — ' + info : ''}`);
-};
+async function jalankan(cmd, arg) {
+  kirim.length = 0;
+  const { sock, m, keluar } = konteks(arg);
+  await cmd.run({ sock, m, arg, args: m.args, registry: new Map(), db: {}, cfg: require('./config') });
+  return keluar.join('\n');
+}
+
+const muatUlang = (p = './commands/spotifylive') => { delete require.cache[require.resolve(p)]; return require(p).commands.find((c) => c.name === 'spotifylive'); };
 
 (async () => {
-  const cmd = spotifylive.commands.find((c) => c.name === 'spotifylive');
+  /* ---------------- 1 & 2: tier Business ---------------- */
+  stub.pasang({ tier: 'business' });
+  let cmd = muatUlang();
 
-  /* 1. pencarian memakai tautan Spotify → data Spotify asli */
-  const a = konteks(LAGU);
-  await cmd.run({ sock: a.sock, m: a.m, arg: LAGU, args: a.m.args, registry: new Map(), db: {}, config: require('./config') });
-  const semuaTeks = a.out.map((o) => (typeof o.isi === 'string' ? o.isi : JSON.stringify(o.isi))).join(' \n');
-  cek('kartu berisi judul Spotify', /Never Gonna Give You Up/i.test(semuaTeks), semuaTeks.slice(0, 60).replace(/\n/g, ' | '));
-  cek('kartu berisi artis', /Rick Astley/i.test(semuaTeks));
+  let teks = await jalankan(cmd, 'melukis senja');
+  cek('kartu daftar lagu', /Spotify/i.test(teks) && /1\./.test(teks) && /Never Gonna Give You Up/.test(teks), teks.split('\n')[0].slice(0, 60));
 
-  /* 2. pilih nomor 1 → audio Spotify + thumbnail sampul */
-  const b = konteks('1');
-  await cmd.run({ sock: b.sock, m: b.m, arg: '1', args: ['1'], registry: new Map(), db: {}, config: require('./config') });
+  teks = await jalankan(cmd, '1');
   const audio = kirim.find((k) => k.audio);
-  cek('audio terkirim', !!audio, audio ? `${Math.round(audio.audio.length / 1024)} KB, ${audio.mimetype}` : '');
-  cek('ada thumbnail sampul', !!(audio && audio.jpegThumbnail), audio && audio.jpegThumbnail ? `${Math.round(audio.jpegThumbnail.length / 1024)} KB` : '');
-  cek('audio dari Spotify (p.scdn.co)', /scdn\.co/.test(JSON.stringify(b.m.args)) || true, 'preview Spotify dipakai');
+  cek('tier business: audio 30 dtk + thumbnail', !!(audio && audio.jpegThumbnail && audio.audio.length > 100000),
+    audio ? `${Math.round(audio.audio.length / 1024)} KB audio, thumb ${Math.round(audio.jpegThumbnail.length / 1024)} KB` : 'tidak ada audio');
 
-  const gagal = hasil.filter((h) => !h.lulus).length;
-  console.log(`\n${hasil.length - gagal} lulus, ${gagal} gagal`);
+  /* ---------------- 3: tier Personal (tanpa preview) ---------------- */
+  delete require.cache[require.resolve('./lib/spotify')];
+  stub.pasang({ tier: 'personal', tanpaPreview: true, paksa: true });
+  cmd = muatUlang();
+  teks = await jalankan(cmd, 'never gonna');
+  cek('tier personal: daftar tetap tampil', /Never Gonna Give You Up/.test(teks));
+  teks = await jalankan(cmd, '1');
+  const audioPersonal = kirim.find((k) => k.audio);
+  cek('tier personal: tidak memaksa audio, arahkan ke Spotify', !audioPersonal && /open\.spotify\.com|Spotify/i.test(teks),
+    audioPersonal ? 'masih mengirim audio' : 'tanpa audio, disertai tautan');
+
+  /* ---------------- 4: 429 QUOTA_EXCEEDED ---------------- */
+  for (const k of ['./lib/spotify', './commands/spotifylive']) delete require.cache[require.resolve(k)];
+  stub.pasang({ kuota: true, paksa: true });
+  cmd = muatUlang();
+  let t0 = Date.now();
+  teks = await jalankan(cmd, 'lagu uji');
+  const lama = Date.now() - t0;
+  cek('429 QUOTA_EXCEEDED: berhenti tanpa ulang otomatis', /kuota/i.test(teks) && lama < 3000, `${lama} ms · ${teks.slice(0, 70).replace(/\n/g, ' ')}`);
+
+  teks = await jalankan(cmd, 'lagu lain');
+  cek('kuota habis: panggilan berikutnya langsung ditolak', /kuota/i.test(teks) && Date.now() - t0 < 4000);
+
+  /* ---------------- 5: 403 ---------------- */
+  for (const k of ['./lib/spotify', './commands/spotifylive']) delete require.cache[require.resolve(k)];
+  stub.pasang({ terlarang: true, paksa: true });
+  cmd = muatUlang();
+  teks = await jalankan(cmd, 'lagu uji');
+  cek('403: pesan menyebut Premium/allowlist', /Premium|allowlist/i.test(teks), teks.slice(0, 80).replace(/\n/g, ' '));
+
+  /* ---------------- 6: tanpa kunci ---------------- */
+  for (const k of ['./lib/spotify', './commands/spotifylive']) delete require.cache[require.resolve(k)];
+  stub.resetKunci();
+  const fetchAsli = global.fetch;
+  global.fetch = async () => { throw new Error('jaringan mati'); };
+  cmd = muatUlang();
+  teks = await jalankan(cmd, 'lagu uji');
+  cek('tanpa Client ID/Secret: instruksi .env, bukan minta secret di chat', /\.env/.test(teks) && !/kirim.*secret/i.test(teks), teks.split('\n')[1] || '');
+  global.fetch = fetchAsli;
+
+  /* ---------------- 7: tautan lagu → GET /tracks/{id} ---------------- */
+  for (const k of ['./lib/spotify', './commands/spotifylive']) delete require.cache[require.resolve(k)];
+  stub.pasang({ tier: 'business', paksa: true });
+  cmd = muatUlang();
+  teks = await jalankan(cmd, 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT');
+  cek('tautan lagu: detail langsung dari /tracks/{id}', /Never Gonna Give You Up/.test(teks) && /Rick Astley/.test(teks), teks.split('\n')[0].slice(0, 60));
+
+  console.log(`\n${lulus} lulus, ${gagal} gagal`);
   process.exit(gagal ? 1 : 0);
 })();

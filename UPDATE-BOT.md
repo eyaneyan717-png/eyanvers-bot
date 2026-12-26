@@ -1756,3 +1756,43 @@ Perbaikan yang dibuat:
 - `.stikku` menampilkan baris `Reaksi: .stikreact <nomor> [emoji]`.
 - `uji-media.js`: skenario baru `stikreact` → **14/14 lulus** (reaksi 😭 terpasang,
   stiker terkirim). `uji-rixx.js` tetap 11/11.
+
+## Lanjutan 25 — Spotify Web API mengikuti panduan resmi (2026-12-26)
+
+Acuan: panduan Spotify untuk app tier **Personal** + spec
+`open-api-schema-personal.yaml`.
+
+Yang dibuang (tidak sesuai panduan):
+- Pengikisan halaman `open.spotify.com/embed/...` untuk mengambil audio.
+- Pencarian lewat API pihak ketiga (`api.siputzx.my.id`, sekarang 503).
+- Audio 30 detik dari iTunes untuk `.spotifylive`.
+
+Yang dipakai sekarang (`lib/spotify.js`):
+- `GET /search?q=&type=track&market=ID&limit=1..10` dan `GET /tracks/{id}` —
+  hanya endpoint yang ada di spec Personal. Tidak ada endpoint karangan.
+- Client Credentials untuk data publik; `SPOTIFY_ID` + `SPOTIFY_SECRET` dibaca
+  dari `.env` (placeholder sudah dibuat di `.env.example`), tidak pernah dari
+  chat dan tidak pernah dikirim ke klien.
+- 401 → token baru sekali lalu ulang sekali. 403 → pesan menyebut pemilik app
+  bukan Premium / user di luar allowlist / scope. 429 → `reason` diperiksa:
+  `QUOTA_EXCEEDED` menghentikan endpoint itu TANPA ulang otomatis, alasan lain
+  menunggu `Retry-After` maksimal 2×. 400/404/5xx → pesan jelas.
+- Cache: pencarian 5 menit, lagu 30 menit, maksimal 120 entri (hanya untuk
+  menampilkan hasil; tidak untuk melatih model apa pun).
+- Atribusi **Powered by Spotify** + tautan `open.spotify.com/track/…` di kartu.
+
+Tier berpengaruh nyata: spec Personal **tidak punya `preview_url`**, jadi audio
+30 detik memang tidak tersedia di tier itu → kartu menampilkan sampul, judul,
+artis, dan tombol **Buka di Spotify** (`cta_url`). Tier Business punya
+`preview_url`, jadi audio dikirim di chat. Setel `SPOTIFY_TIER=personal|business`.
+
+Berkas baru/berubah: `lib/spotify.js` (tulis ulang), `lib/airich.js`
+(tambah `aksiUrl` → tombol `cta_url`), `commands/spotifylive.js` (tulis ulang),
+`commands/downloader.js` (`.spotify` ikut klien baru), `lib/tools.js`
+(`spotifySearch` → Spotify API), `tools/spotify-cek.js`, `tools/stub-spotify.js`,
+`uji-spotify.js`, `SPOTIFY-SETUP.md`.
+
+Uji: `uji-spotify.js` **9/9** (kartu, audio tier Business 352 KB + thumb 16 KB,
+tier Personal tanpa audio, 429 QUOTA_EXCEEDED berhenti 1 ms tanpa ulang, 403
+menyebut Premium/allowlist, tanpa kunci → instruksi `.env`, tautan → `/tracks/{id}`),
+`uji-media.js` 14/14, `uji-rixx.js` 11/11, `cek-menu-lengkap.js` 2.317 fitur.

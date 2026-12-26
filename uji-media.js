@@ -58,7 +58,10 @@ function konteks(nama, opsi = {}) {
 }
 
 async function jalankan(nama, opsi) {
-  const registry = require('./commands');
+  /* stub Spotify: uji perilaku API tanpa membakar kuota asli */
+require('./tools/stub-spotify').pasang({ tier: 'business' });
+
+const registry = require('./commands');
   const cmd = registry.get(nama);
   if (!cmd) return { galat: new Error('perintah tidak terdaftar'), keluar: [] };
   const { sock, m, keluar } = konteks(nama, opsi);

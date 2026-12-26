@@ -167,13 +167,19 @@ module.exports = {
           const top = list[0];
           const caption = `🎧 *SPOTIFY — LIVE SEARCH*\n\n` +
             list.map((s, i) => `*${i + 1}. ${s.title}*\n👤 ${s.artist}\n🔗 ${s.url}`).join('\n\n') +
-            `\n\n_Download audio: ${cfg.prefix[0]}play ${top.title} ${top.artist}_`;
-          await sock.sendMessage(m.chat, {
-            image: { url: top.thumbnail || top.image || 'https://storage.googleapis.com/pr-newsroom-wp/1/2018/11/Spotify_Logo_RGB_Green.png' },
-            caption
-          }, { quoted: m.raw });
+            `\n\n▶️ Putar 30 detik: *${cfg.prefix[0]}spotifylive ${arg}*` +
+            `\n_Powered by Spotify_`;
+          /* sampul diunduh dulu (URL mentah sering tidak tampil di WhatsApp) */
+          const gambar = require('../lib/gambar');
+          const isi = await gambar.mediaGambar(top.thumbnail).catch(() => null);
+          if (isi) await sock.sendMessage(m.chat, { ...isi, caption }, { quoted: m.raw });
+          else await m.reply(caption);
         } catch (e) {
-          await m.reply('Spotify error 😵 ' + e.message);
+          const kode = e && e.kode;
+          if (kode === 'TANPA_KUNCI') {
+            return m.reply('🔑 Spotify belum disiapkan. Isi SPOTIFY_ID dan SPOTIFY_SECRET di file .env (lihat SPOTIFY-SETUP.md).');
+          }
+          await m.reply('Spotify error 😵 ' + (e.message || e));
         }
       }
     },
