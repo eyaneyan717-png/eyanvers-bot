@@ -153,12 +153,15 @@ async function kirimKartuUI(sock, m, buffer, caption = '') {
 
 /* teks daftar lagu untuk CAPTION kartu — supaya isi tetap terbaca walaupun
    tombol/daftar tidak dirender di HP pengguna */
+const VERSI = (() => { try { return require('../lib/versi').commit(); } catch (_) { return 'dev'; } })();
+
 function captionHasil(kueri, daftar) {
   const baris = daftar.slice(0, 6).map((x, i) => `${i + 1}. ${x.judul} — ${x.artis}${x.menit ? ` (${x.menit})` : ''}`);
   return `🎧 *Hasil untuk "${kueri}"*\n\n${baris.join('\n')}` +
     (daftar.length > 6 ? `\n…dan ${daftar.length - 6} lagu lain` : '') +
     `\n\n▶️ Balas *nomornya* (contoh: 1) atau ketik *${P()}spotifylive 1*\n` +
-    `📜 Lirik: *${P()}spotifylive lirik* · 📋 Semua: *${P()}spotifylive hasil*`;
+    `📜 Lirik: *${P()}spotifylive lirik* · 📋 Semua: *${P()}spotifylive hasil*\n` +
+    `_build ${VERSI}_`;
 }
 
 async function susunAtauCadangan(buat, sock, m, kartuCadangan, sampul, teksCadangan, caption = '') {
@@ -229,7 +232,17 @@ async function putarLagu(sock, m, lagu, sesi, nomor, { denganKartu = true } = {}
     return true;
   }
 
-  /* tidak ada audio: tetap kirim kartu lagu + tautan */
+  /* tidak ada audio sama sekali: kirim tautan preview mentah (bisa diketik
+     sendiri di browser) + kartu lagu, supaya pengguna tetap bisa dengar */
+  if (sumberPreview) {
+    try {
+      await sock.sendMessage(m.chat, {
+        text: `▶️ Audio tidak bisa dikirim sebagai pesan, tapi tautannya bisa dibuka:\n${sumberPreview}`,
+      }, { quoted: m.raw });
+    } catch (_) {}
+  }
+
+  /* tetap kirim kartu lagu + tautan */
   return kirimKartu(sock, m, kartuLagu(lagu), sampul,
     `🎧 *${lagu.judul}* — ${lagu.artis}` +
     `${lagu.album ? `\n💽 ${lagu.album}` : ''}${lagu.menit ? `\n⏱️ ${lagu.menit}` : ''}` +
@@ -324,6 +337,37 @@ module.exports = {
           return true;
         }
 
+        /* ------------------------- sub: cek mesin ------------------------- */
+        if (/^(cek|status|diagnosa|debug)$/i.test(kueri)) {
+          const baris = ['🔧 *CEK SPOTIFY LIVE*', '─'.repeat(22)];
+          baris.push(`build kode   : ${VERSI}`);
+          baris.push(`autoplay     : ${process.env.SPOTIFY_AUTOPLAY === '0' ? 'MATI (SPOTIFY_AUTOPLAY=0)' : 'HIDUP'}`);
+          try { baris.push(`tier Spotify : ${spotify.tier()}`); } catch (_) { baris.push('tier Spotify : tidak terbaca'); }
+          try {
+            const uji = await spotify.cari('melukis senja', 1);
+            if (uji && uji.length) {
+              const l = uji[0];
+              baris.push(`cari lagu    : OK (${l.judul})`);
+              baris.push(`preview resmi: ${l.preview ? 'ADA' : 'tidak ada → pakai katalog pengganti'}`);
+              if (!l.preview) {
+                const cad = await previewCadangan(l);
+                baris.push(`cadangan     : ${cad ? 'ADA' : 'TIDAK ADA (audio tak bisa dikirim)'}`);
+              }
+            } else baris.push('cari lagu    : kosong');
+          } catch (e) {
+            baris.push(`cari lagu    : GAGAL — ${String((e && e.message) || e).slice(0, 60)}`);
+          }
+          const jejak = waUI.jejakTerakhir ? waUI.jejakTerakhir() : [];
+          baris.push('─'.repeat(22));
+          baris.push('*Pesan terakhir yang dicoba bot:*');
+          baris.push(jejak.length
+            ? jejak.slice(-6).map((x) => `${x.ok ? '✅' : '❌'} ${x.apa}${x.galat ? ' — ' + x.galat : ''}`).join('\n')
+            : '(belum ada)');
+          baris.push('');
+          baris.push('_Kalau build di atas BUKAN versi terbaru, bot belum di-restart setelah git pull._');
+          return m.reply(baris.join('\n'));
+        }
+
         /* -------------------- sub: daftar semua hasil --------------------- */
         if (/^(hasil|list|semua)$/i.test(kueri)) {
           if (!sesi || !sesi.daftar || !sesi.daftar.length) {
@@ -377,6 +421,13 @@ module.exports = {
         const sesiKini = SESI.get(m.chat);
         if (sesiKini) sesiKini.nomor = 1;
 
+        /* 0) AUDIO DULU — ini inti fiturnya. Kalau audio berhasil, pengguna
+              langsung dengar lagunya, bukan cuma melihat kartu. */
+        let audioTerkirim = false;
+        if (process.env.SPOTIFY_AUTOPLAY !== '0') {
+          try { audioTerkirim = await putarLagu(sock, m, teratas, sesiKini, 1, { denganKartu: false }); } catch (_) {}
+        }
+
         /* 1) KARTU UI + CAPTION berisi daftar bernomor. Caption penting:
            kalau HP tidak merender tombol/daftar, isi lagu tetap terbaca. */
         const terkirimKartu = await susunAtauCadangan(
@@ -408,12 +459,14 @@ module.exports = {
           }, { quoted: m.raw });
         } catch (_) {}
 
-        /* 3) LANGSUNG PUTAR lagu teratas — ini yang bikin "Spotify Live"
-              terasa hidup: kartu muncul, lagu langsung berbunyi. */
-        if (process.env.SPOTIFY_AUTOPLAY !== '0') {
-          try {
-            await putarLagu(sock, m, teratas, sesiKini, 1, { denganKartu: false });
-          } catch (_) {}
+        /* 3) audio gagal? beri tahu alasannya (bukan cuma foto tanpa penjelasan) */
+        if (!audioTerkirim && process.env.SPOTIFY_AUTOPLAY !== '0') {
+          await m.reply(
+            '⚠️ *Audio tidak bisa diambil* untuk lagu ini.\n' +
+            'Kemungkinan: app Spotify tidak punya izin preview (tier Business), atau\n' +
+            'server bot diblokir saat mengunduh audio.\n\n' +
+            `Kartu & daftar lagu tetap dikirim di atas. Tes cepat: *${P()}spotifylive cek*`
+          );
         }
 
         /* 4) daftar ketuk (kalau perangkat mendukung) */

@@ -1952,3 +1952,20 @@ Perbaikan:
    stiker WhatsApp, bukan cuma dikirim satu-satu.
 3. `tools/uji-stiker-pack.js` (5/5): memeriksa stickerPackMessage terbentuk,
    cover jadi tray icon, dan balasan menyebut jumlah stiker.
+
+---
+
+## Lanjutan 34 — "Spotify masih foto": audio didahulukan + alat diagnosa
+
+Masalah: kartu dikirim lebih dulu, audio belakangan; kalau audio gagal, yang
+terlihat di chat hanya foto. Perbaikan:
+
+1. **Urutan diubah**: audio (pesan `song`) DIKIRIM PERTAMA, baru kartu UI, lalu
+   tombol. Jadi yang pertama muncul adalah lagunya, bukan gambarnya.
+2. Kalau audio tetap gagal → bot mengirim penjelasan + **tautan preview mentah**
+   yang bisa dibuka sendiri, bukan diam saja.
+3. **Stempel build** di caption kartu (`_build 981b9ff_`) → kalau caption itu
+   tidak ada di HP, berarti bot belum menjalankan kode terbaru.
+4. `.spotifylive cek` (baru) → menampilkan build, autoplay, tier Spotify,
+   hasil cari + ketersediaan preview/cadangan, dan jejak format pesan terakhir
+   (mana yang ditolak server).
