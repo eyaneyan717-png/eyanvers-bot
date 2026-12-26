@@ -438,19 +438,37 @@ async function potretBooru(daftar) {
  * gaya, cahaya, dan latar dijamin sama karena memang dari gambar yang sama.
  */
 async function potretDuo(buf, ukuran = 640) {
+  /* jalur utama: deteksi dua wajah (lib/pp-couple) — hasilnya close-up wajah
+     seukuran, seperti PP couple di Pinterest. Kalau gagal, pakai potongan
+     ffmpeg di bawah sebagai cadangan. */
+  try {
+    const duo = await require('../lib/pp-couple').potretDuo(buf, ukuran);
+    if (duo && duo.length === 2) return duo;
+  } catch (_) { /* lanjut ke cadangan */ }
+
   const fs = require('fs');
   const tools = require('../lib/tools');
   const path = require('path');
   const masuk = simpanSementara(buf, 'jpg');
   const hasil = [];
-  const posisi = [0.18, 0.82];          // kiri & kanan
+  /* Referensi PP couple (Pinterest/Hero.page): dua potret **wajah besar** dari
+     SATU karya, masing-masing hanya berisi satu tokoh, kepala di sepertiga
+     atas, dan sisi kanan dicerminkan supaya kedua tokoh saling memandang.
+     Versi lama memotong kotak sebesar tinggi gambar (wajah jadi kecil di
+     tengah dan terlihat "nggak pas"). */
+  const posisi = [0.30, 0.70];          // pusat wajah kiri & kanan
   try {
     for (let i = 0; i < posisi.length; i++) {
       const keluar = path.join(DIR_TMP, `pp-duo-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}.jpg`);
       try {
+        const sisi = 'min(iw*0.44,ih*0.86)';
+        const jepit = (e) => `max(0,min(${e}))`;
         await tools.ffmpeg([
           '-y', '-loglevel', 'error', '-i', masuk,
-          '-vf', `crop=w='min(iw,ih)':h='min(iw,ih)':x='(iw-ow)*${posisi[i]}':y='(ih-oh)*0.12',` +
+          '-vf', `crop=w='${sisi}':h='${sisi}':` +
+                 `x='${jepit(`iw-ow,iw*${posisi[i]}-ow/2`)}':` +
+                 `y='${jepit('ih-oh,ih*0.32-oh*0.34')}',` +
+                 (i === 1 ? 'hflip,' : '') +
                  `scale=${ukuran}:${ukuran}:flags=lanczos`,
           '-frames:v', '1', '-q:v', '3', keluar,
         ]);
@@ -471,7 +489,7 @@ async function pasanganBooru() {
   const calon = pool
     .filter((p) => String(p.tag_string_character || '').trim())
     .sort(() => Math.random() - 0.5)
-    .slice(0, 4);
+    .slice(0, 12);  // banyak calon: karya yang wajahnya tidak terdeteksi dilewati
 
   for (const post of calon) {
     const karakter = String(post.tag_string_character || '').split(' ').filter(Boolean);

@@ -44,6 +44,44 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 7) — wallpaper anime & PP couple dipotong pakai deteksi wajah
+
+### 1. Wallpaper kartu sekarang VIDEO ANIME, bukan foto
+Dulu kartu memakai satu foto yang digerakkan (ken-burns) — owner benar:
+itu foto, bukan wallpaper live anime.
+
+- Skrip baru **`tools/buat-wallpaper-anime.js`**: mencomot gambar anime dari
+  `assets/anime-src/` (Demon Slayer, Frieren, Naruto, One Piece, AoT, Gojo),
+  memberi gerak kamera zoom in/out bergantian, menyambungnya dengan transisi
+  silang → **11,2 detik loop tanpa teks**, 480×270, ±252 KB.
+- Hasil: `assets/wallpaper/anime-loop.mp4` + poster `anime-loop.jpg`.
+- `lib/menu-dash.js` dapat `videoAsetAnime()`: kalau tidak ada video dari
+  sumber lain, kartu **memakai video anime bawaan repo** (bukan lagi foto).
+- Contoh dibuat lewat `tools/buat-contoh-kartu.js` (bisa diulang kapan saja).
+
+### 2. PP couple: potong berdasarkan WAJAH, bukan bagi dua di tengah
+Referensi (Pinterest "matching anime pfp", Hero.page): dua potret **close-up
+wajah** dari satu lukisan, ukuran kepala sama, tokoh saling memandang.
+
+Modul baru **`lib/pp-couple.js`**:
+1. gambar dikecilkan (240 px) → **masker warna kulit** → *connected component*
+   → kandidat kepala (kotak, bukan memanjang, ada piksel gelap = mata/alis);
+2. blob lebar (dua wajah berhimpit) **dipecah dua**;
+3. dipilih pasangan wajah yang **terpisah** dan **potongannya tidak tumpang
+   tindih** → dijamin dua tokoh berbeda;
+4. kedua potongan **skala seragam** (kepala sama besar) dan sisi kanan
+   **dicerminkan** supaya saling memandang;
+5. **gerbang mutu**: tiap potret dicek ulang (harus ada wajah dekat tengah).
+   Gagal → coba potongan kiri/kanan → terakhir bagi dua 0,30/0,70.
+
+`commands/animelive.js`: `potretDuo()` memakai modul ini lebih dulu, calon karya
+dinaikkan jadi **12** supaya karya yang wajahnya tidak terdeteksi dilewati.
+
+Contoh hasil: `contoh-pp-couple.png`.
+
+**Catatan jujur:** masih berbasis heuristik warna, belum model wajah. Kalau
+owner mau akurasi ~100 %, perlu detektor wajah sungguhan (±80 MB tambahan).
+
 ## 2026-12-10 (lanjutan 6) — kartu KOSONG di WhatsApp: akar masalahnya
 
 Owner kirim tangkapan layar: kartu `.menu` di WhatsApp, **bagian atas kosong**
