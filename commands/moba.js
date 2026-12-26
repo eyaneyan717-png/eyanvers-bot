@@ -178,6 +178,11 @@ module.exports = {
       alias: ['mainbareng', 'caritim', 'mabaronline'],
       async run({ sock, m, args, arg, db, cfg }) {
         const sub = (args[0] || '').toLowerCase();
+        /* `.mabar dino` → game mabar dino (lari bareng), bukan cari tim ML */
+        if (sub === 'dino' || sub === 'dinomabar') {
+          const dino = require('./mabar-dino').commands[0];
+          return dino.run({ sock, m, args: args.slice(1), arg: args.slice(1).join(' '), db, cfg });
+        }
         const s = mabarState.get(m.chat);
         if (sub === 'mulai') {
           if (!db.user(m.sender).ml) return m.reply('⚠️ *Register akun ML dulu sebelum mabar!*\n\n🆔 *' + cfg.prefix[0] + 'mlreg <ID> | <Nama ML> | <rank> | <role>*\nContoh: *' + cfg.prefix[0] + 'mlreg 12345678 (9012) | BudiGaming | Legend | Gold*\n\nAgar tim bisa lihat profilmu & lebih kompak! 💪');

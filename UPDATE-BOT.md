@@ -44,6 +44,40 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 18) — tiga fitur khas Rixx MD
+
+Owner: *"lakukan semuanya"* setelah bandingkan dengan bot Rixx MD (@rixxcode).
+
+**1. `.spotifylive` — cari lagu lalu langsung diputar** (`commands/spotifylive.js`)
+- `.spotifylive melukis senja` → kartu album + daftar 6 lagu bernomor + siapa artisnya.
+- `.spotifylive 1` → potongan 30 detik dikirim sebagai **audio** (bisa diputar di
+  WhatsApp) + kartu judul/artis/album.
+- Sumber: iTunes Search API (gratis, tanpa API key, `previewUrl` m4a ~990 KB).
+  Hasil Spotify tetap dipakai kalau ada, digabung dan didahulukan yang punya
+  potongan audio. Daftar disimpan 5 menit per chat, jadi `.spotifylive 2`
+  tidak perlu cari ulang.
+
+**2. Pack stiker pribadi** (`commands/stikerku.js`)
+- `.addstik` (balas stiker/foto/video) → maks **50** per nomor, gaya Rixx.
+- `.stikku` daftar pack + 3 pratinjau · `.kirimstik <n>` · `.stikreact <n>` ·
+  `.hapusstik <n|all>`.
+- Media yang dibalas diperiksa: kalau bukan webp sah, dikonversi dulu
+  (`imageToSticker` / `videoToSticker`), jadi WhatsApp tidak menolak.
+- Data: `data/stikerku/<nomor>/` (index.json + berkas .webp).
+
+**3. `.mabar dino` — lari bareng di grup** (`commands/mabar-dino.js` + `lib/mabar-dino.js`)
+- `.mabar dino` buka lobi (2–4), `.mabardino gabung`, `.mabardino gas`,
+  `.lompat` untuk melompati rintangan.
+- Ronde 2,5 detik: yang lompat skor +1, yang tidak nyawa −1 (mulai 3).
+  Juara butuh skor 10 atau jadi satu-satunya yang bertahan. Wasit sepenuhnya
+  di server (timer di `lib/mabar-dino.js`), lobi kedaluwarsa 5 menit.
+- `.mabar` yang lama (cari tim ML/FF/PUBG) tetap jalan; `mabar dino` dialihkan
+  ke game ini.
+
+Uji: `node uji-rixx.js` → **11 uji LULUS** (cari lagu, putar 992 KB audio,
+simpan/lihat/kirim/hapus stiker, lobi, gabung, mulai, lompat, ronde dihitung).
+`node tools/cek-menu-lengkap.js` → **2.002 perintah terdaftar, 1.853 di menu**.
+
 ## 2026-12-10 (lanjutan 17) — menu fitur dicek sampai lengkap
 
 Owner: *"tambahkan menu fitur … sampai lengkap"* (contoh: bot Rixx MD di TikTok

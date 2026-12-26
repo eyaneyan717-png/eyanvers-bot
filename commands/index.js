@@ -21,6 +21,9 @@ const modules = [
   require('./catur'),   /* catur baru: papan HTML mini (putaran 45) */
   require('./arcade'),  /* ular tangga, ludo, tetris, dino (putaran 46) */
   require('./multiplayer'), /* lobi main bareng 2–4 pemain (wasit: bot) */
+  require('./spotifylive'), /* cari lagu + putar 30 detik di chat (gaya Rixx) */
+  require('./stikerku'),    /* pack stiker pribadi: addstik/stikku/kirimstik */
+  require('./mabar-dino'),  /* mabar dino: lari bareng 2–4 pemain di grup */
   require('./menu'),
   require('./info2'),
   require('./ai'),
