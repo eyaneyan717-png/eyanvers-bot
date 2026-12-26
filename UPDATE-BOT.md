@@ -44,6 +44,37 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 5) — kartu interaktif & shell game diperbaiki
+
+Owner: *"kenapa masih kosong yang di airich tu"* + *"ambil fitur interaksi gaya
+Meta AI sampai lengkap"*.
+
+### Yang rusak & sudah dibereskan
+1. **Shell game (`lib/arcade-html.js`) sempat error** karena placeholder
+   `${skrip_kit}` tanpa definisi → halaman game bisa tampil kosong.
+   Sekarang kit ada di berkas sendiri: **`lib/arcade-kit.js`**.
+2. **Bentrok nama kelas**: kit memakai `.geser`/`.slide`, padahal biliar sudah
+   punya `.geser` untuk slider kekuatan → panel bertumpuk & tampak kosong.
+   Semua kelas kit diberi awalan **`.airi-`** (tab, chip, slider, slide, titik,
+   stat, cara, toast).
+3. **Kartu menu footer dobel** ("Tap BUKA MENU" dua kali) → sekarang hanya satu.
+
+### Fitur interaksi (lengkap, dipakai SEMUA game)
+| Fitur | Perilaku |
+|---|---|
+| **Chip tab** | 🎮 Papan · 📊 Statistik · 📖 Cara · 🔄 Ulang · 🔔 Getar · 📋 Salin |
+| **Kartu bertingkat** | tiga panel dalam satu bubble; **usap kiri/kanan** untuk pindah, titik penanda ikut |
+| **Statistik hidup** | menyedot `.info` + riwayat langkah tiap 0,9 s — **tidak pernah kosong** |
+| **Cara main** | 4–5 aturan per game, ditulis per permainan (biliar/dino/ludo/monopoli/tetris/ular) |
+| **Getar** | `navigator.vibrate` tiap ketukan, bisa dimatikan lewat chip |
+| **Salin hasil** | menyalin status terakhir ke papan klip + toast |
+| **Geser di papan** | biliar: tarik = arah + kekuatan, lepas = tembak · tetris: geser = pindah blok, usap ke bawah = jatuh |
+| **Toast** | umpan balik tiap aksi |
+
+Buka langsung ke panel: `contoh-biliar.html#statistik` atau `#cara`.
+
+**Uji:** `uji-arcade.js`, `uji-dom-arcade.js`, `audit-semua.js` — SEMUA LULUS.
+
 ## 2026-12-10 (lanjutan 4) — papan game dirombak pakai referensi asli
 
 Owner: *"liat dulu refrensi nya game tu"*. Referensi yang saya buka:
