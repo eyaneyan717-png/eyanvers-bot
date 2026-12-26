@@ -709,6 +709,9 @@ module.exports = {
                  satu bingkai, kalau tidak ada → gambar aset bot, dan lapisan
                  animasi CSS selalu ada supaya kartu tidak pernah kosong. */
               const siapDash = await md.halamanMenuSiap({
+                /* URL publik diutamakan (kartu kecil & tidak kosong),
+                   buffer video jadi cadangan kalau URL tidak ada. */
+                videoUrl: (wpMenu && (wpMenu.videoUrl || wpMenu.url)) || null,
                 video: wpMenu && wpMenu.mp4 ? wpMenu.mp4 : null,
                 gambar: wpMenu && wpMenu.gambar ? wpMenu.gambar : null,
                 judul: `${String(cfg.botName || 'EYANVERS').toUpperCase()} BOT`,

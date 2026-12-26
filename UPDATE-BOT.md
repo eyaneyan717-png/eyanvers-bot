@@ -44,6 +44,37 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+### "Kok kosong" — akar kedua: media data-URI di kartu
+Setelah video diaktifkan, owner melaporkan area wallpaper **kosong**. Penyebabnya
+disimpulkan dari perilaku perender WhatsApp:
+
+* `<video>`/`<img>` berisi **base64 raksasa** (171–361 KB) sering tidak dirender;
+* elemen `<video>` yang gagal decode **tetap menutupi** lapisan latar → yang
+  terlihat kotak hitam/kosong, bukan wallpaper.
+
+Perbaikannya (bukan tambal):
+1. **Lapisan wallpaper SVG inline** — selalu ada di SETIAP kartu: langit malam
+   bergradasi, bulan bercahaya, bintang berkelip, aurora bergerak, gunung, dan
+   kelopak sakura jatuh (animasi CSS). SVG ikut dokumen → tidak butuh jaringan,
+   tidak butuh base64, tidak bisa "gagal dimuat".
+2. **Media jadi bonus, bukan tulang punggung.** Urutannya: `AIRICH_WALLPAPER_URL`
+   (diisi owner) → URL publik dari sumber (Pexels mp4 / nekos.best gif) → gambar
+   aset kecil → SVG. Video data-URI hanya kalau `AIRICH_WALLPAPER_EMBED=on`.
+3. **Penjaga media (watchdog)** di halaman: kalau video/gambar tidak siap dalam
+   2,5–4 detik (`readyState`/`naturalWidth`), elemennya **disembunyikan** supaya
+   lapisan SVG yang tampil. Area wallpaper tidak pernah kosong.
+4. Urutan lapisan dibuat tegas: SVG (0) → aurora CSS (1) → media (2) →
+   kilau/partikel/tirai (3).
+5. Kartu sekarang **±11–84 KB** (dulu 361 KB) karena media diambil dari URL,
+   bukan ditanam base64.
+
+Env baru: `AIRICH_WALLPAPER_URL=https://...` (wallpaper pilihan sendiri),
+`AIRICH_WALLPAPER_EMBED=on` (paksa tanam video ke dalam kartu).
+
+**Uji:** `uji-wallpaper-airich.js` 18/18 LULUS — termasuk "tanpa media: tidak ada
+data-URI", prioritas URL, watchdog, urutan lapisan, `.menu` ujung-ke-ujung
+11 KB dengan SVG.
+
 ### Akar masalah "kok nggak ada wallpaper live" — `bolehWallpaper` TIDAK DIEKSPOR
 Waktu menelusuri keluhan *"kenapa foto bukan video"*, ketemu penyebab yang lebih
 dalam: `lib/airich.js` punya `bolehWallpaper()` dan `tandaiWallpaper()`, tapi

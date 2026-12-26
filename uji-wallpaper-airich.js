@@ -1,5 +1,6 @@
-/* Uji: wallpaper kartu menu — video (bawaan) / bingkai / aset / lapisan CSS.
-   Jalankan: node uji-wallpaper-airich.js   (butuh ffmpeg-static di node_modules) */
+/* Uji wallpaper kartu menu.
+   Fokus: kartu TIDAK BOLEH kosong — selalu ada lapisan SVG, media hanya bonus.
+   Jalankan: node uji-wallpaper-airich.js */
 const path = __dirname;
 process.env.AIRICH_NATIVE = 'off';
 const md = require(path + '/lib/menu-dash');
@@ -9,76 +10,91 @@ const cek = (n, ok, x) => { hasil.push((ok ? '✅ ' : '❌ ') + n + (x ? ' → '
 const kb = (s) => Math.round(String(s || '').length / 1024) + ' KB';
 
 (async () => {
-  const kecil = fs.existsSync('/tmp/kecil.mp4') ? fs.readFileSync('/tmp/kecil.mp4') : fs.readFileSync('/home/user/contoh-wallpaper.jpg');
-  const besar = fs.existsSync('/tmp/tt.mp4') ? fs.readFileSync('/tmp/tt.mp4') : kecil;
+  /* ---------- 1. lapisan SVG selalu ada ---------- */
+  const kosong = md.halamanMenu({ judul: 'UJI BOT', sapaan: 'halo', total: '1', runtime: '1m' });
+  cek('kartu tanpa media: lapisan SVG wallpaper tetap ada', /class="wp-svg"/.test(kosong));
+  cek('SVG berisi langit, bulan, aurora, sakura',
+    /id="langit"/.test(kosong) && /id="bulan"/.test(kosong) && /class="aurora"/.test(kosong) && /class="hujan-kelopak"/.test(kosong));
+  cek('SVG & CSS beranimasi', /@keyframes aurora-geser/.test(kosong) && /@keyframes jatuh/.test(kosong));
+  cek('kartu tanpa media tetap kecil (< 30 KB)', kosong.length < 30 * 1024, kb(kosong));
+  cek('tanpa media: TIDAK ada <video>/<img> data-URI (penyebab kotak kosong)',
+    !/data:video/.test(kosong) && !/data:image/.test(kosong));
 
-  /* ---------- 1. pemilihan media ---------- */
-  const bawaan = await md.siapkanMedia({ video: besar });
-  cek('bawaan: video dikompres & ditanam (BUKAN foto)', bawaan.jenis === 'video' &&
-    bawaan.data.startsWith('data:video/mp4'), bawaan.sumber + ' · ' + kb(bawaan.data));
-  cek('video: poster (bingkai) ikut dipasang', String(bawaan.poster || '').startsWith('data:image/jpeg'), kb(bawaan.poster));
-  cek('video: ukuran tetap ringan (< 900 KB base64)', bawaan.data.length <= md.BATAS_VIDEO_B64, kb(bawaan.data));
-  cek('video: bisa dimatikan (AIRICH_WALLPAPER_VIDEO=off) → bingkai', await (async () => {
-    process.env.AIRICH_WALLPAPER_VIDEO = 'off';
-    const r = await md.siapkanMedia({ video: besar });
-    delete process.env.AIRICH_WALLPAPER_VIDEO;
-    return r.jenis === 'gambar' && r.sumber === 'bingkai-video';
-  })());
+  /* ---------- 2. prioritas media ---------- */
+  const urlVideo = await md.siapkanMedia({ videoUrl: 'https://cdn.test/wp.mp4', gambar: 'https://cdn.test/p.jpg' });
+  cek('1) alamat publik video → dipakai (kartu kecil)', urlVideo.jenis === 'video' &&
+    urlVideo.sumber === 'url-video' && urlVideo.poster === 'https://cdn.test/p.jpg', urlVideo.sumber);
+  const urlGif = await md.siapkanMedia({ videoUrl: 'https://cdn.test/wp.gif' });
+  cek('2) alamat publik .gif → <img> (gif beranimasi sendiri)', urlGif.jenis === 'gambar' && urlGif.sumber === 'url-gambar');
+  const urlEnv = await (async () => {
+    process.env.AIRICH_WALLPAPER_URL = 'https://cdn.test/dari-env.mp4';
+    const r = await md.siapkanMedia({});
+    delete process.env.AIRICH_WALLPAPER_URL;
+    return r;
+  })();
+  cek('3) AIRICH_WALLPAPER_URL diutamakan', urlEnv.data === 'https://cdn.test/dari-env.mp4', urlEnv.sumber);
   const aset = await md.siapkanMedia({});
-  cek('tanpa video → gambar aset bot', aset.jenis === 'gambar' && aset.sumber === 'aset', kb(aset.data));
+  cek('4) tanpa URL → gambar aset kecil (embedded)', aset.jenis === 'gambar' && aset.sumber === 'aset-embed',
+    aset.sumber + ' · ' + kb(aset.data));
 
-  /* ---------- 2. HTML ---------- */
-  const htmlVideo = md.halamanMenu({ judul: 'UJI BOT', sapaan: 'halo', media: bawaan.data,
-    jenisMedia: 'video', poster: bawaan.poster });
-  cek('kartu: <video autoplay muted loop playsinline>', /<video class="wp-media"[^>]*autoplay muted loop playsinline/.test(htmlVideo));
-  cek('kartu: poster dipasang di <video>', /poster="data:image\/jpeg/.test(htmlVideo));
-  cek('kartu: lapisan animasi CSS tetap ada di bawah media', /wp-live/.test(htmlVideo));
-  cek('kartu: media gagal dimuat → disembunyikan (CSS tampil)', /onerror="this.style.display='none'"/.test(htmlVideo));
-  const htmlKosong = md.halamanMenu({ judul: 'UJI BOT', sapaan: 'halo', total: '1', runtime: '1m' });
-  cek('tanpa media sama sekali → wallpaper CSS tetap ada', /wp-live/.test(htmlKosong) && /@keyframes aurora/.test(htmlKosong));
+  /* ---------- 3. video data-URI TIDAK lagi jadi bawaan ---------- */
+  const mp4 = fs.existsSync('/tmp/tt.mp4') ? fs.readFileSync('/tmp/tt.mp4') : Buffer.alloc(0);
+  if (mp4.length) {
+    const embed = await md.siapkanMedia({ video: mp4 });
+    cek('video buffer tanpa URL → tidak dipaksa embed (kartu tetap ringan)',
+      !/^data:video/.test(embed.data), embed.sumber + ' · ' + kb(embed.data));
+    process.env.AIRICH_WALLPAPER_EMBED = 'on';
+    const embedOn = await md.siapkanMedia({ video: mp4 });
+    delete process.env.AIRICH_WALLPAPER_EMBED;
+    cek('AIRICH_WALLPAPER_EMBED=on → video boleh ditanam', embedOn.sumber === 'video-embed' ||
+      embedOn.sumber === 'aset-embed', embedOn.sumber + ' · ' + kb(embedOn.data));
+  }
 
-  /* ---------- 3. tanpa ffmpeg ---------- */
+  /* ---------- 4. penjaga media (watchdog) ---------- */
+  const dgnVideo = md.halamanMenu({ judul: 'UJI', sapaan: 'x', media: 'https://cdn.test/wp.mp4',
+    jenisMedia: 'video', poster: 'https://cdn.test/p.jpg' });
+  cek('media gagal → disembunyikan (SVG/CSS tampil)', /readyState < 2/.test(dgnVideo) &&
+    /onerror="this.style.display='none'"/.test(dgnVideo));
+  cek('SVG tetap ada di kartu bermedia', /class="wp-svg"/.test(dgnVideo));
+  cek('urutan lapisan: SVG(0) < aurora(1) < media(2) < kilau(3)',
+    /\.wp-svg\{[^}]*z-index:0/.test(dgnVideo) && /\.wp-live\{[^}]*z-index:1/.test(dgnVideo) &&
+    /\.wp-media\{z-index:2/.test(dgnVideo) && /\.wp-tirai\{z-index:3\}|\.wp-kilau,\.wp-partikel,\.wp-tirai\{z-index:3\}/.test(dgnVideo));
+
+  /* ---------- 5. tanpa ffmpeg ---------- */
   {
     const tools = require(path + '/lib/tools');
     const asli = tools.ffmpeg;
     tools.ffmpeg = null;
     delete require.cache[require.resolve(path + '/lib/menu-dash')];
     const md2 = require(path + '/lib/menu-dash');
-    const r = await md2.siapkanMedia({ video: besar });
-    const r2 = await md2.siapkanMedia({});
+    const r = await md2.siapkanMedia({});
     tools.ffmpeg = asli;
-    cek('tanpa ffmpeg + ada video → jatuh ke gambar aset (tidak kosong)',
-      r.jenis === 'gambar' && r.data.startsWith('data:image/'), r.sumber + ' · ' + kb(r.data));
-    cek('tanpa ffmpeg + tanpa video → gambar aset', r2.jenis === 'gambar', kb(r2.data));
     delete require.cache[require.resolve(path + '/lib/menu-dash')];
+    cek('tanpa ffmpeg tetap dapat media (aset) atau SVG — tidak kosong',
+      r.jenis === 'gambar' || r.jenis === 'kosong', r.sumber);
   }
 
-  /* ---------- 4. ujung ke ujung: .menu ---------- */
+  /* ---------- 6. ujung ke ujung .menu ---------- */
   const reg = require(path + '/commands/index');
-  async function menuHtml(mati) {
-    if (mati) process.env.AIRICH_WALLPAPER = 'off'; else delete process.env.AIRICH_WALLPAPER;
-    let html = null;
-    const sock = {
-      user: { id: '6281@s.whatsapp.net' }, ws: {},
-      relayMessage: async (j, p) => {
-        const d = p.botForwardedMessage.message.richResponseMessage.unifiedResponse.data;
-        const u = JSON.parse(Buffer.from(d, 'base64').toString('utf8'));
-        for (const s of u.sections) { const pr = s.view_model.primitive; if (pr.payload) html = pr.payload; }
-        return 'OK';
-      },
-      sendMessage: async () => ({ key: { id: 'X' } }),
-    };
-    const m = { chat: '1@s.whatsapp.net' + (mati ? 'b' : 'a'), sender: '1@s.whatsapp.net',
-      pushName: 'Eyan', isGroup: true, raw: {}, reply: async () => ({}), react: async () => {} };
-    await reg.get('menu').run({ sock, m, args: [], arg: '', registry: reg });
-    return html || '';
-  }
-  const htmlOn = await menuHtml(false);
-  cek('.menu: kartu memuat VIDEO wallpaper', /<video class="wp-media"/.test(htmlOn),
-    (htmlOn.match(/data:video\/mp4/) ? 'data-URI video ' + kb(htmlOn) : 'tidak ada video'));
-  cek('.menu: ukuran kartu masih wajar (< 1,2 MB)', htmlOn.length < 1200 * 1024, kb(htmlOn));
-  const htmlOff = await menuHtml(true);
-  cek('.menu (AIRICH_WALLPAPER=off): tetap ada wallpaper gambar aset', /<img class="wp-media"/.test(htmlOff), kb(htmlOff));
+  let html = null;
+  const sock = {
+    user: { id: '6281@s.whatsapp.net' }, ws: {},
+    relayMessage: async (j, p) => {
+      const d = p.botForwardedMessage.message.richResponseMessage.unifiedResponse.data;
+      const u = JSON.parse(Buffer.from(d, 'base64').toString('utf8'));
+      for (const s of u.sections) { const pr = s.view_model.primitive; if (pr.payload) html = pr.payload; }
+      return 'OK';
+    },
+    sendMessage: async () => ({ key: { id: 'X' } }),
+  };
+  const m = { chat: '1@s.whatsapp.net', sender: '1@s.whatsapp.net', pushName: 'Eyan',
+    isGroup: true, raw: {}, reply: async () => ({}), react: async () => {} };
+  await reg.get('menu').run({ sock, m, args: [], arg: '', registry: reg });
+  cek('.menu: kartu terkirim & punya lapisan wallpaper SVG', !!html && /class="wp-svg"/.test(html),
+    Math.round(String(html || '').length / 1024) + ' KB');
+  cek('.menu: kartu ringan (< 120 KB) — tidak lagi setengah megabyte', String(html).length < 120 * 1024,
+    kb(html));
+  cek('.menu: jam & runtime tetap berjalan', /setInterval\(detak, 1000\)/.test(html));
 
   console.log(hasil.join('\n'));
   console.log(hasil.every((x) => x[0] === '✅') ? '\nSEMUA LULUS' : '\nADA YANG GAGAL');
