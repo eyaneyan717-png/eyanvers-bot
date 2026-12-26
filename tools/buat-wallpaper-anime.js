@@ -31,10 +31,10 @@ const KELUAR = path.join(AKAR, 'assets', 'wallpaper');
 const MP4 = path.join(KELUAR, 'anime-loop.mp4');
 const JPG = path.join(KELUAR, 'anime-loop.jpg');
 
-const LEBAR = 480;
-const TINGGI = 270;
+const LEBAR = Number(process.env.WP_LEBAR || 1280);   // HD bawaan
+const TINGGI = Number(process.env.WP_TINGGI || 720);
 const DETIK_PER_GAMBAR = 1.8;   // lebih cepat = jelas terlihat bergerak
-const FPS = 20;
+const FPS = Number(process.env.WP_FPS || 30);
 
 function jalankan(arga) {
   execFileSync(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', ...arga], { stdio: 'inherit' });
@@ -86,8 +86,10 @@ function utama() {
   klip.forEach((f, i) => {
     arga.push('-ss', '0.3', '-t', String(DETIK), '-i', f);
     filter.push(
-      `[${i}:v]scale=${LEBAR}:${TINGGI}:force_original_aspect_ratio=increase,` +
-      `crop=${LEBAR}:${TINGGI},fps=${FPS},setsar=1,format=yuv420p[v${i}]`
+      /* klip sumber ±640×480 → di-render ke HD dengan lanczos + penajaman
+         ringan supaya tidak keliatan blur di layar HP ber-DPR tinggi */
+      `[${i}:v]scale=${LEBAR}:${TINGGI}:force_original_aspect_ratio=increase:flags=lanczos,` +
+      `crop=${LEBAR}:${TINGGI},unsharp=3:3:0.55:3:3:0.0,fps=${FPS},setsar=1,format=yuv420p[v${i}]`
     );
   });
   let rantai = 'v0';
@@ -102,11 +104,11 @@ function utama() {
     '-map', `[${rantai}]`,
     '-an', '-movflags', '+faststart',
     '-c:v', 'libx264', '-profile:v', 'main', '-pix_fmt', 'yuv420p',
-    '-crf', '30', '-preset', 'medium', '-g', String(FPS * 2),
+    '-crf', process.env.WP_CRF || '25', '-preset', 'medium', '-g', String(FPS * 2),
     MP4
   );
   jalankan(arga);
-  jalankan(['-ss', '0.8', '-i', MP4, '-frames:v', '1', '-q:v', '4', JPG]);
+  jalankan(['-ss', '0.8', '-i', MP4, '-frames:v', '1', '-q:v', '3', JPG]);
 
   const kb = (f) => Math.round(fs.statSync(f).size / 1024) + ' KB';
   console.log('✅ ' + path.relative(AKAR, MP4) + ' — ' + kb(MP4) + ' (' + klip.length + ' klip anime asli)');

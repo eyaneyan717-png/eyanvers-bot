@@ -44,6 +44,21 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 13) — wallpaper anime sekarang HD (1280×720)
+
+Owner: *"jgn yg ni, yg HD lah"* — versi sebelumnya 480×270 (kelihatan lembek
+di layar HP).
+
+- `tools/buat-wallpaper-anime.js`: keluaran bawaan **1280×720 @30 fps**,
+  scaling **lanczos** + `unsharp` ringan, `crf 25` → 6,5 detik **1,26 MB**.
+  Bisa diatur lewat env `WP_LEBAR`, `WP_TINGGI`, `WP_FPS`, `WP_CRF`.
+- Poster ikut HD (1280×720, 42 KB).
+- Kartu tetap ringan karena video di-stream dari CDN, bukan ditanam.
+
+Catatan jujur: klip sumber dari arsip sakuga ±640×480, jadi keluaran HD ini
+hasil render ulang (bukan BD). Kalau owner menaruh klip 720p/1080p asli di
+`assets/anime-klip/`, skrip langsung memakainya tanpa di-scale turun.
+
 ## 2026-12-10 (lanjutan 12) — wallpaper = ANIMASI ANIME ASLI (bukan slide)
 
 Owner: *"bukan video slide"*. Benar: versi sebelumnya 6 gambar diam yang
