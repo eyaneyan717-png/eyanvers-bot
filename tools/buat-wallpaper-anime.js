@@ -23,7 +23,7 @@ const FFMPEG = (() => {
   try { return require('ffmpeg-static'); } catch (_) { return 'ffmpeg'; }
 })();
 
-const SUMBER = ['demonslayer', 'frieren', 'naruto', 'onepiece', 'aot', 'gojo']
+const SUMBER_TIDAK_DIPAKAI = ['demonslayer', 'frieren', 'naruto', 'onepiece', 'aot', 'gojo']
   .map((n) => path.join(AKAR, 'assets', 'anime-src', n + '.jpg'))
   .filter((f) => fs.existsSync(f));
 
@@ -40,39 +40,63 @@ function jalankan(arga) {
   execFileSync(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', ...arga], { stdio: 'inherit' });
 }
 
+/* Daftar klip anime asli. Kalau folder assets/anime-klip kosong, klip diambil
+ * dari sakugabooru (arsip animasi anime) lalu disimpan ke folder itu. */
+const DIR_KLIP = path.join(AKAR, 'assets', 'anime-klip');
+const KLIP_BAWAAN = [
+  'https://www.sakugabooru.com/data/d5f75fe07ae0e170160fd9b3f6365ac4.mp4',
+  'https://www.sakugabooru.com/data/5a24fa43b9efef941ace737832ff2d99.mp4',
+  'https://www.sakugabooru.com/data/3248548f9a6e2f37b2c1b7ec0b8b3f0d.mp4',
+];
+
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
+
+function unduh(url, keluar) {
+  try {
+    execFileSync('curl', ['-s', '-m', '120', '-A', UA, '-e', 'https://www.sakugabooru.com/', '-o', keluar, url]);
+    return fs.existsSync(keluar) && fs.statSync(keluar).size > 50000;
+  } catch (_) { return false; }
+}
+
+/** Ambil klip anime: pakai yang sudah ada, kalau kurang unduh dari sakugabooru. */
+function siapkanKlip(butuh = 4) {
+  fs.mkdirSync(DIR_KLIP, { recursive: true });
+  let ada = fs.readdirSync(DIR_KLIP).filter((f) => /\.(mp4|webm)$/i.test(f)).sort();
+  let n = 0;
+  while (ada.length < butuh && n < KLIP_BAWAAN.length) {
+    const nama = 'klip-' + (ada.length + 1) + '.mp4';
+    if (unduh(KLIP_BAWAAN[n], path.join(DIR_KLIP, nama))) ada.push(nama);
+    n++;
+  }
+  return ada.slice(0, butuh).map((f) => path.join(DIR_KLIP, f));
+}
+
 function utama() {
-  if (SUMBER.length < 2) {
-    console.error('❌ gambar anime di assets/anime-src tidak cukup');
+  const klip = siapkanKlip(4);
+  if (klip.length < 2) {
+    console.error('❌ tidak ada klip anime. Isi assets/anime-klip/ dengan mp4.');
     process.exit(1);
   }
   fs.mkdirSync(KELUAR, { recursive: true });
 
-  /* Tiap gambar: crop 16:9 → zoom pelan → klip pendek */
+  const DETIK = 1.8;
+  const SILANG = 0.25;
+  const arga = [];
   const filter = [];
-  SUMBER.forEach((f, i) => {
-    const arah = i % 2 === 0 ? 'in' : 'out';
-    const z = arah === 'in'
-      ? "zoom+0.0022"
-      : "if(lte(zoom,1.0),1.18,max(1.001,zoom-0.0022))";
+  klip.forEach((f, i) => {
+    arga.push('-ss', '0.3', '-t', String(DETIK), '-i', f);
     filter.push(
-      `[${i}:v]scale=${LEBAR * 2}:${TINGGI * 2}:force_original_aspect_ratio=increase,` +
-      `crop=${LEBAR * 2}:${TINGGI * 2},` +
-      `zoompan=z='${z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':` +
-      `d=1:s=${LEBAR}x${TINGGI}:fps=${FPS},` +
-      `setsar=1,format=yuv420p[v${i}]`
+      `[${i}:v]scale=${LEBAR}:${TINGGI}:force_original_aspect_ratio=increase,` +
+      `crop=${LEBAR}:${TINGGI},fps=${FPS},setsar=1,format=yuv420p[v${i}]`
     );
   });
-
-  /* Sambung dengan transisi silang */
   let rantai = 'v0';
-  for (let i = 1; i < SUMBER.length; i++) {
-    const offset = (DETIK_PER_GAMBAR - 0.6) * i;
-    filter.push(`[${rantai}][v${i}]xfade=transition=fade:duration=0.6:offset=${offset.toFixed(2)}[x${i}]`);
+  for (let i = 1; i < klip.length; i++) {
+    const offset = (DETIK - SILANG) * i;
+    filter.push(`[${rantai}][v${i}]xfade=transition=fade:duration=${SILANG}:offset=${offset.toFixed(2)}[x${i}]`);
     rantai = `x${i}`;
   }
 
-  const arga = [];
-  SUMBER.forEach((f) => { arga.push('-loop', '1', '-framerate', String(FPS), '-t', String(DETIK_PER_GAMBAR), '-i', f); });
   arga.push(
     '-filter_complex', filter.join(';'),
     '-map', `[${rantai}]`,
@@ -82,12 +106,10 @@ function utama() {
     MP4
   );
   jalankan(arga);
-
-  /* Poster: bingkai pertama */
-  jalankan(['-ss', '0.6', '-i', MP4, '-frames:v', '1', '-q:v', '4', JPG]);
+  jalankan(['-ss', '0.8', '-i', MP4, '-frames:v', '1', '-q:v', '4', JPG]);
 
   const kb = (f) => Math.round(fs.statSync(f).size / 1024) + ' KB';
-  console.log('✅ ' + path.relative(AKAR, MP4) + ' — ' + kb(MP4));
+  console.log('✅ ' + path.relative(AKAR, MP4) + ' — ' + kb(MP4) + ' (' + klip.length + ' klip anime asli)');
   console.log('✅ ' + path.relative(AKAR, JPG) + ' — ' + kb(JPG));
 }
 

@@ -44,6 +44,23 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 12) — wallpaper = ANIMASI ANIME ASLI (bukan slide)
+
+Owner: *"bukan video slide"*. Benar: versi sebelumnya 6 gambar diam yang
+di-zoom + silang = **slide**. Sekarang pakai **klip anime asli**.
+
+- `assets/anime-klip/` — 4 klip animasi (sakugabooru, arsip cut anime):
+  langit malam + bulan, tokoh di angkasa, ruang dalam, efek energi.
+- `tools/buat-wallpaper-anime.js` dirombak: memotong tiap klip 1,8 detik,
+  crop 16:9, 15 fps, sambung silang 0,25 s → **loop 6,5 detik, 181 KB**.
+  Kalau folder klip kosong, skrip mengunduh sendiri dari sakugabooru.
+- Poster = bingkai asli klip (9 KB).
+- `urlCdn()` diberi **cache-buster** `?v=<ukuran berkas>` supaya jsDelivr tidak
+  menyajikan video lama (jsDelivr cache sampai 12 jam).
+
+Bukti gerak (bukan transisi): 0,6 s → 1,2 s = **54 %**, 2,2 s → 3,4 s = **99,9 %**,
+4,4 s → 5,6 s = **98 %** area berubah. Kartu tetap ringan: **36 KB**.
+
 ## 2026-12-10 (lanjutan 11) — video kartu JADI, tanpa setting apa pun
 
 Owner: *"masih poto"* → penyebabnya cuma satu: video tidak punya alamat publik,
