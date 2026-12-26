@@ -18,3 +18,10 @@ Thumbs.db
 .vscode/
 .idea/
 eyanvers-bot-siap-upload.zip
+
+# ---- Data runtime (jangan di-commit) ----
+data/backup/
+data/stikerku/
+data/media/
+tmp/*
+!tmp/.gitkeep
