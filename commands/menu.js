@@ -100,7 +100,7 @@ const CATEGORY_META = {
   cek: { emoji: '🔎', title: 'CEK & STALKER', desc: 'NIK, plat, resi, cuaca, gempa, kurs, IP, weton, zodiak, stalk GitHub/npm/Roblox/TikTok' },
   suara: { emoji: '🎙️', title: 'VOICE CHANGER', desc: '191 nama suara: teks jadi voice note dengan karakter berbeda' },
   primbon: { emoji: '🔮', title: 'PRIMBON & WETON', desc: 'Hari baik, neptu Jawa, hitungan adat' },
-  beta: { emoji: '🧪', title: 'FITUR WA BETA', desc: 'Reaksi stiker, stiker bersuara, teks sekali lihat, video loop, mutu asli, acara kalender, album, kartu musik' },
+  beta: { emoji: '🧪', title: 'FITUR WA BETA', desc: 'Reaksi stiker, stiker bersuara, teks sekali lihat, video loop, acara, album, kartu musik + KATALOG 2026–2027 (.fiturwa), kuitansi, kartu HTML, pesan terjadwal, alat uji bentuk' },
 };
 
 /* =====================================================================
@@ -665,6 +665,8 @@ module.exports = {
         }
         // ALIAS kata tunggal -> kunci META ('spesial' -> '🌟 Fitur Spesial', 'main' -> 'utama')
         const KATA_ALIAS = { spesial: 'fitur spesial', fiturspesial: 'fitur spesial', spesialfitur: 'fitur spesial',
+          /* .menu katalog -> kategori beta (katalog WA 2026-2027 ada di sana) */
+          katalog: 'beta', katalogwa: 'beta', fiturwa: 'beta', wa2027: 'beta', wa2026: 'beta',
           utama: 'utama', main: 'utama', home: 'utama', 'menu utama': 'utama',
           menu: 'utama', semua: 'utama', all: 'utama', umum: 'utama' };
         const cariKata = KATA_ALIAS[catBersih] || catBersih;
@@ -755,15 +757,25 @@ module.exports = {
              *     kartu (hanya bisa gambar diam; dipakai kalau ada URL publik).
              * Kalau kartu tidak terkirim (jaringan/library), video dikirim
              * terpisah seperti dulu supaya wallpaper tetap ada. */
+            /* WALLPAPER DI KARTU PEMBUKA — MATI SECARA BAWAAN.
+               Alasan: referensi yang dipakai owner (screenshot 26 Des) adalah
+               kartu GRADASI bersih tanpa foto. Video wallpaper tetap bisa
+               dinyalakan: MENU_KARTU_WALLPAPER=on (atau .setmenu kartu+live). */
+            const PAKAI_WP_KARTU = ['on', '1', 'ya', 'true'].includes(
+              String(process.env.MENU_KARTU_WALLPAPER || 'off').toLowerCase()) ||
+              ['kartu+live', 'live'].includes(String(db.settings().menuStyle || ''));
             let wpMenu = null;
             try {
+              if (!PAKAI_WP_KARTU) throw { __lewati: true };
               const libAirich = require('../lib/airich');
               if (libAirich.bolehWallpaper(m.chat)) wpMenu = await libAirich.siapkanWallpaper();
             } catch (e) {
+              if (!e || !e.__lewati) {
               wpMenu = null;
               /* JANGAN diam: bug "wallpaper tidak pernah muncul" dulu terjadi
                  karena error di sini ditelan tanpa jejak. */
-              console.warn('[MENU] wallpaper gagal disiapkan:', String(e && e.message ? e.message : e).slice(0, 80));
+                console.warn('[MENU] wallpaper gagal disiapkan:', String(e && e.message ? e.message : e).slice(0, 80));
+              }
             }
 
             /* ==================================================================
@@ -808,6 +820,8 @@ module.exports = {
                  satu bingkai, kalau tidak ada → gambar aset bot, dan lapisan
                  animasi CSS selalu ada supaya kartu tidak pernah kosong. */
               const siapDash = await md.halamanMenuSiap({
+                /* kartu pembuka = gradasi bersih (persis referensi) */
+                tanpaMedia: !PAKAI_WP_KARTU,
                 /* URL publik diutamakan (kartu kecil & tidak kosong),
                    buffer video jadi cadangan kalau URL tidak ada. */
                 videoUrl: (wpMenu && (wpMenu.videoUrl || wpMenu.url)) || null,
@@ -823,6 +837,16 @@ module.exports = {
                 uptimeDetik: Math.round(process.uptime()),
                 cuaca: `${cuacaDash}${cuacaDash ? ' 🌤' : ''}`,
                 tips: `Main di bubble: game (*${cfg.prefix[0]}ular*, *${cfg.prefix[0]}ludo*, *${cfg.prefix[0]}tetris*, *${cfg.prefix[0]}dino*, *${cfg.prefix[0]}catur*)`,
+                /* KATALOG 2026–2027 DIGABUNG KE MENU: satu baris di kartu
+                   pembuka, jadi user tahu ada daftar status jujur fitur WA
+                   tanpa harus tahu perintahnya dulu. */
+                katalog: (() => {
+                  try {
+                    const r = require('../lib/fitur-wa').ringkas();
+                    return `Katalog WA 2026–2027 · ${r.siap} siap · ${r.sebagian} sebagian · ` +
+                      `${r.tidak} tidak → *${cfg.prefix[0]}fiturwa*`;
+                  } catch (_) { return ''; }
+                })(),
                 kaki: `by ${cfg.ownerName || 'Owner'} • ${cfg.botName || 'Eyanvers'} • ${daftarKat.length} kategori`,
                 prefix: cfg.prefix[0],
               });
@@ -891,7 +915,9 @@ module.exports = {
                   try { require('../lib/airich').tandaiWallpaper(m.chat); } catch (_) {}
                 }
               }
-            } catch (e) { console.warn('[MENU] kartu rich gagal:', String((e && e.message) || e).slice(0, 70)); }
+            } catch (e) {
+              if (!e || !e.__lewati) console.warn('[MENU] kartu rich gagal:', String((e && e.message) || e).slice(0, 70));
+            }
 
             /* kartu gagal = wallpaper belum tampil di mana pun → kirim video
                terpisah seperti perilaku lama (tidak pernah dobel). */
@@ -998,6 +1024,20 @@ module.exports = {
                   }))
                 });
               }
+              /* Baris tambahan: katalog status fitur WA 2026-2027.
+                 Ditaruh sebagai bagian tersendiri supaya tidak menggeser
+                 penomoran kategori yang sudah dipakai user. */
+              try {
+                const rK = require('../lib/fitur-wa').ringkas();
+                bagian.push({
+                  judul: 'Katalog WhatsApp',
+                  baris: [{
+                    judul: `📋 Fitur WA 2026–2027 (${rK.total})`.slice(0, 24),
+                    ket: `${rK.siap} siap · ${rK.sebagian} sebagian · ${rK.tidak} tidak`.slice(0, 72),
+                    id: `${cfg.prefix[0]}fiturwa`,
+                  }],
+                });
+              } catch (_) {}
               const waUIMenu = require('../lib/wa-ui');
               const terkirimDaftar = await waUIMenu.daftar(sock, m.chat, {
                 judul: '📂 BUKA MENU',
@@ -1019,6 +1059,14 @@ module.exports = {
                     description: `Kategori ${i + 1} dari ${daftarKat.length}`
                   }))
                 }];
+                const rK2 = (() => { try { return require('../lib/fitur-wa').ringkas(); } catch (_) { return null; } })();
+                if (rK2) {
+                  tombolMenu[0].rows.push({
+                    id: `${cfg.prefix[0]}fiturwa`,
+                    title: `📋 Katalog WA 2026–2027 (${rK2.siap}/${rK2.total} siap)`.slice(0, 24),
+                    description: `${rK2.sebagian} sebagian · ${rK2.tidak} tidak bisa`.slice(0, 72),
+                  });
+                }
                 await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
                   text: '👇 Ketuk lalu pilih kategori yang ingin dibuka.',
                   footer: `${cfg.botName} • ${unikBot.length} fitur`,

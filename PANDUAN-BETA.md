@@ -337,3 +337,52 @@ berfoto, album ≥ 2 media.
 | Backup awan 2 GB, grup 1.500 | layanan/batas server WhatsApp | `.backup` lokal bot, `.setdesc`, `.tagall` |
 | Keyboard & nav bar baru, badge Plus | antarmuka aplikasi / langganan | `.bar` (chat bar) & korsel sebagai pengganti rasa "baru" |
 | Pesan "buka setelah dijawab" | butuh `revealKey`/`revealKeyId` dari server | `.sekaliteks` (sekali lihat) |
+
+---
+
+## 12. KARTU MENU = REFERENSI (26 Des) + KATALOG 2026–2027 DIGABUNG
+
+Referensi: `uploads/Screenshot_20261226-132141.jpg`. Kartu pembuka `.menu`
+sekarang mengikuti gambar itu **satu per satu**: judul bot + titik hijau,
+sapaan 👋, empat kotak STATUS · MODE · TOTAL FITUR · RUNTIME, baris cuaca 📍,
+kartu jam hijau ⏱ (detiknya jalan sendiri, hanya angkanya yang hijau), lalu
+kartu tips 🎮.
+
+### Yang diubah supaya "persis, tidak aneh"
+
+| Bagian | Sebelum | Sekarang |
+|---|---|---|
+| Foto/wallpaper di kepala kartu | gambar aset selalu ditempel → HTML ±365 KB, tampilan beda dari referensi | **gradasi navy→ungu + bintang** (persis referensi); HTML ±11 KB. Nyalakan lagi: `MENU_KARTU_WALLPAPER=on` |
+| Ukuran teks | `px` kaku (17px judul) → di HP lain kekecilan/kebesaran | **`cqw`** (persen lebar kartu) + cadangan px: judul 6.2%, sapaan 4.7%, nilai kotak 4.6%, jam 6.8% |
+| Kepala kartu | 168px (terlalu pendek, judul nempel atas) | **58% lebar kartu** |
+| Katalog 2026–2027 | hanya bisa lewat `.fiturwa` (user harus tahu perintahnya) | ikut tampil **di dalam kartu menu** + satu baris di panel 📂 BUKA MENU |
+| Kaki kartu | teks "Tap BUKA MENU" menempel tanpa info | baris info (`by … • N kategori`) + petunjuk yang bisa diganti |
+| Jam | titik dua detik ikut hijau | hanya angkanya hijau (persis referensi) |
+| Judul panjang | menabrak tepi kartu | otomatis mengecil (`.sedang` / `.panjang`) |
+
+### Katalog masuk ke menu
+
+```
+.menu                    kartu pembuka (baris 🧪 katalog ada di dalam kartu)
+.menu katalog            → membuka kategori 🧪 FITUR WA BETA (isi .fiturwa)
+📂 BUKA MENU             ada baris "📋 Fitur WA 2026–2027 (55)"
+.fiturwa                 kartu KATALOG dengan gaya yang SAMA (kotak Siap/Sebagian/Tidak/Total)
+```
+
+Jadi tidak ada lagi dua gaya kartu yang berbeda: menu, katalog, dan kartu
+kategori semuanya satu keluarga warna (navy gelap + aksen hijau).
+
+### Lihat sendiri tanpa kirim ke WhatsApp
+
+```
+node tools/pratinjau-menu.js        → ../pratinjau/menu-pembuka.html
+                                      ../pratinjau/katalog-2026-2027.html
+                                      (+ versi -mentah.html = isi payload asli)
+```
+
+Berkas HTML itu **bukan tiruan**: diambil dari payload `botForwardedMessage`
+yang benar-benar dikirim `.menu` / `.fiturwa` (base64-nya dibuka dulu).
+
+**Uji:** `node tools/uji-menu-kartu.js` — 33 cek (isi kartu, urutan blok,
+proporsi cqw, escape judul, kotak kustom, `.menu` mengirim kartu, baris
+katalog di panel, `.menu katalog`, kartu `.fiturwa`).

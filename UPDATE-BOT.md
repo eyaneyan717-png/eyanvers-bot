@@ -2232,3 +2232,38 @@ registrasi 4 perintah, encode kuitansi & HTML, parser waktu, `rapikan`).
 
 PANDUAN-BETA.md §11: tabel lengkap 2026 & 2027 + tabel "kenapa ⛔" dengan
 alternatif yang jalan.
+
+## Lanjutan 42 — kartu menu disamakan dengan referensi + katalog masuk menu
+
+**`lib/menu-dash.js`** (kartu pembuka HTML):
+- Ukuran teks dipindah dari `px` ke **`cqw`** (persen lebar kartu) + cadangan
+  px, jadi proporsi sama di HP sempit/lebar. Nilai: judul 6.2cqw, sapaan
+  4.7cqw, label 3.0cqw, nilai kotak 4.6cqw, isi baris 4.0cqw, jam 6.8cqw.
+- Kepala kartu `168px` → **`58cqw`** (referensi), bintang & gradasi dirapikan.
+- Empat kotak bisa diganti pemanggil (`o.kotak`) — dipakai `.fiturwa` supaya
+  kartunya SATU KELUARGA dengan menu (kotak Siap/Sebagian/Tidak/Total).
+- Jam: hanya ANGKA detik yang hijau (titik dua putih) — persis referensi.
+- Judul panjang otomatis mengecil (`h1.sedang` / `h1.panjang`).
+- Kaki kartu: baris info + `petunjuk` yang bisa diganti.
+- Baris baru `katalog` (🧪) di kartu tips → katalog 2026–2027 terlihat dari menu.
+- `halamanMenuSiap({ tanpaMedia: true })` → kartu gradasi bersih tanpa foto.
+
+**`commands/menu.js`**:
+- Wallpaper di kartu pembuka **mati secara bawaan** (`MENU_KARTU_WALLPAPER=on`
+  untuk menyalakan). Dulu `siapkanMedia` selalu menempelkan gambar aset →
+  HTML ±365 KB dan tampilan beda dari referensi.
+- `katalog` diisi dari `lib/fitur-wa.ringkas()` (siap/sebagian/tidak).
+- Panel 📂 BUKA MENU dapat bagian **"Katalog WhatsApp"** berisi baris
+  `.fiturwa` (jalur listMessage maupun panel cadangan).
+- Alias `.menu katalog` / `.menu fiturwa` / `.menu 2027` → kategori beta.
+- Log palsu "[MENU] kartu rich gagal: [object Object]" dibuang (penanda `__lewati`).
+
+**`commands/fiturwa.js`**: `.fiturwa` (tanpa argumen) mengirim kartu katalog
+bergaya menu yang sama, lalu 3 tombol (siap/sebagian/tidak). Teks tetap jadi
+cadangan kalau jalur kartu gagal.
+
+**Alat baru**: `tools/pratinjau-menu.js` (menulis HTML asli payload ke
+`../pratinjau/`), `tools/uji-menu-kartu.js` — **33/33 lulus**.
+
+PANDUAN-BETA.md §12: tabel "apa yang diubah supaya persis", cara menyalakan
+wallpaper lagi, dan cara membuka pratinjau.

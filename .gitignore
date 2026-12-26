@@ -35,3 +35,6 @@ waproto.proto
 kartu-*.jpg
 pratinjau-*.jpg
 data/simpanan/unggahan-*
+pratinjau/
+*.png
+!assets/**/*.png

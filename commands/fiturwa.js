@@ -48,8 +48,49 @@ module.exports = {
         const kunci = String(arg || '').trim().toLowerCase();
         const r = fw.ringkas();
 
-        /* tanpa argumen → ringkasan + tombol */
+        /* tanpa argumen → KARTU (satu keluarga dengan kartu menu) + tombol */
         if (!kunci) {
+          const nm = String(m.pushName || 'kak').split(' ')[0];
+          try {
+            const md = require('../lib/menu-dash');
+            const hg = require('../lib/htmlgame');
+            const html = md.halamanMenu({
+              judul: 'KATALOG WA 2026-2027',
+              sapaan: `Halo ${nm}! Ini status jujur ${r.total} fitur WhatsApp 2026 sampai 2027.`,
+              kotak: [
+                { label: 'Siap', nilai: String(r.siap) },
+                { label: 'Sebagian', nilai: String(r.sebagian) },
+                { label: 'Tidak', nilai: String(r.tidak) },
+                { label: 'Total', nilai: String(r.total) },
+              ],
+              cuaca: '',
+              katalog: `Per tahun · 2026: ${r.tahun['2026']} fitur · 2027: ${r.tahun['2027']} fitur`,
+              tips: `Rinci: ${p}fiturwa siap · ${p}fiturwa 2027 · ${p}fiturwa <id>`,
+              kaki: `by ${require('../config').ownerName || 'Owner'} · ${require('../config').botName || 'Eyanvers'} · katalog fitur`,
+              petunjuk: `Tap tombol di bawah: ✅ siap · 🟡 sebagian · ⛔ tidak`, 
+              prefix: p,
+              uptimeDetik: Math.round(process.uptime()),
+            });
+            const inline = await hg.kirimHtmlDiChat(sock, m.chat, html, {
+              title: '📋 KATALOG WA 2026-2027', quoted: m.raw,
+            });
+            if (inline.ok) {
+              /* kartu terkirim → tombol ringkas menyusul (bukan teks dobel) */
+              try {
+                await require('../lib/interaktif-2027').kirimTombol(sock, m.chat, {
+                  judul: '📋 KATALOG WA 2026-2027',
+                  teks: `Pilih daftar yang mau dibuka.\n\n✅ siap ${r.siap} · 🟡 sebagian ${r.sebagian} · ⛔ tidak ${r.tidak}`,
+                  kaki: `total ${r.total} fitur`,
+                  tombol: [
+                    { label: '✅ Yang siap', id: `${p}fiturwa siap` },
+                    { label: '🟡 Sebagian', id: `${p}fiturwa sebagian` },
+                    { label: '⛔ Tak bisa', id: `${p}fiturwa tidak` },
+                  ],
+                });
+              } catch (_) {}
+              return;
+            }
+          } catch (_) {}
           const teks =
             `📋 *FITUR WHATSAPP 2026 → 2027*\n\n` +
             `Total *${r.total}* fitur dilacak:\n` +
