@@ -9,6 +9,8 @@ node_modules/
 npm-debug.log*
 .cache/
 .tmp/
+# halaman HTML mini dibuat saat runtime (token acak) — jangan di-commit
+tmp/mini/
 
 # ---- OS / editor ----
 .DS_Store
