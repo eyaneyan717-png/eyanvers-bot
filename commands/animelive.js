@@ -428,6 +428,43 @@ async function potretBooru(daftar) {
   return null;
 }
 
+
+/**
+ * Satu karya "couple" → DUA potret persegi (kiri & kanan).
+ *
+ * Kenapa begini: sebelumnya `.ppcouple` mengambil gambar solo si gadis dan
+ * gambar solo si pria dari KARYA BERBEDA, jadi gayanya beda, latarnya beda,
+ * dan terasa "nggak pas". Sekarang satu lukisan berdua dipotong jadi dua —
+ * gaya, cahaya, dan latar dijamin sama karena memang dari gambar yang sama.
+ */
+async function potretDuo(buf, ukuran = 640) {
+  const fs = require('fs');
+  const tools = require('../lib/tools');
+  const path = require('path');
+  const masuk = simpanSementara(buf, 'jpg');
+  const hasil = [];
+  const posisi = [0.18, 0.82];          // kiri & kanan
+  try {
+    for (let i = 0; i < posisi.length; i++) {
+      const keluar = path.join(DIR_TMP, `pp-duo-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}.jpg`);
+      try {
+        await tools.ffmpeg([
+          '-y', '-loglevel', 'error', '-i', masuk,
+          '-vf', `crop=w='min(iw,ih)':h='min(iw,ih)':x='(iw-ow)*${posisi[i]}':y='(ih-oh)*0.12',` +
+                 `scale=${ukuran}:${ukuran}:flags=lanczos`,
+          '-frames:v', '1', '-q:v', '3', keluar,
+        ]);
+        const out = fs.readFileSync(keluar);
+        if (out.length < 8000) return null;
+        hasil.push(out);
+      } finally { try { fs.unlinkSync(keluar); } catch (_) {} }
+    }
+    return hasil.length === 2 ? hasil : null;
+  } catch (_) {
+    return null;
+  } finally { try { fs.unlinkSync(masuk); } catch (_) {} }
+}
+
 async function pasanganBooru() {
   const pool = await booruCari('couple', 100);
   if (pool.length < 5) return null;
@@ -449,7 +486,20 @@ async function pasanganBooru() {
     const pria = info.find((x) => x.jenis === 'pria');
     if (!gadis || !pria || gadis.nama === pria.nama) continue;
 
-    const [g1, g2] = await Promise.all([potretBooru(gadis.solo), potretBooru(pria.solo)]);
+    /* POTONG SATU GAMBAR JADI DUA — bukan dua karya terpisah */
+    const urlKarya = post.file_url || post.large_file_url || post.sample_url;
+    let g1 = null, g2 = null;
+    if (urlKarya) {
+      const bufKarya = await unduh(urlKarya);
+      if (bufKarya) {
+        const duo = await potretDuo(bufKarya);
+        if (duo) { g1 = duo[0]; g2 = duo[1]; }
+      }
+    }
+    if (!g1 || !g2) {                      /* cadangan: potret solo masing-masing */
+      const solo = await Promise.all([potretBooru(gadis.solo), potretBooru(pria.solo)]);
+      g1 = solo[0]; g2 = solo[1];
+    }
     if (!g1 || !g2) continue;
 
     const seri = String(post.tag_string_copyright || '').split(' ').filter(Boolean)[0];
@@ -481,11 +531,15 @@ commands.ppcouple = {
       if (n) hasil = { gambar: n.gambar, sumber: n.sumber };
     }
 
-    /* 3. cadangan terakhir: dua potret apa pun yang masih layak dipakai */
+    /* 3. cadangan terakhir: SATU gambar dipotong dua — jangan pernah
+          memasangkan dua karakter yang tidak berhubungan */
     if (!hasil) {
-      const dua = await kandidatPotret('waifu', 3);
-      if (dua.length < 2) return gagalPesan(m, 'pp couple');
-      hasil = { gambar: [dua[0].kotak, dua[1].kotak], sumber: 'nekos.best' };
+      const satu = await kandidatPotret('waifu', 2);
+      for (const k of satu) {
+        const duo = await potretDuo(k.kotak);
+        if (duo) { hasil = { gambar: duo, sumber: 'nekos.best' }; break; }
+      }
+      if (!hasil) return gagalPesan(m, 'pp couple');
     }
 
     /* Caption menyebut siapa karakternya — bukti bahwa pasangannya nyambung.
