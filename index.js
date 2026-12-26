@@ -1073,6 +1073,17 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
             }
           }
         } catch (_) {}
+        /* ---- balas angka setelah .spotifylive: langsung putar lagu itu ---- */
+        try {
+          const sp = require('./commands/spotifylive');
+          const sesiSp = sp.sesiAktif ? sp.sesiAktif(m.chat) : null;
+          if (!m.command && sesiSp && sesiSp.daftar && parseInt(mAngka[1], 10) <= sesiSp.daftar.length) {
+            m.command = 'spotifylive';
+            m.args = [String(parseInt(mAngka[1], 10))];
+            m.arg = String(parseInt(mAngka[1], 10));
+            m.prefix = cfg.prefix[0];
+          }
+        } catch (_) {}
         const tingkat = menuCore.tingkatMenu ? menuCore.tingkatMenu(m.chat) : null;
         if (!m.command && tingkat) {
           const dipilih = menuCore.pilihAngka(m.chat, parseInt(mAngka[1], 10), m.sender);

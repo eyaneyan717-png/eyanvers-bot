@@ -1922,3 +1922,20 @@ lewat /tikwm, lalu ditiru: kartu gelap bergaya mini app Spotify.
    (`uraiSinkron`), jadi sorotan baris tidak bergeser.
 4. Uji baru `tools/uji-spotify-ui.js` (8/8) — memeriksa JPEG sah, bukan kanvas kosong,
    dan menulis contoh ke `contoh-ui/`.
+
+---
+
+## Lanjutan 32 — Spotify Live tidak cuma kartu: langsung berbunyi
+
+Keluhan: ".spotifylive <judul> cuma ngirim foto". Betul, versi sebelumnya cuma
+mengirim kartu (daftar ketuk di HP tertentu tidak dirender).
+
+Perbaikan:
+1. Kartu now playing dikirim **dengan caption** berisi daftar lagu bernomor
+   (6 teratas) + cara memutar — jadi isi tetap terbaca walau tombol tak muncul.
+2. Pesan tombol cepat: `▶️ Putar 1` / `📜 Lirik` / `📋 Semua hasil`.
+3. **Auto-play**: lagu teratas langsung dikirim sebagai pesan `song` (audio 30 dtk
+   + sampul) setelah hasil pencarian. Matikan dengan `SPOTIFY_AUTOPLAY=0`.
+4. Balasan angka tanpa perintah: setelah `.spotifylive <judul>`, cukup balas `1`
+   (atau `2`, `3`) → langsung diputar (index.js memeriksa sesi Spotify).
+5. Logika putar dijadikan satu fungsi `putarLagu()` supaya tidak dobel.

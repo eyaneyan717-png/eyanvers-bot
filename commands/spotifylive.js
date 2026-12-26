@@ -142,20 +142,98 @@ function kartuNowPlaying(lagu, sesi, nomor, barisLirik) {
 }
 
 /** kirim kartu UI Spotify sebagai GAMBAR utuh (seperti referensi video) */
-async function kirimKartuUI(sock, m, buffer) {
+async function kirimKartuUI(sock, m, buffer, caption = '') {
   if (!buffer) return false;
   try {
-    const hasil = await sock.sendMessage(m.chat, { image: buffer }, { quoted: m.raw });
+    const isi = caption ? { image: buffer, caption } : { image: buffer };
+    const hasil = await sock.sendMessage(m.chat, isi, { quoted: m.raw });
     return !!hasil;
   } catch (_) { return false; }
 }
 
-async function susunAtauCadangan(buat, sock, m, kartuCadangan, sampul, teksCadangan) {
+/* teks daftar lagu untuk CAPTION kartu — supaya isi tetap terbaca walaupun
+   tombol/daftar tidak dirender di HP pengguna */
+function captionHasil(kueri, daftar) {
+  const baris = daftar.slice(0, 6).map((x, i) => `${i + 1}. ${x.judul} — ${x.artis}${x.menit ? ` (${x.menit})` : ''}`);
+  return `🎧 *Hasil untuk "${kueri}"*\n\n${baris.join('\n')}` +
+    (daftar.length > 6 ? `\n…dan ${daftar.length - 6} lagu lain` : '') +
+    `\n\n▶️ Balas *nomornya* (contoh: 1) atau ketik *${P()}spotifylive 1*\n` +
+    `📜 Lirik: *${P()}spotifylive lirik* · 📋 Semua: *${P()}spotifylive hasil*`;
+}
+
+async function susunAtauCadangan(buat, sock, m, kartuCadangan, sampul, teksCadangan, caption = '') {
   try {
     const buf = await buat();
-    if (buf && await kirimKartuUI(sock, m, buf)) return true;
+    if (buf && await kirimKartuUI(sock, m, buf, caption)) return true;
   } catch (_) {}
   return kirimKartu(sock, m, kartuCadangan, sampul, teksCadangan);
+}
+
+/**
+ * Putar satu lagu: ambil audio 30 detik (preview resmi atau katalog pengganti),
+ * kirim sebagai pesan `song`, lalu kartu "now playing" (opsional).
+ * Mengembalikan true kalau ada yang terkirim.
+ */
+async function putarLagu(sock, m, lagu, sesi, nomor, { denganKartu = true } = {}) {
+  await reaksi(m, '🎵');
+  const sampul = await ambilGambar(lagu.sampul);
+
+  let sumberPreview = lagu.preview || '';
+  let dariCadangan = false;
+  if (!sumberPreview) {
+    sumberPreview = await previewCadangan(lagu);
+    dariCadangan = !!sumberPreview;
+  }
+
+  let audio = null;
+  if (sumberPreview) {
+    try {
+      const r = await fetch(sumberPreview, { headers: { 'user-agent': 'Mozilla/5.0' } });
+      if (r.ok) audio = Buffer.from(await r.arrayBuffer());
+    } catch (_) {}
+  }
+
+  let lirikTeks = [];
+  try {
+    const l = await lirik.cari(lagu.judul, lagu.artis);
+    lirikTeks = (l && l.baris) || [];
+  } catch (_) {}
+
+  if (audio && audio.length) {
+    const thumb = await kecilkan(sampul, 640);
+    await waUI.lagu(sock, m.chat, {
+      audio,
+      sampul: thumb || undefined,
+      judulLagu: lagu.judul,
+      artis: lagu.artis,
+      url: lagu.link || undefined,
+      mimetype: /\.mp3(\?|$)/i.test(sumberPreview) ? 'audio/mpeg' : 'audio/mp4',
+    }, { quoted: m.raw });
+
+    if (dariCadangan) {
+      await m.reply('ℹ️ _Spotify tidak menyediakan preview untuk lagu ini — potongan 30 detik diambil dari katalog pengganti._');
+    }
+    if (sesi) sesi.nomor = nomor;
+    if (denganKartu) {
+      await susunAtauCadangan(
+        () => uiSpotify.layarPutar({
+          lagu: { ...lagu, sampul },
+          jumlah: (sesi && sesi.daftar && sesi.daftar.length) || 1,
+          progres: 0,
+          durasi: uiSpotify.waktuKeDetik(lagu.menit),
+        }),
+        sock, m, kartuNowPlaying(lagu, sesi, nomor, lirikTeks), sampul,
+        kartuNowPlaying(lagu, sesi, nomor, lirikTeks).teks || `▶️ ${lagu.judul}`
+      );
+    }
+    return true;
+  }
+
+  /* tidak ada audio: tetap kirim kartu lagu + tautan */
+  return kirimKartu(sock, m, kartuLagu(lagu), sampul,
+    `🎧 *${lagu.judul}* — ${lagu.artis}` +
+    `${lagu.album ? `\n💽 ${lagu.album}` : ''}${lagu.menit ? `\n⏱️ ${lagu.menit}` : ''}` +
+    `${lagu.link ? `\n\n▶️ ${lagu.link}` : ''}\n\n_Powered by Spotify_`);
 }
 
 async function kirimKartu(sock, m, kartu, sampul, fallbackTeks) {
@@ -176,8 +254,17 @@ async function kirimKartu(sock, m, kartu, sampul, fallbackTeks) {
   return hasil;
 }
 
+/** dipakai index.js: balas angka (1, 2, ...) langsung memutar lagu hasil terakhir */
+function sesiAktif(chat) {
+  const d = SESI.get(chat);
+  if (!d) return null;
+  if (Date.now() - d.t > TTL) { SESI.delete(chat); return null; }
+  return d;
+}
+
 module.exports = {
   category: 'downloader',
+  sesiAktif,
   commands: [
     {
       name: 'spotifylive',
@@ -191,72 +278,8 @@ module.exports = {
 
         /* ---------------- 1. memilih nomor dari kartu sebelumnya ------------- */
         if (sesi && Date.now() - sesi.t < TTL && Number.isInteger(nomor) && nomor >= 1 && nomor <= sesi.daftar.length) {
-          const lagu = sesi.daftar[nomor - 1];
-          sesi.t = Date.now();                       // sesi diperpanjang tiap interaksi
-          await reaksi(m, '🎵');
-          const sampul = await ambilGambar(lagu.sampul);
-
-          /* audio: preview resmi Spotify kalau ada; kalau tidak, pakai
-             cadangan (keputusan pemilik: "tetap mau audio 30 detik") */
-          let sumberPreview = lagu.preview || '';
-          let dariCadangan = false;
-          if (!sumberPreview) {
-            sumberPreview = await previewCadangan(lagu);
-            dariCadangan = !!sumberPreview;
-          }
-
-          if (sumberPreview) {
-            let audio = null;
-            try {
-              const r = await fetch(sumberPreview, { headers: { 'user-agent': 'Mozilla/5.0' } });
-              if (r.ok) audio = Buffer.from(await r.arrayBuffer());
-            } catch (_) {}
-            if (audio && audio.length) {
-              const thumb = await kecilkan(sampul, 640);
-              /* PESAN LAGU (song) — fitur library yang belum dipakai bot:
-                 satu bubble = pemutar audio + sampul besar + judul + artis +
-                 tautan Spotify. Cadangan otomatis: audio biasa. */
-              try {
-                await waUI.lagu(sock, m.chat, {
-                  audio,
-                  sampul: thumb || undefined,
-                  judulLagu: lagu.judul,
-                  artis: lagu.artis,
-                  url: lagu.link || undefined,
-                  mimetype: /\.mp3(\?|$)/i.test(sumberPreview) ? 'audio/mpeg' : 'audio/mp4',
-                }, { quoted: m.raw });
-                /* lirik: bagian yang bikin "now playing" terasa hidup seperti referensi */
-                let barisLirik = [];
-                try {
-                  const l = await lirik.cari(lagu.judul, lagu.artis);
-                  barisLirik = (l && l.baris) || [];
-                } catch (_) {}
-
-                if (dariCadangan) {
-                  await m.reply('ℹ️ _Spotify tidak menyediakan preview untuk lagu ini — potongan 30 detik diambil dari katalog pengganti._');
-                }
-                sesi.nomor = nomor;
-                /* kartu now playing gaya referensi (sampul besar + kontrol +
-                   mini player), lalu audio 30 detiknya */
-                await susunAtauCadangan(
-                  () => uiSpotify.layarPutar({
-                    lagu: { ...lagu, sampul },
-                    jumlah: sesi.daftar.length,
-                    progres: 0,
-                    durasi: uiSpotify.waktuKeDetik(lagu.menit),
-                  }),
-                  sock, m, kartuNowPlaying(lagu, sesi, nomor, barisLirik), sampul,
-                  kartuNowPlaying(lagu, sesi, nomor, barisLirik).teks || `▶️ ${lagu.judul}`
-                );
-                return true;
-              } catch (_) {}
-            }
-          }
-
-          return kirimKartu(sock, m, kartuLagu(lagu), sampul,
-            `🎧 *${lagu.judul}* — ${lagu.artis}` +
-            `${lagu.album ? `\n💽 ${lagu.album}` : ''}${lagu.menit ? `\n⏱️ ${lagu.menit}` : ''}` +
-            `${lagu.link ? `\n\n▶️ ${lagu.link}` : ''}\n\n_Powered by Spotify_`);
+          sesi.t = Date.now();
+          return putarLagu(sock, m, sesi.daftar[nomor - 1], sesi, nomor, { denganKartu: true });
         }
 
         /* --------------------------- 2. belum ada argumen -------------------- */
@@ -353,7 +376,10 @@ module.exports = {
         const teratas = daftar[0];
         const sesiKini = SESI.get(m.chat);
         if (sesiKini) sesiKini.nomor = 1;
-        await susunAtauCadangan(
+
+        /* 1) KARTU UI + CAPTION berisi daftar bernomor. Caption penting:
+           kalau HP tidak merender tombol/daftar, isi lagu tetap terbaca. */
+        const terkirimKartu = await susunAtauCadangan(
           () => uiSpotify.layarPutar({
             lagu: { ...teratas, sampul },
             jumlah: daftar.length,
@@ -361,26 +387,54 @@ module.exports = {
             durasi: uiSpotify.waktuKeDetik(teratas.menit),
           }),
           sock, m, kartuDaftar(kueri, daftar), sampul,
-          `🎧 *Spotify*\n🔎 ${kueri}\n\n${barisLagu(daftar)}\n\n▶️ Balas nomornya: *${P()}spotifylive 1*\n_Powered by Spotify_`
+          captionHasil(kueri, daftar),
+          captionHasil(kueri, daftar)
         );
 
-        /* daftar pilihan (bisa diketuk) */
+        /* 2) TOMBOL cepat: putar lagu teratas / lirik / semua hasil.
+              Kalau tombol tidak tampil, caption di atas sudah memberi tahu
+              caranya (balas nomor). */
         try {
-          await waUI.daftar(sock, m.chat, {
-            judul: '🎧 Hasil pencarian',
-            teks: `${daftar.length} lagu untuk *${kueri}* — ketuk untuk memutar.`,
-            tombolDaftar: 'Pilih lagu',
-            bagian: [{
-              judul: 'Lagu',
-              baris: daftar.slice(0, 10).map((x, i) => ({
-                judul: String(x.judul).slice(0, 24),
-                ket: `${i + 1}. ${x.artis}${x.menit ? ' · ' + x.menit : ''}`.slice(0, 72),
-                id: `${P()}spotifylive ${i + 1}`,
-              })),
-            }],
-            kaki: 'Powered by Spotify',
+          await waUI.tombol(sock, m.chat, {
+            judul: '🎧 ' + teratas.judul,
+            teks: `${daftar.length} lagu ditemukan untuk *${kueri}*.\n` +
+              `Teratas: *${teratas.judul}* — ${teratas.artis}`,
+            tombol: [
+              { teks: `▶️ Putar 1`, id: `${P()}spotifylive 1` },
+              { teks: '📜 Lirik', id: `${P()}spotifylive lirik` },
+              { teks: '📋 Semua hasil', id: `${P()}spotifylive hasil` },
+            ],
+            kaki: 'Balas nomornya juga bisa · Powered by Spotify',
           }, { quoted: m.raw });
         } catch (_) {}
+
+        /* 3) LANGSUNG PUTAR lagu teratas — ini yang bikin "Spotify Live"
+              terasa hidup: kartu muncul, lagu langsung berbunyi. */
+        if (process.env.SPOTIFY_AUTOPLAY !== '0') {
+          try {
+            await putarLagu(sock, m, teratas, sesiKini, 1, { denganKartu: false });
+          } catch (_) {}
+        }
+
+        /* 4) daftar ketuk (kalau perangkat mendukung) */
+        if (!terkirimKartu) {
+          try {
+            await waUI.daftar(sock, m.chat, {
+              judul: '🎧 Hasil pencarian',
+              teks: `${daftar.length} lagu untuk *${kueri}* — ketuk untuk memutar.`,
+              tombolDaftar: 'Pilih lagu',
+              bagian: [{
+                judul: 'Lagu',
+                baris: daftar.slice(0, 10).map((x, i) => ({
+                  judul: String(x.judul).slice(0, 24),
+                  ket: `${i + 1}. ${x.artis}${x.menit ? ' · ' + x.menit : ''}`.slice(0, 72),
+                  id: `${P()}spotifylive ${i + 1}`,
+                })),
+              }],
+              kaki: 'Powered by Spotify',
+            }, { quoted: m.raw });
+          } catch (_) {}
+        }
         return true;
       },
     },

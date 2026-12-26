@@ -66,10 +66,14 @@ const cari = (bentuk, jenis) => bentuk.filter((b) => b.jenis === jenis);
     const b = await semuaBentuk(r.sock);
     const jenis = [...new Set(b.map((x) => x.jenis))];
     const kartu = cari(b, 'gambar')[0];
-    const daf = [...cari(b, 'daftar'), ...cari(b, 'daftar-flow')][0];
-    const baris = daf ? (daf.rows ? daf.rows.length : daf.tombol?.[0]?.sections?.flatMap((x) => x.rows).length) : 0;
+    const tombol = cari(b, 'tombol')[0];
+    const lagu = cari(b, 'lagu')[0];
     cek('spotifylive mengirim kartu UI Spotify (gambar)', !r.galat && !!kartu, jenis.join(',') || '-');
-    cek('spotifylive mengirim daftar lagu yang bisa diketuk', baris > 0, `${baris} baris`);
+    cek('kartu membawa caption daftar lagu', !!(kartu && /1\./.test(kartu.mentah.imageMessage?.caption || '')),
+      (kartu?.mentah.imageMessage?.caption || '-').split('\n')[2]?.slice(0, 44) || '-');
+    cek('spotifylive mengirim tombol Putar/Lirik/Hasil', !!tombol && tombol.tombol.length === 3,
+      tombol ? tombol.tombol.map((x) => x.display_text).join(' / ') : '-');
+    cek('spotifylive langsung memutar lagu teratas', !!lagu, lagu ? lagu.kartu?.title || 'audio' : '-');
   }
 
   /* ---------------- play lagu (song) ---------------- */
