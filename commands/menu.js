@@ -637,6 +637,24 @@ module.exports = {
             simpanTingkat(m.chat, 'kategori', daftarKat.map(k => ({ id: idKat(k.cat), text: k.judul })));
 
             /* ==================================================================
+             * WALLPAPER LIVE ANIME (menu utama saja)
+             *
+             * Kartu WhatsApp tidak bisa memuat animasi, jadi "latar bergerak"
+             * dikirim sebagai video gifPlayback (GIF anime → MP4, loop, tanpa
+             * suara) tepat di atas kartu menu. Sumber: nekos.best (SFW).
+             * Hemat kuota & anti-spam:
+             *   AIRICH_WALLPAPER=off      → matikan total
+             *   AIRICH_WALLPAPER_JEDA=10  → sekali tiap 10 menit per chat
+             * Gagal ambil/konversi? Menu TETAP terkirim (fungsi ini diam).
+             * ================================================================== */
+            try {
+              await require('../lib/airich').kirimWallpaper(sock, m.chat, {
+                quoted: m.raw,
+                caption: `🌸 *${String(cfg.botName || 'EYANVERS').toUpperCase()}* • wallpaper live`,
+              });
+            } catch (_) {}
+
+            /* ==================================================================
              * BUG YANG DIPERBAIKI — "menu aneh dan jelek":
              *
              * Dulu menu utama mengirim FOTO ANIME MENTAH (1280x720, tanpa

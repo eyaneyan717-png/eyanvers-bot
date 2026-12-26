@@ -4,6 +4,69 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — Menu Game bertema anime + wallpaper live di menu & AIRich
+
+Dua permintaan pemilik bot, dikerjakan sekaligus:
+
+1. *"pake wallpaper live anime dan html mini di terapkan menu game"*
+2. *"wallpaper live untuk tampilan menu airich tampilannya"*
+
+### 1. `.htmlmini game` — menu game versi web bertema anime
+
+| Perintah | Isi |
+|---|---|
+| `.htmlmini game` (alias `.htmlmini maingame` `.htmlmini arcade`, perintah `.gameweb`) | Halaman **Menu Game**: angka jumlah game aktif, kisi (grid) kartu game yang **bisa diketuk untuk menyalin perintahnya**, info arcade/UNO, dan contoh cepat |
+
+* Datanya nyata: daftar game diambil dari daftar putih `lib/game-center.js`
+  (katalog yang sama dengan `.gamecenter`) + registry kategori `game`.
+  **Alat** yang kebetulan berkategori `game` (captcha, panel, mlhero, absen…)
+  **tidak** dihitung sebagai game, dan game pensiun (`hidden`) tidak muncul.
+* Tema `anime` di `lib/htmlmini.js` — **wallpaper live tanpa satu pun file
+  gambar**: langit aurora bergerak, bintang berkelip, bulan bercahaya, kabut
+  warna, dan 12 kelopak sakura jatuh (CSS keyframes), plus kartu kaca
+  (`backdrop-filter`). Menghormati `prefers-reduced-motion`.
+* Bonus: kalau ada internet, foto anime dari **wallhaven** (pemandangan, SFW,
+  ≥1920×1080) dipasang sebagai lapisan belakang dengan zoom lambat; gagal →
+  animasi CSS tetap jalan. Matikan foto: `MINI_WALLPAPER=off`.
+* `commands/game.js` (`.gamecenter`) menambahkan baris + tombol **🌐 Menu Web**
+  ke `.htmlmini game`.
+
+### 2. Wallpaper live anime di `.menu` dan `.airich`
+
+Kenyataan teknis: **kartu WhatsApp tidak bisa memuat animasi.** Jadi wallpaper
+live dikirim dengan cara yang memang hidup: **GIF anime → MP4 → dikirim sebagai
+video `gifPlayback` (loop, tanpa suara)** tepat **sebelum** kartu menu/AIRich.
+Dari sisi pengguna: banner anime bergerak di atas kartu.
+
+* Sumber (diuji 2026-12-10, butuh User-Agent): `nekos.best/api/v2/<kategori>`
+  — dance, happy, smile, wave, wink, thumbsup, pat, laugh, nod, hug (SFW).
+  Gagal satu kategori → coba berikutnya → kalau semua gagal, **diam** dan menu
+  tetap terkirim.
+* GIF diunduh → dikonversi sekali dengan `ffmpeg-static` → dipakai ulang
+  **20 menit** (100–150 KB per banner).
+* Anti-spam & hemat kuota: jeda **10 menit per chat** (`AIRICH_WALLPAPER_JEDA`),
+  hanya di **menu utama** (bukan `.menu <kategori>`), `.airich status` tidak
+  mengirim wallpaper.
+* Env baru: `AIRICH_WALLPAPER=on|off`, `AIRICH_WALLPAPER_JEDA=10`,
+  `AIRICH_WALLPAPER_API`. Saat `AUDIT_MODE=1` otomatis mati supaya audit
+  tidak memanggil internet/ffmpeg.
+
+### Bukti uji
+* `docs/contoh-menu-game.html` — halaman menu game asli hasil `.htmlmini game`.
+* `docs/contoh-wallpaper-live.mp4` — banner anime hasil konversi bot
+  (nekos.best/dance, 142 KB).
+* Uji langsung: `.menu` → urutan pesan `video(gifPlayback) → kartu PNG`;
+  `.menu game` tanpa wallpaper; `.airich` wallpaper + kartu; `.airich status`
+  tanpa wallpaper; `AIRICH_WALLPAPER=off` mati; sock rusak tidak melempar
+  error; cache 20 menit (panggilan kedua 0 ms).
+* `audit-menu` bagian **11b** (10 butir baru, semua LULUS): helper ter-ekspor ·
+  mati saat audit · tidak memanggil API saat audit · dikirim sebagai
+  `gifPlayback` · GIF→MP4 lewat ffmpeg · sumber nekos.best + User-Agent ·
+  jeda per chat · `AIRICH_WALLPAPER=off` berfungsi · error ditelan ·
+  `.menu`/`.airich` memanggil wallpaper · `.airich status` tidak.
+* Audit lain: `audit-semua` 290 perintah — RUSAK 0 / DIAM 0 / GANTUNG 0
+  (20 detik) · `audit-duplikat` 37/0 · `audit-tag-lid` semua LULUS.
+
 ## 2026-12-10 — HTML Mini (mini web app di dalam WhatsApp)
 
 Permintaan pemilik bot: *"tambahkan html mini"*. Sekarang bot bisa membuat

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080a1a">
+<title>Menu Game EYANVERS</title>
+<style>
+:root{--bg:#0b1120;--card:#121a2c;--txt:#e8eefc;--dim:#93a1c4;--aksen:#3ba0ff;--garis:#233049}
+@media (prefers-color-scheme:light){:root{--bg:#f5f7fc;--card:#ffffff;--txt:#111a2c;--dim:#5b6a86;--aksen:#0b6cf0;--garis:#dde4f2}}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+.kepala{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#3ba0ff,#7b5cff);display:flex;align-items:center;justify-content:center;font-size:20px}
+h1{font-size:17px;margin:0}
+.sub{color:var(--dim);font-size:12px}
+.kartu{background:var(--card);border:1px solid var(--garis);border-radius:14px;padding:12px;margin-bottom:10px}
+.judul-kartu{font-weight:700;font-size:14px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--garis)}
+.row:last-child{border-bottom:0}
+.row b{font-weight:600}
+.dim{color:var(--dim);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--garis)}
+th{color:var(--dim);font-weight:600;font-size:12px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+pre{background:rgba(59,160,255,.08);border:1px solid var(--garis);border-radius:10px;padding:10px;overflow:auto}
+.btn{display:block;text-align:center;background:var(--aksen);color:#fff;text-decoration:none;padding:11px;border-radius:11px;font-weight:600;margin-top:8px}
+.btn2{display:block;text-align:center;background:transparent;color:var(--txt);border:1px solid var(--garis);text-decoration:none;padding:10px;border-radius:11px;margin-top:8px}
+.kaki{color:var(--dim);font-size:11px;text-align:center;margin-top:14px}
+.hero{background:linear-gradient(135deg,rgba(59,160,255,.22),rgba(123,92,255,.22));border:1px solid var(--garis);border-radius:16px;padding:16px;margin-bottom:10px;text-align:center}
+.hero-angka{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.5px}
+.hero-label{color:var(--dim);font-size:12px;margin-top:2px}
+.chip{display:inline-block;background:rgba(255,255,255,.08);border:1px solid var(--garis);color:var(--dim);border-radius:999px;padding:3px 9px;font-size:11px;margin:8px 4px 0}
+.kisi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ubin{display:flex;flex-direction:column;gap:2px;background:rgba(255,255,255,.05);border:1px solid var(--garis);border-radius:12px;padding:9px;text-decoration:none;color:var(--txt);cursor:pointer}
+.ubin:active{transform:scale(.97)}
+.ubin-emo{font-size:19px;line-height:1.1}
+.ubin b{font-size:12.5px}
+.ubin .dim{font-size:10.5px;line-height:1.3;max-height:2.6em;overflow:hidden}
+#salin-toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:#12b76a;color:#fff;font:600 12.5px system-ui;padding:9px 14px;border-radius:999px;opacity:0;transition:.25s;z-index:9;pointer-events:none}
+#salin-toast.tampil{opacity:1;transform:translate(-50%,0)}
+
+body.tema-anime{--bg:#080a1a;--card:rgba(16,18,40,.62);--txt:#eef1ff;--dim:#b7c0e4;--aksen:#ff5fa2;--garis:rgba(255,255,255,.16);background:#080a1a;padding:14px}
+.wp-dasar{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#080a1a}
+.wp-langit{position:absolute;inset:-25%;background:linear-gradient(120deg,#160a2b,#2c0f3f 28%,#0b1b3a 58%,#3a0f33 82%,#101033);background-size:320% 320%;animation:wpAurora 26s ease-in-out infinite alternate}
+.wp-aurora{position:absolute;inset:-10%;background:radial-gradient(50% 40% at 22% 18%,rgba(123,92,255,.55),transparent 65%),radial-gradient(45% 35% at 78% 26%,rgba(255,95,162,.42),transparent 65%),radial-gradient(55% 45% at 55% 78%,rgba(59,160,255,.35),transparent 70%);filter:blur(14px);animation:wpAurora2 18s ease-in-out infinite alternate}
+.wp-bintang{position:absolute;inset:0;background-image:radial-gradient(1.6px 1.6px at 12% 18%,#fff,transparent),radial-gradient(1.4px 1.4px at 32% 8%,#dbe7ff,transparent),radial-gradient(1.8px 1.8px at 58% 22%,#fff,transparent),radial-gradient(1.2px 1.2px at 74% 12%,#ffe9f5,transparent),radial-gradient(1.5px 1.5px at 88% 30%,#fff,transparent),radial-gradient(1.3px 1.3px at 46% 38%,#dbe7ff,transparent),radial-gradient(1.7px 1.7px at 20% 44%,#fff,transparent);animation:wpKelip 5.5s ease-in-out infinite alternate}
+.wp-bulan{position:absolute;top:7%;right:11%;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 34% 32%,#fffdf2,#ffe1a3 58%,rgba(255,200,120,0) 72%);box-shadow:0 0 60px 12px rgba(255,209,122,.35);animation:wpBulan 9s ease-in-out infinite alternate}
+.wp-kabut{position:absolute;left:-25%;right:-25%;bottom:-12%;height:52%;background:radial-gradient(ellipse at 28% 100%,rgba(123,92,255,.42),transparent 62%),radial-gradient(ellipse at 74% 100%,rgba(255,95,162,.32),transparent 62%);filter:blur(10px);animation:wpKabut 17s ease-in-out infinite alternate}
+.wp-foto{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.42;mix-blend-mode:screen;animation:wpZoom 46s ease-in-out infinite alternate;filter:saturate(1.15)}
+.wp-kelopak span{position:absolute;top:-8vh;left:var(--x);width:var(--s);height:var(--s);background:radial-gradient(circle at 32% 30%,#ffe3f1,#ff6fae 70%);border-radius:62% 38% 58% 42%;opacity:.78;animation:wpJatuh var(--d) linear var(--t) infinite}
+.wp-tirai{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,6,20,.28),rgba(6,6,20,.66))}
+body.tema-anime .kartu{backdrop-filter:blur(11px);-webkit-backdrop-filter:blur(11px);box-shadow:0 12px 30px rgba(0,0,0,.38)}
+body.tema-anime h1{text-shadow:0 2px 14px rgba(255,95,162,.5)}
+body.tema-anime .hero{background:linear-gradient(135deg,rgba(255,95,162,.30),rgba(123,92,255,.30));backdrop-filter:blur(11px);-webkit-backdrop-filter:blur(11px);box-shadow:0 12px 30px rgba(0,0,0,.38)}
+body.tema-anime .btn{background:linear-gradient(135deg,#ff5fa2,#7b5cff);box-shadow:0 10px 24px rgba(255,95,162,.32)}
+body.tema-anime .ubin{background:rgba(255,255,255,.09);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+@keyframes wpAurora{0%{background-position:0% 50%}100%{background-position:100% 50%}}
+@keyframes wpAurora2{0%{transform:translate3d(-2%,-1%,0) scale(1)}100%{transform:translate3d(3%,2%,0) scale(1.08)}}
+@keyframes wpKelip{0%{opacity:.55}100%{opacity:1}}
+@keyframes wpBulan{0%{transform:scale(1);box-shadow:0 0 55px 10px rgba(255,209,122,.30)}100%{transform:scale(1.05);box-shadow:0 0 78px 18px rgba(255,209,122,.45)}}
+@keyframes wpKabut{0%{transform:translate3d(-3%,0,0)}100%{transform:translate3d(4%,-2%,0)}}
+@keyframes wpZoom{0%{transform:scale(1.02)}100%{transform:scale(1.16)}}
+@keyframes wpJatuh{0%{transform:translate3d(0,-8vh,0) rotate(0deg)}100%{transform:translate3d(7vw,118vh,0) rotate(420deg)}}
+@media (prefers-reduced-motion:reduce){
+  .wp-langit,.wp-aurora,.wp-bintang,.wp-bulan,.wp-kabut,.wp-foto,.wp-kelopak span{animation:none!important}
+}
+</style>
+</head><body class="tema-anime">
+<div class="wp-dasar" aria-hidden="true">
+  <div class="wp-langit"></div>
+  <div class="wp-aurora"></div>
+  <div class="wp-bintang"></div>
+  <div class="wp-bulan"></div>
+  
+  <div class="wp-kabut"></div>
+  <div class="wp-kelopak"><span style="--x:7%;--d:9s;--t:0.00s;--s:6px"></span><span style="--x:90%;--d:16s;--t:1.17s;--s:9px"></span><span style="--x:73%;--d:12s;--t:2.34s;--s:12px"></span><span style="--x:56%;--d:19s;--t:3.51s;--s:15px"></span><span style="--x:39%;--d:15s;--t:4.68s;--s:6px"></span><span style="--x:22%;--d:11s;--t:5.85s;--s:9px"></span><span style="--x:5%;--d:18s;--t:7.02s;--s:12px"></span><span style="--x:88%;--d:14s;--t:8.19s;--s:15px"></span><span style="--x:71%;--d:10s;--t:0.36s;--s:6px"></span><span style="--x:54%;--d:17s;--t:1.53s;--s:9px"></span><span style="--x:37%;--d:13s;--t:2.70s;--s:12px"></span><span style="--x:20%;--d:9s;--t:3.87s;--s:15px"></span></div>
+  <div class="wp-tirai"></div>
+</div>
+<div class="kepala">
+  <div class="logo">🌸</div>
+  <div><h1>Menu Game EYANVERS</h1><div class="sub">53 game aktif · ketuk kartu untuk salin perintah</div></div>
+</div>
+<div class="hero"><div class="hero-angka">53</div><div class="hero-label">game siap dimainkan sekarang</div><span class="chip">1 game baru</span><span class="chip">18+ kuis &amp; kata</span><span class="chip">.gamehtml arcade</span></div>
+<div class="kartu"><div class="judul-kartu">🃏 Game baru (aturan jelas)</div><div class="kisi"><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.uno')"><span class="ubin-emo">🃏</span><b>.uno</b><span class="dim">UNO aturan resmi (klasik / FLIP! / No Mercy) — lobby</span></div></div></div>
+<div class="kartu"><div class="judul-kartu">🧠 Kuis &amp; kata (52)</div><div class="kisi"><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.kuispg')"><span class="ubin-emo">❓</span><b>.kuispg</b><span class="dim">Kuis pilihan ganda TAP A/B/C/D</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.kuiskilat')"><span class="ubin-emo">⚡</span><b>.kuiskilat</b><span class="dim">Kuis Kilat — 10 soal beruntun, kumpulkan skor maksim</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.kuishitungan')"><span class="ubin-emo">➗</span><b>.kuishitungan</b><span class="dim">KUIS HITUNG CEPAT — soal online dengan media</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.math')"><span class="ubin-emo">🧮</span><b>.math</b><span class="dim">Math cepat — hitung &amp; tap A/B/C/D!</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.quiz')"><span class="ubin-emo">🎮</span><b>.quiz</b><span class="dim">Kuis pengetahuan umum</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.asahotak')"><span class="ubin-emo">🧠</span><b>.asahotak</b><span class="dim">Asah otak &amp; logika</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.tekateki')"><span class="ubin-emo">🐾</span><b>.tekateki</b><span class="dim">Teka-teki lucu</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.caklontong')"><span class="ubin-emo">😂</span><b>.caklontong</b><span class="dim">Kuis cak lontong receh</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.tebakangka')"><span class="ubin-emo">🎮</span><b>.tebakangka</b><span class="dim">Tebak angka 1-100</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.sapikambing')"><span class="ubin-emo">🐄</span><b>.sapikambing</b><span class="dim">Sapi &amp; Kambing — tebak 4 digit rahasia bot! (Bulls &amp;</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.ibukota')"><span class="ubin-emo">🌍</span><b>.ibukota</b><span class="dim">Tebak ibu kota negara (TAP A/B/C/D)</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.belajar')"><span class="ubin-emo">📚</span><b>.belajar</b><span class="dim">Belajar bahasa Inggris — flashcard tap A/B/C/D!</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.kepribadian')"><span class="ubin-emo">🧠</span><b>.kepribadian</b><span class="dim">Kuis Kepribadian — 5 soal tap, temukan tipe jiwamu!</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.siapaaku')"><span class="ubin-emo">❓</span><b>.siapaaku</b><span class="dim">Siapakah Aku? Tebak dari deskripsi (TAP A/B/C/D)</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.aduotak')"><span class="ubin-emo">⚔️</span><b>.aduotak</b><span class="dim">Adu Otak 1v1 — tantang teman, jawab 5 soal, pemenang</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.tebakanime')"><span class="ubin-emo">🎮</span><b>.tebakanime</b><span class="dim">Tebak judul anime dari sinopsis</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.tekatoki')"><span class="ubin-emo">🎴</span><b>.tekatoki</b><span class="dim">Tebak tokoh — siapa tokoh dari anime ini?</span></div><div class="ubin" role="button" tabindex="0" onclick="salinMin(this,'.lagudaerah')"><span class="ubin-emo">🎵</span><b>.lagudaerah</b><span class="dim">Tebak Lagu Daerah (TAP A/B/C/D)</span></div></div></div>
+<div class="kartu"><div class="judul-kartu">➕ Masih ada 34 kuis lain</div><div>Semua game kuis bisa dicari dari chat: .gamecenter kuis<br>atau lihat daftar lengkap per kategori: .carifitur kuis</div></div>
+<div class="kartu"><div class="judul-kartu">🕹️ Info penting</div><div class="row"><span><b>.gamehtml</b><div class="dim">Arcade HTML dimainkan langsung di chat</div></span><span class="dim"></span></div><div class="row"><span><b>.uno start</b><div class="dim">UNO aturan resmi — teman join lalu mulai</div></span><span class="dim"></span></div><div class="row"><span><b>.gamecenter</b><div class="dim">Katalog versi teks + tombol di chat</div></span><span class="dim"></span></div><div class="row"><span><b>.stopgame</b><div class="dim">Hentikan sesi game yang sedang berjalan</div></span><span class="dim"></span></div></div>
+<div class="kartu"><div class="judul-kartu">Cara pakai cepat</div><pre>.gamecenter
+.kuispg
+.uno start
+.gamehtml</pre></div>
+<div class="kartu"><div class="judul-kartu">🎮 Skor &amp; saldo</div><div>Menang kuis menambah saldo bot. Cek dengan .balance, ambil hadiah harian dengan .daily.</div></div>
+<div class="kaki">Ketuk kartu game untuk menyalin perintahnya, lalu tempel di chat.</div>
+<div id="salin-toast"></div>
+<script>
+function salinMin(el,teks){
+  var t=document.getElementById('salin-toast');
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(teks);}
+    else{var a=document.createElement('textarea');a.value=teks;document.body.appendChild(a);a.select();document.execCommand('copy');document.body.removeChild(a);}
+    if(t){t.textContent='✅ Perintah tersalin: '+teks;t.className='tampil';setTimeout(function(){t.className='';},1800);}
+  }catch(e){ if(t){t.textContent=teks;t.className='tampil';setTimeout(function(){t.className='';},1800);} }
+  if(el){el.style.borderColor='#12b76a';setTimeout(function(){el.style.borderColor='';},900);}
+}
+</script>
+<!-- CONTOH tampilan: dibuat oleh .htmlmini game -->
+</body></html>

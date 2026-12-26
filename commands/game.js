@@ -623,6 +623,7 @@ module.exports = {
           `${kat.kuis.map(baris).join('\n')}\n\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
           `🗄️ Game kartu/papan lama (UNO lama, catur, ludo, ular tangga, poker, dsb.) sudah *dipensiunkan* — aturannya salah dan botnya terlalu pintar.\n` +
+          `🌐 *${prefix}htmlmini game* — menu game versi web (wallpaper anime live, ketuk kartu = perintah tersalin)\n` +
           `🔎 Cari: *${prefix}gamecenter <kata>* — contoh *${prefix}gamecenter kuis*\n` +
           `ℹ️ Kartu arcade tampil sebagai pesan *Diteruskan* karena dikirim lewat jalur bot — bukan dari orang lain.`;
         await m.reply(teks);
@@ -633,10 +634,12 @@ module.exports = {
             `*${kat.baru.length + kat.kuis.length} game* tersedia.\n\n` +
             `🕹️ *${prefix}gamehtml* — arcade HTML tanpa unduh\n` +
             `🃏 *${prefix}uno* — aturan resmi, kartu di DM\n` +
-            `🧠 Kuis: *${prefix}kuispg* • *${prefix}kuiskilat* • *${prefix}wordle* • *${prefix}susunkata*\n\n` +
+            `🧠 Kuis: *${prefix}kuispg* • *${prefix}kuiskilat* • *${prefix}wordle* • *${prefix}susunkata*\n` +
+            `🌐 *${prefix}htmlmini game* — menu game versi web\n\n` +
             `Game lama dipensiunkan — bukan dihapus, cuma disembunyikan.`,
           buttons: [
             { id: `${prefix}gamehtml`, text: '🕹️ Arcade HTML' },
+            { id: `${prefix}htmlmini game`, text: '🌐 Menu Web' },
             { id: `${prefix}uno`, text: '🃏 Main UNO' },
             { id: `${prefix}kuispg`, text: '❓ Kuis PG' },
             { id: `${prefix}kuiskilat`, text: '⚡ Kuis Kilat' },

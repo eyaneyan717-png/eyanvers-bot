@@ -12,7 +12,7 @@
  * belum, jadi yang dipakai "kartu" nativeFlow — isi & tombolnya sama.
  * ========================================================================== */
 const cfg = require('../config');
-const { AIRich, dukungNative } = require('../lib/airich');
+const { AIRich, dukungNative, kirimWallpaper, infoWallpaper } = require('../lib/airich');
 const pengetahuan = require('../lib/pengetahuan');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
@@ -22,7 +22,7 @@ const GARIS = '────────────────────';
 commands.airich = {
   name: 'airich',
   category: 'utama',
-  desc: '🤖 Kartu rich gaya Meta AI (judul, tabel, kode, tip, saran tombol)',
+  desc: '🤖 Kartu rich gaya Meta AI (judul, tabel, kode, tip, tombol) + wallpaper live anime',
   usage: `${P()}airich [teks|status]`,
   alias: ['richcard', 'kartuai', 'aicard'],
   contoh: `${P()}airich Cek fitur bot`,
@@ -32,10 +32,13 @@ commands.airich = {
     /* ---------- status ---------- */
     if (/^(status|mode|info)$/i.test(masuk)) {
       const kartu = new AIRich('STATUS AIRICH');
+      const wp = infoWallpaper();
       kartu.text(
         `Library : @whiskeysockets/baileys (v7)\n` +
         `Dukungan rich native : ${dukungNative() ? 'ADA ✅' : 'BELUM ADA ❌'}\n` +
-        `Tingkat terpakai     : *${new AIRich('x').tingkat()}*`
+        `Tingkat terpakai     : *${new AIRich('x').tingkat()}*\n` +
+        `Wallpaper live       : ${wp.mati ? 'mati (AIRICH_WALLPAPER=off)' : (wp.sumber ? wp.sumber + ' • ' + Math.round(wp.byte / 1024) + ' KB' : 'siap (diambil saat dipakai)')}` +
+        (wp.mati ? '' : ` • jeda ${wp.jedaMenit} menit/chat`)
       );
       kartu.tip(dukungNative()
         ? 'Library mendukung AIRich asli — kartu dikirim dengan layout Meta AI.'
@@ -46,6 +49,13 @@ commands.airich = {
       kartu.footer('AIRICH • ' + (process.env.EDITION || 'Desember 2026'));
       return kartu.kirim(sock, m.chat, { quoted: m.raw, prefix: P() });
     }
+
+    /* ---------- wallpaper live (GIF anime) ---------- */
+    /* Dikirim tepat sebelum kartu. Gagal/jeda? lewati saja — kartu tetap kirim. */
+    await kirimWallpaper(sock, m.chat, {
+      quoted: m.raw,
+      caption: `🌸 *${String(cfg.botName || 'EYANVERS').toUpperCase()}* • wallpaper live`,
+    });
 
     /* ---------- kartu teks bebas ---------- */
     if (masuk) {

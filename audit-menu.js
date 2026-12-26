@@ -249,6 +249,37 @@ async function jalankanMenu(arg) {
     const posAuth = srv.indexOf('if (!bertoken(req))');
     cek('route /mini/ publik (sebelum Basic Auth)', posMini > 0 && posAuth > 0 && posMini < posAuth, 'mini@' + posMini + ' auth@' + posAuth);
 
+    /* ==================================================================
+     * 11b) WALLPAPER LIVE ANIME (menu & .airich)
+     *
+     * "Kartu WhatsApp tidak bisa animasi" → wallpaper dikirim sebagai video
+     * gifPlayback SEBELUM kartu. Di audit ini yang diuji: kabelnya tersambung,
+     * tidak ada panggilan ke internet/ffmpeg saat audit, dan ada jeda anti-spam.
+     * ================================================================== */
+    const ar = require('./lib/airich');
+    cek('lib/airich mengekspor helper wallpaper', ['kirimWallpaper', 'siapkanWallpaper', 'infoWallpaper', 'matiWallpaper']
+      .every((f) => typeof ar[f] === 'function'));
+    cek('AUDIT_MODE mematikan wallpaper (audit tetap cepat)', ar.matiWallpaper() === true);
+    const wpMati = await ar.kirimWallpaper({ sendMessage: async () => ({}) }, 'x@g.us', {});
+    cek('wallpaper tidak memanggil API saat audit', wpMati.terkirim === false && wpMati.alasan === 'dimatikan', wpMati.alasan);
+
+    const srcAirich = fs.readFileSync(path.join(__dirname, 'lib', 'airich.js'), 'utf8');
+    cek('wallpaper dikirim sebagai video gifPlayback', /gifPlayback:\s*true/.test(srcAirich) && /video:\s*wp\.mp4/.test(srcAirich));
+    cek('GIF dikonversi ke MP4 (ffmpeg-static)', /ffmpeg\(\[/.test(srcAirich) && /'\+faststart'/.test(srcAirich));
+    cek('sumber wallpaper hidup (nekos.best, butuh UA)', /nekos\.best\/api\/v2\//.test(srcAirich) && /user-agent/.test(srcAirich));
+    cek('ada jeda anti-spam per chat', /AIRICH_WALLPAPER_JEDA/.test(srcAirich) && /jedaChat/.test(srcAirich));
+    cek('bisa dimatikan lewat AIRICH_WALLPAPER=off', /AIRICH_WALLPAPER \|\| ''\)\.toLowerCase\(\) === 'off'/.test(srcAirich));
+    cek('wallpaper gagal tidak mematikan menu (error ditelan)', /return \{ terkirim: false, alasan:/.test(srcAirich));
+
+    const srcMenu = fs.readFileSync(path.join(__dirname, 'commands', 'menu.js'), 'utf8');
+    const srcCmdAirich = fs.readFileSync(path.join(__dirname, 'commands', 'airich.js'), 'utf8');
+    const posMenuWp = srcMenu.indexOf('kirimWallpaper(sock, m.chat');
+    const posMenuSimpan = srcMenu.indexOf("simpanTingkat(m.chat, 'kategori'");
+    cek('.menu utama memanggil wallpaper', posMenuWp > 0 && posMenuSimpan > 0 && posMenuWp > posMenuSimpan, 'wp@' + posMenuWp + ' simpan@' + posMenuSimpan);
+    cek('.airich memanggil wallpaper', /kirimWallpaper\(sock, m\.chat/.test(srcCmdAirich));
+    cek('.airich status TIDAK mengirim wallpaper', srcCmdAirich.indexOf('kirimWallpaper(sock, m.chat') >
+      srcCmdAirich.indexOf("if (/^(status|mode|info)$/i.test(masuk))"));
+
     if (simpanUrl === undefined) delete process.env.PUBLIC_URL; else process.env.PUBLIC_URL = simpanUrl;
     process.env.MINI_SERVER = 'off';
   }
