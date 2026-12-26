@@ -57,6 +57,8 @@ di-scale dari klip 640×480 lalu di-`unsharp`, jadi berduri.
   Pengaturan: `WP_KLIP`, `WP_DETIK`, `WP_SILANG`, `WP_LEBAR`, `WP_TINGGI`,
   `WP_FPS`, `WP_CRF`.
 - Poster 1280×720 (81 KB).
+- `shaLokal()` sekarang memakai **`git rev-parse HEAD`** (bukan refs/heads/main)
+  supaya URL CDN menunjuk commit yang benar-benar sudah di-push.
 
 ## 2026-12-10 (lanjutan 13) — wallpaper anime sekarang HD (1280×720)
 
