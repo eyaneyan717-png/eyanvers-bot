@@ -75,6 +75,59 @@ Bukti: `audit-menu.js` **semua cek lulus** (kartu + panel BUKA MENU + SALURAN +
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
+## 2026-12-10 — Cek duplikat ulang + 17 fitur dari bot terkenal
+
+Permintaan pemilik bot: *"cek lagi menu fitur yg saya miliki ada duplikat, trs
+tambahkan lagi menu fitur dari internet yg bot terkenal"*.
+
+### 1. Hasil cek duplikat
+Hunter `audit-duplikat.js` bagian 7 memindai **1.802 perintah tampil** → **0
+kembar fungsi**, canary tetap tertangkap (audit 37 lulus / 0 gagal).
+
+Tapi pengecekan nama & alias ke registry menemukan **5 rancangan fitur baru yang
+ternyata sudah ada** di bot ini. Semuanya **dibuang**, bukan dipaksa masuk:
+
+| Rancangan | Ternyata sudah ada |
+|---|---|
+| `target` (target dana) | `nabung` — "Target tabungan + progres" |
+| `habit` (kebiasaan harian) | `habit` — "Habit Tracker" |
+| `agenda` | `agendaku` — agenda + hitung mundur |
+| `belanja` (belanja + harga) | `daftarbelanja` |
+| `sertifikat` | `piagam` |
+| `anggaran` (nama) | `anggaran` (50/30/20) → milik sendiri diganti `anggaranku` |
+
+### 2. Yang dipasang: 17 fitur khas bot populer yang belum ada
+
+Referensi daftar fitur bot publik (GitHub): Erzambayu/WA-BOT (islami + finance),
+7Sensei/bot-wa-chateverything (islami lengkap), craxid/crxbot (450+ perintah),
+Fikarroyal & fznsteanly (reminder/ongkir/resi), macinn/prayer-reminder-wa-bot
+(jadwal sholat & imsakiyah).
+
+| Perintah | Fungsi |
+|---|---|
+| `tasbih` / `dzikir` | tasbih digital ber-target (33/99), total tersimpan |
+| `puasasunnah` | jadwal puasa Senin–Kamis + Ayyamul Bidh 14 hari ke depan |
+| `hijrikonversi` | konversi Masehi ↔ Hijriah dua arah (Umm al-Qura, ±1 hari) |
+| `imsakiyah` / `sahur` | jam imsak–berbuka dari aladhan + hitung mundur waktu berikutnya |
+| `jadwalkuliah` | CRUD jadwal kuliah mingguan (tambah/hari ini/besok/minggu/hapus) |
+| `brief` | ringkasan pagi: jadwal hari ini + tugas grup + saldo dompet |
+| `dompetdigital` | saldo OVO/Dana/Gopay/bank + total |
+| `anggaranku` | anggaran per kategori, catat pemakaian, sisa |
+| `hashtag` | 20 hashtag siap tempel dari kata kunci |
+| `tulisanbesar` | teks jadi tulisan blok ASCII |
+| `pbb` | hitung PBB dari NJOP (NJOPTKP 10 jt, NJKP 20/40%, tarif 0,5%) |
+| `tagihanair` / `pdam` | tagihan air: m³ × tarif + abonemen + admin |
+| `batubata` | kebutuhan bata ringan/merah + semen + pasir per m² |
+| `tesmbti` | tes MBTI 12 soal interaktif → tipe + julukan |
+| `ongkir` | berat terchargeable (volume/6000) + estimasi + tautan cek tarif resmi |
+| `kodearea` | kode area telepon Indonesia, cari dua arah |
+| `kodebank` | kode bank transfer (BCA 014, BRI 002, BSI 451, …), dua arah |
+
+Bukti uji: 17 perintah dijalankan dengan contoh nyata → **0 gagal, 0 teks kotor**;
+`tesmbti` diuji sampai 12 jawaban (hasil ENTP), `jadwalkuliah` diuji simpan →
+tampil. Audit: duplikat 37 lulus, menu lulus, freshness 34 lulus, ide2 134 lulus,
+audit-semua 0 rusak / 0 diam. Registry: **4.025 kunci / 1.802 perintah tampil**.
+
 ## 2026-12-10 — Menu Plus DIHAPUS, ganti 96 fitur unik + hunter duplikat
 
 Pemilik bot: *"masih duplikat itu mah… audit hunter duplikat"*, lalu memilih

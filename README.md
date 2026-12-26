@@ -40,6 +40,8 @@ Bot WhatsApp lengkap dengan **login kode pairing** (tanpa QR), **menu interaktif
 | 📄 **Dokumen (25)** | `commands/dokumen.js` — kwitansi, nota, invoice, surat izin/kuasa/jual, CV, lamaran, undangan, ucapan, caption jualan, SOP |
 | 🎽 **Alat Grup (20)** | `commands/alatgrup.js` — bagi tim, jadwal turnamen, rotasi piket, kas grup, usia kehamilan, umur tanaman, kebutuhan cat/keramik |
 | 🕵️ **Hunter duplikat** | `audit-duplikat.js` bagian 7 — deteksi kembar **fungsi** (sinonim + Jaccard + canary), bukan cuma nama |
+| 🕌 **Populer (8)** | `commands/populer.js` — tasbih, jadwal puasa sunnah, konversi hijriah, imsakiyah, jadwal kuliah, brief pagi, dompet digital, anggaran per kategori |
+| 🧰 **Populer 2 (9)** | `commands/populer2.js` — hashtag, tulisan besar, hitung PBB, tagihan air PDAM, kebutuhan batu bata, tes MBTI, cek ongkir, kode area, kode bank |
 | 🧠 **AI anti-basi** | Data live jabatan (presiden/wakil presiden) dari **SPARQL Wikidata P39** + prioritas model terbaik (Arena: claude/gpt-5/gemini-pro; Gemini: flash terbaru dulu, lite terakhir). Audit: `node audit-freshness.js` |
 | 🆕 **80 fitur Gelombang 8** | `commands/gelombang8.js`: konversi satuan (16), teks (18), uang (12), angka & bangun (20), waktu & pribadi (14) — semuanya hitung lokal tanpa API luar |
 | 🎀 **Menu** | Menu **tampilan awal**: `*.menu*` mengirim **kartu menu** (gambar + caption pendek) lalu **panel tombol flow** nativeFlow (`BUKA MENU`, `SALURAN`, tombol kategori); `*.menu <kategori>*` membuka daftar perintah kategori itu. **Tanpa poll, tanpa banner tambahan, tanpa gaya Zireku.** Gaya lain: `*.setmenu*` (`bot` / `kartu` / `live` / `teks`). Plus **Cari fitur** (`cari`), **Polling native WA** (`poll`), **Trivia AI** |

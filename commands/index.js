@@ -5,6 +5,8 @@ const modules = [
      halaman pertama daftar kategori (bukan terkubur di halaman 12) */
   require('./gelombang8'),
   require('./hitung3'),
+  require('./populer'),
+  require('./populer2'),
   require('./lokal'),
   require('./dokumen'),
   require('./alatgrup'),
