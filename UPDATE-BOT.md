@@ -1616,3 +1616,30 @@ api.jikan.moe tidak terjangkau, api.mangadex.org bot-challenge, catbox "Invalid 
 Catatan penting: Pollinations gratis dibatasi **1 gambar / 45 detik per jaringan**;
 perintahnya mengantre & memberi tahu apa adanya. Isi `POLLINATIONS_TOKEN` di `.env`
 kalau ingin tanpa jeda.
+
+## Lanjutan 20 — gelombang 12 & 13
+**`commands/zireku12.js` (73 perintah)** — sakelar owner (antipc, autobackup,
+autodownload, autojoin, autoreactsw, notifier, groupmode, ohidetag, bellapc,
+menuvoice), setnamestatus/-button, setcfauth, setpg, cmdstic, botpromosi,
+botpromote, createpayment, doneinvoice, crm, mail, botpromote; backup nyata
+(backupplan, listbackup, clearbackup, restore-backup/restoredb, resetdb, recover,
+refreshgroup, delete-gc, outall, resetcover); bind/unbind, accept-join,
+listbutton, listvipgc; toko user (buyguard, buygl, vemail, buyall, guard,
+localrank, seticon, ngepet); game baru (tebakberita, katabenda, flashangka,
+siapaya, truth-or-dare, judol, jkt, goa, jelajahgoa, dunia-fantasy, demon,
+orang-hilang, kekuatan-super, kerja-polisi, pdkt, rantaian, carimoji, barbar,
+pool); menu pintas (game, group, pokemongame, buttoncopy); RPG (attack,
+attack-pokemon, pool, selltrash, canceljoin).
+
+**`commands/zireku13.js` (43 perintah)** — manga & komik lewat **MangaDex API**
+(`api.mangadex.org`, tanpa key; catatan: harus tanpa UA browser). Aksi: search,
+latest, popular, detail (+sampul), chapters, read (kirim sampai 5 halaman nyata
+via `at-home/server`, fallback data-saver), genres. Nama mengikuti katalog:
+mangadex-*, komiku-*, komikcast-*, komikindo-*, komikstation-*, mangaku-*,
+mangasusuku-*, jagoanmanga-*, komik6-*, mangatoon-*, cosmictoon-*, luvyaa-*.
+Judul berlisensi yang halamannya tidak disediakan server dijawab apa adanya.
+
+**Celah katalog: 632 → 268** nama (364 nama katalog kini dikenali) = 80,0% dari
+1.336 nama. Uji: `uji-rixx` 11/11, uji Zireku 9–10 69/69, uji 12 30/31,
+uji 13 7/8 (satu uji chapter berlisensi = perilaku benar), `tools/cek-menu-lengkap`
+2.185 perintah tampil, 22/22 kategori, 0 yatim.
