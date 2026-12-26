@@ -44,6 +44,35 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 6) — kartu KOSONG di WhatsApp: akar masalahnya
+
+Owner kirim tangkapan layar: kartu `.menu` di WhatsApp, **bagian atas kosong**
+(cuma gradien biru-ungu), bukan wallpaper.
+
+### Sebabnya
+1. `<video>` berisi **data-URI base64** ditolak perender webview WhatsApp.
+2. Penjaga media lalu menyembunyikan elemen video **beserta posternya**
+   (`display:none`) setelah 2,5 detik → yang tersisa cuma lapisan gradien CSS
+   `.wp-live`. Itulah kotak "kosong" yang dilihat owner.
+
+### Perbaikan
+- **Lapisan poster ganda**: `<div class="wp-poster">` (background-image) **dan**
+  `<img class="wp-poster-img">`, dua-duanya berisi bingkai pertama video.
+  Kalau `<video>` ditolak, poster tetap tampil — tidak pernah gradien kosong.
+- Urutan lapisan: gradien (0) → poster (1) → video (2) → tirai gelap (4).
+- Poster diberi gerak **ken-burns** halus, jadi tetap terasa hidup.
+- Jalur `webp-animasi` sekarang juga menyimpan poster JPEG (dulu `poster: ''`).
+- Kartu dipadatkan: area wallpaper 186 → **168 px** (138 px di layar ≤360 px)
+  supaya ekor "BUKA MENU" tidak terpotong di pratinjau chat.
+
+### Supaya videonya benar-benar berputar di WhatsApp
+Data-URI video memang sering ditolak. Kalau bot punya alamat publik
+(`lib/media-publik`), kartu otomatis memakai **URL** (jalur `url-sendiri`) dan
+video streaming jalan normal — bukan base64.
+
+Bukti render: `contoh-menu-dash.html` tanpa tag `<video>` tetap menampilkan
+wallpaper kota (bukan kosong).
+
 ## 2026-12-10 (lanjutan 5) — kartu interaktif & shell game diperbaiki
 
 Owner: *"kenapa masih kosong yang di airich tu"* + *"ambil fitur interaksi gaya
