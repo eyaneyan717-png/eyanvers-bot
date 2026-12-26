@@ -229,15 +229,11 @@ const unduh = {
 };
 
 /* =============================== 3. GAME ================================= */
-const SESI = new Map();
-const TTL = 10 * 60 * 1000;
-const simpan = (chat, data) => SESI.set(chat, { t: Date.now(), ...data });
-const ambil = (chat) => {
-  const s = SESI.get(chat);
-  if (!s || Date.now() - s.t > TTL) { SESI.delete(chat); return null; }
-  return s;
-};
-const hapus = (chat) => SESI.delete(chat);
+/* sesi kuis dipakai bersama dengan perintah *skip / *clue (lib/sesi-kuis.js) */
+const sesiKuis = require('../lib/sesi-kuis');
+const simpan = (chat, data) => sesiKuis.simpan(chat, data);
+const ambil = (chat) => sesiKuis.ambil(chat);
+const hapus = (chat) => sesiKuis.hapus(chat);
 
 const uang = (m) => {
   const u = db.user(m.sender);

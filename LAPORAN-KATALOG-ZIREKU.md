@@ -1,49 +1,60 @@
-# APAKAH SEMUA MENU ZIREKU SUDAH DIAMBIL? — Jawaban jujur
+# Katalog Zireku vs EYANVERS BOT
 
-Bukan daftar 225 yang saya susun sendiri. Ini diuji dengan **katalog lengkap
-574 nama perintah Zireku** (28 kategori) yang dipakai sejak REQ-83.
+Diperbarui: 2026-12-26 · HEAD `zireku gelombang 15`
 
-## Hasil: 561 / 574 = 98%
+## Angka pokok
 
-| Kategori | Cakupan |
+| | jumlah |
 |---|---|
-| Downloader, Anime, Stiker, Converter, EfekGambar, TeksGrafis, RPG, Pokemon, Trading, Pencarian, Islami, FiturGrup, AdminGrup, User, Toko, Utilitas, Canvas, Manga, KontenAcak, Owner, Operator, Games, InfoServer, Hosting | **100%** |
-| AI | 18/28 |
+| Nama di katalog (setelah pemangkasan) | **1.265** |
+| Nama yang dikenali bot | **1.265** |
+| Cakupan | **100%** |
+| Nama dibuang (ada alasannya, lihat lampiran) | **77** |
+| Perintah bot saat ini | 2.320 tampil di menu (registry 2.474) |
 
-## 13 nama yang TIDAK diambil — dan alasannya
+Cek ulang sendiri: `.cekfitur` (bot) atau `node tools/cek-menu-lengkap.js`.
 
-| Nama | Alasan | Bisa dipulihkan? |
-|---|---|---|
-| `blackbox` `gemini` `bard` `copilot` `llama` `deepseek` `dalle` `midjourney` `stablediffusion` | Model AI palsu — dihapus atas perintah owner (REQ-84). `.ai` tetap satu-satunya pintu chat dan sudah memuat Gemini + Groq + OpenRouter | Tidak perlu |
-| `faceswap` | Wajah asli tidak bisa dipalsukan tanpa API berbayar (RapidAPI) — key kosong | Butuh key |
-| `stalkig` `stalktw` | Instagram/Twitter memblokir scraping tanpa API berbayar | Butuh key |
-| `apisrc` | Hanya menampilkan alamat sumber API yang sudah mati — informasinya bohong | Sengaja tidak |
+## Yang dikerjakan (gelombang 9–15)
 
-**Semua 13 itu memang gagal diuji** saat REQ-84 (blokir / butuh key), bukan
-dilewatkan tanpa alasan.
+1. **`commands/zireku9.js` (85)** — alat admin grup (approveall/rejectall, warn,
+   sambutan teks & gambar, absen, zona tenang, rvo, invitemeta, reactch, …) dan
+   pengaturan owner (setwm, setheader/footer, setmodel, key API, repo, file,
+   broadcast, premium/invoice).
+2. **`commands/zireku10.js` (26)** — stalker Twitter (fxtwitter), Pinterest,
+   repost TikTok; downloader Apple Music/iTunes, TikTok mp3, Douyin, pixeldrain,
+   daftar YouTube; 19 game (brankas, balapkuda, defuse, curi, …).
+3. **`commands/zireku11.js` (128)** — studio gambar AI: ±75 gaya `to…` dari foto,
+   8 teks→gambar, alias AI teks, upscale HD 2–4x, foto→video, ambil frame video.
+   Mesin: Pollinations (gratis, 1 gambar/45 detik per jaringan; isi
+   `POLLINATIONS_TOKEN` untuk menghilangkan jeda).
+4. **`commands/zireku12.js` (73)** — sakelar owner, backup/restore nyata, bind,
+   toko user, 19 game, menu pintas, jalur RPG.
+5. **`commands/zireku13.js` (43)** — manga & komik lewat MangaDex API: cari,
+   detail + sampul, daftar chapter, **baca chapter (halaman dikirim)**, terbaru,
+   terpopuler, genre.
+6. **`commands/zireku14.js` (57)** — **alternatif** untuk sumber yang mati:
+   AniList GraphQL untuk 31 menu anime (cari/detail/episode/streaming resmi/
+   jadwal/genre/trending/ongoing/tamat), Kitsu sebagai cadangan, Dailymotion,
+   bible-api, RSS CNN, t.me, Google TTS (pengganti elevenlabs).
+7. **`commands/zireku15.js` (150)** — `*skip`/`*clue` yang benar-benar bekerja
+   pada sesi kuis bersama (`lib/sesi-kuis.js`), 60+ perintah operator (key,
+   provider, plugin, blokir nomor, PIN, lisensi, paket, mail, ads, perbaikan
+   database), bot hosting, converter (codesnap, jpg2png, trigger, mpls,
+   favicon.ico), brat video, utilitas (pinimg/pinvid, removewm, word, excel,
+   anonymous, cekupdate).
 
-## Yang DIPULIHKAN pada sesi ini
+## Lampiran: 77 nama yang dibuang
 
-| Perintah | Status |
-|---|---|
-| `.removebg` `.hapuslatar` `.nobg` | **DIPULIHKAN** — key opsional. Kalau `REMOVEBG_KEY` diisi di `.env`, benar-benar menghapus latar (remove.bg). Kalau kosong, bot jujur bilang butuh key + menawarkan alternatif yang jalan (`.sticker`, `.blur2`, `.hitamputih`) — **tidak pura-pura berhasil** |
-| `.apikey` `.cekapi` | Alias `.checkapi` — uji: 🟢 wttr.in 200, 🟢 bmkg 200, 🟢 github 200 |
-| `.apistatus` | Alias `.apites` — uji: 11/14 endpoint hidup |
+Tersimpan rinci di `data/katalog-zireku-dihapus.json` (nama + alasan). Ringkasnya:
 
-## Koreksi penting dari klaim sebelumnya
+- **Konten dewasa / asupan (15)** — hentairead-*, hentaixyuri-*, bocil, ukhty, dst.
+- **Pemalsuan bukti bayar (10)** — fakegopay, fakeovo, fakeml, fakeff, fakechattt, afinitasml, …
+- **Sumber memblokir server / butuh API berbayar (30)** — igstalk*, stalkig, jkt48*, mlstalk2, terabox, igs, thcontent, scribd, sfile, cecctv, darkweb, vpsnat*, netflix-*, rbg, whatmusic, ytscript, …
+- **Butuh pustaka yang tidak ada (7)** — pdf2docx/jpg/png/pptx/psd/xslx, snobg.
+- **Panel multi-instance yang tidak ada di bot ini (7)** — *-subbot, fixinstance, clearinstance, fixlag, fixbugplan.
+- **Nama internal tanpa keterangan fungsi (8)** — common, load, bella, sider, qckyzz, smemekyzz, shenzhen, img2prompt.
 
-Sesi lalu saya uji 225 nama dan bilang "100%". Itu **katalog yang saya susun
-sendiri**, bukan katalog Zireku penuh. Dengan katalog asli 574 nama, angkanya
-**98%** — dan 2% sisanya pun sudah dijelaskan satu per satu.
-
-Juga `mulai`, `hint`, `panel` yang tadinya terlihat "belum ada" ternyata **ada**
-sebagai subperintah game yang sengaja hidden. Alur multiplayer terbukti jalan:
-`.siapasp` (buka lobby) → `.join` (pemain masuk) → `.mulai` (mulai).
-
-## Angka akhir
-
-```
-Katalog Zireku    : 561/574 (98%)
-Fitur tampil      : 1155 (18 kategori)
-Smoke             : 10530 percobaan / 0 bermasalah
-```
+Keputusan pemilik: *"cari alternatif kalau nggak ada hapus"* — semua yang bisa
+diganti sumbernya sudah diganti (AniList, Kitsu, MangaDex, Dailymotion, bible-api,
+CNN RSS, t.me, Google TTS, tikwm, iTunes, Pinterest, Pollinations); sisanya
+dibuang dan dicatat di lampiran di atas.

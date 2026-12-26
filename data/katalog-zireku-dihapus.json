@@ -1,0 +1,392 @@
+{
+ "dibuat": "2026-12-26",
+ "catatan": "Nama menu Zireku yang dibuang karena tidak ada sumber/alternatif yang jujur, atau karena isinya melanggar (penipuan/dewasa).",
+ "jumlah": 77,
+ "daftar": [
+  {
+   "kategori": "Downloader",
+   "nama": "droplink",
+   "alasan": "layanan droplink tidak tersedia lagi"
+  },
+  {
+   "kategori": "Downloader",
+   "nama": "igs",
+   "alasan": "Instagram Story menolak akses server"
+  },
+  {
+   "kategori": "Downloader",
+   "nama": "terabox",
+   "alasan": "API Terabox memblokir server"
+  },
+  {
+   "kategori": "Downloader",
+   "nama": "thcontent",
+   "alasan": "Threads menolak akses server"
+  },
+  {
+   "kategori": "Kecerdasan Buatan (AI)",
+   "nama": "img2prompt",
+   "alasan": "model gambar tidak menerima input gambar (ditolak: \"does not support image input\")"
+  },
+  {
+   "kategori": "Asupan Hiburan",
+   "nama": "bocil",
+   "alasan": "konten asupan anak — tidak boleh"
+  },
+  {
+   "kategori": "Asupan Hiburan",
+   "nama": "gheayubi",
+   "alasan": "asupan seksi — tidak dilayani"
+  },
+  {
+   "kategori": "Asupan Hiburan",
+   "nama": "kayes",
+   "alasan": "asupan seksi — tidak dilayani"
+  },
+  {
+   "kategori": "Asupan Hiburan",
+   "nama": "notnot",
+   "alasan": "asupan seksi — tidak dilayani"
+  },
+  {
+   "kategori": "Asupan Hiburan",
+   "nama": "panrika",
+   "alasan": "asupan seksi — tidak dilayani"
+  },
+  {
+   "kategori": "Asupan Hiburan",
+   "nama": "santuy",
+   "alasan": "asupan seksi — tidak dilayani"
+  },
+  {
+   "kategori": "Asupan Hiburan",
+   "nama": "tiktokgirl",
+   "alasan": "asupan seksi — tidak dilayani"
+  },
+  {
+   "kategori": "Asupan Hiburan",
+   "nama": "ukhty",
+   "alasan": "asupan seksi — tidak dilayani"
+  },
+  {
+   "kategori": "Stiker & Emoji",
+   "nama": "qckyzz",
+   "alasan": "nama internal tanpa keterangan fungsi"
+  },
+  {
+   "kategori": "Stiker & Emoji",
+   "nama": "smemekyzz",
+   "alasan": "nama internal tanpa keterangan fungsi"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "afinitasml",
+   "alasan": "pemalsuan bukti transaksi — penipuan"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "fakechattt",
+   "alasan": "pemalsuan tangkapan chat — bisa dipakai menipu"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "fakeff",
+   "alasan": "pemalsuan bukti transaksi Free Fire — penipuan"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "fakeffduo",
+   "alasan": "pemalsuan bukti transaksi — penipuan"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "fakeffgirl",
+   "alasan": "pemalsuan bukti transaksi — penipuan"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "fakegopay",
+   "alasan": "pemalsuan bukti bayar GoPay — penipuan"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "fakeml",
+   "alasan": "pemalsuan bukti transaksi Mobile Legends — penipuan"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "fakeml2",
+   "alasan": "pemalsuan bukti transaksi — penipuan"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "fakeovo",
+   "alasan": "pemalsuan bukti bayar OVO — penipuan"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "fakepptele",
+   "alasan": "pemalsuan bukti bayar/profil — penipuan"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "pdf2docx",
+   "alasan": "butuh pustaka konversi PDF (tidak tersedia)"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "pdf2jpg",
+   "alasan": "butuh poppler/pdftoppm (tidak tersedia)"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "pdf2png",
+   "alasan": "butuh poppler/pdftoppm (tidak tersedia)"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "pdf2pptx",
+   "alasan": "butuh pustaka konversi PDF (tidak tersedia)"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "pdf2psd",
+   "alasan": "butuh pustaka konversi PDF (tidak tersedia)"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "pdf2xslx",
+   "alasan": "butuh pustaka konversi PDF (tidak tersedia)"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "shenzhen",
+   "alasan": "nama internal tanpa keterangan fungsi"
+  },
+  {
+   "kategori": "Converter & Audio",
+   "nama": "snobg",
+   "alasan": "hapus latar butuh API berbayar"
+  },
+  {
+   "kategori": "Stalker Profil",
+   "nama": "discordstalk2",
+   "alasan": "API Discord butuh token bot berbayar"
+  },
+  {
+   "kategori": "Stalker Profil",
+   "nama": "igstalk",
+   "alasan": "Instagram menolak akses server (halaman login)"
+  },
+  {
+   "kategori": "Stalker Profil",
+   "nama": "igstalk2",
+   "alasan": "Instagram menolak akses server"
+  },
+  {
+   "kategori": "Stalker Profil",
+   "nama": "jkt48stalk2",
+   "alasan": "situs JKT48 dilindungi Cloudflare"
+  },
+  {
+   "kategori": "Stalker Profil",
+   "nama": "mlstalk2",
+   "alasan": "API cek id MLBB sudah mati (522)"
+  },
+  {
+   "kategori": "Stalker Profil",
+   "nama": "stalkig",
+   "alasan": "Instagram menolak akses server"
+  },
+  {
+   "kategori": "Stalker Profil",
+   "nama": "stalkjkt",
+   "alasan": "situs JKT48 dilindungi Cloudflare"
+  },
+  {
+   "kategori": "Stalker Profil",
+   "nama": "stalkjkt48",
+   "alasan": "situs JKT48 dilindungi Cloudflare"
+  },
+  {
+   "kategori": "Pencarian Web",
+   "nama": "amfinder",
+   "alasan": "sumber AmFinder tidak ada"
+  },
+  {
+   "kategori": "Pencarian Web",
+   "nama": "scribd",
+   "alasan": "Scribd butuh langganan & memblokir server"
+  },
+  {
+   "kategori": "Pencarian Web",
+   "nama": "sfile",
+   "alasan": "sfile butuh API berbayar"
+  },
+  {
+   "kategori": "Fitur Grup",
+   "nama": "common",
+   "alasan": "nama internal tanpa keterangan fungsi"
+  },
+  {
+   "kategori": "Fitur Grup",
+   "nama": "load",
+   "alasan": "nama internal tanpa keterangan fungsi"
+  },
+  {
+   "kategori": "Alat Admin Grup",
+   "nama": "bella",
+   "alasan": "nama internal tanpa keterangan fungsi"
+  },
+  {
+   "kategori": "Alat Admin Grup",
+   "nama": "sider",
+   "alasan": "nama internal tanpa keterangan fungsi"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "cecctv",
+   "alasan": "butuh daftar kamera CCTV berbayar"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "darkweb",
+   "alasan": "butuh akses jaringan khusus (tidak ada API)"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "deploy",
+   "alasan": "butuh akun hosting (tanpa API publik)"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "filmsearch",
+   "alasan": "butuh API katalog film berbayar"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "igstalk",
+   "alasan": "Instagram menolak akses server (halaman login)"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "loker",
+   "alasan": "butuh API lowongan kerja berbayar"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "netflix-generator",
+   "alasan": "membuat akun Netflix — melanggar ketentuan layanan"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "netflix-token",
+   "alasan": "token Netflix — melanggar ketentuan layanan"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "nftoken",
+   "alasan": "token layanan berbayar — melanggar ketentuan"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "rbg",
+   "alasan": "hapus latar butuh API berbayar (tanpa kunci)"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "searchfilm",
+   "alasan": "butuh API katalog film berbayar"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "vpsnat",
+   "alasan": "butuh server VPS (tidak ada API publik)"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "vpsnat-create",
+   "alasan": "butuh server VPS (tidak ada API publik)"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "whatmusic",
+   "alasan": "pengenal musik butuh API AudD berbayar"
+  },
+  {
+   "kategori": "Utilitas & Tools",
+   "nama": "ytscript",
+   "alasan": "ambil transkrip YouTube butuh yt-dlp + cookie"
+  },
+  {
+   "kategori": "Manga & Komik",
+   "nama": "hentairead-genres",
+   "alasan": "konten dewasa (hentai) — tidak dilayani"
+  },
+  {
+   "kategori": "Manga & Komik",
+   "nama": "hentairead-latest",
+   "alasan": "konten dewasa (hentai) — tidak dilayani"
+  },
+  {
+   "kategori": "Manga & Komik",
+   "nama": "hentairead-search",
+   "alasan": "konten dewasa (hentai) — tidak dilayani"
+  },
+  {
+   "kategori": "Manga & Komik",
+   "nama": "hentaixyuri-chapter",
+   "alasan": "konten dewasa (hentai) — tidak dilayani"
+  },
+  {
+   "kategori": "Manga & Komik",
+   "nama": "hentaixyuri-detail",
+   "alasan": "konten dewasa (hentai) — tidak dilayani"
+  },
+  {
+   "kategori": "Manga & Komik",
+   "nama": "hentaixyuri-latest",
+   "alasan": "konten dewasa (hentai) — tidak dilayani"
+  },
+  {
+   "kategori": "Manga & Komik",
+   "nama": "hentaixyuri-search",
+   "alasan": "konten dewasa (hentai) — tidak dilayani"
+  },
+  {
+   "kategori": "Khusus Operator Server",
+   "nama": "backup-subbot",
+   "alasan": "hanya untuk panel multi-bot (bot ini satu instance)"
+  },
+  {
+   "kategori": "Khusus Operator Server",
+   "nama": "cek-subbot",
+   "alasan": "hanya untuk panel multi-bot"
+  },
+  {
+   "kategori": "Khusus Operator Server",
+   "nama": "clearinstance",
+   "alasan": "hanya untuk panel multi-bot"
+  },
+  {
+   "kategori": "Khusus Operator Server",
+   "nama": "fixbugplan",
+   "alasan": "hanya untuk panel multi-bot"
+  },
+  {
+   "kategori": "Khusus Operator Server",
+   "nama": "fixinstance",
+   "alasan": "hanya untuk panel multi-bot"
+  },
+  {
+   "kategori": "Khusus Operator Server",
+   "nama": "fixlag",
+   "alasan": "hanya untuk panel multi-bot"
+  },
+  {
+   "kategori": "Khusus Operator Server",
+   "nama": "fixsubbot",
+   "alasan": "hanya untuk panel multi-bot"
+  }
+ ]
+}

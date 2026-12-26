@@ -1643,3 +1643,25 @@ Judul berlisensi yang halamannya tidak disediakan server dijawab apa adanya.
 1.336 nama. Uji: `uji-rixx` 11/11, uji Zireku 9–10 69/69, uji 12 30/31,
 uji 13 7/8 (satu uji chapter berlisensi = perilaku benar), `tools/cek-menu-lengkap`
 2.185 perintah tampil, 22/22 kategori, 0 yatim.
+
+## Lanjutan 21 — Zireku ditutup: alternatif dipakai, sisanya dibuang
+- `commands/zireku14.js`: AniList GraphQL menggantikan otakudesu/anichin/sokuja/
+  nekopoi/animecube/winbu (31 menu: cari, detail, episode, tautan streaming resmi,
+  jadwal, genre, trending, ongoing, tamat). Cadangan Kitsu, cache 60 detik, coba
+  ulang saat AniList membatasi. Dailymotion, bible-api, RSS CNN, t.me,
+  Google Translate TTS (pengganti elevenlabs), img2video lokal, txt2imgv2.
+- `commands/zireku15.js`: 150 perintah — `*skip`/`*clue` (36) memakai
+  `lib/sesi-kuis.js` sehingga benar-benar melewati soal game yang aktif;
+  operator server (key, provider, plugin addfitur/getfitur, ipblock/whitelist,
+  PIN, lisensi generatekey/license, paket, mail, ads, fixdb/listcorrupt/fixbot,
+  savemedia/sendfile, dedupbots, sql…), bot hosting (changebotnumber/owner/type,
+  seturl, setads/delads, bcbot, documentation, terminate), converter (codesnap,
+  jpg2png, trigger, makempls(.v2), faviconico), brat video (3 varian + varian
+  email), utilitas (pinimg, pinvid, removewm, word, excel→CSV, anonymous,
+  cekupdate).
+- `data/katalog-zireku.json` dipangkas 77 nama yang tidak punya sumber jujur
+  (dewasa/penipuan/API mati/pustaka tidak ada/panel multi-bot) — rincian di
+  `data/katalog-zireku-dihapus.json`.
+- Hasil akhir: **1.265/1.265 nama = 100%** (`.cekfitur`), menu **2.320 perintah**
+  tampil, 23/23 kategori, 0 yatim. Uji gelombang 15: 46/47 (satu baris uji
+  keliru menyebut perintah yang tidak ada).

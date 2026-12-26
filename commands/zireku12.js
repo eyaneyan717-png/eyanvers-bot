@@ -431,10 +431,11 @@ T({
 });
 
 /* -------------------------------- game ---------------------------------- */
-const SESI = new Map();
-const ambilS = (c) => { const s = SESI.get(c); return s && Date.now() - s.t < 600000 ? s : null; };
-const simpanS = (c, d) => SESI.set(c, { ...d, t: Date.now() });
-const hapusS = (c) => SESI.delete(c);
+/* sesi kuis bersama (lib/sesi-kuis.js) supaya *skip / *clue ikut bekerja */
+const sesiKuis = require('../lib/sesi-kuis');
+const ambilS = (c) => sesiKuis.ambil(c);
+const simpanS = (c, d) => sesiKuis.simpan(c, d);
+const hapusS = (c) => sesiKuis.hapus(c);
 
 function gimKuis(nama, label, bank, hadiah = 250) {
   T({

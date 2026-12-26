@@ -29,6 +29,8 @@ const modules = [
   require('./zireku11'),    /* sisa menu Zireku: keluarga AI & studio gambar */
   require('./zireku12'),    /* sisa menu Zireku: pengaturan "?", hosting, game, RPG, user */
   require('./zireku13'),    /* sisa menu Zireku: manga & komik (MangaDex) */
+  require('./zireku14'),    /* sisa menu Zireku: alternatif anime/web/AI (AniList dll) */
+  require('./zireku15'),    /* sisa menu Zireku: skip/clue, operator, hosting, converter, utilitas */
   require('./menu'),
   require('./info2'),
   require('./ai'),
