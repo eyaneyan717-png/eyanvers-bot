@@ -44,6 +44,26 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 11) — video kartu JADI, tanpa setting apa pun
+
+Owner: *"masih poto"* → penyebabnya cuma satu: video tidak punya alamat publik,
+jadi ditanam base64 dan ditolak webview.
+
+### Solusi: CDN repo sendiri (jsDelivr)
+- `lib/media-publik.js` dapat `urlCdn()`:
+  `https://cdn.jsdelivr.net/gh/<repo>@<branch>/assets/wallpaper/anime-loop.mp4`
+  (repo & branch bisa diganti lewat `GITHUB_REPO` / `GITHUB_BRANCH`).
+- `siapkanMedia()` langkah **3b**: kalau `PUBLIC_URL` kosong **dan** videonya
+  memang `assets/wallpaper/anime-loop.mp4`, kartu memakai URL CDN itu.
+- Hasil: kartu **88 KB**, `<video src="https://cdn.jsdelivr.net/…">`,
+  `content-type: video/mp4`, `accept-ranges: bytes` → WhatsApp bisa stream.
+- Matikan lewat `AIRICH_WALLPAPER_CDN=off` (balik ke base64) — dipakai untuk
+  membuat `contoh-kartu-imbed.html` yang bisa dipratinjau tanpa internet.
+
+### Bukti
+Tiga bingkai dari kartu CDN (0,8s / 2,6s / 4,4s): Demon Slayer → Frieren →
+One Piece, **66 %** dan **64 %** area berubah. Berarti benar-benar berputar.
+
 ## 2026-12-10 (lanjutan 10) — videonya dibuat lebih "kelihatan bergerak"
 
 Owner: *"itu masih poto ah"*. Dua hal:
