@@ -201,17 +201,25 @@ async function tepiKosong(file) {
     return (px[k] + px[k + 1] + px[k + 2]) / 3;
   };
   const stat = (ambil) => {
-    let s = 0, s2 = 0;
-    for (let j = 0; j < N; j++) { const v = ambil(j); s += v; s2 += v * v; }
+    let s = 0, s2 = 0, terang = 0, gelap = 0;
+    for (let j = 0; j < N; j++) {
+      const v = ambil(j);
+      s += v; s2 += v * v;
+      if (v > 238) terang++;
+      if (v < 18) gelap++;
+    }
     const m = s / N;
-    return { m, sd: Math.sqrt(Math.max(0, s2 / N - m * m)) };
+    return { m, sd: Math.sqrt(Math.max(0, s2 / N - m * m)), terang: terang / N, gelap: gelap / N };
   };
   const kolom = [], baris = [];
   for (let i = 0; i < N; i++) {
     kolom.push(stat((j) => nilai(i, j)));
     baris.push(stat((j) => nilai(j, i)));
   }
-  const kosong = (c) => c.sd < 6 && (c.m > 232 || c.m < 20);
+  /* Tepi dianggap kosong kalau rata (sd kecil) ATAU mayoritas pikselnya putih/
+     hitam — cara kedua ini yang menangkap garis putih tipis di pinggir karya
+     yang masih menyisakan sedikit warna lain. */
+  const kosong = (c) => (c.sd < 6 && (c.m > 232 || c.m < 20)) || c.terang > 0.72 || c.gelap > 0.72;
   let l = 0, t = 0, r = 0, b = 0;
   while (l < N - 2 && kosong(kolom[l])) l++;
   while (r < N - 2 && kosong(kolom[N - 1 - r])) r++;
@@ -223,7 +231,7 @@ async function tepiKosong(file) {
 }
 
 /** Potong bagian tengah jadi persegi 640×640 (aman, tidak gepeng). */
-async function persegiTengah(buf, ukuran = 640) {
+async function persegiTengah(buf, ukuran = 640, { anchorY = 0.5 } = {}) {
   const fs = require('fs');
   const tools = require('../lib/tools');
   const path = require('path');
@@ -237,20 +245,29 @@ async function persegiTengah(buf, ukuran = 640) {
           (putih tipis di pinggir) lalu potong */
     let tepi = '';
     const ujiFile = path.join(DIR_TMP, `pp-uji-${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`);
-    let uji = null;
+    let uji = null, sisa = null;
     try {
       await tools.ffmpeg(['-y', '-loglevel', 'error', '-i', masuk, '-vf', `${awal}crop=iw:ih:0:0`,
-        '-frames:v', '1', '-q:v', '4', ujiFile]);
+        '-frames:v', '1', '-q:v', '2', ujiFile]);
       uji = await tepiKosong(ujiFile);
-    } catch (_) { uji = null; } finally { try { fs.unlinkSync(ujiFile); } catch (_) {} }
+      /* letterbox yang masih tersisa setelah pemangkasan pertama (sering tipis,
+         mis. 10 px di atas) — cropdetect dijalankan sekali lagi. */
+      sisa = await areaBersih(ujiFile);
+    } catch (_) { uji = null; sisa = null; } finally { try { fs.unlinkSync(ujiFile); } catch (_) {} }
+    if (sisa && (sisa[0] < 4 * 640 || sisa[1] < 4 * 640)) sisa = null;   // hasil aneh, abaikan
     if (uji && uji.l + uji.r < 0.5 && uji.t + uji.b < 0.5) {
       const num = (x) => x.toFixed(4);
       tepi = `crop=iw*${num(1 - uji.l - uji.r)}:ih*${num(1 - uji.t - uji.b)}:iw*${num(uji.l)}:ih*${num(uji.t)},`;
     }
+    /* 3) crop sepersegi (bisa digeser ke atas untuk potret tubuh penuh —
+       memakai anchorY) lalu perkecil. Parameter bernama (w=,h=,x=,y=) dipakai
+       supaya koma di dalam ekspresi tidak perlu di-escape. */
+    const jangkar = Math.min(0.9, Math.max(0, anchorY));
+    const sisaCrop = sisa ? `crop=${sisa[0]}:${sisa[1]}:${sisa[2]}:${sisa[3]},` : '';
     await tools.ffmpeg([
       '-y', '-i', masuk,
-      /* 3) crop sepersegi dari tengah, lalu perkecil */
-      '-vf', `${awal}${tepi}crop='min(iw,ih)':'min(iw,ih)',scale=${ukuran}:${ukuran}:flags=lanczos`,
+      '-vf', `${awal}${sisaCrop}${tepi}crop=w='min(iw,ih)':h='min(iw,ih)':x='(iw-ow)/2':y='(ih-oh)*${jangkar}',` +
+             `scale=${ukuran}:${ukuran}:flags=lanczos`,
       '-frames:v', '1', '-q:v', '3', keluar,
     ]);
     const out = fs.readFileSync(keluar);
@@ -318,30 +335,173 @@ async function pasanganPotret() {
 }
 
 /* Label sumber tanpa alamat: "wallhaven.cc" -> "wallhaven". */
+/* ============================ PP COUPLE =================================
+ * Keluhan owner: "PP couple masih aneh karena karakter nggak sesuai dengan
+ * pasangannya". Jadi bukan lagi dua gambar acak: bot mencari KARYA BERPASANGAN
+ * (tag `couple`) di safebooru, membaca nama kedua karakternya, memastikan mana
+ * gadis & mana pria, lalu mengambil potret SOLO masing-masing karakter itu.
+ * Hasilnya: sepasang foto profil berisi dua karakter yang memang dipasangkan
+ * di seri yang sama — dan namanya disebut di caption.
+ * ========================================================================= */
+const BOORU = 'https://safebooru.donmai.us/posts.json';
+const CACHE_BOORU = new Map();
+const TTL_BOORU = 10 * 60 * 1000;
+
+async function booruCari(tags, batas = 100) {
+  const kunci = tags + '|' + batas;
+  const simpan = CACHE_BOORU.get(kunci);
+  if (simpan && Date.now() - simpan.t < TTL_BOORU) return simpan.data;
+  for (let coba = 0; coba < 2; coba++) {
+    try {
+      const r = await tools.fetchJSON(
+        `${BOORU}?tags=${encodeURIComponent(tags)}&limit=${batas}`, {}, 15000);
+      /* safebooru hanya melayani 2 tag per permintaan & membalas objek error */
+      if (r.ok && Array.isArray(r.json)) {
+        CACHE_BOORU.set(kunci, { t: Date.now(), data: r.json });
+        return r.json;
+      }
+    } catch (_) { /* ulangi sekali */ }
+    await jeda(400);
+  }
+  return simpan ? simpan.data : [];
+}
+
+/** "tifa_lockhart" → "Tifa Lockhart" (tanpa kurung seri) */
+const rapikanNama = (tag) => String(tag || '')
+  .replace(/\s*\([^)]*\)\s*/g, ' ')
+  .replace(/_/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** Tebak jenis kelamin dari kiriman ``<karakter> solo`` (tag 1girl / 1boy). */
+async function jenisKarakter(nama) {
+  const solo = await booruCari(nama + ' solo', 40);
+  if (!solo.length) return null;
+  let gadis = 0, pria = 0;
+  for (const p of solo) {
+    const t = ' ' + String(p.tag_string || '') + ' ';
+    if (t.includes(' 1girl ')) gadis++;
+    if (t.includes(' 1boy ')) pria++;
+  }
+  if (gadis > pria * 2) return { jenis: 'gadis', solo };
+  if (pria > gadis * 2) return { jenis: 'pria', solo };
+  return null;
+}
+
+/* Tag yang membuat gambar tidak layak jadi foto profil (sketsa, hitam-putih,
+   komik strip, dsb). Disaring dari metadata, bukan dikira-kira. */
+const TAG_TOLAK = [
+  'monochrome', 'greyscale', 'grayscale', 'sketch', 'lineart', 'line_art',
+  'traditional_media', 'comic', '4koma', 'chibi', 'pixel_art', 'animated',
+];
+
+const layakPP = (p) => {
+  const t = ' ' + String(p.tag_string || '') + ' ';
+  if (TAG_TOLAK.some((x) => t.includes(' ' + x + ' '))) return false;
+  const w = Number(p.image_width) || 0, h = Number(p.image_height) || 0;
+  return w >= 700 && h >= 700;
+};
+
+async function potretBooru(daftar) {
+  const acak = daftar.filter(layakPP).sort(() => Math.random() - 0.5).slice(0, 4);
+  if (!acak.length) return null;
+  for (const p of acak) {
+    const url = p.large_file_url || p.file_url;
+    if (!url) continue;
+    const buf = await unduh(url);
+    if (!buf) continue;
+    /* potret biasanya tinggi: ambil kotak dari bagian atas (kepala+badan) */
+    const kotak = await persegiTengah(buf, 640, { anchorY: 0.12 });
+    if (!kotak) continue;
+    const file = simpanSementara(kotak, 'jpg');
+    const warna = await warnaRata(file);
+    try { require('fs').unlinkSync(file); } catch (_) {}
+    if (!warna) continue;
+    const cerah = (warna[0] + warna[1] + warna[2]) / 3;
+    if (cerah < 18 || cerah > 235) continue;
+    /* sketsa hitam-putih terlihat janggal sebagai foto profil: tolak */
+    const abu = Math.abs(warna[0] - warna[1]) + Math.abs(warna[1] - warna[2]) < 12;
+    if (abu) continue;
+    return kotak;
+  }
+  return null;
+}
+
+async function pasanganBooru() {
+  const pool = await booruCari('couple', 100);
+  if (pool.length < 5) return null;
+  const calon = pool
+    .filter((p) => String(p.tag_string_character || '').trim())
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 4);
+
+  for (const post of calon) {
+    const karakter = String(post.tag_string_character || '').split(' ').filter(Boolean);
+    if (karakter.length < 2) continue;
+
+    const info = [];
+    for (const k of karakter.slice(0, 3)) {
+      const j = await jenisKarakter(k);
+      if (j) info.push({ nama: k, ...j });
+    }
+    const gadis = info.find((x) => x.jenis === 'gadis');
+    const pria = info.find((x) => x.jenis === 'pria');
+    if (!gadis || !pria || gadis.nama === pria.nama) continue;
+
+    const [g1, g2] = await Promise.all([potretBooru(gadis.solo), potretBooru(pria.solo)]);
+    if (!g1 || !g2) continue;
+
+    const seri = String(post.tag_string_copyright || '').split(' ').filter(Boolean)[0];
+    return {
+      gambar: [g1, g2],
+      sumber: 'safebooru',
+      nama: [rapikanNama(gadis.nama), rapikanNama(pria.nama)],
+      seri: seri ? rapikanNama(seri) : '',
+    };
+  }
+  return null;
+}
+
 const namaSumber = (s) => String(s || 'wallhaven').split('/')[0].replace(/\.(cc|com|net|best|my\.id)$/i, '');
 
 commands.ppcouple = {
   name: 'ppcouple', category: 'anime',
-  desc: '💑 Sepasang foto profil serasi (cewek + cowok, tanpa link)',
+  desc: '💑 Sepasang foto profil dari karakter yang memang berpasangan (tanpa link)',
   usage: `${P()}ppcouple`, alias: ['ppcp', 'pasanganpp'],
   async run({ sock, m }) {
     await m.react('💑');
-    let hasil = await pasanganPotret();
 
-    /* cadangan: kalau potret cowok sedang kosong, pakai dua potret cewek */
+    /* 1. jalur utama: dua karakter yang memang dipasangkan (safebooru) */
+    let hasil = await pasanganBooru();
+
+    /* 2. cadangan: potret gadis + pria dari nekos.best yang warnanya didekatkan */
+    if (!hasil) {
+      const n = await pasanganPotret();
+      if (n) hasil = { gambar: n.gambar, sumber: n.sumber };
+    }
+
+    /* 3. cadangan terakhir: dua potret apa pun yang masih layak dipakai */
     if (!hasil) {
       const dua = await kandidatPotret('waifu', 3);
       if (dua.length < 2) return gagalPesan(m, 'pp couple');
       hasil = { gambar: [dua[0].kotak, dua[1].kotak], sumber: 'nekos.best' };
     }
 
-    /* Dua gambar siap pakai, TANPA tautan apa pun. */
-    const ket = ['💑 *PP COUPLE* — kiri (kamu)', '💑 *PP COUPLE* — kanan (pasangan)'];
+    /* Caption menyebut siapa karakternya — bukti bahwa pasangannya nyambung.
+       TANPA tautan apa pun. */
+    const nama = hasil.nama || [];
+    const ket = [
+      '💑 *PP COUPLE* — kiri (kamu)' + (nama[0] ? ` · ${nama[0]}` : ''),
+      '💑 *PP COUPLE* — kanan (pasangan)' + (nama[1] ? ` · ${nama[1]}` : ''),
+    ];
     for (let i = 0; i < 2; i++) {
       await sock.sendMessage(m.chat, { image: hasil.gambar[i], caption: ket[i], mimetype: 'image/jpeg' }, { quoted: m.raw });
     }
+    const seri = hasil.seri ? ` dari ${hasil.seri}` : '';
     return sock.sendMessage(m.chat, {
-      text: `💑 Sepasang foto profil yang warnanya sudah dicocokkan — tinggal pasang.\n📡 Sumber: ${namaSumber(hasil.sumber)}`,
+      text: `💑 Sepasang foto profil${seri} — dua karakter yang memang dipasangkan.\n` +
+            `📡 Sumber: ${namaSumber(hasil.sumber)}`,
     }, { quoted: m.raw });
   }
 };

@@ -4,6 +4,60 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — Wallpaper live MASUK ke dalam kartu · Catur dihidupkan lagi · PP couple orang yang sama
+
+Tiga permintaan owner: *"Wallpaper live dimasukin dalam airich nya"*, *"kenapa
+game lama dihapus kayak catur, bukannya disempurnakan dengan html mini"*, dan
+*"PP couple masih aneh karena karakternya nggak sesuai dengan pasangannya"*.
+
+### 1. Wallpaper live sekarang DI DALAM kartu (bukan pesan video terpisah)
+Dulu `.menu` mengirim video wallpaper sebagai pesan sendiri di atas kartu, jadi
+terasa menempel, bukan menyatu. Sekarang wallpaper diambil lebih dulu lalu
+dipasang **ke dalam kartu**:
+
+| Jalur kartu | Cara wallpaper masuk |
+|---|---|
+| kartu nativeFlow (header) | **HEADER VIDEO** — video diputar berulang di dalam bubble kartu (`gifPlayback`), diunggah lewat `prepareWAMessageMedia` |
+| kartu rich native | **INLINE IMAGE** di dalam kartu (`imageMetadata`, diverifikasi encode→decode protobuf) — rich response hanya bisa gambar diam |
+| kartu gagal terkirim | video dikirim terpisah seperti dulu (tidak pernah dobel) |
+
+Catatan jujur: apakah HP penerima memutar video header dengan mulus tetap
+tergantung versi WhatsApp-nya —  karena itu jalur cadangan tetap disiapkan.
+
+### 2. `.catur` dihidupkan lagi — disempurnakan dengan HTML mini
+Sebelumnya catur ikut dipensiunkan (papan huruf di chat, aturan salah). Owner
+benar: solusinya menyempurnakan, bukan menghapus. Sekarang:
+
+* **`.catur`** — papan **HTML mini** yang dibuka dari kartu chat. Bidak bisa
+  diketuk, langkah sah ditandai, ada batal, balik papan, dan tombol game baru.
+* **`.catur e2e4`** — main lewat chat; papan dikirim sebagai **gambar PNG**
+  (sorotan langkah terakhir) dan bot membalas langkahnya sendiri.
+* Aturan **satu sumber**: `lib/chess.js` (skak, castling, en passant, promosi,
+  stalemate, materi tidak cukup). AI-nya `lib/catur-ai.js` — minimax kedalaman 2
+  (≈0,3 detik/langkah), sengaja tidak terlalu kuat supaya pemain baru tidak
+  dihabisi 10 langkah.
+* Perintah lama `chess` tetap pensiun, dan alias `catur` dilepas darinya supaya
+  tidak bentrok. Statusnya tercatat di `data/fitur-riwayat.js` (bisa ditanya
+  lewat `.riwayatfitur catur`).
+
+### 3. `.ppcouple` — sekarang dua karakter yang memang berpasangan
+Sebelumnya dua gambar acak (paling awal: satu cewek + satu **neko**). Sekarang
+bot membuka karya bertema `couple` di safebooru, membaca **nama kedua
+karakternya**, memastikan mana gadis & mana pria lewat tag `1girl`/`1boy` pada
+postingan *solo* masing-masing, lalu mengambil potret solo keduanya.
+
+* Hasilnya pasangan yang benar-benar canon (contoh uji: Tifa & Cloud, Winry &
+  Edward, Aerith & Zack) — **namanya ditulis di caption** sebagai bukti.
+* Foto profil disaring: bukan sketsa/hitam-putih/komik (`monochrome`,
+  `greyscale`, `sketch`, `lineart`, `4koma`, `chibi`, …), minimal 700×700,
+  bukan nyaris putih/hitam, tanpa garis putih pinggir.
+* Kalau safebooru tidak bisa dihubungi, cadangannya potret gadis+pria nekos.best
+  yang warnanya didekatkan. Tetap **tanpa tautan** di caption.
+
+**Uji:** `/tmp/uji-ppcouple.js` 6/6 · `/tmp/uji-wp-kartu.js` 6/6 ·
+`/tmp/uji-catur.js` 10/10 · `/tmp/uji-catur-html.js` 9/9 (DOM mini, tanpa
+browser) · semua `audit-*.js` LULUS (`audit-semua`: 11 perintah game, 0 masalah).
+
 ## 2026-12-10 — `.ppcouple` tidak lagi "aneh", `.wallpaper` dikurasi, tanpa tautan
 
 Tiga permintaan owner: *"Pp couple aneh dan jgn ditunjukkan link nya dan cari lah

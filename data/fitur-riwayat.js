@@ -8,6 +8,14 @@
  * ========================================================================== */
 module.exports = [
   {
+    perintah: 'catur',
+    nama: ['catur', 'caturmini', 'chessmini', 'maincatur'],
+    status: 'dipulihkan',
+    tanggal: '2026-12-10',
+    alasan: 'Dulu ikut dipensiunkan bersama generasi game lama karena papannya hanya huruf di chat ("RNBQKBNR") dan aturannya salah. Owner menanyakan kenapa dihapus, bukan disempurnakan — jadi sekarang ditulis ulang: papan HTML mini yang bisa diketuk (aturan dari lib/chess.js, AI dari lib/catur-ai.js) plus mode chat dengan papan gambar PNG. Perintah lama `chess` tetap pensiun; yang ini penulisan baru.',
+    pengganti: '.catur (papan HTML mini) · .catur e2e4 (lewat chat)',
+  },
+  {
     perintah: 'airich',
     nama: ['airich', 'richcard', 'kartuai', 'aicard'],
     status: 'digabung',

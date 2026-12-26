@@ -647,12 +647,20 @@ module.exports = {
              *   AIRICH_WALLPAPER_JEDA=10  → sekali tiap 10 menit per chat
              * Gagal ambil/konversi? Menu TETAP terkirim (fungsi ini diam).
              * ================================================================== */
+            /* Permintaan owner putaran 45: *"Wallpaper live dimasukin dalam
+             * airich nya"* — jadi wallpaper TIDAK lagi dikirim sebagai pesan
+             * video terpisah di atas kartu. Wallpaper diambil lebih dulu, lalu:
+             *   • kartu nativeFlow  → dipasang sebagai HEADER VIDEO kartu
+             *     (video di dalam bubble kartu, diputar sebagai animasi), dan
+             *   • kartu rich native → dipasang sebagai INLINE IMAGE di dalam
+             *     kartu (hanya bisa gambar diam; dipakai kalau ada URL publik).
+             * Kalau kartu tidak terkirim (jaringan/library), video dikirim
+             * terpisah seperti dulu supaya wallpaper tetap ada. */
+            let wpMenu = null;
             try {
-              await require('../lib/airich').kirimWallpaper(sock, m.chat, {
-                quoted: m.raw,
-                caption: `🌸 *${String(cfg.botName || 'EYANVERS').toUpperCase()}* • wallpaper live`,
-              });
-            } catch (_) {}
+              const libAirich = require('../lib/airich');
+              if (libAirich.bolehWallpaper(m.chat)) wpMenu = await libAirich.siapkanWallpaper();
+            } catch (_) { wpMenu = null; }
 
             /* ==================================================================
              * BUG YANG DIPERBAIKI — "menu aneh dan jelek":
@@ -698,16 +706,38 @@ module.exports = {
                 kartu.aksi(`${cfg.prefix[0]}menu ${slugKat(k.cat)}`, `${k.judul}`);
               }
               kartu.footer(`by ${cfg.ownerName} • ${cfg.botName}`);
+              /* gambar diam di dalam kartu (kalau sumbernya memberi URL publik) */
+              if (wpMenu && wpMenu.gambar) kartu.gambar(wpMenu.gambar);
               /* Hanya coba jalur rich kalau memang didukung & tidak dimatikan.
                  Kalau tidak (AIRICH_NATIVE=off / library tanpa rich), langsung
                  pakai kartu gambar di bawah — jangan kirim teks dobel. */
               if (kartu.tingkat() === 'native') {
                 const hasilRich = await kartu.kirim(sock, m.chat, {
                   quoted: m.raw, prefix: cfg.prefix[0], tingkat: 'native',
+                  /* wallpaper live DI DALAM kartu */
+                  videoHeader: wpMenu && wpMenu.mp4 ? wpMenu.mp4 : null,
+                  gambar: wpMenu && wpMenu.gambar ? wpMenu.gambar : '',
                 });
-                terkirimRich = !!(hasilRich && hasilRich.tingkat === 'native');
+                terkirimRich = !!(hasilRich && (hasilRich.tingkat === 'native' || hasilRich.tingkat === 'kartu'));
+                if (terkirimRich && wpMenu) {
+                  try { require('../lib/airich').tandaiWallpaper(m.chat); } catch (_) {}
+                }
               }
             } catch (e) { console.warn('[MENU] kartu rich gagal:', String(e.message).slice(0, 70)); }
+
+            /* kartu gagal = wallpaper belum tampil di mana pun → kirim video
+               terpisah seperti perilaku lama (tidak pernah dobel). */
+            if (!terkirimRich && wpMenu && wpMenu.mp4) {
+              try {
+                const libAirich = require('../lib/airich');
+                if (libAirich.bolehWallpaper(m.chat)) {
+                  await libAirich.kirimWallpaper(sock, m.chat, {
+                    quoted: m.raw,
+                    caption: `🌸 *${String(cfg.botName || 'EYANVERS').toUpperCase()}* • wallpaper live`,
+                  });
+                }
+              } catch (_) {}
+            }
 
             let terkirimMedia = false;
             try {

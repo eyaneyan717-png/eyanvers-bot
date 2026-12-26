@@ -8,7 +8,9 @@ module.exports = {
   commands: {
     chess: {
       name: 'chess', desc: '♟️ Catur aturan normal + analisis Eyan Engine', usage: 'chess @user / chess e2e4 / chess O-O / chess analisis',
-      alias: ['catur'],
+      /* alias 'catur' DILEPAS (putaran 45): nama itu sekarang dipakai perintah
+         baru commands/catur.js yang memakai papan HTML mini. */
+      alias: [],
       async run({ sock, m, args, arg }) {
         const s = games2.chess.get(m.chat);
         const sub = (args[0] || '').toLowerCase();

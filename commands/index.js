@@ -18,6 +18,7 @@ const modules = [
   require('./alatgrup'),
   /* game baru generasi ke-2 (menang atas versi lama lewat flag baru:true) */
   require('./uno2'),
+  require('./catur'),   /* catur baru: papan HTML mini (putaran 45) */
   require('./menu'),
   require('./info2'),
   require('./ai'),
