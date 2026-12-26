@@ -114,9 +114,12 @@ const adaJenis = (keluar, jenis) => keluar.some((k) => k.jenis === jenis && k.uk
 
   /* ------------------------ 3. SPOTIFY LIVE (jaringan) -------------------- */
   r = await jalankan('spotifylive', { args: ['melukis', 'senja'] });
+  /* kartu sekarang AIRich: isinya bisa berupa kartu rich (relayMessage) atau
+     teks + gambar biasa kalau perangkat tidak mendukung. Dua-duanya diterima. */
+  const teksKartu = r.keluar.map((k) => String(k.isi.caption || k.isi.text || k.isi || '')).join('\n');
   const kartu = r.keluar.find((k) => k.jenis === 'image');
   cek('spotifylive — kartu sampul + daftar bernomor',
-    !!(kartu && /\*1\.\*/.test(String(kartu.isi.caption || ''))),
+    /(^|\n)\s*\*?1\./.test(teksKartu) && /spotify/i.test(teksKartu),
     kartu ? `${Math.round(kartu.ukuran / 1024)} KB sampul` : (r.galat ? r.galat.message : 'tidak ada gambar'));
 
   r = await jalankan('spotifylive', { args: ['1'] });

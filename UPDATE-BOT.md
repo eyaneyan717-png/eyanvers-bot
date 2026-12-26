@@ -1706,3 +1706,34 @@ Yang diperbaiki:
      skenario tanpa balasan + balas stiker) dengan jaringan dimatikan untuk
      mencari perintah yang error atau diam. Hasil terakhir: 0 error nyata,
      3 "diam", 6 lambat (semua karena menunggu jaringan yang sengaja dimatikan).
+
+## Lanjutan 23 — Spotify Live pakai AIRich + data Spotify (2026-12-26)
+
+Keluhan pemilik: *"Spotify Live itu dipakai AIRich gitu loh, berarti nggak sesuai."*
+
+Akar masalah: kartunya masih **teks + satu gambar** (`{ image, caption }`). Referensi
+mengirim **AIRich** — kartu kaya (`botForwardedMessage > richResponseMessage >
+unifiedResponse`, jatuh ke `interactiveMessage` nativeFlow bila library belum
+mendukung). Sudah ada `lib/airich.js` di repo, tapi `.spotifylive` tidak memakainya.
+
+Perbaikan:
+- `lib/spotify.js` (baru): sumber data **Spotify**, tiga jalur — Web API dengan
+  `SPOTIFY_ID`/`SPOTIFY_SECRET`, token anonim web player, dan halaman
+  `open.spotify.com/embed/track/<id>` yang **selalu jalan tanpa key** (memberi
+  judul, artis, sampul `image-cdn-*.spotifycdn.com`, dan potongan 30 detik milik
+  Spotify `p.scdn.co/mp3-preview/...`).
+- `commands/spotifylive.js`: kartu dikirim lewat `AIRich` — sampul sebagai header
+  media di dalam kartu, daftar lagu bernomor di badan kartu, tombol nomor
+  (`quick_reply`) di nativeFlow, kaki kartu "Potongan 30 detik". Bila perangkat
+  tidak mendukung kartu rich, otomatis jatuh ke teks + gambar (isi sama).
+- Audio: prioritas preview Spotify, `mimetype audio/mpeg`, sampul jadi
+  `jpegThumbnail`.
+- Dukungan baru: `.spotifylive <tautan Spotify>` → satu lagu, data & audio Spotify
+  tanpa API key.
+- `.env.example`: tambah `SPOTIFY_ID` / `SPOTIFY_SECRET` (opsional, untuk
+  pencarian kata kunci resmi Spotify).
+- `tools/spotify-cek.js`: memeriksa jalur Spotify mana yang hidup di server.
+- `uji-spotify.js`: 5/5 lulus (judul Spotify, artis, audio Spotify 352 KB,
+  thumbnail 16 KB).
+
+Uji ulang setelah perubahan: `uji-media.js` 13/13, `uji-rixx.js` 11/11.
