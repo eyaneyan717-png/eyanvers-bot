@@ -2001,3 +2001,41 @@ Spotify/iTunes (URL https) gagal senyap di dalam `try/catch`, sehingga
 **Uji baru:** `tools/uji-audio-cari.js` — 11/11 (audio iTunes benar-benar
 terunduh 992 KB, sampul 500×500 terunduh, kartu bersampul 120 KB vs 41 KB
 tanpa sampul = bukti gambar masuk).
+
+## Lanjutan 36 — kartu AIRich + foto karakter anime berbeda per kategori
+
+**Permintaan owner:** *"Setiap kategori menu pake lah airich dan pake Poto
+karakter anime harus berbeda seperti kategori nya"* (dan: jangan gambar hasil
+generate).
+
+**Yang dikerjakan:**
+- `assets/karakter-kategori/` — **21 foto karakter anime asli** (1280×720),
+  satu per kategori dan nyambung temanya: game pegang controller, ai android,
+  sticker kuas & cat, tools kunci, ekonomi uang, rpg pedang, pokemon monster,
+  islami berhijab, anime kimono, fun konfeti, owner mahkota, info buku,
+  spesial bintang sihir, cek kaca pembesar, suara mikrofon, primbon bola
+  kristal, dst. Sumber katalog anime (safebooru), **bukan hasil generate**;
+  diambil lewat `tools/siapkan-karakter-kategori.js` (sekali jalan, lalu
+  disimpan di repo → bot tidak butuh internet saat mengirim menu).
+- `tools/siapkan-karakter-kategori.js` — pengunduh + penyusun 16:9. Gambar
+  disusun **utuh** (contain) di atas latar versi blur, bukan dipotong
+  `fit:cover` (dulu muka karakter terpotong). Ada penjaga anti-kembar: satu
+  kategori tidak boleh memakai foto yang sama dengan kategori lain.
+- `lib/karakter-kategori.js` — peta kategori → berkas, `ambil(cat)` mengembalikan
+  Buffer (di-cache), cadangan `banners-anime/karakter.jpg`.
+- `commands/menu.js` — fungsi baru `kirimKategoriAirich()`: setiap
+  `.menu <kategori>` mengirim **kartu AIRich** (nativeFlow) yang header-nya
+  FOTO karakter kategori itu, badan berisi daftar perintah bernomor, tabel
+  ringkas, tip navigasi, 3 tombol, dan footer owner. Tingkat `kartu` dipaksa
+  karena rich native tidak bisa memuat foto header. Kalau kartu gagal, jalur
+  lama (kartu PNG) tetap dipakai — menu tidak pernah hilang.
+  `bannerPath()` juga memakai foto karakter kategori, jadi banner/video
+  kategori ikut berbeda.
+- `lib/airich.js` — opsi baru `judulHeader` supaya judul header kartu bisa
+  diisi nama kategori (dulu selalu "🤖 NAMA BOT").
+- `commands/stikerku.js` — `paketstiker` dipindah dari kategori `media`
+  (tidak ada di CATEGORY_META) ke `sticker`, jadi sekarang muncul di menu.
+
+**Uji baru:** `tools/uji-karakter-menu.js` — 8/8: 21/21 kategori punya foto,
+21 foto unik (MD5), ukuran 1280×720, dan `.menu game|ai|islami|suara` benar
+mengirim `interactiveMessage` dengan `header.hasMediaAttachment` + foto kategori.

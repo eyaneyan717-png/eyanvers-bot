@@ -123,7 +123,23 @@ const BANNER_BERSIH = ['karakter.jpg', 'kota-malam.jpg', 'sakura.jpg', 'senja-je
 const URUTAN_KAT = ['utama', 'ai', 'game', 'sticker', 'downloader', 'tools', 'grup', 'ekonomi',
   'anime', 'fun', 'owner', 'info', 'rpg', 'pokemon', 'islami', 'user', 'toko', '🌟 Fitur Spesial'];
 
+/** FOTO KARAKTER PER KATEGORI (owner: "poto karakter anime harus berbeda
+ *  seperti kategorinya") — satu berkas khusus tiap kategori. */
+function bannerKarakter(cat) {
+  try {
+    const kk = require('../lib/karakter-kategori');
+    const nama = kk.PETA[cat] || kk.PETA[String(cat || '').toLowerCase()];
+    if (!nama) return null;
+    const p = path.join(__dirname, '..', 'assets', 'karakter-kategori', nama + '.jpg');
+    if (fs.existsSync(p)) return p;
+  } catch (_) {}
+  return null;
+}
+
 function bannerBersih(cat) {
+  /* utamakan karakter khusus kategori */
+  const k = bannerKarakter(cat);
+  if (k) return k;
   const sirip = path.join(__dirname, '..', 'assets', 'banners-anime');
   if (!fs.existsSync(sirip)) return null;
   const idx = Math.max(0, URUTAN_KAT.indexOf(cat));
@@ -312,6 +328,66 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
  * .menu game -> banner live + kartu gambar berisi info + 12 perintah teratas
  *             + panel select semua perintah (dan balas angka tetap jalan)
  */
+
+/* ==================== KARTU AIRICH PER KATEGORI ====================
+ * Owner: "Setiap kategori menu pake lah airich dan pake Poto karakter anime
+ * harus berbeda seperti kategori nya".
+ *
+ * Jadi tiap kategori dikirim sebagai SATU kartu rich (AIRich) yang:
+ *   • header-nya FOTO KARAKTER khusus kategori itu (assets/karakter-kategori),
+ *   • badannya daftar perintah bernomor (bisa dibalas angkanya),
+ *   • ada tabel ringkas, tip navigasi, 3 tombol, dan footer owner.
+ * Kalau kartu rich gagal total, fungsi mengembalikan null → pemanggil memakai
+ * jalur lama (kartu PNG), jadi menu tidak pernah hilang.
+ */
+async function kirimKategoriAirich(sock, m, cat, meta, opsi = {}) {
+  const p = cfg.prefix[0];
+  const cmds = opsi.cmds || [];
+  const awal = Number(opsi.awal || 0);
+  const hal = Number(opsi.hal || 1);
+  const jmlHal = Number(opsi.jmlHal || 1);
+  let foto = null;
+  try { foto = require('../lib/karakter-kategori').ambil(cat); } catch (_) {}
+
+  try {
+    const { AIRich } = require('../lib/airich');
+    const nm = String(m.pushName || 'kak').split(' ')[0];
+    const kartu = new AIRich(`${meta.emoji || '📂'} ${String(meta.title || cat).toUpperCase()}`);
+    kartu.text(
+      `Halo ${nm}! 👋\n` +
+      `${meta.desc || 'Daftar perintah kategori ini'} — *${opsi.total || cmds.length} perintah*` +
+      (jmlHal > 1 ? ` · halaman *${hal}/${jmlHal}*` : '')
+    );
+    kartu.table([
+      ['No', 'Perintah', 'Kegunaan'],
+      ...cmds.slice(0, 16).map((c, i) => [
+        String(awal + i + 1),
+        `${p}${c.name}`,
+        String(c.desc || '').replace(/\n/g, ' ').slice(0, 42),
+      ]),
+    ]);
+    kartu.tip(jmlHal > 1
+      ? `Balas nomornya (mis. 3), atau ketik ${p}menu ${slugKat(cat)} ${Math.min(hal + 1, jmlHal)} untuk halaman berikutnya.`
+      : `Balas nomornya (mis. 3) atau ketik langsung perintahnya.`);
+    const aksi = [];
+    if (hal < jmlHal) aksi.push([`${p}menu ${slugKat(cat)} ${hal + 1}`, '➡️ HALAMAN BERIKUT']);
+    if (hal > 1) aksi.push([`${p}menu ${slugKat(cat)} ${hal - 1}`, '⬅️ HALAMAN SEBELUM']);
+    aksi.push([`${p}menu`, '🏠 MENU UTAMA']);
+    for (const [id, teks] of aksi.slice(0, 3)) kartu.aksi(id, teks);
+    kartu.footer(`by ${cfg.ownerName} • ${cfg.botName} • ${meta.emoji || ''} ${meta.title || cat}`);
+    /* TINGKAT 'kartu' DIPAKSA: rich native tidak bisa memuat foto header,
+       sedangkan permintaan owner justru "poto karakter anime" per kategori. */
+    const hasil = await kartu.kirim(sock, m.chat, {
+      quoted: m.raw, prefix: p, gambarHeader: foto || undefined, tingkat: 'kartu',
+      judulHeader: `${meta.emoji || '📂'} ${String(meta.title || cat).toUpperCase()}`,
+    });
+    if (hasil && hasil.tingkat === 'kartu') return hasil;
+  } catch (e) {
+    console.warn('[MENU] kartu AIRich kategori gagal:', String(e && e.message).slice(0, 70));
+  }
+  return null;
+}
+
 async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
   /* KARTU KATEGORI ALA ZIREKU: tampilan "chat grup iOS" berisi daftar perintah
      sebagai bubble pesan — bukan poster bergaris. Judul kategori tidak diulang
@@ -320,6 +396,11 @@ async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
     /* ROMPAK: dulu kartu kategori memakai mockup "chat grup iOS" HIJAU dengan
        bubble palsu. Sekarang memakai kartu magenta yang sama dengan menu utama
        (konsisten, tidak ada tombol/bubble palsu). */
+    /* AIRich dulu (foto karakter kategori jadi header kartu) */
+    const viaRich = await kirimKategoriAirich(sock, m, targetCat, meta, {
+      cmds: cmds.slice(0, 18), total: cmds.length, hal: 1, jmlHal: 1, awal: 0,
+    });
+    if (viaRich) return viaRich;
     const kartuLib = require('../lib/kartu');
     const buf = await kartuLib.kartuMenuPro({
       banner: null,
@@ -1123,7 +1204,13 @@ module.exports = {
               labelGrid: `PERINTAH — HALAMAN ${halB}/${jmlHalB}`,
               kaki: `by ${cfg.ownerName} • ${cfg.botName}`
             });
-            if (kartuKat) {
+            /* AIRich + foto karakter kategori (permintaan owner) */
+            const viaRichKat = await kirimKategoriAirich(sock, m, targetCat, metaKat, {
+              cmds: potongB, total: cmdsKat.length, hal: halB, jmlHal: jmlHalB,
+              awal: (halB - 1) * PER_HAL_B,
+            });
+            if (viaRichKat) { /* kartu rich sudah terkirim — tidak perlu PNG */ }
+            else if (kartuKat) {
               /* caption: daftar bernomor ringkas + navigasi (tanpa kotak ASCII) */
               const daftarRingkas = potongB.map((c2, i) =>
                 `${(halB - 1) * PER_HAL_B + i + 1}. *${cfg.prefix[0]}${c2.name}* — ${String(c2.desc || '').replace(/\n/g, ' ').slice(0, 34)}`

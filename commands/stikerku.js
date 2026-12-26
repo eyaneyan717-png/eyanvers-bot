@@ -306,7 +306,7 @@ module.exports = {
     /* ------------------------------------------------------------------ */
     {
       name: 'paketstiker',
-      category: 'media',
+      category: 'sticker',
       desc: '📦 Kirim stiker simpananmu sebagai PAKET STIKER WhatsApp (bisa ditambahkan ke keyboard)',
       usage: `${P()}paketstiker [nama paket]`,
       alias: ['packstikerku', 'stikerpackku'],
