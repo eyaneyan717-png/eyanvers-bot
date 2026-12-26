@@ -25,3 +25,12 @@ data/stikerku/
 data/media/
 tmp/*
 !tmp/.gitkeep
+
+# ---- Sisa uji & berkas sementara (dibersihkan oleh tools/bersihkan.js) ----
+.sesi-uji/
+*.bak
+*.orig
+tmp.out
+waproto.proto
+kartu-*.jpg
+pratinjau-*.jpg

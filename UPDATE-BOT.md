@@ -2149,3 +2149,38 @@ menyebut stiker yang dipakai; ada `.reaksistiker daftar` dan
 
 **Uji:** `tools/uji-wa-beta.js` — 14/14 (termasuk `.wabeta panduan`,
 `.wabeta tes` yang mengirim 11 pesan contoh, dan kategori beta berfoto).
+
+## Lanjutan 40 — permukaan INTERAKTIF 2027 + pembersihan workspace
+
+**Permintaan owner:** *"beta wa 2027 ambil fitur interaktifnya dan bersihkan
+workspace"*.
+
+**Yang diambil dari library (semua terbukti ter-encode, bukan karangan):**
+| Perintah | Permukaan interaktif | Bukti uji |
+|---|---|---|
+| `.bar` | **chat bar** — baris aksi cepat, bisa diatur `.bar set .menu \| 🏠 Menu ; …` dan `.bar reset`, tersimpan per chat | A2UI terkirim → fallback tombol nativeFlow |
+| `.korsel` | **carousel** — kartu geser, tiap kartu foto + tombol sendiri | `carouselMessage.cards` = 3 kartu berfoto |
+| `.tombol` | **semua jenis tombol** — `quick_reply`, `cta_url`, `cta_call`, `cta_copy`, `send_location`, `single_select` | nama tombol dicek satu per satu |
+| `.a2ui` | **A2UI / Bloks widget** (lapisan UI dalam chat generasi baru, `A2UI` + `root([...])` + `sendA2UIWidget`) | `interactiveMessage` terbentuk |
+| `.interaktif` | hub + panduan | kartu tombol terkirim |
+
+Catatan teknis: `A2UI` **wajib** dipanggil `root([...])` sebelum `build()/send()`
+— kalau tidak, galat "Debes llamar a root([...]) antes de build()" (sempat
+kejadian saat uji). Carousel butuh foto di setiap kartu (header media),
+kalau tidak kartunya ditolak.
+
+**Tetap tidak bisa (jujur):** Zaps, tema chat 2027 (warna bubble aplikasi),
+panggilan layar — semua bukan tipe pesan, jadi di luar jangkauan bot.
+
+**BERSIHKAN WORKSPACE**
+- `tools/bersihkan.js` — pembersih sisa uji: `.sesi-uji/`, `tmp/mini/`,
+  `*.log`, `*.bak`, `kartu-*.jpg`, `tmp.out`, `waproto.proto`, dan
+  `image-search/` di luar repo. Ada mode `--kering` (dry run).
+- Saat dijalankan: 0.1 MB sisa uji dihapus; aset bot TIDAK disentuh.
+- `.gitignore` ditambah pola sisa uji supaya tidak masuk commit lagi.
+- Riwayat git dirapikan dengan `git gc --prune=now`: `.git` 105 MB → **82 MB**.
+- Berkas coretan di luar repo (kartu-cari.jpg, kartu-putar*.jpg, tmp.out,
+  waproto.proto, image-search/) dihapus. Repo bot sekarang **120 MB**
+  (tanpa `node_modules`).
+
+**Uji:** `tools/uji-interaktif-2027.js` — 11/11.

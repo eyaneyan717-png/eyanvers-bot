@@ -174,3 +174,25 @@ Semua ini juga ditulis apa adanya di dalam `.wabeta`.
    `pm2 restart eyanvers`
 3. Kirim screenshot hasilnya; setiap kegagalan di sini sudah membawa alasan
    teknis (bukan "diam").
+
+---
+
+## 10. INTERAKTIF 2027 — `.interaktif`
+
+Permukaan interaktif terbaru WhatsApp yang bisa dipakai bot:
+
+```
+.interaktif   → hub + panduan
+.bar          → chat bar: baris tombol aksi cepat (atur: .bar set .menu | 🏠 Menu ; .wabeta | 🧪 Beta)
+.bar reset    → kembalikan chat bar ke bawaan
+.korsel       → kartu kategori bisa digeser, tiap kartu ada tombolnya
+.korsel game ai anime   → pilih kategori sendiri
+.tombol       → contoh semua jenis tombol (balas, URL, telepon, salin, lokasi)
+.tombol 2     → set tombol kedua (salin, lokasi, balas)
+.a2ui         → kartu A2UI (lapisan UI dalam chat generasi baru)
+```
+
+Batas WhatsApp: **maksimal 3 tombol** per pesan, korsel 2–10 kartu, dan setiap
+kartu korsel **wajib** berfoto.
+
+Belum bisa: Zaps, tema chat 2027 (warna bubble aplikasi), panggilan layar.
