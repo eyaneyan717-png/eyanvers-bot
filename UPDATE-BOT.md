@@ -44,6 +44,21 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 10) — videonya dibuat lebih "kelihatan bergerak"
+
+Owner: *"itu masih poto ah"*. Dua hal:
+
+1. **Video loop-nya terlalu pelan** — zoom 0,09 %/frame dengan potongan 0,4 s
+   praktis tak terasa gerak di layar kecil, jadi terlihat seperti foto.
+   Sekarang: **6 gambar anime × 1,8 s, transisi silang 0,6 s, 20 fps,
+   zoom 0,22 %/frame** → loop 7,8 s, 273 KB. Selisih bingkai 0,8 s → 2,4 s =
+   **28 %** area berubah; 2,4 s → 4,2 s = **41 %**.
+2. **Tombol putar cadangan** — kalau peramban menahan autoplay (mis. pratinjau
+   di dalam iframe atau mode hemat daya), muncul tombol ▶ di tengah wallpaper;
+   sekali ketuk langsung jalan. Tidak mengganggu kalau video sudah autoplay.
+
+Berkas bukti yang bisa langsung diputar: `contoh-wallpaper-anime.mp4`.
+
 ## 2026-12-10 (lanjutan 9) — "kok poto?" → alamat publik belum diisi
 
 Owner lihat kartu masih **foto**. Penyebabnya bukan kode pemutar video, tapi

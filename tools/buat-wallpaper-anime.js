@@ -33,8 +33,8 @@ const JPG = path.join(KELUAR, 'anime-loop.jpg');
 
 const LEBAR = 480;
 const TINGGI = 270;
-const DETIK_PER_GAMBAR = 2.2;
-const FPS = 15;
+const DETIK_PER_GAMBAR = 1.8;   // lebih cepat = jelas terlihat bergerak
+const FPS = 20;
 
 function jalankan(arga) {
   execFileSync(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', ...arga], { stdio: 'inherit' });
@@ -52,8 +52,8 @@ function utama() {
   SUMBER.forEach((f, i) => {
     const arah = i % 2 === 0 ? 'in' : 'out';
     const z = arah === 'in'
-      ? "zoom+0.0009"
-      : "if(lte(zoom,1.0),1.12,max(1.001,zoom-0.0009))";
+      ? "zoom+0.0022"
+      : "if(lte(zoom,1.0),1.18,max(1.001,zoom-0.0022))";
     filter.push(
       `[${i}:v]scale=${LEBAR * 2}:${TINGGI * 2}:force_original_aspect_ratio=increase,` +
       `crop=${LEBAR * 2}:${TINGGI * 2},` +
@@ -66,8 +66,8 @@ function utama() {
   /* Sambung dengan transisi silang */
   let rantai = 'v0';
   for (let i = 1; i < SUMBER.length; i++) {
-    const offset = (DETIK_PER_GAMBAR - 0.4) * i;
-    filter.push(`[${rantai}][v${i}]xfade=transition=fade:duration=0.4:offset=${offset.toFixed(2)}[x${i}]`);
+    const offset = (DETIK_PER_GAMBAR - 0.6) * i;
+    filter.push(`[${rantai}][v${i}]xfade=transition=fade:duration=0.6:offset=${offset.toFixed(2)}[x${i}]`);
     rantai = `x${i}`;
   }
 
