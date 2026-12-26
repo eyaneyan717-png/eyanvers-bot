@@ -75,48 +75,45 @@ Bukti: `audit-menu.js` **semua cek lulus** (kartu + panel BUKA MENU + SALURAN +
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
-## 2026-12-10 — Menu Plus: 16 fitur menu di luar gaya Zireku
+## 2026-12-10 — Menu Plus: 17 fitur menu KREATIF (bukan duplikat)
 
 Permintaan pemilik bot: *"tambahkan fitur menu selain bot zireku, tambahkan
-sampai lengkap"*.
+sampai lengkap"*, lalu dikoreksi: *"jangan jadi duplikat, ganti dengan fitur
+menu lain yang kreatif"*.
 
-Berkas baru **`commands/menuplus.js`** — perkakas navigasi menu berbasis TEKS
-(tanpa gambar, banner, poll, atau gaya Zireku), semuanya memakai data registry
-hidup:
+**Yang DIBUANG karena dobel dengan fitur yang sudah ada:**
+`menukategori` (dobel `.fiturkategori`), `menuinfo` (dobel `.help <perintah>`),
+`menuringkas` (dobel `.menu`/`.menulist`), `menupintasan` (dobel daftar
+`.menu1`–`.menu20`), `menukosong` (dobel `.duplikat`), `menubantuan` (dobel
+`.help`), `menualias` (dobel `.cari`/`.carifitur`).
 
-| Perintah | Fungsi |
+**Yang DIPASANG (17, semuanya kerja baru):**
+
+| Perintah | Bedanya |
 |---|---|
-| `menukategori [nomor/nama]` | ringkasan 20 kategori, atau isi satu kategori |
+| `menucocok <kalimat>` | rekomendasi dari kalimat kebutuhan ("mau bikin stiker dari video") pakai skor + sinonim — `.cari` cuma cocok kata kunci |
+| `menupaket <tema>` | bundel tematik siap pakai: jualan, konten, stiker, belajar, grup, lagu, islami, hemat |
+| `menualur <tujuan>` | **urutan langkah** (workflow), bukan sekadar daftar perintah |
+| `menutebak` | kuis: tebak nama perintah dari deskripsi (3 percobaan + petunjuk) |
+| `menuprogres` | progres jelajah menu-mu + lencana (Pemula → Master Menu) |
+| `menuundian` | 3 saran perintah per hari, beda tiap orang, stabil sehari |
+| `menutantang` | tantangan harian 3 perintah + status ✅ dari riwayatmu |
+| `menupeta` | peta 20 kategori satu layar |
+| `menustat` | statistik isi menu (alias, grup, media, owner) |
 | `menurank` | peringkat kategori + bar persentase |
-| `menustat` | statistik menu: perintah, alias, owner, grup, media |
-| `menuacak` | 10 perintah acak untuk eksplor |
-| `menuhuruf k` | semua perintah berawalan huruf |
-| `menuawalan uang` | semua perintah berawalan kata |
-| `menualias sw` | cari perintah lewat alias |
-| `menuinfo <perintah>` | kategori, cara pakai, alias, syarat (owner/grup/media) |
-| `menuowner` | daftar 90 perintah khusus owner |
-| `menugrup` | perintah yang hanya jalan di grup |
-| `menumedia` | perintah yang butuh reply foto/video/audio |
-| `menuringkas` | ringkasan menu satu layar |
-| `menupintasan` | peta `.menu1`–`.menu20` |
-| `menukosong` | perintah yang deskripsinya kurang lengkap |
-| `menubantuan` | panduan navigasi 7 bagian |
-| `menubanding` | bandingkan jumlah fitur vs katalog bot Zireku (+ `list`) |
+| `menuacak` | 6 perintah acak yang **belum** kamu coba |
+| `menuhuruf`, `menuawalan` | jelajah per awalan huruf/kata |
+| `menuowner`, `menugrup`, `menumedia` | daftar perintah khusus owner / grup / butuh media |
+| `menubanding` | bandingkan jumlah fitur vs katalog Zireku (+ `list`) |
 
-- **Banding vs Zireku**: `menubanding` membaca `data/katalog-zireku.json`
-  (1.321 fitur) dan membandingkan dengan registry bot ini (**1.705 fitur
-  tampil**) → bot ini **lebih banyak**, dan `.menubanding list` menunjukkan
-  nama yang cuma ada di Zireku.
-- **Bug data yang ketemu & diperbaiki**: `batchlain2.js` & `batchlain3.js`
-  membuat 11 perintah reaksi dengan deskripsi `"undefined ..."` karena argumen
-  emoji tidak diisi (`.slap`, `.bite`, `.kill`, dst). Emoji default + emoji
-  yang benar sudah dipasang; `audit-semua` kembali **0 rusak**.
-- **AI tidak lagi menggantung**: batas total rantai 22 detik, Gemini maks 5
-  percobaan / 20 detik / 15 detik per permintaan (sebelumnya bisa >40 detik),
-  sehingga `audit-semua` kembali **0 gantung**.
-- **Uji**: `audit-menu-plus.js` **baru — 34 cek, semua lulus** (isi jawaban
-  dicocokkan dengan registry, bukan angka karangan). `audit-duplikat` 33 lulus,
-  `audit-menu` lulus, `audit-freshness` 34 lulus, `audit-ide2` 134 lulus.
+**Audit juga tidak lagi dobel:** berkas `audit-menu-plus.js` **dihapus**;
+pemeriksaannya digabung menjadi **bagian 5 di `audit-menu.js`** (15 cek:
+anti-duplikat nama, larangan membuat ulang fitur yang sudah ada, wajib teks
+tanpa media, isi jawaban dicocokkan dengan registry).
+
+Bukti: `audit-menu.js` **semua lulus** (bagian 1–5), `audit-duplikat` 33 lulus,
+`audit-freshness` 34 lulus, `audit-ide2` 134 lulus, `audit-semua` 0 rusak /
+0 diam / 0 gantung. Registry: **3.847 kunci / 1.706 perintah tampil**.
 
 ## 2026-12-10 — AI tidak lagi basi: data live jabatan + prioritas model terbaik
 
