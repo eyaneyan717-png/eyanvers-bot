@@ -268,7 +268,8 @@ const semuaMentions = (kirim, reply) => {
       arg: '', args: [], registry: reg, cfg: { prefix: ['.'] },
     });
     const teksRich = keluarRich.join(' ');
-    cek('perintah .airich mengirim kartu berisi tabel nyata', /Total \*\d+\* perintah/.test(teksRich) && /Kategori/.test(teksRich), teksRich.split('\n')[0].slice(0, 50));
+    cek('.airich (dipensiunkan) menjelaskan pindah ke .menu', /DIPENSIUNKAN/.test(teksRich) && /\.menu/.test(teksRich), teksRich.split('\n')[0].slice(0, 50));
+    cek('.airich tidak menampilkan tabel fitur lagi', !/Total \*\d+\* perintah/.test(teksRich));
   }
 
   console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));

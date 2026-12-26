@@ -669,8 +669,49 @@ module.exports = {
              * Ini desain yang sejak awal disiapkan untuk .menu tetapi tidak
              * pernah dipanggil di cabang ini.
              * ================================================================== */
+            /* ==================================================================
+             * KARTU RICH GAYA META AI (permintaan owner putaran 43:
+             * ".airich hapus, ganti dengan .menu")
+             *
+             * Perintah .airich dipensiunkan; kemampuan kartu rich-nya pindah ke
+             * sini: satu kartu berisi sapaan + tabel kategori bernomor + tip +
+             * tombol kategori. Kalau protobuf library mendukung (dukunganRich),
+             * kartu ini dikirim sebagai rich response ASLI (tabel kolom rapi,
+             * tombol "Read more"). Kalau tidak / gagal, alur lama (kartu gambar
+             * PNG) tetap dipakai — jadi tidak ada yang hilang.
+             * ================================================================ */
+            let terkirimRich = false;
+            try {
+              const { AIRich } = require('../lib/airich');
+              const namaPanggil = String(m.pushName || 'kak').split(' ')[0];
+              const kartu = new AIRich(`${String(cfg.botName).toUpperCase()} — MENU UTAMA`);
+              kartu.text(
+                `Halo ${namaPanggil}! 👋\n` +
+                `${unikBot.length} fitur • ${daftarKat.length} kategori • uptime ${runtime(process.uptime())}`
+              );
+              kartu.table([
+                ['No', 'Kategori', 'Fitur'],
+                ...daftarKat.slice(0, 25).map((k, i) => [String(i + 1), k.judul, String(k.jumlah)]),
+              ]);
+              kartu.tip(`Balas nomor kategori (mis. 3), atau ketik ${cfg.prefix[0]}menu <kategori>.`);
+              for (const k of daftarKat.slice(0, 3)) {
+                kartu.aksi(`${cfg.prefix[0]}menu ${slugKat(k.cat)}`, `${k.judul}`);
+              }
+              kartu.footer(`by ${cfg.ownerName} • ${cfg.botName}`);
+              /* Hanya coba jalur rich kalau memang didukung & tidak dimatikan.
+                 Kalau tidak (AIRICH_NATIVE=off / library tanpa rich), langsung
+                 pakai kartu gambar di bawah — jangan kirim teks dobel. */
+              if (kartu.tingkat() === 'native') {
+                const hasilRich = await kartu.kirim(sock, m.chat, {
+                  quoted: m.raw, prefix: cfg.prefix[0], tingkat: 'native',
+                });
+                terkirimRich = !!(hasilRich && hasilRich.tingkat === 'native');
+              }
+            } catch (e) { console.warn('[MENU] kartu rich gagal:', String(e.message).slice(0, 70)); }
+
             let terkirimMedia = false;
             try {
+              if (terkirimRich) throw { __lewati: true };   // kartu gambar tidak perlu
               const kartuLib = require('../lib/kartu');
               const unikMenuA = uniqueCommands(registry).filter(c => !c.hidden);
               const jmlKatA = daftarKat.length;
@@ -719,8 +760,10 @@ module.exports = {
                 await sock.sendMessage(m.chat, { image: kartuMenuBuf, caption: captionMenu }, { quoted: m.raw });
                 terkirimMedia = true;
               }
-            } catch (e) { console.warn('[MENU] kartu utama gagal:', String(e.message).slice(0, 70)); }
-            if (!terkirimMedia) await m.reply(teks);
+            } catch (e) {
+              if (!e || !e.__lewati) console.warn('[MENU] kartu utama gagal:', String(e && e.message).slice(0, 70));
+            }
+            if (!terkirimMedia && !terkirimRich) await m.reply(teks);
 
             /* =================================================================
              * PANEL "📂 BUKA MENU" — KONSEP AWAL (dari screenshot user)

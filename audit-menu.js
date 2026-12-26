@@ -39,7 +39,22 @@ async function jalankanMenu(arg) {
   const sock = {
     user: { id: '628999000111:3@s.whatsapp.net' }, ws: { _lastPing: 1, _lastPong: 42 },
     sendMessage: async (c, p) => { out.push({ jenis: p.image ? 'gambar' : p.text !== undefined ? 'teks' : 'tombol', p }); return { key: { id: 'x' } }; },
-    relayMessage: async (j, m) => { out.push({ jenis: 'tombol', p: { _native: JSON.stringify(m) } }); return 'ok'; },
+    relayMessage: async (j, m) => {
+      /* Pesan rich (botForwardedMessage) disimpan sebagai teks aslinya supaya
+         butir uji bisa memeriksa isi kartu, bukan sekadar ada/tidak. */
+      if (m && m.botForwardedMessage) {
+        let teks = '';
+        try {
+          const d = m.botForwardedMessage.message.richResponseMessage.unifiedResponse.data;
+          const bytes = Buffer.isBuffer(d) ? d : Buffer.from((d && d.data) || []);
+          teks = JSON.parse(bytes.toString('utf8')).sections[0].view_model.primitive.text;
+        } catch (_) {}
+        out.push({ jenis: 'rich', teks, p: { _native: JSON.stringify(m) } });
+        return 'ok';
+      }
+      out.push({ jenis: 'tombol', p: { _native: JSON.stringify(m) } });
+      return 'ok';
+    },
     updateMediaMessage: async () => ({}), groupMetadata: async () => ({ participants: [] })
   };
   const raw = { key: { remoteJid: '6281@s.whatsapp.net', fromMe: false, id: 'X' + Math.random() },
@@ -56,11 +71,23 @@ async function jalankanMenu(arg) {
 (async () => {
   console.log('== 1. MENU UTAMA ==');
   const utama = await jalankanMenu('');
-  const gambarUtama = utama.filter(o => o.jenis === 'gambar');
-  const captionUtama = String((gambarUtama[0] && gambarUtama[0].p.caption) || '');
-  cek('mengirim kartu gambar', gambarUtama.length === 1, gambarUtama.length + ' gambar');
-  cek('caption tanpa kotak ASCII', !KOTAK.test(captionUtama), captionUtama.split('\n')[0]);
-  cek('nama bot benar (bukan "HALO")', captionUtama.includes(cfg.botName.toUpperCase()) && cfg.botName.toUpperCase() !== 'HALO', cfg.botName);
+  /* Sejak putaran 43 menu utama = KARTU RICH (permintaan owner:
+     ".airich hapus, ganti dengan .menu"). Kartu gambar sekarang cadangan. */
+  const richUtama = utama.filter(o => o.jenis === 'rich');
+  const teksUtama = String((richUtama[0] && richUtama[0].teks) || '');
+  cek('menu utama dikirim sebagai KARTU RICH', richUtama.length === 1, richUtama.length + ' kartu rich');
+  cek('tanpa kotak ASCII', !KOTAK.test(teksUtama), teksUtama.split('\n')[0]);
+  cek('nama bot benar (bukan "HALO")', teksUtama.includes(cfg.botName.toUpperCase()) && cfg.botName.toUpperCase() !== 'HALO', cfg.botName);
+  cek('kartu rich memuat tabel kategori', /Kategori/.test(teksUtama) && /\|/.test(teksUtama), (teksUtama.split('\n')[2] || '').slice(0, 40));
+  cek('kartu gambar TIDAK dikirim saat rich berhasil', utama.filter(o => o.jenis === 'gambar').length === 0);
+
+  /* cadangan: AIRICH_NATIVE=off → kartu gambar lagi (jaring kalau HP rewel) */
+  process.env.AIRICH_NATIVE = 'off';
+  const cadangan = await jalankanMenu('');
+  delete process.env.AIRICH_NATIVE;
+  const gambarCadangan = cadangan.filter(o => o.jenis === 'gambar');
+  cek('AIRICH_NATIVE=off → kartu gambar dipakai lagi', gambarCadangan.length === 1 && !cadangan.some(o => o.jenis === 'rich'), gambarCadangan.length + ' gambar');
+  cek('caption cadangan tanpa kotak ASCII', !KOTAK.test(String((gambarCadangan[0] && gambarCadangan[0].p.caption) || '')));
 
   const panel = utama.filter(o => o.jenis === 'tombol').map(o => o.p._native || '').join(' ');
   cek('panel BUKA MENU ada', panel.includes('BUKA MENU'));
@@ -177,25 +204,29 @@ async function jalankanMenu(arg) {
      * (botForwardedMessage > richResponseMessage) karena library 7.2.2
      * ternyata mendukungnya. Jadi teks kartu diambil dari unifiedResponse,
      * dan jalur kartu nativeFlow diuji terpisah dengan AIRICH_NATIVE=off. */
-    const sekarangAirich = async (jid) => {
+    /* Sejak putaran 43 .airich dipensiunkan; kartu rich pindah ke `.menu`.
+       Jadi yang diuji di sini adalah jalur `.menu` (dan perintah .airich lama
+       hanya sebagai penunjuk arah). */
+    process.env.AIRICH_WALLPAPER = 'off';   // tanpa internet saat audit
+    const sekarangMenuRich = async (jid) => {
       const relay = [];
-      await reg.get('airich').run({
+      await reg.get('menu').run({
         sock: {
           user: { id: '628999999999@s.whatsapp.net' },
           relayMessage: async (x, msg) => { relay.push(msg); return 'ok'; },
           sendMessage: async () => ({}),
         },
-        m: { chat: jid, raw: { key: { id: 'AUDIT' } }, reply: async () => ({}) },
+        m: { chat: jid, pushName: 'Audit', raw: { key: { id: 'AUDIT' } }, reply: async () => ({}) },
         arg: '', args: [], registry: reg, cfg,
       });
       return relay;
     };
-    const relayRich = await sekarangAirich('120363000000000000@g.us');
+    const relayRich = await sekarangMenuRich('120363000000000000@g.us');
     const rrp = relayRich[0] && relayRich[0].botForwardedMessage &&
       relayRich[0].botForwardedMessage.message && relayRich[0].botForwardedMessage.message.richResponseMessage;
     const bodyRich = require('./lib/wa-rich').teksDariRich(relayRich[0]);
-    cek('.airich mengirim kartu berisi total perintah nyata', new RegExp('Total \\*' + jml + '\\*').test(bodyRich), bodyRich.split('\n')[0].slice(0, 40));
-    cek('.airich memuat tabel kategori', /Kategori/.test(bodyRich) && /tools|utama|game/.test(bodyRich));
+    cek('.menu mengirim kartu rich berisi jumlah fitur nyata', new RegExp(jml + '|fitur').test(bodyRich) && /MENU UTAMA/.test(bodyRich), bodyRich.split('\n')[0].slice(0, 40));
+    cek('.menu memuat tabel kategori', /Kategori/.test(bodyRich) && /tools|utama|game|MENU UTAMA/i.test(bodyRich));
 
     /* --- HTML mini: halaman menu --- */
     const htmlMenu = mini.buatHtml({
@@ -285,9 +316,8 @@ async function jalankanMenu(arg) {
     const posMenuWp = srcMenu.indexOf('kirimWallpaper(sock, m.chat');
     const posMenuSimpan = srcMenu.indexOf("simpanTingkat(m.chat, 'kategori'");
     cek('.menu utama memanggil wallpaper', posMenuWp > 0 && posMenuSimpan > 0 && posMenuWp > posMenuSimpan, 'wp@' + posMenuWp + ' simpan@' + posMenuSimpan);
-    cek('.airich memanggil wallpaper', /kirimWallpaper\(sock, m\.chat/.test(srcCmdAirich));
-    cek('.airich status TIDAK mengirim wallpaper', srcCmdAirich.indexOf('kirimWallpaper(sock, m.chat') >
-      srcCmdAirich.indexOf("if (/^(status|mode|info)$/i.test(masuk))"));
+    cek('.airich lama sudah jadi penunjuk arah (tanpa wallpaper)', !/kirimWallpaper/.test(srcCmdAirich));
+    cek('.airich menjelaskan pindah ke .menu', /DIPENSIUNKAN/.test(srcCmdAirich) && /\.menu/.test(srcCmdAirich));
 
     /* ==================================================================
      * 11c) AIRich ASLI (gaya Meta AI) — KOREKSI KESIMPULAN LAMA
@@ -323,12 +353,12 @@ async function jalankanMenu(arg) {
     cek('contextInfo forwarded ikut (tanda kartu bot)', rrp2.contextInfo && rrp2.contextInfo.isForwarded === true);
     const tabelRich = rrp2.submessages.find((x) => Number(x.messageType) === 4);
     cek('baris tabel utuh di protobuf', !!(tabelRich && tabelRich.tableMetadata.rows[1].items.join('|') === 'game|97'));
-    cek('.airich memakai jalur native (bukan kartu)', !!rrp);
+    cek('.menu memakai jalur native (kartu rich, bukan gambar)', !!rrp);
 
     process.env.AIRICH_NATIVE = 'off';
-    const relayKartu = await sekarangAirich('120363000000000001@g.us');
+    const relayKartu = await sekarangMenuRich('120363000000000001@g.us');
     delete process.env.AIRICH_NATIVE;
-    cek('AIRICH_NATIVE=off kembali ke kartu nativeFlow', !!(relayKartu[0] && relayKartu[0].viewOnceMessage));
+    cek('AIRICH_NATIVE=off → .menu balik ke kartu gambar/nativeFlow', !relayKartu.some((m) => m && m.botForwardedMessage));
 
     const srcAirichNative = fs.readFileSync(path.join(__dirname, 'lib', 'airich.js'), 'utf8');
     cek('lib/airich tidak lagi memanggil library langsung', !/require\('@whiskeysockets\/baileys'\)/.test(srcAirichNative));

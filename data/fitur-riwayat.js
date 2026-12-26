@@ -8,6 +8,14 @@
  * ========================================================================== */
 module.exports = [
   {
+    perintah: 'airich',
+    nama: ['airich', 'richcard', 'kartuai', 'aicard'],
+    status: 'digabung',
+    tanggal: '2026-12-10',
+    alasan: 'Perintah terpisah tidak diperlukan lagi: kartu rich gaya Meta AI (tabel kolom rapi, blok kode, tombol Read more) sekarang langsung menjadi tampilan .menu. Perintahnya disembunyikan dari daftar fitur, tapi kalau tetap diketik bot menjelaskan dan mengarahkan ke .menu.',
+    pengganti: '.menu',
+  },
+  {
     perintah: 'waifu / neko',
     nama: ['waifu', 'neko', 'waifurandom', 'nekogambar'],
     status: 'dipulihkan',

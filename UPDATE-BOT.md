@@ -4,6 +4,66 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — `.airich` dipensiunkan → `.menu`; wallpaper live sekarang VIDEO anime
+
+Dua permintaan owner: *"Airich hapus ganti dengan .menu"* dan *"kenapa GIF,
+harusnya live wallpaper anime atau video singkat"*.
+
+### 1. `.airich` → `.menu` (kartu rich jadi tampilan menu)
+- **`.menu` sekarang mengirim KARTU RICH**: judul, sapaan (nama + jumlah fitur +
+  uptime), **tabel kategori bernomor** (20 kategori), tip cara memakai, dan
+  tombol 3 kategori teratas + `Read more` bila teksnya panjang.
+- **Kartu gambar PNG jadi cadangan**: dipakai otomatis kalau kartu rich gagal
+  atau `AIRICH_NATIVE=off` (mis. di HP yang merender rich dengan aneh).
+- **`.airich` dipensiunkan** — bukan dihapus diam-diam:
+  * `hidden: true` → tidak muncul di `.menu`, `.menu <kategori>`, `.changelog`,
+    maupun pencarian fitur;
+  * kalau tetap diketik (termasuk alias `.richcard` `.kartuai` `.aicard`), bot
+    **menjelaskan** bahwa kartunya sudah pindah ke `.menu`;
+  * alasannya tercatat di `data/fitur-riwayat.js` (status `digabung`) sehingga
+    bisa ditanyakan lewat `.tanyamenu`/`.riwayatfitur`;
+  * kode lama tetap ada di riwayat git (commit `88cf34c`).
+- Balasan "balas nomor kategori" tetap jalan seperti biasa.
+
+### 2. Wallpaper live: dari GIF → VIDEO anime pendek
+Sumber GIF karakter memang terasa seperti stiker reaksi, bukan wallpaper.
+Sekarang bot mencari **video anime pendek** lalu merapikannya sendiri dengan
+ffmpeg: **MP4, ≤720p, ≤6 detik, 24 fps, tanpa suara, loop**.
+
+Rantai sumber (berhenti di yang pertama berhasil):
+| # | Sumber | Syarat |
+|---|---|---|
+| 1 | `AIRICH_WALLPAPER_VIDEO` (URL/path) | — |
+| 2 | folder `assets/wallpaper/*` | owner menaruh sendiri |
+| 3 | **Pexels** | `PEXELS_API_KEY` (gratis) |
+| 4 | Pixabay | `PIXABAY_API_KEY` (gratis) |
+| 5 | GIF nekos.best | cadangan terakhir |
+
+Env baru: `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `AIRICH_WALLPAPER_CARI`
+(default `anime aesthetic loop`), `AIRICH_WALLPAPER_DETIK` (6),
+`AIRICH_WALLPAPER_VIDEO`, `AIRICH_WALLPAPER_JEDA` (10 menit/chat).
+
+Catatan: Wikimedia Commons sempat dicoba sebagai sumber tanpa API key, tapi hasil
+"filetype:video anime" kebanyakan rekaman cosplay/ekspo → dibuang karena tidak
+relevan (bukan karena API mati).
+
+### Bukti uji
+- `.menu` end-to-end (14 butir LULUS): kartu rich terkirim · kartu gambar tidak
+  dobel · tabel 20 kategori · `.airich` menjelaskan pindahnya · `.airich`
+  hilang dari daftar fitur · `AIRICH_NATIVE=off` kembali ke kartu gambar ·
+  `.menu game` tetap normal.
+- Pipeline video (10 butir LULUS): Pexels diuji dengan server tiruan → video
+  **12 detik dipotong jadi 6,00 detik**; API key salah → jatuh ke sumber lain
+  (bukan mati); `AIRICH_WALLPAPER_VIDEO` & folder `assets/wallpaper` menang
+  prioritas; hasil dikirim sebagai `video` + `gifPlayback`.
+- `audit-menu` LULUS (bagian 1 diperbarui: menu utama = kartu rich, plus butir
+  cadangan `AIRICH_NATIVE=off`) · `audit-tag-lid` LULUS · `audit-semua` 290
+  perintah: RUSAK 0 / DIAM 0 / GANTUNG 0 (relayMessage kini ikut dihitung
+  sebagai balasan, jadi `.menu` tidak lagi dilaporkan "DIAM") ·
+  `audit-duplikat` 37/0.
+- Contoh hasil: `docs/contoh-wallpaper-live.mp4` (105 KB, hasil rantai cadangan
+  tanpa API key) · `docs/contoh-payload-airich.json`.
+
 ## 2026-12-10 — AIRich ASLI aktif (gaya Meta AI) — dan ternyata TIDAK perlu ganti library
 
 Permintaan pemilik bot: *"Lakukan"* — yaitu mengganti library WhatsApp ke fork

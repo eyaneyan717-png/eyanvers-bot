@@ -76,7 +76,16 @@ process.on('unhandledRejection', e => { console.log('REJECT:', String(e).slice(0
     const sock = {
       sendMessage: async () => { dikirim++; log.push('[kirim]'); return {}; },
       updateMediaMessage: async () => ({}),
-      relayMessage: async () => ({}),
+      /* relayMessage = jalur kartu rich (AIRich asli) & tombol nativeFlow.
+         Dulu tidak dihitung, akibatnya .menu dilaporkan "DIAM" padahal
+         balasannya justru lewat jalur ini. Sekarang ikut dihitung. */
+      relayMessage: async (j, msg) => {
+        const jenisRich = msg && msg.botForwardedMessage ? 'rich'
+          : msg && msg.viewOnceMessage ? 'interaktif' : 'lain';
+        log.push(`[${jenisRich}]`);
+        dikirim++;
+        return {};
+      },
       groupMetadata: async () => ({ participants: peserta, subject: 'Grup Audit', owner: peserta[0].id, size: 2, desc: 'uji' }),
       groupParticipantsUpdate: async () => [],
       groupSettingUpdate: async () => ({}),

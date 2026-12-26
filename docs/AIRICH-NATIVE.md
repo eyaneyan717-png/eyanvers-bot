@@ -1,5 +1,9 @@
 # AIRich ASLI (kartu gaya Meta AI) — kenapa TIDAK perlu ganti library
 
+> Sejak putaran 43 kartu ini dipakai **`.menu`**. Perintah `.airich`
+> dipensiunkan (hidden + menjelaskan), karena kemampuannya sudah jadi tampilan
+> menu utama.
+
 Dokumen ini mencatat koreksi penting: kesimpulan lama bot ("library
 `@whiskeysockets/baileys` 7.2.2 tidak punya rich response, harus ganti fork")
 **salah**. Fork tidak dibutuhkan. Tidak ada satu pun dependency yang diganti.
