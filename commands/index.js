@@ -23,6 +23,7 @@ const modules = [
   require('./multiplayer'), /* lobi main bareng 2–4 pemain (wasit: bot) */
   require('./spotifylive'), /* cari lagu + putar 30 detik di chat (gaya Rixx) */
   require('./stikerku'),    /* pack stiker pribadi: addstik/stikku/kirimstik */
+  require('./wa-beta'),     /* fitur WhatsApp BETA (Des 2026): stiker bersuara, teks sekali lihat, acara, album, musik, loop */
   require('./mabar-dino'),  /* mabar dino: lari bareng 2–4 pemain di grup */
   require('./zireku9'),     /* sisa menu Zireku: alat grup + pengaturan owner */
   require('./zireku10'),    /* sisa menu Zireku: stalker, downloader, game */

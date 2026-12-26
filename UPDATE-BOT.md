@@ -2073,3 +2073,40 @@ tanpa ganti library, tanpa fork, tanpa API resmi, tanpa kunci.
 - `LIBRARY.md` — bagian reaksi stiker DIKOREKSI (kesimpulan "mustahil" dicabut).
 
 **Uji:** `tools/uji-reaksi-stiker.js` — 15/15.
+
+## Lanjutan 38 — paket FITUR WHATSAPP BETA (9 fitur) + kategori menu BETA
+
+**Permintaan owner:** *"pakai buat fitur wa beta semua sampai lengkapi fitur
+menu nya dan interaktif"*.
+
+**`lib/wa-beta.js` — 8 jalur protokol, semuanya di-encode sungguhan saat uji:**
+| Perintah | Tipe pesan | Catatan teknis |
+|---|---|---|
+| `.stikerbunyi` | `stickerMessage.audioMessage` | sound sticker: audio Opus ditempel di dalam stiker |
+| `.stikerai` | `stickerMessage.isAiSticker` + `accessibilityLabel` | stiker bertanda AI |
+| `.sekaliteks` | `viewOnceMessage > extendedTextMessage(viewOnce)` | teks hilang setelah dibuka |
+| `.videoloop` | `videoMessage.gifPlayback` | video pendek auto-loop tanpa suara |
+| `.gambarberkas` | `documentMessage` (image/jpeg) | mutu asli: byte utuh, tanpa kompresi WA |
+| `.acara` | `eventMessage` | masuk kalender + `reminderOffsetSec` + lokasi |
+| `.album` | `albumMessage` + media berurutan | 2–10 media satu bingkai |
+| `.musik` | `musicMessage` | kartu lagu + `lyrics.lines`, pencarian otomatis |
+
+Koreksi penting yang ditemukan saat kerja ini: **jangan** memanggil
+`normalizeMessageContent()` sebelum `generateWAMessageFromContent` untuk tipe
+pembungkus (`viewOnceMessage`, `albumMessage`) — pembungkusnya terbuka dan
+relay gagal dengan galat `Cannot read properties of null (reading 'message')`.
+
+**Yang TIDAK dikerjakan karena memang tidak mungkin (jujur, bukan dijanjikan):**
+Zaps, tema chat 2027, panggilan layar (lapisan VoIP, bukan pesan), dan
+`conditionalRevealMessage` (butuh `encPayload`/`encIv` berkunci server).
+Semuanya ditulis apa adanya di dalam `.wabeta`.
+
+**Menu & interaktif:**
+- kategori baru `beta` di `CATEGORY_META` (`🧪 FITUR WA BETA`) + foto karakter
+  sendiri (`assets/karakter-kategori/beta.jpg`) → `.menu beta` memakai kartu
+  AIRich ber-header foto, daftar bernomor, dan 3 tombol.
+- `.wabeta` mengirim kartu AIRich berisi tabel 9 fitur + tip + 3 tombol aksi.
+- `.reaksistiker` (Lanjutan 37) ikut dipromosikan di daftar beta.
+
+**Uji baru:** `tools/uji-wa-beta.js` — 11/11 (semua tipe pesan di-encode,
+perintah terdaftar, `.wabeta` jalan, kategori beta punya foto). Total fitur: 2344.

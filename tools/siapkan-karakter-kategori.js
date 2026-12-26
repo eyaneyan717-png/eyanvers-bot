@@ -46,6 +46,7 @@ const RESEP = {
   cek: ['magnifying_glass 1girl', 'detective 1girl', '1girl magnifying_glass'],
   suara: ['singing 1girl', 'microphone 1girl', 'idol 1girl'],
   primbon: ['crystal_ball 1girl', 'witch_hat 1girl', 'fortune_teller'],
+  beta: ['goggles 1girl', 'laboratory 1girl', 'science 1girl'],
 };
 
 /* kunci CATEGORY_META → nama berkas aman */
@@ -54,7 +55,7 @@ const NAMA_BERKAS = {
   downloader: 'downloader', tools: 'tools', grup: 'grup', ekonomi: 'ekonomi',
   rpg: 'rpg', pokemon: 'pokemon', islami: 'islami', anime: 'anime', fun: 'fun',
   user: 'user', toko: 'toko', owner: 'owner', info: 'info',
-  '🌟 Fitur Spesial': 'spesial', cek: 'cek', suara: 'suara', primbon: 'primbon',
+  '🌟 Fitur Spesial': 'spesial', cek: 'cek', suara: 'suara', primbon: 'primbon', beta: 'beta',
 };
 
 const crypto = require('crypto');
