@@ -4,6 +4,63 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — Buang fitur mati + 22 fitur ala bot populer (Populer 3)
+
+**A. Fitur yang DIBUANG** — sumber API-nya mati dan tidak ada pengganti gratis,
+jadi perintahnya cuma bisa membalas "semua sumber tidak bisa dihubungi":
+
+| Perintah dibuang | Sumber lama | Bukti mati |
+|---|---|---|
+| `.waifu` (+alias `.neko`) | nekos.best + api.waifu.pics | nekos.best 403 (Cloudflare), waifu.pics tidak merespons |
+| `.anime` | api.waifu.pics/sfw/waifu | sama, waifu.pics mati |
+| `.husbu` | waifu.pics + nekos.best | keduanya mati → tidak pernah kirim gambar |
+| `.ppcouple` | api.waifu.pics/sfw/waifu | mati, tanpa cadangan |
+| `.wallpaper` | nekos.best/api/v2/wallpaper | 403 Cloudflare |
+
+* Yang **tetap ada** karena sumbernya masih hidup dan diuji ulang:
+  `.animeinfo`, `.manga` (Kitsu), `.manhwa`, `.mangasearch` (AniList/jikan cadangan),
+  `.kucing` (cataas), `.anjing` (dog.ceo), `.posisiiss` (wheretheiss.at).
+* **Bug diperbaiki:** `.kucing` & `.anjing` dulu membalas `[object Object]`
+  karena mengirim objek media ke `m.reply`. Sekarang dikirim lewat
+  `sock.sendMessage({ image })` → gambar benar-benar terkirim.
+
+**B. 22 perintah baru — `commands/populer3.js`** (semua jalan tanpa API,
+datanya ditulis di berkas, jadi tidak mungkin mati atau kena limit):
+
+* **Kuis (9):** `.tebaknegara` (30 ibu kota), `.tebakhewan` (20), `.tebakprofesi` (15),
+  `.tebakmakanan` (16 masakan Nusantara), `.tebakemoji` (15), `.tebakfilm` (19),
+  `.tebakbuah` (10), `.kataacak` (18 kata + petunjuk), `.mathquiz` (soal dihitung sungguhan).
+  Semua memakai mesin sesi `lib/games.js` lewat `startCustomQuiz()` → jawaban
+  diketik langsung di chat, dinilai `checkAnswer()`, dapat hadiah 💰, dan
+  `.nyerah`/`.stopgame` tetap berfungsi.
+* **Islami (5):** `.sholatsunnah` (13 sholat: rakaat, waktu, catatan),
+  `.niatpuasa` (7 jenis: Arab + Latin + arti), `.dzikirpagi` (12 wirid),
+  `.dzikirpetang` (9 wirid), `.wudhu` (6 rukun + 9 sunnah).
+* **Primbon (1):** `.haribaik <acara> <tanggal>` — hitung weton & neptu
+  (acuan 1 Jan 1900 = Senin Pahing), lalu watak petungan Jawa + catatan
+  bahwa ini tradisi, bukan ramalan pasti.
+* **Cek seru (6):** `.cekhoki` `.cekpintar` `.cekmiskin` `.cekbucin` `.cekwibawa`
+  `.ceklevel` — skor dari hash nama (nama sama → skor sama), dinyatakan terus terang
+  sebagai seru-seruan.
+* **Tools (1):** `.cekphising <url>` — analisis 11 pola phising (HTTPS, IP langsung,
+  subdomain bertingkat, pemendek tautan, typosquatting merek, punycode, ekstensi
+  .apk/.exe, TLD gratis, kata pancingan OTP/login/hadiah) → skor risiko 0–100.
+  Offline, tanpa API, tanpa mengirim URL kamu ke pihak ketiga.
+
+**C. Audit ikut dibereskan** (bukan fitur baru, tapi menghilangkan alarm palsu):
+
+* `audit-semua.js` sekarang mengosongkan sesi game tiap perintah diuji — dulu
+  sisa sesi `.tebaknegara` membuat `.uno` menjawab "masih ada sesi" dan dicatat
+  sebagai masalah padahal bukan.
+* Deteksi "pesan gagal" tidak lagi memakai kata `gagal` polos (teks aturan UNO
+  yang berbunyi "gagal tangkis = ambil semua" dulu dianggap kegagalan), tapi
+  frasa nyata: "gagal mengambil/memuat/menghubungi/...", "layanan tidak", "rate limit".
+
+Registry: **4.077 kunci**, **1.817 perintah tampil**, +22 perintah + 27 alias,
+**0 bentrok** nama/alias. Hasil audit: `audit-duplikat` 37 lulus/0,
+`audit-menu` LULUS, `audit-freshness` lulus, `audit-ide2` 134/0,
+`audit-semua` RUSAK 0 / DIAM 0 / GANTUNG 1 (`quotiv`, AI lambat — bawaan lama).
+
 
 ## Gelombang 7 — menu kembali ke tampilan awal: kartu + TOMBOL FLOW
 

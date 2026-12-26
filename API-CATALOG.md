@@ -71,3 +71,24 @@ resmi).
   bukan error mentah.
 * Jangan pernah menaruh key di file yang di-commit. `.env` sudah di-gitignore;
   `config.js` hanya membaca `process.env`.
+
+## 5. Fitur yang DIBUANG karena sumbernya mati
+
+Diuji ulang 2026-12-10 dengan `curl` + menjalankan perintahnya langsung.
+Kalau sumbernya mati **dan** tidak ada alternatif gratis, perintah dibuang —
+bukan dibiarkan membalas "layanan tidak bisa dihubungi".
+
+| Perintah | Sumber | Status uji | Keputusan |
+|---|---|---|---|
+| `.waifu` `.neko` | nekos.best, api.waifu.pics | 403 Cloudflare / tidak merespons | dibuang (`commands/fun.js`) |
+| `.anime` | api.waifu.pics/sfw/waifu | tidak merespons | dibuang (`commands/fun.js`) |
+| `.husbu` | waifu.pics, nekos.best | keduanya mati | dibuang (`commands/batch4.js`) |
+| `.ppcouple` | api.waifu.pics/sfw/waifu | tidak merespons | dibuang (`commands/batch5.js`) |
+| `.wallpaper` | nekos.best/api/v2/wallpaper | 403 | dibuang (`commands/plus7.js`) |
+| `.kucing` `.anjing` | cataas.com, dog.ceo | 200 | **diperbaiki** (bug `[object Object]`) |
+| `.animeinfo` `.manga` | kitsu.io | 200 | tetap |
+| `.manhwa` `.mangasearch` | jikan + cadangan AniList | data keluar | tetap |
+
+Pengganti berbasis data lokal (tidak butuh API sama sekali) ada di
+`commands/populer3.js` — 22 perintah kuis/islami/primbon/cek seru yang
+isinya ditulis di berkas sehingga tidak mungkin kena rate-limit.

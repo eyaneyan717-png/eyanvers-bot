@@ -98,6 +98,11 @@ process.on('unhandledRejection', e => { console.log('REJECT:', String(e).slice(0
       signalRepository: { lidMapping: { getPNForLID: async () => null } },
     };
 
+    /* Setiap perintah diuji di chat yang BERSIH: sesi game/kuis yang ditinggal
+       perintah sebelumnya (mis. .tebaknegara) membuat perintah lain (mis. .uno)
+       menjawab "masih ada sesi" — itu bukan kerusakan, hanya sisa sesi uji. */
+    try { games.stop('120363428912345678@g.us'); } catch (_) {}
+
     let hasil = null;
     try {
       hasil = await Promise.race([
@@ -127,7 +132,10 @@ process.on('unhandledRejection', e => { console.log('REJECT:', String(e).slice(0
        m.reply — versi audit lama menuduh mereka diam padahal berfungsi. */
     const adaReturn = hasil && typeof hasil === 'object';
     if (!log.length && !adaReturn && !gantung.includes(c.name) && !rusak.some(r => r.startsWith(c.name))) diam.push(c.name);
-    if (/Gagal|gagal mengambil|rate limit/i.test(isi)) gagalPesan.push(c.name);
+    /* Dulu polanya cuma /Gagal/i sehingga teks aturan yang memuat kata
+       "gagal" (mis. penjelasan UNO: "gagal tangkis = ambil semua") dilaporkan
+       sebagai kegagalan palsu. Sekarang hanya frasa kegagalan sungguhan. */
+    if (/gagal (mengambil|memuat|menghubungi|mengirim|membaca|menyimpan)|layanan .* tidak|rate limit/i.test(isi)) gagalPesan.push(c.name);
     dijalankan++;
     if (dijalankan % 25 === 0) console.log(`  ... ${dijalankan + (HANYA.length ? 0 : MULAI)}/${daftarUji.length} | terakhir: ${c.name} (rusak ${rusak.length})`);
     const k = c.category || '?';

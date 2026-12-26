@@ -76,68 +76,6 @@ module.exports = {
   category: 'tools',
   commands: {
     /* ---------- ANIME ---------- */
-    husbu: {
-      name: 'husbu', desc: '💙 Gambar husbu (karakter anime cowok random)', usage: 'husbu',
-      alias: ['husband', 'animecowok'],
-      category: 'anime',
-      async run({ sock, m }) {
-        await m.react('💙');
-        const sumber = [
-          async () => {
-            const d = await jfetch('https://api.waifu.pics/sfw/husbando');
-            return d?.url ? { img: d.url } : null;
-          },
-          async () => {
-            const d = await jfetch('https://nekos.best/api/v2/husbando');
-            return d?.results?.[0]?.url ? { img: d.results[0].url } : null;
-          }
-        ];
-        for (const f of sumber) {
-          try {
-            const r = await f();
-            if (r) {
-              return sock.sendMessage(m.chat, {
-                image: { url: r.img },
-                caption: `💙 *HUSBU RANDOM*\n\n_Karakter anime cowok untukmu~_`
-              }, { quoted: m.raw });
-            }
-          } catch (_) {}
-        }
-        // fallback: kartu husbando lokal (selalu berhasil)
-        const daftar = [
-          ['Levi Ackerman', 'Attack on Titan', '#0ea5e9'],
-          ['Gojo Satoru', 'Jujutsu Kaisen', '#8b5cf6'],
-          ['Kakashi Hatake', 'Naruto', '#64748b'],
-          ['Rengoku Kyojuro', 'Demon Slayer', '#f59e0b'],
-          ['Killua Zoldyck', 'Hunter x Hunter', '#22d3ee'],
-          ['Sasuke Uchiha', 'Naruto', '#6366f1'],
-          ['Zoro Roronoa', 'One Piece', '#16a34a'],
-          ['Sukuna', 'Jujutsu Kaisen', '#dc2626'],
-          ['Itadori Yuji', 'Jujutsu Kaisen', '#ec4899'],
-          ['Todoroki Shoto', 'My Hero Academia', '#ef4444']
-        ];
-        const [nm, sr, wr] = daftar[Math.floor(Math.random() * daftar.length)];
-        try {
-          const { execFile } = require('child_process');
-          const fs = require('fs'), os = require('os'), path = require('path');
-          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0016"/><stop offset="1" stop-color="${wr}"/></linearGradient></defs>
-  <rect width="900" height="560" rx="36" fill="url(#g)"/>
-  <rect x="14" y="14" width="872" height="532" rx="28" fill="none" stroke="#f472b6" stroke-width="3"/>
-  <text x="450" y="150" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="34" fill="#fbbf24">💙 HUSBU RANDOM</text>
-  <circle cx="450" cy="290" r="86" fill="#1e1b4b" stroke="#c026d3" stroke-width="4"/>
-  <text x="450" y="312" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="64" font-weight="bold" fill="#f9a8d4">${esc(nm.split(' ')[0][0] + nm.split(' ')[1][0])}</text>
-  <text x="450" y="438" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="44" font-weight="bold" fill="#ffffff">${esc(nm)}</text>
-  <text x="450" y="486" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="28" fill="#a5f3fc">${esc(sr)}</text>
-  <text x="450" y="530" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="20" fill="#d8b4fe">eyanvers • anime corner</text>
-</svg>`;
-          const buf = await require('../lib/teks-grafis').svgKePng(svg);
-          return sock.sendMessage(m.chat, { image: buf, caption: `💙 *HUSBU RANDOM*\n\n*${nm}*\n_${sr}_` }, { quoted: m.raw });
-        } catch (_) {
-          return m.reply(`💙 *HUSBU RANDOM*\n\n*${nm}*\n_${sr}_\n\n_(server gambar sedang sibuk, ini versi teks)_`);
-        }
-      }
-    },
 
     quotesanime: {
       name: 'quotesanime', desc: '⛩️ Quote anime random (dengan karakter & judul)', usage: 'quotesanime',

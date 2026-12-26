@@ -8,6 +8,7 @@ const modules = [
   require('./populer'),
   require('./populer2'),
   require('./apiid'),
+  require('./populer3'),
   require('./lokal'),
   require('./dokumen'),
   require('./alatgrup'),

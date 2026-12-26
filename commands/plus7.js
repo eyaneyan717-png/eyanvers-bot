@@ -192,19 +192,6 @@ module.exports = {
       }
     },
     {
-      name: 'wallpaper', desc: '🖼️ Wallpaper anime random!', usage: 'wallpaper',
-      alias: ['wallpaperanime', 'animewall'], category: 'fun',
-      async run({ sock, m }) {
-        try {
-          const r = await fetch('https://nekos.best/api/v2/wallpaper');
-          const d = await r.json();
-          const img = (d.results || [])[0];
-          if (!img?.url) return m.reply('⚠️ Gagal mengambil wallpaper.');
-          await sock.sendMessage(m.chat, { image: { url: img.url }, caption: '🖼️ *Wallpaper Anime*\n🎨 Artist: ' + (img.artist_name || '-') + '\n🔗 ' + (img.source_url || '') }, { quoted: m.raw });
-        } catch (e) { return m.reply('⚠️ Gagal mengambil wallpaper.'); }
-      }
-    },
-    {
       name: 'setdesk', desc: '📝 Set deskripsi grup (admin only)', usage: 'setdesk <deskripsi baru>',
       alias: ['setdescription', 'deskripsigrup'], category: 'grup', group: true,
       async run({ sock, m, arg }) {

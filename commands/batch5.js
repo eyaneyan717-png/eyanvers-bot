@@ -65,46 +65,6 @@ module.exports = {
   category: 'tools',
   commands: {
     /* ---------- PP COUPLE ---------- */
-    ppcouple: {
-      name: 'ppcouple', desc: '💑 Foto profil pasangan (2 gambar)', usage: 'ppcouple',
-      alias: ['couplepp', 'pppasangan'],
-      category: 'anime',
-      async run({ sock, m }) {
-        await m.react('💑');
-        const ambil = async () => {
-          try {
-            const d = await jfetch('https://api.waifu.pics/sfw/waifu');
-            return d?.url || null;
-          } catch (_) { return null; }
-        };
-        const a = await ambil(), b = await ambil();
-        if (a && b) {
-          await sock.sendMessage(m.chat, { image: { url: a }, caption: '💑 *PP COUPLE — COWOK*' }, { quoted: m.raw });
-          return sock.sendMessage(m.chat, { image: { url: b }, caption: '💑 *PP COUPLE — CEWEK*' }, { quoted: m.raw });
-        }
-        // fallback kartu lokal
-        const pasangan = [
-          ['Levi', 'Mikasa'], ['Naruto', 'Hinata'], ['Sasuke', 'Sakura'],
-          ['Gojo', 'Utahime'], ['Tanjiro', 'Nezuko'], ['Luffy', 'Hancock'],
-          ['Zoro', 'Robin'], ['Killua', 'Gon'], ['Eren', 'Mikasa'], ['Ichigo', 'Orihime']
-        ];
-        const [c, w] = pasangan[Math.floor(Math.random() * pasangan.length)];
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="0.5" stop-color="#7e22ce"/><stop offset="1" stop-color="#db2777"/></linearGradient></defs>
-  <rect width="900" height="500" rx="32" fill="url(#g)"/>
-  <circle cx="285" cy="215" r="105" fill="#0f172a" stroke="#22d3ee" stroke-width="5"/>
-  <circle cx="615" cy="215" r="105" fill="#0f172a" stroke="#f472b6" stroke-width="5"/>
-  <text x="285" y="250" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="80" font-weight="bold" fill="#67e8f9">${esc(c[0])}</text>
-  <text x="615" y="250" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="80" font-weight="bold" fill="#fbcfe8">${esc(w[0])}</text>
-  <text x="450" y="238" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="56" fill="#fbbf24">💞</text>
-  <text x="285" y="362" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="30" fill="#a5f3fc">${esc(c)}</text>
-  <text x="615" y="362" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="30" fill="#fbcfe8">${esc(w)}</text>
-  <text x="450" y="440" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="26" fill="#ffffff">PP COUPLE • eyanvers</text>
-</svg>`;
-        const png = await svgKePng(svg, 900, 500);
-        return sock.sendMessage(m.chat, { image: png, caption: `💑 *PP COUPLE*\n\n*${c}* 💞 *${w}*` }, { quoted: m.raw });
-      }
-    },
 
     getpp: {
       name: 'getpp', desc: '🖼️ Ambil foto profil user (mention)', usage: 'getpp @user', category: 'tools',

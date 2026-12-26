@@ -158,14 +158,15 @@ commands.kucing = {
   name: 'kucing', category: 'fun',
   desc: '🐱 Foto kucing acak', usage: `${P()}kucing`,
   alias: ['cat', 'meong', 'catrandom'],
-  async run({ m }) {
+  async run({ sock, m }) {
+    const kirim = (url, cap) => sock.sendMessage(m.chat, { image: { url }, caption: cap }, { quoted: m.raw });
     try {
       const j = await jget('https://cataas.com/cat?json=true', 15000);
       const url = 'https://cataas.com/cat/' + j.id;
-      return m.reply({ image: { url }, caption: '🐱 Kucing acak untukmu' });
+      return kirim(url, '🐱 Kucing acak untukmu');
     } catch (e) {
       const j = await jget('https://dog.ceo/api/breeds/image/random').catch(() => null);
-      if (j && j.message) return m.reply({ image: { url: j.message }, caption: '🐶 (kucingnya kabur, ini anjing)' });
+      if (j && j.message) return kirim(j.message, '🐶 (kucingnya kabur, ini anjing)');
       return m.reply('⚠️ Layanan gambar hewan sedang tidak bisa dihubungi.');
     }
   }
@@ -175,10 +176,10 @@ commands.anjing = {
   name: 'anjing', category: 'fun',
   desc: '🐶 Foto anjing acak', usage: `${P()}anjing`,
   alias: ['dog', 'gukguk', 'dograndom'],
-  async run({ m }) {
+  async run({ sock, m }) {
     try {
       const j = await jget('https://dog.ceo/api/breeds/image/random', 15000);
-      return m.reply({ image: { url: j.message }, caption: '🐶 Anjing acak untukmu' });
+      return sock.sendMessage(m.chat, { image: { url: j.message }, caption: '🐶 Anjing acak untukmu' }, { quoted: m.raw });
     } catch (e) {
       return m.reply('⚠️ Layanan gambar anjing sedang tidak bisa dihubungi.');
     }
