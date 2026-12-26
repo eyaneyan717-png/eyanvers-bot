@@ -12,7 +12,7 @@
  * belum, jadi yang dipakai "kartu" nativeFlow — isi & tombolnya sama.
  * ========================================================================== */
 const cfg = require('../config');
-const { AIRich, dukungNative, kirimWallpaper, infoWallpaper } = require('../lib/airich');
+const { AIRich, dukungNative, kirimWallpaper, infoWallpaper, infoWa } = require('../lib/airich');
 const pengetahuan = require('../lib/pengetahuan');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
@@ -33,15 +33,18 @@ commands.airich = {
     if (/^(status|mode|info)$/i.test(masuk)) {
       const kartu = new AIRich('STATUS AIRICH');
       const wp = infoWallpaper();
+      const wa = infoWa();
       kartu.text(
-        `Library : @whiskeysockets/baileys (v7)\n` +
-        `Dukungan rich native : ${dukungNative() ? 'ADA ✅' : 'BELUM ADA ❌'}\n` +
-        `Tingkat terpakai     : *${new AIRich('x').tingkat()}*\n` +
+        `Library : ${wa.paket}${wa.versi ? ' v' + wa.versi : ''}${wa.bawaan ? ' (resmi)' : ' (kustom)'}\n` +
+        `Dukungan rich native : ${wa.rich ? 'ADA ✅' : 'BELUM ADA ❌'} — uji encode ${wa.byteRich || 0} byte\n` +
+        `Tingkat terpakai     : *${new AIRich('x').tingkat()}*` +
+          (String(process.env.AIRICH_NATIVE || '').toLowerCase() === 'off' ? ' (dipaksa kartu: AIRICH_NATIVE=off)' : '') + '\n' +
         `Wallpaper live       : ${wp.mati ? 'mati (AIRICH_WALLPAPER=off)' : (wp.sumber ? wp.sumber + ' • ' + Math.round(wp.byte / 1024) + ' KB' : 'siap (diambil saat dipakai)')}` +
         (wp.mati ? '' : ` • jeda ${wp.jedaMenit} menit/chat`)
       );
       kartu.tip(dukungNative()
-        ? 'Library mendukung AIRich asli — kartu dikirim dengan layout Meta AI.'
+        ? 'Library mendukung AIRich asli — kartu dikirim dengan layout Meta AI (tabel, blok kode, Read more). ' +
+          'Kalau di HP-mu kartu tampil kosong/tombol Download, matikan dengan AIRICH_NATIVE=off supaya kembali ke kartu tombol.'
         : 'Bot memakai kartu nativeFlow: judul + badan + footer + tombol, isi tabel/kode diformat monospace. ' +
           'Kalau library diganti ke fork yang punya rich response, bot otomatis naik ke AIRich asli.');
       kartu.aksi(`${P()}airich halo bot`, '🧪 Contoh kartu');

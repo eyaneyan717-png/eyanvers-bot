@@ -4,6 +4,67 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — AIRich ASLI aktif (gaya Meta AI) — dan ternyata TIDAK perlu ganti library
+
+Permintaan pemilik bot: *"Lakukan"* — yaitu mengganti library WhatsApp ke fork
+yang punya rich response supaya kartu AIRich persis Meta AI (tabel, blok kode,
+tombol **Read more**).
+
+**Hasil penyelidikan: fork tidak dibutuhkan sama sekali.** Library resmi
+`@whiskeysockets/baileys` 7.2.2 **sudah** punya protobuf-nya. Kesimpulan lama
+("harus ganti ke `@mikuhost/baileys`") berasal dari payload yang salah:
+
+| Bagian | Tipe asli | Dulu dikirim | Hasil uji |
+|---|---|---|---|
+| `unifiedResponse.data` | `bytes` | **JSON mentah** | `invalid encoding` ❌ |
+| `unifiedResponse.data` | `bytes` | base64 / Buffer | diterima ✅ |
+
+Dengan bentuk yang benar, encode → decode utuh **508 byte / 4 submessage**
+(TEXT 2, CODE 5, TABLE 4) dan `generateWAMessageFromContent()` menerimanya.
+Jadi **risiko ke seluruh bot: nol** — tidak ada dependency yang diganti.
+
+### Yang sekarang dipakai bot
+| Berkas | Isi |
+|---|---|
+| `lib/wa.js` (baru) | satu pintu ke library WA: `dukunganRich()` **membuktikan** dukungan dengan encode→decode sungguhan (bukan menebak nama field), `info()` untuk status |
+| `lib/wa-rich.js` (baru) | pembentuk payload Meta AI: `payloadRich`, `bangunSubmessages`, `ujiPayload`, `kirimNative`, `rapikanBytes`, `teksDariRich` |
+| `lib/airich.js` | tingkat `native` sekarang mengirim `botForwardedMessage > richResponseMessage` (tabel/kode/teks + `contextInfo.isForwarded`) |
+
+`tingkat()`: **native** (sekarang) → **kartu** nativeFlow (cadangan) → **teks**
+(`AIRICH=off`). Tambah `AIRICH_NATIVE=off` untuk memaksa kartu kalau di HP
+tertentu kartu asli tampil aneh — isinya sama.
+
+Gambaran payload yang benar-benar dikirim: `docs/contoh-payload-airich.json`.
+Rincian teknis + daftar fork yang ternyata palsu/dicabut: `docs/AIRICH-NATIVE.md`.
+
+### Jebakan yang ditemukan (dan ditangani)
+`generateWAMessageFromContent()` mengembalikan `unifiedResponse.data` sebagai
+**string base64**. protobufjs masih menerimanya, tetapi bot menormalkannya ke
+`Buffer` (`rapikanBytes()`) supaya bentuk pesan selalu kanonik — dan ada uji
+`proto.Message.encode()` sebelum kirim; gagal → otomatis jatuh ke kartu
+nativeFlow.
+
+### Bukti uji
+- `audit-menu` bagian **11c** (13 butir baru, semua LULUS): payload valid ·
+  3 jenis submessage · `data` jadi BYTES · JSON GenAI sah · contextInfo ·
+  baris tabel utuh · `.airich` lewat jalur native · `AIRICH_NATIVE=off`
+  kembali ke kartu · `lib/airich` tak lagi panggil library langsung ·
+  `package.json` tetap resmi (tanpa fork).
+- Uji langsung tambahan: 15 butir (termasuk socket tanpa `relayMessage`
+  tetap mengirim teks) — LULUS.
+- `audit-tag-lid` (harness-nya diperbarui membaca `richResponseMessage`) —
+  semua LULUS. `audit-menu` LULUS. `audit-semua` 290 perintah: RUSAK 0 /
+  DIAM 0 / GANTUNG 0. `audit-duplikat` 37/0. `audit-profil-owner` &
+  `audit-visual` LULUS.
+- Fork diuji banding (opsional, tidak dipakai): `kage-baileys` 26.12.86 →
+  encode/decode riche berhasil, payload bot valid di atasnya
+  (`WA_LIB=kage-baileys`).
+
+### Belum bisa dibuktikan dari sini
+Tampilan akhir di HP (apakah tombol "Read more" muncul persis seperti Meta AI)
+hanya bisa dilihat di WhatsApp sungguhan — karena itu jaring
+`AIRICH_NATIVE=off` disediakan.
+
 ## 2026-12-10 — Menu Game bertema anime + wallpaper live di menu & AIRich
 
 Dua permintaan pemilik bot, dikerjakan sekaligus:

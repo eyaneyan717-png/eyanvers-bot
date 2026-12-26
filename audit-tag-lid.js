@@ -163,10 +163,14 @@ const semuaMentions = (kirim, reply) => {
       const sock = {
         user: { id: BOT },
         sendMessage: async (ch, isi) => { if (isi && (isi.text || isi.caption)) keluar.push(String(isi.text || isi.caption)); return {}; },
-        /* AIRich/kartu dikirim lewat relayMessage -> teksnya di dalam interactiveMessage */
+        /* AIRich dikirim lewat relayMessage. Dua bentuk harus dibaca:
+           - kartu nativeFlow  -> viewOnceMessage.interactiveMessage.body.text
+           - AIRich ASLI (sejak putaran 42) -> botForwardedMessage.richResponseMessage */
         relayMessage: async (jid, msg) => {
           const im = msg && msg.viewOnceMessage && msg.viewOnceMessage.message && msg.viewOnceMessage.message.interactiveMessage;
           if (im) keluar.push(String((im.body && im.body.text) || ''));
+          const rich = require('./lib/wa-rich').teksDariRich(msg);
+          if (rich) keluar.push(rich);
           return 'ok';
         },
       };
@@ -254,6 +258,8 @@ const semuaMentions = (kirim, reply) => {
         relayMessage: async (jid, msg) => {
           const im = msg && msg.viewOnceMessage && msg.viewOnceMessage.message && msg.viewOnceMessage.message.interactiveMessage;
           if (im) keluarRich.push(String((im.body && im.body.text) || ''));
+          const rich = require('./lib/wa-rich').teksDariRich(msg);
+          if (rich) keluarRich.push(rich);
           return 'ok';
         },
         sendMessage: async () => ({}),

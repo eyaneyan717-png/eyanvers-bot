@@ -1,0 +1,76 @@
+{
+  "_catatan": "Contoh payload AIRich ASLI yang dikirim bot (lib/wa-rich.js). unifiedResponse.data di protobuf bertipe BYTES; di sini ditampilkan sebagai base64 + versi terbaca.",
+  "struktur": "Message.botForwardedMessage > .message.richResponseMessage",
+  "messageType": 1,
+  "contextInfo": {
+    "isForwarded": true,
+    "forwardOrigin": 4
+  },
+  "unifiedResponse": {
+    "base64": "eyJfX3R5cGVuYW1lIjoiR2VuQUlVbmlmaWVkUmVzcG9uc2UiLCJyZXNwb25zZV9pZCI6ImV5YW52ZXJzLW15M3hhcXF3LTJ1bzIiLCJzZWN0aW9ucyI6W3siX190eXBlbmFtZSI6IkdlbkFJVW5pZmllZFJlc3BvbnNlU2VjdGlvbiIsInZpZXdfbW9kZWwiOnsiX190eXBlbmFtZSI6IkdlbkFJU2luZ2xlTGF5b3V0Vmlld01vZGVsIiwicHJpbWl0aXZlIjp7Il9fdHlwZW5hbWUiOiJHZW5BSU1hcmtkb3duVGV4dFVYUHJpbWl0aXZlIiwidGV4dCI6IipJU0kgQk9UIEVZQU5WRVJTKlxuVG90YWwgKjE4MzEqIHBlcmludGFoIGRhbGFtIDIxIGthdGVnb3JpXG4qS2F0ZWdvcmkgdGVyYmVzYXIqXG5LYXRlZ29yaSB8IEp1bWxhaFxuZ2FtZSB8IDk3XG50b29scyB8IDIwMFxuYGBgamF2YXNjcmlwdFxuY29uc29sZS5sb2coMSlcbmBgYFxu8J+SoSBQYWthaSAubWVudSB1bnR1ayBkYWZ0YXIgbGVuZ2thcFxuRVlBTlZFUlMg4oCiIHJpY2ggY2FyZCJ9fX1dfQ==",
+    "teks": {
+      "__typename": "GenAIUnifiedResponse",
+      "response_id": "eyanvers-my3xaqqw-2uo2",
+      "sections": [
+        {
+          "__typename": "GenAIUnifiedResponseSection",
+          "view_model": {
+            "__typename": "GenAISingleLayoutViewModel",
+            "primitive": {
+              "__typename": "GenAIMarkdownTextUXPrimitive",
+              "text": "*ISI BOT EYANVERS*\nTotal *1831* perintah dalam 21 kategori\n*Kategori terbesar*\nKategori | Jumlah\ngame | 97\ntools | 200\n```javascript\nconsole.log(1)\n```\n💡 Pakai .menu untuk daftar lengkap\nEYANVERS • rich card"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "submessages": [
+    {
+      "messageType": 2,
+      "messageText": "*ISI BOT EYANVERS*"
+    },
+    {
+      "messageType": 2,
+      "messageText": "Total *1831* perintah dalam 21 kategori"
+    },
+    {
+      "messageType": 5,
+      "codeMetadata": {
+        "codeLanguage": "javascript",
+        "codeBlocks": [
+          {
+            "highlightType": 0,
+            "codeContent": "console.log(1)"
+          }
+        ]
+      }
+    },
+    {
+      "messageType": 4,
+      "tableMetadata": {
+        "title": "Kategori terbesar",
+        "rows": [
+          {
+            "items": [
+              "Kategori",
+              "Jumlah"
+            ]
+          },
+          {
+            "items": [
+              "game",
+              "97"
+            ]
+          },
+          {
+            "items": [
+              "tools",
+              "200"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

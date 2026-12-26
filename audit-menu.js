@@ -172,19 +172,28 @@ async function jalankanMenu(arg) {
     const simpanUrl = process.env.PUBLIC_URL;
     delete process.env.PUBLIC_URL;
 
-    /* --- AIRich: kartu menu dari perintah .airich --- */
-    const relayRich = [];
-    const cmdRich = reg.get('airich');
-    await cmdRich.run({
-      sock: {
-        user: { id: '628999999999@s.whatsapp.net' },
-        relayMessage: async (jid, msg) => { relayRich.push(msg); return 'ok'; },
-        sendMessage: async () => ({}),
-      },
-      m: { chat: '120363000000000000@g.us', raw: { key: { id: 'AUDIT' } }, reply: async () => ({}) },
-      arg: '', args: [], registry: reg, cfg,
-    });
-    const bodyRich = relayRich[0] && relayRich[0].viewOnceMessage.message.interactiveMessage.body.text || '';
+    /* --- AIRich: kartu menu dari perintah .airich ---
+     * SEJAK 2026-12-10 (putaran 42) .airich memakai AIRich ASLI
+     * (botForwardedMessage > richResponseMessage) karena library 7.2.2
+     * ternyata mendukungnya. Jadi teks kartu diambil dari unifiedResponse,
+     * dan jalur kartu nativeFlow diuji terpisah dengan AIRICH_NATIVE=off. */
+    const sekarangAirich = async (jid) => {
+      const relay = [];
+      await reg.get('airich').run({
+        sock: {
+          user: { id: '628999999999@s.whatsapp.net' },
+          relayMessage: async (x, msg) => { relay.push(msg); return 'ok'; },
+          sendMessage: async () => ({}),
+        },
+        m: { chat: jid, raw: { key: { id: 'AUDIT' } }, reply: async () => ({}) },
+        arg: '', args: [], registry: reg, cfg,
+      });
+      return relay;
+    };
+    const relayRich = await sekarangAirich('120363000000000000@g.us');
+    const rrp = relayRich[0] && relayRich[0].botForwardedMessage &&
+      relayRich[0].botForwardedMessage.message && relayRich[0].botForwardedMessage.message.richResponseMessage;
+    const bodyRich = require('./lib/wa-rich').teksDariRich(relayRich[0]);
     cek('.airich mengirim kartu berisi total perintah nyata', new RegExp('Total \\*' + jml + '\\*').test(bodyRich), bodyRich.split('\n')[0].slice(0, 40));
     cek('.airich memuat tabel kategori', /Kategori/.test(bodyRich) && /tools|utama|game/.test(bodyRich));
 
@@ -279,6 +288,52 @@ async function jalankanMenu(arg) {
     cek('.airich memanggil wallpaper', /kirimWallpaper\(sock, m\.chat/.test(srcCmdAirich));
     cek('.airich status TIDAK mengirim wallpaper', srcCmdAirich.indexOf('kirimWallpaper(sock, m.chat') >
       srcCmdAirich.indexOf("if (/^(status|mode|info)$/i.test(masuk))"));
+
+    /* ==================================================================
+     * 11c) AIRich ASLI (gaya Meta AI) — KOREKSI KESIMPULAN LAMA
+     *
+     * Dulu bot menyimpulkan "library 7.2.2 tidak punya rich response, harus
+     * ganti fork". Ternyata SALAH: field-nya ada. Yang bikin gagal adalah
+     * `unifiedResponse.data` (tipe bytes) diisi JSON MENTAH. Bagian ini
+     * mengunci kebenaran itu dengan uji encode nyata.
+     * ================================================================== */
+    const waLib = require('./lib/wa');
+    const waRich = require('./lib/wa-rich');
+    const infoWa = waLib.info();
+    cek('lib/wa memuat library & versinya', !!infoWa.paket && !!infoWa.versi, infoWa.paket + ' v' + infoWa.versi);
+    cek('dukungan rich dibuktikan lewat encode (bukan tebak nama)', typeof infoWa.rich === 'boolean' && /mendukung|gagal|tidak/.test(infoWa.alasanRich), infoWa.alasanRich);
+    cek('RICHT: library sekarang mendukung rich', infoWa.rich === true, 'encode ' + infoWa.byteRich + ' byte');
+
+    const payloadUji = waRich.payloadRich({
+      judul: 'Uji Audit', teks: ['Total ' + jml + ' perintah'],
+      tabel: [{ judul: 'Kategori', baris: [['Kategori', 'Jumlah'], ['game', '97']] }],
+      kode: [{ bahasa: 'javascript', isi: 'console.log(1)' }],
+    });
+    const hasilUji = waRich.ujiPayload(payloadUji);
+    cek('payload rich valid (encode→decode)', hasilUji.ok === true, JSON.stringify({ byte: hasilUji.byte, sub: hasilUji.submessages }));
+    cek('submessage teks + tabel + kode terpakai', [2, 4, 5].every((t) => (hasilUji.tipeTerpakai || []).includes(t)), (hasilUji.tipeTerpakai || []).join(','));
+
+    const P = waLib.protoWA();
+    const balikRich = P.Message.decode(P.Message.encode(P.Message.fromObject(payloadUji)).finish());
+    const rrp2 = balikRich.botForwardedMessage.message.richResponseMessage;
+    cek('unifiedResponse.data jadi BYTES setelah encode', Buffer.isBuffer(rrp2.unifiedResponse.data));
+    cek('unifiedResponse berisi JSON GenAI yang sah', (() => {
+      try { return !!JSON.parse(Buffer.from(rrp2.unifiedResponse.data).toString('utf8')).sections; } catch (_) { return false; }
+    })());
+    cek('contextInfo forwarded ikut (tanda kartu bot)', rrp2.contextInfo && rrp2.contextInfo.isForwarded === true);
+    const tabelRich = rrp2.submessages.find((x) => Number(x.messageType) === 4);
+    cek('baris tabel utuh di protobuf', !!(tabelRich && tabelRich.tableMetadata.rows[1].items.join('|') === 'game|97'));
+    cek('.airich memakai jalur native (bukan kartu)', !!rrp);
+
+    process.env.AIRICH_NATIVE = 'off';
+    const relayKartu = await sekarangAirich('120363000000000001@g.us');
+    delete process.env.AIRICH_NATIVE;
+    cek('AIRICH_NATIVE=off kembali ke kartu nativeFlow', !!(relayKartu[0] && relayKartu[0].viewOnceMessage));
+
+    const srcAirichNative = fs.readFileSync(path.join(__dirname, 'lib', 'airich.js'), 'utf8');
+    cek('lib/airich tidak lagi memanggil library langsung', !/require\('@whiskeysockets\/baileys'\)/.test(srcAirichNative));
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+    cek('package.json tetap pakai library resmi (tanpa fork)', String(pkg.dependencies['@whiskeysockets/baileys'] || '').indexOf('npm:') !== 0, String(pkg.dependencies['@whiskeysockets/baileys']));
 
     if (simpanUrl === undefined) delete process.env.PUBLIC_URL; else process.env.PUBLIC_URL = simpanUrl;
     process.env.MINI_SERVER = 'off';
