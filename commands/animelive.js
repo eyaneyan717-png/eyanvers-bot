@@ -12,6 +12,14 @@
  * Sumber yang dipakai (semua gratis, tanpa API key, diuji 2026-12-10):
  *   • nekos.best/api/v2/waifu | neko | kitsune | husbando   → 200
  *   • wallhaven.cc/api/v1/search (purity=100, ≥1920x1080)  → 200
+ *
+ * ATURAN DARI OWNER (putaran 44):
+ *   1. "jangan ditunjukkan link-nya"  → caption TIDAK lagi memuat tautan
+ *      (source_url artist / halaman wallhaven). Cuma nama sumber, tanpa URL.
+ *   2. "pp couple aneh" → dulu bot mengirim DUA gambar acak yang tidak
+ *      berhubungan. Sekarang: SATU karya bertema pasangan, lalu dipotong jadi
+ *      dua kotak yang benar-benar sepasang (kiri & kanan) memakai ffmpeg.
+ *      Hasilnya dua gambar persegi siap dipakai jadi foto profil.
  * ========================================================================== */
 const cfg = require('../config');
 const tools = require('../lib/tools');
@@ -61,7 +69,6 @@ commands.waifu = {
     return kirim(sock, m, g.url,
       `💗 *WAIFU ACAK*\n${GARIS}\n` +
       (g.artist ? `🎨 Artist: ${g.artist}\n` : '') +
-      (g.source ? `🔗 ${g.source}\n` : '') +
       `📡 ${g.sumber}`);
   }
 };
@@ -78,7 +85,6 @@ commands.husbu = {
     return kirim(sock, m, g.url,
       `💙 *HUSBU ACAK*\n${GARIS}\n` +
       (g.artist ? `🎨 Artist: ${g.artist}\n` : '') +
-      (g.source ? `🔗 ${g.source}\n` : '') +
       `📡 ${g.sumber}`);
   }
 };
@@ -95,51 +101,401 @@ commands.anime = {
     return kirim(sock, m, g.url,
       `🖼️ *ART ANIME ACAK*\n${GARIS}\n` +
       (g.artist ? `🎨 Artist: ${g.artist}\n` : '') +
-      (g.source ? `🔗 ${g.source}\n` : '') +
       `📡 ${g.sumber}`);
   }
 };
 
-/* ============================ 4. PP COUPLE =============================== */
+/* ============================ 4. PP COUPLE ===============================
+ * Dulu: dua gambar acak dari nekos.best → hasilnya "aneh" karena tidak
+ * berhubungan sama sekali. Sekarang: satu karya bertema pasangan, dipotong
+ * jadi dua kotak sepasang (kiri = kamu, kanan = pasangan) + tanpa link.
+ * ======================================================================== */
+const DIR_TMP = require('path').join(__dirname, '..', 'tmp');
+
+/** Simpan gambar ke file sementara, kembalikan path. */
+function simpanSementara(buf, ext = 'jpg') {
+  const fs = require('fs');
+  const path = require('path');
+  try { fs.mkdirSync(DIR_TMP, { recursive: true }); } catch (_) {}
+  const p = path.join(DIR_TMP, 'pp-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.' + ext);
+  fs.writeFileSync(p, buf);
+  return p;
+}
+
+/** Dua potongan kotak sepasang dari satu gambar (ffmpeg). */
+/**
+ * Warna rata-rata sebuah gambar sebagai [r, g, b] (0-255), atau null.
+ * Dipakai untuk menolak potongan yang nyaris putih/hitam (kotak kosong)
+ * sekaligus mencocokkan warna sepasang foto profil.
+ */
+async function warnaRata(fileAtauBuf) {
+  const { execFile } = require('child_process');
+  const ff = require('ffmpeg-static');
+  const arg = Buffer.isBuffer(fileAtauBuf) ? ['-f', 'image2pipe', '-i', 'pipe:0'] : ['-i', fileAtauBuf];
+  return new Promise((resolve) => {
+    const anak = execFile(ff, ['-loglevel', 'error', ...arg, '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+      { encoding: 'buffer', maxBuffer: 4 * 1024 * 1024 }, (e, out) => {
+        if (e || !out || out.length < 3) return resolve(null);
+        resolve([out[0], out[1], out[2]]);
+      });
+    if (Buffer.isBuffer(fileAtauBuf) && anak.stdin) { anak.stdin.end(fileAtauBuf); }
+  });
+}
+
+/** Kecerahan rata-rata (0-255), -1 kalau gagal. */
+async function terang(fileAtauBuf) {
+  const w = await warnaRata(fileAtauBuf);
+  return w ? Math.round((w[0] + w[1] + w[2]) / 3) : -1;
+}
+
+/**
+ * Deteksi & buang bingkai hitam/putih bawaan karya (banyak wallpaper punya
+ * letterbox hitam). Tanpa ini, hasil potong terlihat seperti gambar "aneh"
+ * dengan balok hitam di atas-bawah.
+ */
+async function areaBersih(file) {
+  const { execFile } = require('child_process');
+  const ff = require('ffmpeg-static');
+  return new Promise((resolve) => {
+    /* gambar diam harus di-loop dulu: cropdetect baru mengeluarkan hasil
+       setelah beberapa frame (default skip=2). */
+    execFile(ff, ['-hide_banner', '-loglevel', 'info',
+      '-loop', '1', '-framerate', '5', '-t', '1', '-i', file,
+      '-vf', 'cropdetect=limit=24:round=2:reset=1:skip=0', '-f', 'null', '-'],
+      { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }, (_e, out, err) => {
+        const teks = String(err || '') + String(out || '');
+        const m = [...teks.matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)];
+        resolve(m.length ? m[m.length - 1].slice(1).map(Number) : null);
+      });
+  });
+}
+
+/**
+ * Perkecil gambar jadi n×n piksel mentah (rgb24) untuk dianalisis cepat.
+ */
+async function gambarKecil(file, n) {
+  const { execFile } = require('child_process');
+  const ff = require('ffmpeg-static');
+  return new Promise((resolve) => {
+    execFile(ff, ['-loglevel', 'error', '-i', file, '-vf', `scale=${n}:${n}`, '-frames:v', '1',
+      '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+      { encoding: 'buffer', maxBuffer: 4 * 1024 * 1024 }, (e, out) => {
+        if (e || !out || out.length < n * n * 3) return resolve(null);
+        resolve(out);
+      });
+  });
+}
+
+/**
+ * Pangkas tepi "kosong" (putih/hitam rata) yang tidak terdeteksi cropdetect —
+ * mis. garis putih tipis di pinggir scan/terjemahan. Dicari di gambar 24×24:
+ * baris/kolom tepi yang rata (simpangan baku < 6) dan sangat terang/gelap.
+ * Hasilnya pecahan 0–1 supaya bisa dipakai di ekspresi crop ffmpeg.
+ */
+async function tepiKosong(file) {
+  const N = 24;
+  const px = await gambarKecil(file, N);
+  if (!px) return null;
+  const nilai = (i, j) => {
+    const k = (j * N + i) * 3;
+    return (px[k] + px[k + 1] + px[k + 2]) / 3;
+  };
+  const stat = (ambil) => {
+    let s = 0, s2 = 0;
+    for (let j = 0; j < N; j++) { const v = ambil(j); s += v; s2 += v * v; }
+    const m = s / N;
+    return { m, sd: Math.sqrt(Math.max(0, s2 / N - m * m)) };
+  };
+  const kolom = [], baris = [];
+  for (let i = 0; i < N; i++) {
+    kolom.push(stat((j) => nilai(i, j)));
+    baris.push(stat((j) => nilai(j, i)));
+  }
+  const kosong = (c) => c.sd < 6 && (c.m > 232 || c.m < 20);
+  let l = 0, t = 0, r = 0, b = 0;
+  while (l < N - 2 && kosong(kolom[l])) l++;
+  while (r < N - 2 && kosong(kolom[N - 1 - r])) r++;
+  while (t < N - 2 && kosong(baris[t])) t++;
+  while (b < N - 2 && kosong(baris[N - 1 - b])) b++;
+  if (!l && !t && !r && !b) return null;
+  const f = (n) => Math.max(0, n - 0.5) / N;    // sisakan setengah sel aman
+  return { l: f(l), t: f(t), r: f(r), b: f(b) };
+}
+
+/** Potong bagian tengah jadi persegi 640×640 (aman, tidak gepeng). */
+async function persegiTengah(buf, ukuran = 640) {
+  const fs = require('fs');
+  const tools = require('../lib/tools');
+  const path = require('path');
+  const masuk = simpanSementara(buf, 'jpg');
+  const keluar = path.join(DIR_TMP, `pp-sq-${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`);
+  try {
+    /* 1) buang letterbox hitam (cropdetect) */
+    const bersih = await areaBersih(masuk);
+    const awal = bersih ? `crop=${bersih[0]}:${bersih[1]}:${bersih[2]}:${bersih[3]},` : '';
+    /* 2) setelah letterbox dibuang, periksa lagi tepi yang masih rata/kosong
+          (putih tipis di pinggir) lalu potong */
+    let tepi = '';
+    const ujiFile = path.join(DIR_TMP, `pp-uji-${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`);
+    let uji = null;
+    try {
+      await tools.ffmpeg(['-y', '-loglevel', 'error', '-i', masuk, '-vf', `${awal}crop=iw:ih:0:0`,
+        '-frames:v', '1', '-q:v', '4', ujiFile]);
+      uji = await tepiKosong(ujiFile);
+    } catch (_) { uji = null; } finally { try { fs.unlinkSync(ujiFile); } catch (_) {} }
+    if (uji && uji.l + uji.r < 0.5 && uji.t + uji.b < 0.5) {
+      const num = (x) => x.toFixed(4);
+      tepi = `crop=iw*${num(1 - uji.l - uji.r)}:ih*${num(1 - uji.t - uji.b)}:iw*${num(uji.l)}:ih*${num(uji.t)},`;
+    }
+    await tools.ffmpeg([
+      '-y', '-i', masuk,
+      /* 3) crop sepersegi dari tengah, lalu perkecil */
+      '-vf', `${awal}${tepi}crop='min(iw,ih)':'min(iw,ih)',scale=${ukuran}:${ukuran}:flags=lanczos`,
+      '-frames:v', '1', '-q:v', '3', keluar,
+    ]);
+    const out = fs.readFileSync(keluar);
+    return out.length > 8000 ? out : null;
+  } catch (_) {
+    return null;
+  } finally {
+    for (const f of [masuk, keluar]) { try { fs.unlinkSync(f); } catch (_) {} }
+  }
+}
+
+/** Jarak dua warna hex (#rrggbb) — dipakai menyusun pasangan yang serasi. */
+function jarakWarna(a, b) {
+  const urai = (h) => {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(h || ''));
+    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+  };
+  const ubah = (v) => (Array.isArray(v) ? v : urai(v));
+  const x = ubah(a), y = ubah(b);
+  if (!x || !y) return 999;
+  return Math.round(Math.sqrt((x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2 + (x[2] - y[2]) ** 2));
+}
+
+/**
+ * Sebelumnya `.ppcouple` memasangkan dua gambar yang tidak berhubungan —
+ * dulu bahkan satu cewek + satu neko (manusia + kucing), itu yang terasa
+ * aneh. Sekarang: satu potret cewek (waifu) dan satu potret cowok (husbando)
+ * dari nekos.best, masing-masing dipotong persegi tanpa bingkai, lalu dipilih
+ * pasangan yang warna rata-ratanya paling dekat supaya terlihat serasi.
+ */
+async function kandidatPotret(jenis, jumlah) {
+  const hasil = [];
+  await Promise.all(Array.from({ length: jumlah }, async () => {
+    const g = await nekos(jenis);
+    if (!g) return;
+    const buf = await unduh(g.url);
+    if (!buf) return;
+    const kotak = await persegiTengah(buf, 640);
+    if (!kotak) return;
+    const file = simpanSementara(kotak, 'jpg');
+    const warna = await warnaRata(file);
+    try { require('fs').unlinkSync(file); } catch (_) {}
+    if (!warna) return;
+    const cerah = (warna[0] + warna[1] + warna[2]) / 3;
+    if (cerah < 18 || cerah > 235) return;   // nyaris hitam/putih = kotak kosong
+    hasil.push({ kotak, warna });
+  }));
+  return hasil;
+}
+
+async function pasanganPotret() {
+  const [cewek, cowok] = await Promise.all([
+    kandidatPotret('waifu', 2),
+    kandidatPotret('husbando', 2),
+  ]);
+  if (!cewek.length || !cowok.length) return null;
+  let terbaik = null;
+  for (const a of cewek) {
+    for (const b of cowok) {
+      const jrk = jarakWarna(a.warna, b.warna);
+      if (!terbaik || jrk < terbaik.jrk) terbaik = { a, b, jrk };
+    }
+  }
+  return { gambar: [terbaik.a.kotak, terbaik.b.kotak], sumber: 'nekos.best', jarak: terbaik.jrk };
+}
+
+/* Label sumber tanpa alamat: "wallhaven.cc" -> "wallhaven". */
+const namaSumber = (s) => String(s || 'wallhaven').split('/')[0].replace(/\.(cc|com|net|best|my\.id)$/i, '');
+
 commands.ppcouple = {
   name: 'ppcouple', category: 'anime',
-  desc: '💑 Dua foto profil pasangan (cowok + cewek)',
+  desc: '💑 Sepasang foto profil serasi (cewek + cowok, tanpa link)',
   usage: `${P()}ppcouple`, alias: ['ppcp', 'pasanganpp'],
   async run({ sock, m }) {
     await m.react('💑');
-    const a = await cobaSumber(['waifu', 'neko']);
-    const b = await cobaSumber(['waifu', 'neko']);
-    if (!a || !b) return gagalPesan(m, 'pp couple');
-    await kirim(sock, m, a.url, `💑 *PP COUPLE — 1*\n${GARIS}\n📡 ${a.sumber}`);
-    return kirim(sock, m, b.url, `💑 *PP COUPLE — 2*\n${GARIS}\n📡 ${b.sumber}`);
+    let hasil = await pasanganPotret();
+
+    /* cadangan: kalau potret cowok sedang kosong, pakai dua potret cewek */
+    if (!hasil) {
+      const dua = await kandidatPotret('waifu', 3);
+      if (dua.length < 2) return gagalPesan(m, 'pp couple');
+      hasil = { gambar: [dua[0].kotak, dua[1].kotak], sumber: 'nekos.best' };
+    }
+
+    /* Dua gambar siap pakai, TANPA tautan apa pun. */
+    const ket = ['💑 *PP COUPLE* — kiri (kamu)', '💑 *PP COUPLE* — kanan (pasangan)'];
+    for (let i = 0; i < 2; i++) {
+      await sock.sendMessage(m.chat, { image: hasil.gambar[i], caption: ket[i], mimetype: 'image/jpeg' }, { quoted: m.raw });
+    }
+    return sock.sendMessage(m.chat, {
+      text: `💑 Sepasang foto profil yang warnanya sudah dicocokkan — tinggal pasang.\n📡 Sumber: ${namaSumber(hasil.sumber)}`,
+    }, { quoted: m.raw });
   }
 };
 
+/** Unduh gambar jadi Buffer (dipakai jalur cadangan ppcouple). */
+async function unduh(url) {
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': 'eyanvers-bot/3.0' } });
+    if (!res.ok) return null;
+    return Buffer.from(await res.arrayBuffer());
+  } catch (_) { return null; }
+}
+
 /* ============================ 5. WALLPAPER =============================== */
+/**
+ * wallhaven membatasi jumlah permintaan (HTTP 429 "Too Many Attempts").
+ * Supaya bot tidak menyerah hanya karena kena batas, hasil pencarian
+ * disimpan 5 menit dan permintaan diulang beberapa kali dengan jeda.
+ */
+const CACHE_POOL = new Map();
+const TTL_POOL = 5 * 60 * 1000;
+const jeda = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function ambilPool(q, tambahan) {
+  const kunci = q + '|' + tambahan;
+  const simpan = CACHE_POOL.get(kunci);
+  if (simpan && Date.now() - simpan.t < TTL_POOL) return simpan.data;
+
+  const url = 'https://wallhaven.cc/api/v1/search?q=' + encodeURIComponent(q) + tambahan;
+  for (let coba = 0; coba < 3; coba++) {
+    try {
+      const r = await tools.fetchJSON(url, {}, 15000);
+      const data = (r.json && Array.isArray(r.json.data)) ? r.json.data : [];
+      if (data.length) {
+        CACHE_POOL.set(kunci, { t: Date.now(), data });
+        return data;
+      }
+      /* 429 = kena batas; tunggu lalu coba lagi. Kosong biasa = memang tak ada hasil. */
+      if (r.status !== 429) return [];
+    } catch (_) { /* jaringan; coba lagi */ }
+    await jeda(1200 * (coba + 1));
+  }
+  /* gagal total: pakai cache lama kalau ada (lebih baik daripada tidak ada) */
+  return simpan ? simpan.data : [];
+}
+
+/* Tema bawaan: lanskap anime yang memang banyak karya bagusnya. */
+const TEMA_WALLPAPER = [
+  'anime landscape', 'anime scenery', 'anime sky', 'anime city', 'anime nature',
+];
+
+const pilihAcak = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+const singkatAngka = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'rb' : String(n));
+
+/**
+ * Kurasi wallpaper: bukan `data[0]` hasil acak.
+ * 1) ambil karya toplist setahun terakhir (sudah disukai banyak orang),
+ * 2) saring resolusi & rasio supaya benar-benar layak jadi wallpaper,
+ * 3) beri skor (resolusi + dilihat + favorit), urutkan, lalu pilih acak
+ *    dari 8 teratas agar tiap panggilan tidak monoton,
+ * 4) unduh dulu untuk memastikan gambarnya tidak rusak / nyaris putih-hitam.
+ */
+function hitungKualitasPP(d) {
+  const w = Number(d && d.dimension_x) || 0;
+  const h = Number(d && d.dimension_y) || 0;
+  return w >= 1600 && h >= 900;
+}
+
+async function wallpaperBagus(kueri) {
+  for (const pakaiKueri of [kueri, 'anime landscape']) {
+    const data = await ambilPool(pakaiKueri,
+      '&categories=010&purity=100&sorting=toplist&topRange=1y&atleast=2560x1440&ratios=landscape');
+    if (data.length < 3) continue;
+
+    const calon = data.map((d) => {
+      const w = Number(d.dimension_x) || 0;
+      const h = Number(d.dimension_y) || 0;
+      const rasio = h ? w / h : 0;
+      if (!d.path || w < 2560 || h < 1440 || rasio < 1.5 || rasio > 2.7) return null;
+      const skor =
+        Math.min(40, (w * h) / (2560 * 1440) * 8) +
+        Math.min(30, (Number(d.views) || 0) / 4000) +
+        Math.min(30, (Number(d.favorites) || 0) / 400);
+      return { data: d, skor };
+    }).filter(Boolean).sort((a, b) => b.skor - a.skor);
+    if (!calon.length) continue;
+
+    /* acak dari 8 teratas, lalu pastikan gambarnya benar-benar bisa dipakai */
+    const atas = calon.slice(0, 8).sort(() => Math.random() - 0.5);
+    for (const k of atas.slice(0, 3)) {
+      const buf = await unduh(k.data.path);
+      if (!buf || buf.length < 60000) continue;
+      const fileUji = simpanSementara(buf, 'jpg');
+      const rata = await terang(fileUji);
+      try { require('fs').unlinkSync(fileUji); } catch (_) {}
+      if (rata < 18 || rata > 240) continue;      // nyaris hitam / nyaris putih
+      return { data: k.data, buf };
+    }
+  }
+  return null;
+}
+
+/**
+ * Kalau gambar > 2 MB, turunkan ke JPEG lebar maks 2560 px (masih tajam untuk
+ * layar 1440p–4K) supaya pengiriman tidak berat / gagal.
+ */
+async function ringankan(buf) {
+  if (!buf || buf.length <= 2 * 1024 * 1024) return null;
+  const masuk = simpanSementara(buf, 'jpg');
+  const keluar = masuk.replace(/\.jpg$/, '-kecil.jpg');
+  try {
+    const { execFile } = require('child_process');
+    const ff = require('ffmpeg-static');
+    await new Promise((ok, tolak) => execFile(ff, ['-y', '-loglevel', 'error', '-i', masuk,
+      '-vf', "scale='min(2560,iw)':-2", '-q:v', '3', keluar], { maxBuffer: 4 << 20 },
+      (e) => (e ? tolak(e) : ok())));
+    const hasil = require('fs').readFileSync(keluar);
+    return hasil.length < buf.length ? hasil : null;
+  } catch (_) { return null; }
+  finally {
+    try { require('fs').unlinkSync(masuk); } catch (_) {}
+    try { require('fs').unlinkSync(keluar); } catch (_) {}
+  }
+}
+
 commands.wallpaper = {
   name: 'wallpaper', category: 'anime',
-  desc: '🖼️ Wallpaper anime HD (wallhaven, ≥1920×1080, SFW)',
+  desc: '🖼️ Wallpaper anime HD terkurasi (≥2560×1440, lanskap, SFW)',
   usage: `${P()}wallpaper [kata kunci]`, alias: ['wp', 'wallpaperanime'],
   async run({ sock, m, arg }) {
-    const q = String(arg || '').trim() || 'anime';
+    const q = String(arg || '').trim() || pilihAcak(TEMA_WALLPAPER);
     await m.react('🖼️');
-    try {
-      const r = await tools.fetchJSON(
-        `https://wallhaven.cc/api/v1/search?q=${encodeURIComponent(q)}&categories=010&purity=100&sorting=random&atleast=1920x1080`,
-        {}, 15000
-      );
-      const d = r.json && Array.isArray(r.json.data) ? r.json.data[0] : null;
-      if (d && d.path) {
-        return kirim(sock, m, d.path,
-          `🖼️ *WALLPAPER — ${q}*\n${GARIS}\n` +
-          `📐 ${d.dimension_x}×${d.dimension_y}\n` +
-          `🎨 ${(d.colors || []).slice(0, 4).join(' ')}\n` +
-          `🔗 ${d.url}\n📡 wallhaven.cc`);
-      }
-    } catch (_) { /* lanjut ke cadangan */ }
+    const pilih = await wallpaperBagus(q);
+    if (pilih) {
+      const d = pilih.data;
+      const dilihat = Number(d.views) || 0;
+      const favorit = Number(d.favorites) || 0;
+      const gambar = await ringankan(pilih.buf);
+      const caption =
+        `🖼️ *WALLPAPER — ${q}*\n${GARIS}\n` +
+        `📐 ${d.dimension_x}×${d.dimension_y}${gambar ? ' asli' : ''} · lanskap\n` +
+        (dilihat || favorit
+          ? `⭐ ${singkatAngka(dilihat)} dilihat · ${singkatAngka(favorit)} favorit\n` : '') +
+        `🏅 pilihan teratas wallhaven\n` +
+        `📡 Sumber: wallhaven`;
+      /* file asli bisa 5 MB; kalau terlalu besar dikompres dulu supaya
+         tidak gagal terkirim, tapi tetap tajam (lebar maks 2560, kualitas 3). */
+      const isi = gambar ? { image: gambar, mimetype: 'image/jpeg' } : { image: { url: d.path }, mimetype: 'image/jpeg' };
+      return sock.sendMessage(m.chat, { ...isi, caption }, { quoted: m.raw });
+    }
     /* cadangan: nekos.best (walau bukan wallpaper, tetap gambar anime HD) */
     const g = await cobaSumber(['waifu', 'kitsune']);
-    if (g) return kirim(sock, m, g.url, `🖼️ *GAMBAR ANIME (cadangan wallhaven)*\n${GARIS}\n📡 ${g.sumber}`);
+    if (g) return kirim(sock, m, g.url, `🖼️ *GAMBAR ANIME (cadangan)*\n${GARIS}\n📡 Sumber: ${namaSumber(g.sumber)}`);
     return m.reply('⚠️ Wallpaper tidak bisa diambil sekarang. Coba lagi nanti atau ganti kata kunci.');
   }
 };

@@ -4,6 +4,49 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 — `.ppcouple` tidak lagi "aneh", `.wallpaper` dikurasi, tanpa tautan
+
+Tiga permintaan owner: *"Pp couple aneh dan jgn ditunjukkan link nya dan cari lah
+wallpaper yg bagus."*
+
+### 1. `.ppcouple` — sepasang potret yang masuk akal
+Sebelumnya bot memasangkan **gambar acak**; versi paling lama bahkan
+`waifu` + `neko` (satu cewek + satu kucing) — itu yang terasa aneh. Sekarang:
+
+* **satu potret cewek (`waifu`) + satu potret cowok (`husbando`)** dari nekos.best;
+* bot mengambil 2 kandidat masing-masing, lalu memilih pasangan yang **warna
+  rata-ratanya paling dekat** (galat RGB terkecil) supaya serasi;
+* tiap gambar **dipotong persegi 640×640 dari tengah** dan dibersihkan lebih dulu:
+  - `cropdetect` membuang letterbox hitam (butuh `-loop 1` — tanpa itu cropdetect
+    tidak pernah mengeluarkan hasil untuk gambar diam, itulah sebab balok hitam
+    dulu tetap ada),
+  - pemeriksaan 24×24 piksel membuang tepi yang rata & sangat terang/gelap
+    (garis putih pinggir scan),
+  - potongan yang nyaris putih/hitam ditolak, jadi tidak ada kotak kosong;
+* **tanpa tautan** di caption: hanya "kiri (kamu)" / "kanan (pasangan)" dan
+  `📡 Sumber: nekos` (nama saja, bukan alamat).
+
+Percobaan yang **dibuang**: membelah satu karya jadi dua (hasilnya cuma langit
+atau latar), dan memasangkan dua karya wallhaven berbeda (pencariannya longgar,
+yang didapat bisa satu kolase + satu potret tunggal yang tak berhubungan).
+
+### 2. `.wallpaper` — dikurasi, bukan hasil acak pertama
+* Sumber tetap wallhaven (SFW), tapi sekarang **`sorting=toplist` setahun
+  terakhir** — karya yang sudah disukai banyak orang, bukan `sorting=random`.
+* Saringan: **≥2560×1440**, **lanskap** (rasio 1.5–2.7), lalu diberi
+  **skor** dari resolusi + jumlah dilihat + favorit; bot memilih acak dari
+  **8 teratas** supaya tidak monoton tapi tetap bagus.
+* Gambar diunduh & diperiksa dulu (bukan nyaris hitam/putih, tidak rusak).
+  Kalau lebih dari 2 MB dikecilkan ke lebar 2560 px (kualitas 3) — contoh:
+  5 MB → 793 KB, tetap tajam.
+* Caption **tanpa warna hex dan tanpa tautan**: judul tema, resolusi, jumlah
+  dilihat/favorit, `📡 Sumber: wallhaven`.
+* Kena `429 Too Many Attempts`? Hasil pencarian disimpan **5 menit** dan
+  permintaan diulang 3× dengan jeda — bot tidak langsung menyerah.
+
+Diuji: `/tmp/uji-ppcouple.js` (6/6) dan `/tmp/uji-wallpaper.js` (7/7),
+plus seluruh `audit-*.js` LULUS.
+
 ## 2026-12-10 — `.airich` dipensiunkan → `.menu`; wallpaper live sekarang VIDEO anime
 
 Dua permintaan owner: *"Airich hapus ganti dengan .menu"* dan *"kenapa GIF,
@@ -383,11 +426,11 @@ identitas. `lib/tools.fetchJSON` sekarang mengirim
 | `.waifu` (+`.neko`) | `nekos.best/api/v2/waifu` | cadangan `neko`, `kitsune` |
 | `.husbu` | `nekos.best/api/v2/husbando` | kirim nama artist |
 | `.anime` | `nekos.best/api/v2/kitsune` | cadangan waifu/neko |
-| `.ppcouple` | `nekos.best/api/v2/waifu` (2×) | dua gambar pasangan |
-| `.wallpaper` | `wallhaven.cc/api/v1/search` | endpoint `nekos.best/wallpaper` memang **404** (tidak ada), jadi wallhaven yang dipakai: SFW, ≥1920×1080, bisa pakai kata kunci |
+| `.ppcouple` | `nekos.best/api/v2/waifu` + `husbando` | dua potret dipilih yang warnanya paling dekat (lihat entri terbaru) |
+| `.wallpaper` | `wallhaven.cc/api/v1/search` | endpoint `nekos.best/wallpaper` memang **404** (tidak ada), jadi wallhaven yang dipakai: SFW, kini **toplist ≥2560×1440** dan tanpa tautan di caption |
 
-Wajah baru: `.wallpaper anime girl` (kata kunci bebas), caption memuat resolusi,
-palet warna, dan tautan sumber. `api.waifu.pics` tetap **tidak** dipakai karena
+Wajah baru: `.wallpaper anime girl` (kata kunci bebas). Caption sekarang memuat
+resolusi + jumlah dilihat/favorit + **nama** sumber (tanpa tautan, tanpa kode warna). `api.waifu.pics` tetap **tidak** dipakai karena
 domainnya benar-benar mati.
 
 ### 🧠 Bot sekarang SADAR menu fiturnya
