@@ -974,6 +974,22 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     return; // jangan lanjur ke jalur lain
   }
 
+  /* ==================================================================
+   * SADAR MENU — dijalankan PALING AWAL (sebelum auto-respon & AI agent).
+   *
+   * Permintaan pemilik bot: "bot masih belum ada kesadaran untuk tahu menu
+   * fiturnya". Dulu jalur ini (ada di lib/tag-balas.js) baru jalan SETELAH
+   * AI agent grup, jadi di grup ber-`.aiagent on` semua pertanyaan sudah
+   * dijawab AI lebih dulu — AI tidak tahu katalog, jawabannya mengarang.
+   * Sekarang pertanyaan soal bot dijawab dari data bot (lib/pengetahuan.js).
+   * ================================================================ */
+  try {
+    const sudahSadar = await require('./lib/sadar-chat').tangani({
+      sock, m, msg, registry: registry, cfg, settings, ownerMode
+    });
+    if (sudahSadar) return;
+  } catch (e) { console.error('[SADAR]', String((e && e.message) || e).slice(0, 110)); }
+
   /* ---- AUTO-RESPON KATA KUNCI (ref: zxcoderid "Auto-respon kata kunci + media") ---- */
   if (!m.fromMe) {
     try {
@@ -1018,8 +1034,12 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         const soal = String(m.text).trim();
         if (soal.length >= 2 && !/^[1-9](\s|$)/.test(soal)) {
           await sock.sendMessage(m.chat, { react: { text: '🤖', key: msg.key } }).catch(() => {});
+          /* Katalog fitur ikut ditempel ke system prompt: AI agent grup TIDAK
+             boleh mengarang fitur yang tidak ada di bot ini. */
+          let katalog = '';
+          try { katalog = require('./lib/pengetahuan').katalogRingkas(registry); } catch (_) {}
           const jawab = await aiLib.chatAI(soal, {
-            system: aiOwner.systemAgent(namaGrup, persona, cfg.botName),
+            system: aiOwner.systemAgent(namaGrup, persona, cfg.botName, katalog),
             maxTokens: 400,
             tanpaSimbol: ownerMode // khusus owner: tanpa titik/seru
           });

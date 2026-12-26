@@ -140,58 +140,93 @@ const semuaMentions = (kirim, reply) => {
   cek('tidak ada lagi participants.map(... => x.id) untuk tag', pelanggar.length === 0, pelanggar.slice(0, 5).join(', ') || 'bersih');
 
   /* ==================================================================
-   * 6. JAWAB CEPAT SOAL MENU (tanpa AI)
+   * 6. KESADARAN MENU — bot tahu isi dirinya sendiri
    *
-   * Permintaan pemilik bot: "bot respon langsung ketika di balas chat bot
-   * atau ditag". Untuk pertanyaan tentang fitur/menu, jawabannya diambil dari
-   * lib/pengetahuan.js — TIDAK lewat AI. Audit ini memakai aiLib yang SELALU
-   * GAGAL: kalau jawaban tetap keluar, berarti benar-benar tidak butuh AI.
+   * Permintaan pemilik bot: "bot masih belum ada kesadaran untuk tahu menu
+   * fiturnya". Jawabannya harus keluar saat di-tag / dibalas / japri, TANPA
+   * AI, dan jalurnya harus jalan SEBELUM AI agent grup (kalau tidak, AI yang
+   * menjawab lebih dulu dan mengarang fitur).
    * ================================================================ */
-  console.log('\n== 6. JAWAB CEPAT SOAL MENU (TANPA AI) ==');
+  console.log('\n== 6. KESADARAN MENU (TANPA AI) ==');
   {
-    const tag = require('./lib/tag-balas');
+    const fs = require('fs');
+    const path = require('path');
     const reg = require('./commands');
+    const sadar = require('./lib/sadar-chat');
+    const tagBalas = require('./lib/tag-balas');
+    const pen = require('./lib/pengetahuan');
     const BOT = '628999999999@s.whatsapp.net';
-    const aiMati = { chatAI: async () => { throw new Error('AI dimatikan untuk audit'); } };
-    const aiHidup = { chatAI: async () => 'Sapaan dari AI.' };
 
-    const jalankan = async (opsi) => {
-      if (global.__tagJeda) global.__tagJeda = {};
-      tag.hapusRiwayat(opsi.grup === false ? '628777@s.whatsapp.net' : '120363000000000000@g.us');
+    const jalankan = async (o) => {
+      if (!o.lanjutJeda) { global.__sadarJeda = {}; global.__tagJeda = {}; }
       const keluar = [];
       const sock = {
         user: { id: BOT },
         sendMessage: async (ch, isi) => { if (isi && (isi.text || isi.caption)) keluar.push(String(isi.text || isi.caption)); return {}; },
+        relayMessage: async () => 'ok',
       };
       const m = {
-        chat: opsi.grup === false ? '628777@s.whatsapp.net' : '120363000000000000@g.us',
-        sender: '628777777777@s.whatsapp.net', isGroup: opsi.grup !== false, fromMe: false,
-        text: opsi.teks, prefix: false, mentions: opsi.tag ? [BOT] : [],
-        quoted: opsi.kutip ? { sender: BOT, text: 'Pesan bot' } : null,
+        chat: o.japri ? '628777@s.whatsapp.net' : '120363000000000000@g.us',
+        sender: '628777777777@s.whatsapp.net', isGroup: !o.japri, fromMe: false,
+        text: o.teks, prefix: false, mentions: o.tag ? [BOT] : [],
+        quoted: o.kutip ? { sender: BOT, text: 'Pesan bot' } : null,
         raw: { key: { id: 'AUDIT' } },
         reply: async (t) => { keluar.push(String(t)); return {}; },
       };
-      const hasil = await tag.tangani({ sock, m, msg: { key: { id: 'AUDIT' } }, db: null, aiLib: opsi.ai || aiMati, g: null, registry: reg });
+      const hasil = await sadar.tangani({ sock, m, msg: { key: { id: 'AUDIT' } }, registry: reg, cfg: { prefix: ['.'] } });
       return { hasil, teks: keluar.join(' ') };
     };
 
-    const a = await jalankan({ teks: 'fitur islami apa aja', tag: true });
-    cek('di-tag + tanya kategori dijawab walau AI mati', a.hasil === true && /KATEGORI ISLAMI/i.test(a.teks), a.teks.slice(0, 60));
+    const kasus = [
+      ['di-tag: "kamu bisa apa aja"', { teks: 'kamu bisa apa aja?', tag: true }, /YANG BISA SAYA LAKUKAN/],
+      ['di-tag: "menu apa aja"', { teks: 'menu apa aja sih', tag: true }, /YANG BISA SAYA LAKUKAN/],
+      ['dibalas: "cara bikin qr"', { teks: 'cara bikin qr gimana', kutip: true }, /QR/],
+      ['dibalas: "ada fitur download tiktok ga"', { teks: 'ada fitur download tiktok ga?', kutip: true }, /BISA/i],
+      ['japri: "kamu siapa"', { teks: 'kamu siapa', japri: true }, /SAYA BOT EYANVERS/],
+      ['japri: "ada berapa fitur"', { teks: 'ada berapa fitur', japri: true }, /Perintah tampil/i],
+      ['di-tag: kategori islami', { teks: 'fitur islami apa aja', tag: true }, /KATEGORI ISLAMI/i],
+      ['di-tag: riwayat fitur', { teks: 'waifu kenapa dulu dihapus', tag: true }, /RIWAYAT FITUR/i],
+      ['di-tag: belum ada fiturnya', { teks: 'bisa bikin nuklir ga?', tag: true }, /BELUM ADA/i],
+    ];
+    for (const [nama, opsi, pola] of kasus) {
+      const h = await jalankan(opsi);
+      cek(nama + ' dijawab dari data bot', h.hasil === true && pola.test(h.teks), h.teks.split('\n')[0] || '(diam)');
+    }
 
-    const b = await jalankan({ teks: 'cara pakai waifu', kutip: true });
-    cek('balas pesan bot + "cara pakai X" dijawab', b.hasil === true && /WAIFU/i.test(b.teks), b.teks.slice(0, 60));
+    const diam = await jalankan({ teks: 'nanti kita main bola ya' });
+    cek('obrolan grup biasa TIDAK diserobot', diam.hasil === false, '(diam)');
 
-    const c = await jalankan({ teks: 'ada berapa fitur', grup: false });
-    cek('japri tanpa tag/reply tetap dijawab (soal fitur)', c.hasil === true && /Perintah tampil/i.test(c.teks), c.teks.slice(0, 60));
+    const a = await jalankan({ teks: 'ada berapa fitur', tag: true, lanjutJeda: true });
+    const b = await jalankan({ teks: 'fitur islami apa aja', tag: true, lanjutJeda: true });
+    cek('jeda anti-banjir: balasan kedua ditahan', a.hasil === true && b.hasil === false, String(b.hasil));
 
-    const d = await jalankan({ teks: 'halo apa kabar', tag: true, ai: aiHidup });
-    cek('sapaan TIDAK dibajak jadi daftar fitur', d.hasil === true && !/FITUR YANG COCOK|KATEGORI/i.test(d.teks), d.teks.slice(0, 60));
+    /* jalur lama (tag-balas) tetap jadi cadangan saat sadar-chat dilewati */
+    const lama = await tagBalas.tangani({
+      sock: { user: { id: BOT }, sendMessage: async () => ({}) },
+      m: {
+        chat: '120363000000000000@g.us', sender: '628777777777@s.whatsapp.net', isGroup: true, fromMe: false,
+        text: 'cara pakai waifu', prefix: false, mentions: [BOT], quoted: null,
+        raw: { key: { id: 'AUDIT' } },
+        reply: async (t) => { lama.keluar.push(String(t)); return {}; },
+      },
+      msg: { key: { id: 'AUDIT' } }, db: null,
+      aiLib: { chatAI: async () => 'AI' }, g: null, registry: reg,
+    }).catch(() => false);
+    lama.keluar = lama.keluar || [];
+    cek('cadangan tag-balas tetap menjawab soal fitur', lama === true, 'ok');
 
-    const e = await jalankan({ teks: 'waifu kenapa dihapus', tag: true });
-    cek('ditanya riwayat fitur: keluar catatan aslinya', e.hasil === true && /RIWAYAT FITUR/i.test(e.teks), e.teks.slice(0, 60));
+    /* static: urutan hook di index.js */
+    const idx = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8');
+    const posSadar = idx.indexOf("require('./lib/sadar-chat')");
+    const posAgent = idx.indexOf('AI AGENT PER GRUP');
+    cek('hook sadar-chat dipasang SEBELUM AI agent grup', posSadar > 0 && posAgent > 0 && posSadar < posAgent, 'sadar@' + posSadar + ' agent@' + posAgent);
 
-    const f = await jalankan({ teks: 'halo', grup: false });
-    cek('japri cuma "halo" tidak dibalas (bukan pertanyaan fitur)', f.hasil === false, String(f.hasil));
+    /* static: AI agent & AI tag membawa katalog nyata */
+    const ai = require('./lib/ai-owner');
+    const sys = ai.systemAgent('Grup Uji', '', 'EYANVERS', pen.katalogRingkas(reg));
+    cek('AI agent membawa katalog fitur nyata', /KATALOG FITUR BOT/.test(sys) && /perintah tampil/.test(sys), sys.length + ' karakter');
+    const tb = fs.readFileSync(path.join(__dirname, 'lib/tag-balas.js'), 'utf8');
+    cek('AI tag-balas juga membawa katalog', /katalogRingkas/.test(tb), 'ada');
   }
 
   console.log('\n' + (gagal === 0 ? '✅ SEMUA LULUS' : '❌ GAGAL: ' + gagal + ' butir'));

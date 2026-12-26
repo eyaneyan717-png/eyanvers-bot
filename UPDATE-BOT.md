@@ -4,6 +4,59 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 (lanjutan) — Kesadaran menu diperbaiki sampai ke akarnya
+
+Laporan pemilik bot: *"ini bot masih belum ada kesadaran untuk tau menu
+fiturnya"*. Setelah ditelusuri, ada **tiga sebab nyata** — bukan cuma soal
+kalimat yang dikenali:
+
+1. **Jalurnya kalah cepat.** Penjawab "di-tag/dibalas" (`lib/tag-balas.js`)
+   dipanggil **setelah** blok **AI agent grup** dan auto-respon. Di grup yang
+   menjalankan `.aiagent on`, semua pertanyaan sudah dijawab AI lebih dulu —
+   AI tidak membawa katalog bot, jadi jawabannya mengarang. Itulah yang terasa
+   seperti "bot tidak tahu menunya".
+2. **Pengenalan kalimat terlalu sempit.** Hanya pola statistik/riwayat/kategori/
+   cara-pakai. "kamu bisa apa aja?", "menu apa aja", "ada fitur qr ga?",
+   "bisa bikin stiker?", "kamu siapa" tidak dikenali → jatuh ke AI.
+3. **AI tidak pernah diberi daftar fitur.** Jadi walau ditanya soal menu, AI
+   menjawab dari imajinasi.
+
+### Yang dipasang sekarang
+
+* **`lib/sadar-chat.js`** (baru) — penjawab kesadaran menu yang dipanggil
+  **paling awal** di `index.js`, sebelum auto-respon dan AI agent. Sumber
+  jawabannya `lib/pengetahuan.js`, jadi instan (reaksi ⚡) dan tetap jalan
+  walau AI mati. Pemicu: **di-tag**, **membalas pesan bot**, **japri**, atau
+  kalimat yang menyebut bot/menu/fitur/perintah. Obrolan grup biasa tidak
+  diserobot, dan **mode `.selfmode` tetap dihormati** (non-owner tidak dilayani).
+* **`lib/pengetahuan.js` versi 2** — jenis pertanyaan yang dikenali sekarang:
+  * `identitas` — "kamu siapa", "ini bot apa"
+  * `kemampuan` — "kamu bisa apa aja", "menu apa aja", "semua fitur"
+  * `statistik` — "ada berapa fitur", "jumlah kategori"
+  * `kategori` — "fitur islami apa aja", "menu downloader", bahkan satu kata "islami"
+  * `pakai` — "cara pakai waifu", "cara bikin qr", "gimana cara bikin qr", "apa itu brat", "perintah untuk pdf"
+  * `bisa` — "bisa bikin stiker?", "ada fitur qr ga?", "punya fitur ai ga?" → kalau tidak ada: "BELUM ADA" yang jujur
+  * `riwayat` — "waifu kenapa dulu dihapus"
+  * `butuhkey` — "fitur apa yang butuh API key"
+  * `cari` — pencarian bebas dengan **ambang keyakinan** (skor ≥250) supaya
+    obrolan biasa tidak dipaksa jadi daftar fitur
+  * Penjagaan sapaan: "halo apa kabar" tidak dibalas daftar fitur.
+* **`katalogRingkas()`** — ringkasan katalog nyata (jumlah perintah + kategori +
+  contoh) yang sekarang **ditempel ke system prompt**:
+  * AI agent grup (`lib/ai-owner.systemAgent(namaGrup, persona, bot, katalog)`)
+  * AI saat membalas chat (`lib/tag-balas.js`)
+  Aturannya ditulis eksplisit: jawab fitur HANYA dari katalog, kalau tidak ada
+  bilang belum ada, jangan mengarang.
+
+### Bukti uji (audit-tag-lid bagian 6 — 15 butir, semua LULUS)
+
+"kamu bisa apa aja" (tag) · "menu apa aja" (tag) · "cara bikin qr" (balas bot) ·
+"ada fitur download tiktok ga" (balas bot) · "kamu siapa" (japri) ·
+"ada berapa fitur" (japri) · "fitur islami apa aja" · "waifu kenapa dihapus" ·
+"bisa bikin nuklir ga?" → "BELUM ADA" · obrolan grup biasa tidak diserobot ·
+jeda anti-banjir · cadangan tag-balas tetap jalan · **hook dipasang sebelum AI
+agent** · AI agent membawa katalog · AI tag-balas membawa katalog.
+
 ## 2026-12-10 — Bot menjawab sendiri saat di-tag / dibalas (tanpa nunggu perintah)
 
 Pemilik bot: *"tanya menu itu gak berguna — bot respon langsung ketika dibalas
