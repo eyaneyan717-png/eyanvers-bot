@@ -44,6 +44,38 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 16) — PP Pinterest + PP waifu & PP husbu
+
+Owner: *"pp couple kok aneh … tambahkan aja Pinterest di ppcouple. Ama waifu
+dan husbu"*.
+
+**Baru: `lib/pp-pinterest.js`** — Pinterest dibaca lewat jalur resmi halamannya:
+`GET pinterest.com` (ambil cookie + `csrftoken`) lalu
+`POST /resource/BaseSearchResource/get/` dengan `x-csrftoken`. Endpoint GET
+dibalas 403, POST berhasil (200, ±40 pin/kueri).
+
+Yang dipakai untuk PP couple: pin **kolase dua panel** (rasio ≥ 1,7 mendatar
+atau ≤ 0,62 tegak) dipotong **tepat di tengah** → dua potret 640×640 yang gaya,
+latar, dan warnanya sama karena satu pin. Pinggir luar dipotong 2 % supaya
+bingkai/teks tipis pin tidak ikut.
+
+Gerbang mutu (biang "aneh" sudah ditutup satu-satu):
+- foto manusia asli → tekstur > 380 & kulit > 7 % & saturasi > 0,05 = tolak;
+- siluet / gambar gelap (terang < 62) → tolak, wajahnya tak kelihatan;
+- panel kembar (beda < 11/255) → tolak, itu bukan sepasang;
+- komposisi tidak sejajar (Δ titik berat > 0,30) atau beda terang > 82 → tolak;
+- wajah dicek `potretValid` (bonus skor) + judul memuat "anime/matching".
+
+**Perintah baru:**
+- `.ppwaifu` (alias `ppcewek`, `ppgirl`, `ppwanita`) — 1 potret cewek
+- `.pphusbu` (alias `ppcowo`, `ppboy`, `pppria`, `pphusbando`) — 1 potret cowok
+- `.waifu` & `.husbu` sekarang **Pinterest dulu**, nekos.best jadi cadangan.
+- `.ppcouple` sekarang **Pinterest dulu**, safebooru/nekos jadi cadangan.
+
+Kumpulan hasil disimpan 10 menit (biar panggilan berikutnya cepat & tidak
+mengulang gambar yang sama terus). Uji: `node uji-pp-pinterest.js` → 3 perintah
+LULUS (ppcouple 2 gambar, ppwaifu 1, pphusbu 1).
+
 ## 2026-12-10 (lanjutan 15) — semua klip diukur geraknya, yang "slide" dibuang
 
 Owner: *"banyak yg bagus kenapa yg pilih slide doang"* — benar. Klip hujan meteor

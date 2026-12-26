@@ -30,6 +30,22 @@ const GARIS = '────────────────────';
 
 const NEKOS = 'https://nekos.best/api/v2/';
 
+/** Ambil satu potret PP dari Pinterest; null kalau lib/gagal (bot lanjut). */
+async function potretPinterest(jenis) {
+  try {
+    const r = await require('../lib/pp-pinterest').potretSolo(jenis);
+    return r && r.gambar ? r.gambar : null;
+  } catch (_) { return null; }
+}
+
+/** Sepasang potret PP couple dari Pinterest; null kalau gagal. */
+async function pasanganPinterest() {
+  try {
+    const r = await require('../lib/pp-pinterest').pasanganCouple();
+    return r && r.gambar && r.gambar.length === 2 ? r : null;
+  } catch (_) { return null; }
+}
+
 /* Ambil satu gambar dari nekos.best. Hasil: {url, artist, source} atau null. */
 async function nekos(jenis) {
   try {
@@ -60,10 +76,17 @@ const kirim = (sock, m, url, caption) =>
 /* ============================== 1. WAIFU ================================= */
 commands.waifu = {
   name: 'waifu', category: 'anime',
-  desc: '💗 Gambar waifu acak (nekos.best, ada nama artist)',
+  desc: '💗 Gambar waifu acak (Pinterest · cadangan nekos.best)',
   usage: `${P()}waifu`, alias: ['neko', 'waifurandom', 'nekogambar'],
   async run({ sock, m }) {
     await m.react('💗');
+    /* Pinterest dulu: potretnya memang dibuat untuk foto profil */
+    const pin = await potretPinterest('waifu');
+    if (pin) {
+      return sock.sendMessage(m.chat,
+        { image: pin, caption: `💗 *WAIFU*\n${GARIS}\n📡 pinterest`, mimetype: 'image/jpeg' },
+        { quoted: m.raw });
+    }
     const g = await cobaSumber(['waifu', 'neko', 'kitsune']);
     if (!g) return gagalPesan(m, 'waifu');
     return kirim(sock, m, g.url,
@@ -80,6 +103,12 @@ commands.husbu = {
   usage: `${P()}husbu`, alias: ['husbando', 'husburandom'],
   async run({ sock, m }) {
     await m.react('💙');
+    const pin = await potretPinterest('husbu');
+    if (pin) {
+      return sock.sendMessage(m.chat,
+        { image: pin, caption: `💙 *HUSBU*\n${GARIS}\n📡 pinterest`, mimetype: 'image/jpeg' },
+        { quoted: m.raw });
+    }
     const g = await nekos('husbando');
     if (!g) return gagalPesan(m, 'husbu');
     return kirim(sock, m, g.url,
@@ -540,8 +569,12 @@ commands.ppcouple = {
   async run({ sock, m }) {
     await m.react('💑');
 
-    /* 1. jalur utama: dua karakter yang memang dipasangkan (safebooru) */
-    let hasil = await pasanganBooru();
+    /* 0. jalur utama: Pinterest — kolase dua panel dipotong tepat di tengah
+          (gaya, latar, dan warna dijamin sama karena satu pin yang sama) */
+    let hasil = await pasanganPinterest();
+
+    /* 1. cadangan: dua karakter yang memang dipasangkan (safebooru) */
+    if (!hasil) hasil = await pasanganBooru();
 
     /* 2. cadangan: potret gadis + pria dari nekos.best yang warnanya didekatkan */
     if (!hasil) {
@@ -577,6 +610,54 @@ commands.ppcouple = {
     }, { quoted: m.raw });
   }
 };
+
+/* ======================= 4b. PP WAIFU & PP HUSBU =========================
+ * Bedanya dengan `.ppcouple` (yang butuh sepasang): ini SATU potret siap pakai
+ * untuk foto profil sendiri — cewek (waifu) atau cowok (husbu). Sumbernya
+ * Pinterest, jadi bingkainya sudah gaya foto profil (kepala + bahu), bukan
+ * lukisan utuh yang dipotong asal.
+ * ======================================================================== */
+function perintahPotret({ nama, jenis, emoji, judul, desc, alias }) {
+  return {
+    name: nama, category: 'anime', desc, usage: `${P()}${nama}`, alias,
+    async run({ sock, m }) {
+      await m.react(emoji);
+      const pin = await potretPinterest(jenis);
+      if (pin) {
+        return sock.sendMessage(m.chat,
+          { image: pin, caption: `${emoji} *${judul}*\n${GARIS}\n📡 pinterest`, mimetype: 'image/jpeg' },
+          { quoted: m.raw });
+      }
+      /* cadangan: nekos.best, dipotong persegi supaya siap jadi foto profil */
+      const g = await cobaSumber(jenis === 'husbu' ? ['husbando'] : ['waifu', 'neko']);
+      if (!g) return gagalPesan(m, judul.toLowerCase());
+      try {
+        const buf = await unduh(g.url);
+        if (buf) {
+          const persegi = await require('sharp')(buf)
+            .resize(640, 640, { fit: 'cover', position: 'north', kernel: 'lanczos3' })
+            .jpeg({ quality: 92 }).toBuffer();
+          return sock.sendMessage(m.chat,
+            { image: persegi, caption: `${emoji} *${judul}*\n${GARIS}\n📡 ${g.sumber}`, mimetype: 'image/jpeg' },
+            { quoted: m.raw });
+        }
+      } catch (_) { /* kirim apa adanya */ }
+      return kirim(sock, m, g.url, `${emoji} *${judul}*\n${GARIS}\n📡 ${g.sumber}`);
+    }
+  };
+}
+
+commands.ppwaifu = perintahPotret({
+  nama: 'ppwaifu', jenis: 'waifu', emoji: '💗', judul: 'PP WAIFU',
+  desc: '💗 Foto profil waifu (cewek anime) siap pakai',
+  alias: ['ppcewek', 'ppgirl', 'ppwanita'],
+});
+
+commands.pphusbu = perintahPotret({
+  nama: 'pphusbu', jenis: 'husbu', emoji: '💙', judul: 'PP HUSBU',
+  desc: '💙 Foto profil husbu (cowok anime) siap pakai',
+  alias: ['ppcowo', 'ppboy', 'pppria', 'pphusbando'],
+});
 
 /** Unduh gambar jadi Buffer (dipakai jalur cadangan ppcouple). */
 async function unduh(url) {
