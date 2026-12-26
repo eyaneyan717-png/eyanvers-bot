@@ -53,7 +53,9 @@ const muatUlang = (p = './commands/spotifylive') => { delete require.cache[requi
   let cmd = muatUlang();
 
   let teks = await jalankan(cmd, 'melukis senja');
-  cek('kartu daftar lagu', /Spotify/i.test(teks) && /Never Gonna Give You Up/.test(teks) && /Rick Astley/.test(teks), teks.split('\n')[0].slice(0, 60));
+  /* sekarang: kartu UI (gambar) + daftar ketuk berisi judul & artis */
+  cek('kartu daftar lagu', /Spotify/i.test(teks) && /Never Gonna Give You Up/.test(teks) && /Rick Astley/.test(teks),
+    (teks.match(/Never Gonna[^\n]*/) || teks.split('\n')[0] || '-').slice(0, 60));
 
   teks = await jalankan(cmd, '1');
   const audio = kirim.map((k) => (k.song ? { audio: k.song.audio, jpegThumbnail: k.song.artwork } : k.audio ? { audio: k.audio, jpegThumbnail: k.jpegThumbnail } : null)).find(Boolean);
@@ -65,7 +67,7 @@ const muatUlang = (p = './commands/spotifylive') => { delete require.cache[requi
   stub.pasang({ tier: 'personal', tanpaPreview: true, paksa: true });
   cmd = muatUlang();
   teks = await jalankan(cmd, 'never gonna');
-  cek('tier personal: daftar tetap tampil', /Never Gonna Give You Up/.test(teks) && /Melukis Senja|Rick Astley/.test(teks));
+  cek('tier personal: daftar tetap tampil', /Never Gonna Give You Up/.test(teks) && /Melukis Senja|Rick Astley/.test(teks), (teks.match(/Never Gonna[^\n]*/) || '-').slice(0, 50));
   teks = await jalankan(cmd, '1');
   const audioPersonal = kirim.map((k) => (k.song ? { audio: k.song.audio } : k.audio ? { audio: k.audio } : null)).find(Boolean);
   /* keputusan pemilik: audio 30 detik tetap dikirim walau Spotify tidak punya

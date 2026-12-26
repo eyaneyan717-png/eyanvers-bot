@@ -64,9 +64,12 @@ const cari = (bentuk, jenis) => bentuk.filter((b) => b.jenis === jenis);
   {
     const r = await jalankan('spotifylive', 'melukis senja');
     const b = await semuaBentuk(r.sock);
-    const kar = cari(b, 'korsel')[0];
-    cek('spotifylive memakai korsel kartu lagu', !r.galat && !!kar && kar.jumlah >= 2, kar ? `${kar.jumlah} kartu` : [...new Set(b.map((x) => x.jenis))].join(','));
-    cek('kartu lagu bertombol Putar', !!kar && kar.tombol.every((t) => t.length >= 1), kar ? 'ya' : '-');
+    const jenis = [...new Set(b.map((x) => x.jenis))];
+    const kartu = cari(b, 'gambar')[0];
+    const daf = [...cari(b, 'daftar'), ...cari(b, 'daftar-flow')][0];
+    const baris = daf ? (daf.rows ? daf.rows.length : daf.tombol?.[0]?.sections?.flatMap((x) => x.rows).length) : 0;
+    cek('spotifylive mengirim kartu UI Spotify (gambar)', !r.galat && !!kartu, jenis.join(',') || '-');
+    cek('spotifylive mengirim daftar lagu yang bisa diketuk', baris > 0, `${baris} baris`);
   }
 
   /* ---------------- play lagu (song) ---------------- */

@@ -1901,3 +1901,24 @@ kartu kaya (AIRich) + audio + lirik + tombol kendali.
    hasil library, bukan sekadar "tidak error". Uji lama disesuaikan ke bentuk baru.
 8. Soal centang biru: read receipt bisa (`.ceklisbiru`), badge verifikasi profil mustahil
    dipasang library — dijelaskan di `PESAN-INTERAKTIF.md`.
+
+---
+
+## Lanjutan 31 — kartu UI Spotify sesuai video referensi (@rixxcode)
+
+Sumber acuan: TikTok "UI baru 😋 #botwagame #spotify" (`@rixxcode`). Frame diambil
+lewat /tikwm, lalu ditiru: kartu gelap bergaya mini app Spotify.
+
+1. `lib/spotify-ui.js` (baru) — tiga layar digambar SVG→JPEG (sharp):
+   `layarCari`, `layarPutar` (sampul besar + progres + kontrol + mini player),
+   `layarLirik` (baris aktif disorot + chip waktu). Ikon vektor, latar blur sampul.
+2. `.spotifylive` sekarang:
+   - tanpa argumen → layar Cari
+   - `<judul>` → layar Putar lagu teratas + daftar ketuk
+   - `<nomor>` → layar Putar + audio (pesan `song`)
+   - `lirik` → layar Lirik (baris aktif dari lirik sinkron LRCLIB)
+   - `hasil` → daftar ketuk semua hasil
+3. `lib/lirik.js`: parser lirik sinkron sekarang mengurai teks + waktu SEJAJAR
+   (`uraiSinkron`), jadi sorotan baris tidak bergeser.
+4. Uji baru `tools/uji-spotify-ui.js` (8/8) — memeriksa JPEG sah, bukan kanvas kosong,
+   dan menulis contoh ke `contoh-ui/`.
