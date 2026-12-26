@@ -44,6 +44,52 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 2) — Wallpaper LIVE untuk kartu menu · game biliar & monopoli
+
+Dua permintaan owner: *"kenapa pake svg kan saya bilang pake wallpaper live/video
+singkat"* dan *"Tambahkan game biliard dan monopoli"*.
+
+### 1. Wallpaper kartu: benar-benar bergerak (bukan SVG diam)
+SVG tetap ada, tapi sekarang hanya **jaring pengaman terakhir**. Urutan media:
+
+| # | Sumber | Hasil |
+|---|---|---|
+| 1 | `AIRICH_WALLPAPER_URL` | video/gif pilihan owner (kartu ±13 KB) |
+| 2 | URL mp4 publik dari sumber (Pexels/Pixabay) | `<video autoplay loop muted>` |
+| 3 | bot punya `PUBLIC_URL` | video ditayangkan sendiri: `tmp/media/wallpaper.mp4` → `/media/wallpaper.mp4` (rute baru di `web/server.js`, mendukung Range) |
+| 4 | **WebP beranimasi yang ditanam** | video singkat diputar berulang sebagai `<img>` — ±44–70 KB, tidak kena masalah autoplay |
+| 5 | `AIRICH_WALLPAPER_EMBED=on` | MP4 ditanam (dipaksa) |
+| 6 | gambar aset | JPEG kecil |
+| 7 | SVG | hanya kalau semua di atas tidak ada |
+
+Jadi bawaannya: **Wallpaper 3,5 detik berputar** (WebP animasi) — dan kalau
+`PUBLIC_URL`/`AIRICH_WALLPAPER_URL` diisi, jadi video asli. Kartu tetap 13–96 KB.
+
+### 2. `.biliar` — meja biliar sungguhan
+Versi lama hanya menebak "sudut 1-5 & tenaga 1-5" (bot mengundi). Sekarang:
+meja 320×180 dengan 6 lubang, bola putih + 2 bola padat (kamu) + 2 strip (bot)
++ bola 8, fisika **gesekan, pantulan bantalan, tumbukan elastis**, bidik dengan
+mengetuk meja, kekuatan lewat penggeser, bot membidik lubang terdekat dengan
+sedikit meleset. Bola 8 harus masuk terakhir; bola putih masuk = foul.
+
+### 3. `.monopoli` — papan 20 kotak
+12 jalan + 2 stasiun + START/PENJARA/PARKIR/PAJAK/2 KESEMPATAN. Uang awal
+1.200; lewat START +150; sewa **30% harga** (×3 kalau satu pemilik punya ≥2
+kotak segrup); PENJARA = 1 giliran; PAJAK −75; uang minus = bangkrut;
+**batas 80 giliran** dengan pemenang = uang terbanyak.
+Angka ini dipilih dari simulasi: dengan sewa 10% (versi pertama saya) **0 dari
+300** pertandingan pernah selesai — tidak ada yang bangkrut. Setelah dinaikkan
+ke 30% + batas giliran, **300/300 selesai**.
+
+Nama lama yang bentrok dilepas: `biliar` tebak-sudut → `biliarlama` (pensiun).
+Game Center sekarang **8 game baru**: uno, catur, ular, ludo, tetris, dino,
+biliar, monopoli.
+
+**Uji:** `uji-arcade.js` 34/34 (termasuk 900 langkah fisika biliar tanpa bola
+keluar meja, dan 300 simulasi monopoli) · `uji-dom-arcade.js` 25/25 (DOM tiruan:
+bidik+tembak biliar, 60 giliran monopoli, bot membeli properti) ·
+`uji-wallpaper-airich.js` 25/25 · semua `audit-*.js` LULUS.
+
 ### "Masih kosong" — ternyata SVG-nya RUSAK (bukan soal WhatsApp)
 Laporan lanjutan owner: *"masih kosong"*. Kali ini bukan dugaan — halamannya
 benar-benar divalidasi: SVG wallpaper diambil dari HTML lalu **dirasterisasi**

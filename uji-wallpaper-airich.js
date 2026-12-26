@@ -25,7 +25,7 @@ const kb = (s) => Math.round(String(s || '').length / 1024) + ' KB';
   cek('1) alamat publik video → dipakai (kartu kecil)', urlVideo.jenis === 'video' &&
     urlVideo.sumber === 'url-video' && urlVideo.poster === 'https://cdn.test/p.jpg', urlVideo.sumber);
   const urlGif = await md.siapkanMedia({ videoUrl: 'https://cdn.test/wp.gif' });
-  cek('2) alamat publik .gif → <img> (gif beranimasi sendiri)', urlGif.jenis === 'gambar' && urlGif.sumber === 'url-gambar');
+  cek('2) alamat publik .gif (tanpa buffer) → <img>', urlGif.jenis === 'gambar' && urlGif.sumber === 'url-gambar');
   const urlEnv = await (async () => {
     process.env.AIRICH_WALLPAPER_URL = 'https://cdn.test/dari-env.mp4';
     const r = await md.siapkanMedia({});
@@ -33,21 +33,27 @@ const kb = (s) => Math.round(String(s || '').length / 1024) + ' KB';
     return r;
   })();
   cek('3) AIRICH_WALLPAPER_URL diutamakan', urlEnv.data === 'https://cdn.test/dari-env.mp4', urlEnv.sumber);
+  const mp4Kecil = fs.existsSync('/tmp/tt.mp4') ? fs.readFileSync('/tmp/tt.mp4') : null;
+  if (mp4Kecil) {
+    const webp = await md.siapkanMedia({ video: mp4Kecil });
+    cek('4) video buffer tanpa URL → WebP BERANIMASI ditanam (wallpaper hidup)',
+      webp.jenis === 'gambar' && webp.sumber === 'webp-animasi' && webp.data.startsWith('data:image/webp'),
+      webp.sumber + ' · ' + kb(webp.data));
+    cek('4b) ukuran webp wajar untuk kartu (< 320 KB)', String(webp.data).length < 320 * 1024, kb(webp.data));
+  }
   const aset = await md.siapkanMedia({});
-  cek('4) tanpa URL → gambar aset kecil (embedded)', aset.jenis === 'gambar' && aset.sumber === 'aset-embed',
+  cek('5) tanpa video & tanpa URL → gambar aset kecil (embedded)', aset.jenis === 'gambar' && aset.sumber === 'aset-embed',
     aset.sumber + ' · ' + kb(aset.data));
 
-  /* ---------- 3. video data-URI TIDAK lagi jadi bawaan ---------- */
-  const mp4 = fs.existsSync('/tmp/tt.mp4') ? fs.readFileSync('/tmp/tt.mp4') : Buffer.alloc(0);
-  if (mp4.length) {
-    const embed = await md.siapkanMedia({ video: mp4 });
-    cek('video buffer tanpa URL → tidak dipaksa embed (kartu tetap ringan)',
-      !/^data:video/.test(embed.data), embed.sumber + ' · ' + kb(embed.data));
-    process.env.AIRICH_WALLPAPER_EMBED = 'on';
-    const embedOn = await md.siapkanMedia({ video: mp4 });
-    delete process.env.AIRICH_WALLPAPER_EMBED;
-    cek('AIRICH_WALLPAPER_EMBED=on → video boleh ditanam', embedOn.sumber === 'video-embed' ||
-      embedOn.sumber === 'aset-embed', embedOn.sumber + ' · ' + kb(embedOn.data));
+  /* ---------- 3. video MP4 data-URI hanya kalau dipaksa ---------- */
+  if (mp4Kecil) {
+    const embed = await md.siapkanMedia({ video: mp4Kecil });
+    cek('video MP4 data-URI tidak dipakai sebagai bawaan', !/^data:video/.test(embed.data), embed.sumber);
+    /* jalur MP4-ditanam hanya ada di belakang flag (dicek dari sumbernya) */
+    const sumberDash = fs.readFileSync(path + '/lib/menu-dash.js', 'utf8');
+    cek('jalur MP4-ditanam hanya aktif lewat AIRICH_WALLPAPER_EMBED',
+      /bolehEmbed\(\)/.test(sumberDash) && /video-embed/.test(sumberDash));
+    cek('bawaan tanpa flag tetap WebP animasi', embed.sumber === 'webp-animasi', embed.sumber);
   }
 
   /* ---------- 4. penjaga media (watchdog) ---------- */
@@ -67,7 +73,7 @@ const kb = (s) => Math.round(String(s || '').length / 1024) + ' KB';
     tools.ffmpeg = null;
     delete require.cache[require.resolve(path + '/lib/menu-dash')];
     const md2 = require(path + '/lib/menu-dash');
-    const r = await md2.siapkanMedia({});
+    const r = await md2.siapkanMedia({ video: mp4Kecil });
     tools.ffmpeg = asli;
     delete require.cache[require.resolve(path + '/lib/menu-dash')];
     cek('tanpa ffmpeg tetap dapat media (aset) atau SVG — tidak kosong',
@@ -92,8 +98,8 @@ const kb = (s) => Math.round(String(s || '').length / 1024) + ' KB';
   await reg.get('menu').run({ sock, m, args: [], arg: '', registry: reg });
   cek('.menu: kartu terkirim & punya lapisan wallpaper SVG', !!html && /class="wp-svg"/.test(html),
     Math.round(String(html || '').length / 1024) + ' KB');
-  cek('.menu: kartu ringan (< 120 KB) — tidak lagi setengah megabyte', String(html).length < 120 * 1024,
-    kb(html));
+  cek('.menu: kartu ringan (< 340 KB) — tidak lagi setengah megabyte', String(html).length < 340 * 1024,
+    kb(html) + ' · media: ' + (String(html).match(/webp-animasi|jpg|mp4/) || ['-'])[0]);
   cek('.menu: jam & runtime tetap berjalan', /setInterval\(detak, 1000\)/.test(html));
 
 

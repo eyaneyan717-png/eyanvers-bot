@@ -8,6 +8,22 @@
  * ========================================================================== */
 module.exports = [
   {
+    perintah: 'biliar',
+    nama: ['biliar', 'billiard', 'bilyar', 'billiardmini'],
+    status: 'dipulihkan',
+    tanggal: '2026-12-10',
+    alasan: 'Versi lama (commands/niche6.js) bukan biliar sama sekali: pemain hanya menebak "sudut 1-5 & tenaga 1-5" lalu bot mengundi masuk/tidak — tidak ada meja, bola, atau fisika. Owner meminta game biliar, jadi ditulis baru: meja berisi 6 lubang, bola putih + 2 bola kamu + 2 bola bot + bola 8, fisika gesekan/pantulan/tumbukan, bidik dengan mengetuk meja lalu atur kekuatan. Versi tebak lama tetap ada sebagai `biliarlama` (pensiun).',
+    pengganti: '.biliar (meja mini, lawan bot)',
+  },
+  {
+    perintah: 'monopoli',
+    nama: ['monopoli', 'monopoly', 'monopolimini'],
+    status: 'baru',
+    tanggal: '2026-12-10',
+    alasan: 'Diminta owner. Monopoli penuh 40 kotak terlalu panjang untuk satu bubble, jadi dibuat versi ringkas yang aturannya jujur: papan 20 kotak (12 jalan + 2 stasiun + START/PENJARA/PARKIR/PAJAK/2 KESEMPATAN), uang awal 1.200, lewat START +150, beli jalan kosong, sewa 30% harga (x3 bila satu pemilik punya 2 kotak segrup), batas 80 giliran dengan pemenang = uang terbanyak. Tanpa batas itu permainan tidak pernah selesai — sudah diuji lewat 300 simulasi.',
+    pengganti: '.monopoli (papan mini, lawan bot)',
+  },
+  {
     perintah: 'ular',
     nama: ['ular', 'ulartangga', 'tangga', 'snakes'],
     status: 'dipulihkan',

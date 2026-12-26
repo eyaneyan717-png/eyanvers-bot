@@ -18,6 +18,8 @@ const { halamanUlar, tujuan, papanTeks } = require('../lib/game-ular');
 const { halamanLudo } = require('../lib/game-ludo');
 const { halamanTetris } = require('../lib/game-tetris');
 const { halamanDino } = require('../lib/game-dino');
+const { halamanBiliar } = require('../lib/game-biliar');
+const { halamanMonopoli } = require('../lib/game-monopoli');
 
 const stateUlar = new Map();   // chat -> { p1, p2, giliran, selesai }
 
@@ -209,6 +211,65 @@ module.exports = {
           caption: '🦖 Dino run. Buka di browser kalau kartu tidak tampil.',
           judul: '🦖 *DINO RUN*',
           cara: 'Ketuk *LOMPAT* saat kaktus mendekat. Makin lama makin cepat.',
+        });
+      }
+    },
+
+    /* -------------------------------- BILIAR -------------------------------- */
+    biliar: {
+      name: 'biliar',
+      category: 'game',
+      desc: '🎱 Biliar 8-ball HTML mini — bidik, atur kekuatan, lawan bot',
+      usage: '.biliar | .biliar bantuan',
+      alias: ['billiard', 'bilyar', 'billiardmini'],
+      async run({ sock, m, args }) {
+        const sub = String(args[0] || '').toLowerCase();
+        if (sub === 'bantuan' || sub === 'help' || sub === 'aturan') {
+          return m.reply(
+            `🎱 *BILIAR MINI* — cara main\n` +
+            `• *.biliar* — meja biliar di dalam chat\n\n` +
+            `*Aturan:* ketuk meja untuk membidik · atur kekuatan · *TEMBAK*. ` +
+            `Kamu bola padat (1–2), bot bola strip (9–10). Bola 8 hitam harus dimasukkan TERAKHIR. ` +
+            `Masuk bola sendiri = lanjut; tidak masuk = giliran bot; bola putih masuk = foul (dikembalikan).`
+          );
+        }
+        await m.react('🎱');
+        return kirimMini(sock, m, halamanBiliar({ nama: namaPanggil(m) }), {
+          title: '🎱 *BILIAR* — meja mini',
+          namaFile: 'Eyanvers-Biliar.html',
+          caption: '🎱 Meja biliar. Buka di browser kalau kartu tidak tampil.',
+          judul: '🎱 *BILIAR*',
+          cara: 'Ketuk meja untuk bidik, atur kekuatan, lalu *TEMBAK*. Bola 8 terakhir.',
+        });
+      }
+    },
+
+    /* ------------------------------- MONOPOLI ------------------------------- */
+    monopoli: {
+      name: 'monopoli',
+      category: 'game',
+      desc: '🏠 Monopoli mini HTML mini — 20 kotak, beli jalan, lawan bot',
+      usage: '.monopoli | .monopoli bantuan',
+      alias: ['monopoly', 'monopolimini'],
+      async run({ sock, m, args }) {
+        const sub = String(args[0] || '').toLowerCase();
+        if (sub === 'bantuan' || sub === 'help' || sub === 'aturan') {
+          return m.reply(
+            `🏠 *MONOPOLI MINI* — cara main\n` +
+            `• *.monopoli* — papan 20 kotak di dalam chat\n\n` +
+            `*Aturan:* uang awal 1.500 · lempar 2 dadu · lewat START +200 · ` +
+            `kotak kosong boleh dibeli · mendarat di milik lawan bayar sewa (10% harga, 2× kalau satu ` +
+            `pemilik punya ≥2 jalan segrup) · PENJARA = 1 giliran terlewat · PAJAK −75 · ` +
+            `KESEMPATAN acak · uang minus = bangkrut = kalah.`
+          );
+        }
+        await m.react('🏠');
+        return kirimMini(sock, m, halamanMonopoli({ nama: namaPanggil(m) }), {
+          title: '🏠 *MONOPOLI MINI* — papan 20 kotak',
+          namaFile: 'Eyanvers-Monopoli.html',
+          caption: '🏠 Papan monopoli mini. Buka di browser kalau kartu tidak tampil.',
+          judul: '🏠 *MONOPOLI MINI*',
+          cara: 'Ketuk *Lempar dadu*, beli jalan yang kosong, bayar sewa kalau mendarat di milik bot.',
         });
       }
     },

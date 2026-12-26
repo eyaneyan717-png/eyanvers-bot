@@ -284,6 +284,39 @@ const server = http.createServer((req, res) => {
      Publik (tanpa Basic Auth) karena dibuka dari WhatsApp pengguna.
      Isinya dibuat bot sendiri dari data internal, token acak 16 hex,
      dan hanya hidup 2 jam — jadi tidak membuka data dashboard. */
+  /* /media/<file> — wallpaper live (mp4/webp/gif) untuk kartu menu.
+     Mendukung Range supaya video bisa di-loop tanpa unduh penuh. */
+  if ((req.method === 'GET' || req.method === 'HEAD') && u.pathname.startsWith('/media/')) {
+    const path = require('path'), fsmod = require('fs');
+    const nama = path.basename(decodeURIComponent(u.pathname.slice('/media/'.length)));
+    const berkas = path.join(__dirname, '..', 'tmp', 'media', nama);
+    if (!nama || !fsmod.existsSync(berkas)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Media tidak ditemukan.');
+    }
+    const jenis = { '.mp4': 'video/mp4', '.webm': 'video/webm', '.webp': 'image/webp',
+      '.gif': 'image/gif', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' }[path.extname(nama).toLowerCase()] || 'application/octet-stream';
+    const ukuran = fsmod.statSync(berkas).size;
+    const rentang = req.headers.range;
+    if (rentang) {
+      const m = /bytes=(\d*)-(\d*)/.exec(rentang) || [];
+      const mulai = Number(m[1] || 0);
+      const akhir = m[2] ? Number(m[2]) : ukuran - 1;
+      res.writeHead(206, {
+        'Content-Type': jenis, 'Accept-Ranges': 'bytes',
+        'Content-Range': `bytes ${mulai}-${akhir}/${ukuran}`,
+        'Content-Length': akhir - mulai + 1,
+        'Cache-Control': 'public, max-age=300',
+      });
+      return fsmod.createReadStream(berkas, { start: mulai, end: akhir }).pipe(res);
+    }
+    res.writeHead(200, {
+      'Content-Type': jenis, 'Content-Length': ukuran,
+      'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=300',
+    });
+    return req.method === 'HEAD' ? res.end() : fsmod.createReadStream(berkas).pipe(res);
+  }
+
   if ((req.method === 'GET' || req.method === 'HEAD') && u.pathname.startsWith('/mini/')) {
     const token = u.pathname.slice('/mini/'.length);
     let html = null;

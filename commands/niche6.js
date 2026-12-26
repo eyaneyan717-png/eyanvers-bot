@@ -257,7 +257,12 @@ module.exports = {
       }
     },
     {
-      name: 'biliar', desc: '🎱 Biliar 8-ball — atur sudut & tenaga, masukkan bolanya!', usage: 'biliar / biliar <sudut 1-5> <tenaga 1-5>',
+      /* Nama `biliar` DILEPAS (putaran 48): perintah biliar sekarang punya meja
+         HTML mini (commands/arcade.js + lib/game-biliar.js) yang benar-benar
+         punya fisika & lubang. Versi tebak "sudut 1-5 / tenaga 1-5" ini tetap
+         tersimpan di repo sebagai `biliarlama` (pensiun). */
+      name: 'biliarlama', alias: [],
+      desc: '🎱 Biliar tebak sudut (versi lama, dipensiunkan)', usage: 'biliarlama <sudut 1-5> <tenaga 1-5>',
       alias: ['billiard', 'pool8'], category: 'game',
       async run({ sock, m, args, db, cfg }) {
         const sub = (args[0] || '').toLowerCase();
