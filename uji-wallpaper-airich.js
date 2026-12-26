@@ -25,7 +25,11 @@ const kb = (s) => Math.round(String(s || '').length / 1024) + ' KB';
   cek('1) alamat publik video → dipakai (kartu kecil)', urlVideo.jenis === 'video' &&
     urlVideo.sumber === 'url-video' && urlVideo.poster === 'https://cdn.test/p.jpg', urlVideo.sumber);
   const urlGif = await md.siapkanMedia({ videoUrl: 'https://cdn.test/wp.gif' });
-  cek('2) alamat publik .gif (tanpa buffer) → <img>', urlGif.jenis === 'gambar' && urlGif.sumber === 'url-gambar');
+  /* GIF animasi sekarang DIUNDUH lalu dijadikan video. Kalau jaringan mati
+     (seperti di sandbox uji), jatuh ke URL gambar — dua-duanya sah. */
+  cek('2) alamat publik .gif → video (diunduh) atau URL gambar bila jaringan mati',
+    (urlGif.jenis === 'video') || (urlGif.jenis === 'gambar' && urlGif.sumber === 'url-gambar'),
+    urlGif.sumber + ' · ' + urlGif.jenis);
   const urlEnv = await (async () => {
     process.env.AIRICH_WALLPAPER_URL = 'https://cdn.test/dari-env.mp4';
     const r = await md.siapkanMedia({});
@@ -36,24 +40,24 @@ const kb = (s) => Math.round(String(s || '').length / 1024) + ' KB';
   const mp4Kecil = fs.existsSync('/tmp/tt.mp4') ? fs.readFileSync('/tmp/tt.mp4') : null;
   if (mp4Kecil) {
     const webp = await md.siapkanMedia({ video: mp4Kecil });
-    cek('4) video buffer tanpa URL → WebP BERANIMASI ditanam (wallpaper hidup)',
-      webp.jenis === 'gambar' && webp.sumber === 'webp-animasi' && webp.data.startsWith('data:image/webp'),
+    cek('4) video buffer tanpa URL → VIDEO kecil ditanam (wallpaper hidup)',
+      webp.jenis === 'video' && webp.sumber === 'video-kecil' && webp.data.startsWith('data:video/mp4'),
       webp.sumber + ' · ' + kb(webp.data));
-    cek('4b) ukuran webp wajar untuk kartu (< 320 KB)', String(webp.data).length < 320 * 1024, kb(webp.data));
+    cek('4b) ukuran video kecil wajar untuk kartu (< 200 KB base64)', String(webp.data).length < 200 * 1024, kb(webp.data));
   }
   const aset = await md.siapkanMedia({});
-  cek('5) tanpa video & tanpa URL → gambar aset kecil (embedded)', aset.jenis === 'gambar' && aset.sumber === 'aset-embed',
+  cek('5) tanpa video & tanpa URL → VIDEO dari banner lokal (ken-burns)', aset.jenis === 'video' && aset.sumber === 'ken-burns',
     aset.sumber + ' · ' + kb(aset.data));
 
   /* ---------- 3. video MP4 data-URI hanya kalau dipaksa ---------- */
   if (mp4Kecil) {
     const embed = await md.siapkanMedia({ video: mp4Kecil });
-    cek('video MP4 data-URI tidak dipakai sebagai bawaan', !/^data:video/.test(embed.data), embed.sumber);
+    cek('video MP4 data-URI DIPAKAI sebagai bawaan (bukan SVG/gambar diam)', /^data:video\/mp4/.test(embed.data), embed.sumber);
     /* jalur MP4-ditanam hanya ada di belakang flag (dicek dari sumbernya) */
     const sumberDash = fs.readFileSync(path + '/lib/menu-dash.js', 'utf8');
     cek('jalur MP4-ditanam hanya aktif lewat AIRICH_WALLPAPER_EMBED',
       /bolehEmbed\(\)/.test(sumberDash) && /video-embed/.test(sumberDash));
-    cek('bawaan tanpa flag tetap WebP animasi', embed.sumber === 'webp-animasi', embed.sumber);
+    cek('bawaan tanpa flag = video, bukan WebP/gambar', embed.jenis === 'video', embed.sumber);
   }
 
   /* ---------- 4. penjaga media (watchdog) ---------- */

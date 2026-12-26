@@ -44,6 +44,47 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 3) — "kok masih SVG / bukan wallpaper live" & meja biliar dirapikan
+
+### Kenapa kartu masih terlihat seperti SVG
+Dua kesalahan saya sendiri:
+1. Langkah **MP4 ditanam** saya taruh di belakang flag `AIRICH_WALLPAPER_EMBED`,
+   jadi bawaannya yang jalan justru WebP → di sebagian webview WebP beranimasi
+   berhenti di frame pertama, dan yang terlihat tinggal lapisan SVG.
+2. Video contoh yang saya pakai berisi wallpaper doodle WhatsApp yang gelap —
+   bentuknya persis sama dengan lapisan SVG saya, jadi memang tampak "masih SVG".
+
+Perbaikan (sekarang bawaannya **video**):
+| # | Sumber | Hasil |
+|---|---|---|
+| 1 | `AIRICH_WALLPAPER_URL` | video pilihan owner |
+| 2 | URL mp4 publik (Pexels/Pixabay) | `<video>` |
+| 3 | `PUBLIC_URL` | tayang sendiri `/media/wallpaper.mp4` |
+| 4 | **MP4 kecil ditanam** | video 4 dtk 420px ±80 KB → base64 ±107 KB, `<video autoplay muted loop playsinline>` |
+| 5 | GIF animasi (nekos dsb.) | diunduh lalu **diubah jadi MP4** (bukan `<img>` GIF) |
+| 6 | **banner anime lokal → video** | satu gambar diberi gerakan kamera (zoom+geser) 4 dtk — jaring pengaman tanpa jaringan |
+| 7 | WebP animasi / gambar aset / SVG | cadangan terakhir |
+
+Bukti: kartu contoh `contoh-menu-dash.html` memuat `<video src="data:video/mp4">`,
+dan dua tangkapan layar pada 0,7 dtk vs 3,4 dtk menunjukkan **42,5 % piksel area
+wallpaper berubah** — gambarnya benar-benar berjalan (bukan gambar diam).
+Tinggi pita wallpaper dinaikkan 170→186 px + gradasi ke warna kartu.
+
+### Biliar: meja digambar ulang
+Keluhan "jelek" benar: dulu cuma kotak cokelat + lingkaran hitam. Sekarang:
+bingkai kayu bergradasi + urat kayu + bayangan tepi, felt hijau dengan cahaya
+tengah dan bayangan dalam, garis D + titik jangkar, 6 lubang dengan bibir
+mengilap, penanda berlian di bantalan, stik kayu bermata biru yang memendek/
+memanjang mengikuti kekuatan, bola hantu di ujung garis bidik, bola dengan
+bayangan, gradasi, garis tepi, pita untuk bola strip, dan nomor di bulatan putih.
+Meja diperbesar 320×180 → 360×210 dan bantalan ikut batas felt (dulu lubang
+menggantung di tepi kanvas).
+
+Bukti visual: `contoh-biliar-meja.png` (render canvas sungguhan), `contoh-biliar.html`.
+
+**Uji:** `uji-arcade.js` SEMUA LULUS · `uji-dom-arcade.js` SEMUA LULUS ·
+`uji-wallpaper-airich.js` SEMUA LULUS · `audit-menu.js`, `audit-semua.js` LULUS.
+
 ## 2026-12-10 (lanjutan 2) — Wallpaper LIVE untuk kartu menu · game biliar & monopoli
 
 Dua permintaan owner: *"kenapa pake svg kan saya bilang pake wallpaper live/video

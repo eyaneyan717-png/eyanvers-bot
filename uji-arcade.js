@@ -58,9 +58,9 @@ async function kirim(nama) {
       B.tabrakanBola({ x: 0, y: 0, r: 7.2, vx: 1, vy: 0 }, { x: 40, y: 0, r: 7.2, vx: 0, vy: 0 }) === false);
     const bantul = { x: -2, y: 50, r: 7.2, vx: -4, vy: 0 };
     B.pantul(bantul, B.MEJA);
-    cek('biliar: pantulan bantalan membalik arah & masuk batas', bantul.vx > 0 && bantul.x >= 7.2 - 0.01,
+    cek('biliar: pantulan bantalan membalik arah & masuk batas', bantul.vx > 0 && bantul.x >= B.MEJA.x0 + 7.2 - 0.01,
       `x=${bantul.x.toFixed(1)} vx=${bantul.vx.toFixed(2)}`);
-    cek('biliar: bola di pusat lubang terdeteksi masuk', B.diLubang({ x: 2, y: 2 }, 10) === true &&
+    cek('biliar: bola di pusat lubang terdeteksi masuk', B.diLubang({ x: B.LUBANG[0].x, y: B.LUBANG[0].y }, 10) === true &&
       B.diLubang({ x: 160, y: 90 }, 10) === false);
     const putih = { x: 0, y: 0 }, sasaran = { x: 0, y: 10 };
     const ar = B.arahTembak(putih, sasaran);
