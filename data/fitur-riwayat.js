@@ -8,6 +8,38 @@
  * ========================================================================== */
 module.exports = [
   {
+    perintah: 'ular',
+    nama: ['ular', 'ulartangga', 'tangga', 'snakes'],
+    status: 'dipulihkan',
+    tanggal: '2026-12-10',
+    alasan: 'Versi lama (`ut`) tidak punya papan sama sekali: bot cuma membalas "P1: 34, P2: 12" dan dadunya dilempar bot, jadi tidak ada yang bisa dimainkan. Owner: "game lama kenapa dihapus, bukan disempurnakan dengan html mini". Sekarang papan 10x10 HTML mini di dalam chat (dadu diketuk pemain, bot jadi lawan, harus tepat di 100) + mode chat lewat `.ular dadu`. Perintah lama tetap pensiun dengan nama `utlama`.',
+    pengganti: '.ular (papan mini) · .ular dadu (lewat chat)',
+  },
+  {
+    perintah: 'ludo',
+    nama: ['ludo', 'ludomini', 'ludobubble'],
+    status: 'dipulihkan',
+    tanggal: '2026-12-10',
+    alasan: 'Versi lama (`ludo` + power-up) dipensiunkan karena hanya teks dan aturannya karangan (power-up bomb/shield bukan ludo). Sekarang papan 15x15 asli: 52 kotak lingkar + kolom rumah, 4 bidak, butuh 6 untuk keluar markas, makan bidak lawan, kotak aman, harus tepat untuk finish. Perintah lama tetap ada di repo sebagai `ludolama` (pensiun).',
+    pengganti: '.ludo (papan mini, lawan bot)',
+  },
+  {
+    perintah: 'tetris',
+    nama: ['tetris', 'blok', 'blokjatuh'],
+    status: 'dipulihkan',
+    tanggal: '2026-12-10',
+    alasan: 'Dulu tidak ada blok yang terlihat — cuma teks. Sekarang papan 10x20 di dalam chat dengan tombol ketuk (geser, putar, jatuhkan), 7 tetromino, skor resmi Tetris (1=100, 2=300, 3=500, 4=800 x level) dan kecepatan naik tiap 10 baris.',
+    pengganti: '.tetris',
+  },
+  {
+    perintah: 'dino',
+    nama: ['dino', 'dinorun', 'trex'],
+    status: 'dipulihkan',
+    tanggal: '2026-12-10',
+    alasan: 'Dulu hanya teks "kamu lompat, selamat". Sekarang benar-benar ada permainan: kanvas 320x160 di dalam chat, ketuk untuk lompat, kaktus makin cepat, skor & rekor tersimpan, kecepatan naik tiap 100 poin.',
+    pengganti: '.dino',
+  },
+  {
     perintah: 'catur',
     nama: ['catur', 'caturmini', 'chessmini', 'maincatur'],
     status: 'dipulihkan',

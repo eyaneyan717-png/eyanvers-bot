@@ -4,6 +4,52 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-10 (lanjutan) — Menu dibuat MIRIP video TikTok · ular tangga, ludo, tetris, dino dihidupkan
+
+Owner mengirim video menu bot lain (`vt.tiktok.com/ZStdg9fbc`) lalu bilang
+*"kok masih belum mirip"*, dan menambahkan *"game center seperti Ludo dan ular
+tangga dll"* — maksudnya: game yang dipensiunkan itu **disempurnakan seperti
+catur**, bukan dibiarkan mati.
+
+### Videonya dibongkar dulu, bukan ditebak
+Video itu diunduh lalu diambil 8 bingkai (ffmpeg) supaya kelihatan isi
+kartunya. Ternyata bot di video TIDAK mengirim gambar: kartunya **HTML di dalam
+bubble** yang berisi wallpaper anime di badan kartu, grid STATUS / MODE / TOTAL
+FITUR / RUNTIME, baris cuaca, jam `21:56:03` yang **berdetak sendiri**
+(`:06`, `:09`) dan runtime yang ikut bertambah (`3m 54d` → `4m 0d`). Gambar PNG
+tidak mungkin begitu — jam dan angkanya berubah tanpa pesan baru.
+
+### `.menu` sekarang kartu dashboard HTML (`lib/menu-dash.js`)
+* wallpaper (video Pexels/Pixabay) diambil dulu → satu bingkainya ditanam
+  sebagai data-URI, diberi animasi ken-burns + kilau + partikel → terlihat
+  **hidup**; kalau videonya kecil (< 1,2 MB base64) videonya sendiri ditanam
+  sebagai `<video autoplay muted loop>`;
+* judul bot + sapaan + grid 2×2 (Status / Mode / Total fitur / Runtime);
+* baris cuaca, baris **jam berjalan** (hijau, detik berganti) + tanggal;
+* runtime ikut naik dari waktu nyala bot, bukan angka statis;
+* baris tips *"Main di bubble: game (.ular, .ludo, .tetris, .dino, .catur)"*;
+* kaki kartu + tombol `📂 BUKA MENU` di pesan berikutnya (sudah ada).
+Urutan cadangan tetap: dashboard HTML → kartu rich → kartu PNG → teks.
+
+### Empat game dipensiunkan dihidupkan lagi sebagai HTML mini
+| Perintah | Isi |
+|---|---|
+| `.ular` | papan 10×10, dadu diketuk pemain, bot jadi lawan, 🪜/🐍, harus tepat di 100 · `.ular dadu` untuk main lewat chat |
+| `.ludo` | papan 15×15: 52 kotak lingkar + kolom rumah, 4 bidak, 6 untuk keluar markas, makan bidak lawan, kotak ★ aman, harus tepat untuk finish, 4 bidak finish = menang |
+| `.tetris` | papan 10×20, 7 tetromino, tombol ◀ ▶ ⟳ ⤓, skor resmi Tetris, kecepatan naik tiap 10 baris |
+| `.dino` | kanvas 320×160, ketuk untuk lompat, kaktus makin cepat, rekor tersimpan |
+
+Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
+`utlama` (keduanya tetap pensiun & hidden, kodenya tidak dihapus). Alasannya
+tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
+Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
+
+**Uji:** `/tmp/uji-menu-dash.js` 13/13 · `/tmp/uji-arcade.js` 33/33 (termasuk
+400 simulasi ludo tanpa langkah ilegal) · `/tmp/uji-dom-arcade.js` 17/17 (DOM
+tiruan, tanpa browser: papan jalan, bidak diketuk, blok menumpuk, kanvas
+digambar) · `audit-menu.js` LULUS (diperbarui: kartu dash + jaring cadangan) ·
+`audit-semua.js`: kategori game **15 perintah, 0 masalah**.
+
 ## 2026-12-10 — Wallpaper live MASUK ke dalam kartu · Catur dihidupkan lagi · PP couple orang yang sama
 
 Tiga permintaan owner: *"Wallpaper live dimasukin dalam airich nya"*, *"kenapa

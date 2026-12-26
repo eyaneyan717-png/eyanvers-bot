@@ -43,7 +43,10 @@ module.exports = {
     },
 
     ludo: {
-      name: 'ludo', desc: '🎲 Ludo multiplayer + power-up', usage: 'ludo @user [@user2] / ludo roll / ludo move 1',
+      /* Nama `ludo` DILEPAS (putaran 46): perintah ludo baru memakai nama itu
+         dan dimainkan sebagai papan HTML mini. Kode lama tetap di repo. */
+      name: 'ludolama', alias: [],
+      desc: '🎲 Ludo multiplayer + power-up (versi lama, dipensiunkan)', usage: 'ludolama @user [@user2]',
       async run({ sock, m, args }) {
         const s = games2.ludo.get(m.chat);
         const sub = (args[0] || '').toLowerCase();
@@ -73,8 +76,10 @@ module.exports = {
     },
 
     ut: {
-      name: 'ut', desc: '🐍🪜 Ular Tangga + power-up', usage: 'ut @user [@user2] / ut roll / ut pow rocket',
-      alias: ['ular', 'ulartangga', 'snakes'],
+      /* Nama `ut`/`ular` DILEPAS (putaran 46) — ular tangga sekarang punya
+         papan HTML mini sendiri di commands/arcade.js. Kode lama tetap ada. */
+      name: 'utlama', alias: [],
+      desc: '🐍🪜 Ular Tangga + power-up (versi lama, dipensiunkan)', usage: 'utlama @user [@user2]',
       async run({ sock, m, args }) {
         const s = games2.ut.get(m.chat);
         const sub = (args[0] || '').toLowerCase();

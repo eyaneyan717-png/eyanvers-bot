@@ -678,6 +678,58 @@ module.exports = {
              * pernah dipanggil di cabang ini.
              * ================================================================== */
             /* ==================================================================
+             * KARTU DASHBOARD HTML — MIRIP MENU DI VIDEO TIKTOK
+             *
+             * Owner (putaran 46) menunjukkan video menu sebuah bot lalu bilang
+             * *"Kok masih belum mirip"*. Setelah videonya dibongkar per frame,
+             * yang dikirim bot itu BUKAN gambar: kartu gelap berisi wallpaper
+             * anime + grid STATUS/MODE/TOTAL FITUR/RUNTIME + baris cuaca + JAM
+             * yang berdetak sendiri + runtime yang ikut bertambah. Semua itu
+             * hanya mungkin kalau kartunya HTML di dalam bubble (jam & runtime
+             * di video ikut berubah 21:56:03 -> :06 -> :09).
+             *
+             * Jadi di sini: `lib/menu-dash.js` menyusun HTML-nya (wallpaper
+             * ditanam sebagai data-URI + animasi ken-burns/kilau/partikel, jam
+             * dan runtime digerakkan JavaScript), lalu dikirim lewat
+             * `lib/htmlgame.js`. Kalau jalur inline tidak tersedia, kode di
+             * bawahnya (kartu rich / kartu PNG) tetap jalan seperti biasa.
+             * ================================================================ */
+            let terkirimDash = false;
+            try {
+              const md = require('../lib/menu-dash');
+              const libH = require('../lib/htmlgame');
+              const nm = String(m.pushName || 'kak').split(' ')[0];
+              const cuacaDash = await ambilCuacaKota().catch(() => '');
+              const htmlDash = md.halamanMenu({
+                judul: `${String(cfg.botName || 'EYANVERS').toUpperCase()} BOT`,
+                sapaan: `Halo, ${nm}! Mau dibantu apa hari ini?`,
+                status: `👑 ${cfg.ownerName || 'Owner'}`.slice(0, 22),
+                mode: (db.settings().public ? 'Public' : 'Self') +
+                  (m.isGroup ? ' · Group' : ' · Private'),
+                total: String(unikBot.length),
+                runtime: runtime(process.uptime()),
+                uptimeDetik: Math.round(process.uptime()),
+                cuaca: `${cuacaDash}${cuacaDash ? ' 🌤' : ''}`,
+                tips: `Main di bubble: game (*${cfg.prefix[0]}ular*, *${cfg.prefix[0]}ludo*, *${cfg.prefix[0]}tetris*, *${cfg.prefix[0]}dino*, *${cfg.prefix[0]}catur*)`,
+                kaki: `by ${cfg.ownerName || 'Owner'} • ${cfg.botName || 'Eyanvers'} • ${daftarKat.length} kategori`,
+                prefix: cfg.prefix[0],
+                video: wpMenu && wpMenu.mp4 ? wpMenu.mp4 : null,
+              });
+              const hasilDash = await libH.kirimGame(sock, m.chat, htmlDash, {
+                title: `📂 *MENU UTAMA* — ${String(cfg.botName || 'EYANVERS').toUpperCase()}`,
+                namaFile: 'Eyanvers-Menu.html',
+                quoted: m.raw,
+                caption: '📂 Menu utama (buka file ini di browser kalau kartu tidak tampil).',
+              });
+              terkirimDash = hasilDash.cara === 'inline';
+              if (terkirimDash && wpMenu) {
+                try { require('../lib/airich').tandaiWallpaper(m.chat); } catch (_) {}
+              }
+            } catch (e) {
+              console.warn('[MENU] kartu dashboard gagal:', String(e && e.message).slice(0, 70));
+            }
+
+            /* ==================================================================
              * KARTU RICH GAYA META AI (permintaan owner putaran 43:
              * ".airich hapus, ganti dengan .menu")
              *
@@ -690,6 +742,7 @@ module.exports = {
              * ================================================================ */
             let terkirimRich = false;
             try {
+              if (terkirimDash) throw { __lewati: true };
               const { AIRich } = require('../lib/airich');
               const namaPanggil = String(m.pushName || 'kak').split(' ')[0];
               const kartu = new AIRich(`${String(cfg.botName).toUpperCase()} — MENU UTAMA`);
@@ -727,7 +780,7 @@ module.exports = {
 
             /* kartu gagal = wallpaper belum tampil di mana pun → kirim video
                terpisah seperti perilaku lama (tidak pernah dobel). */
-            if (!terkirimRich && wpMenu && wpMenu.mp4) {
+            if (!terkirimRich && !terkirimDash && wpMenu && wpMenu.mp4) {
               try {
                 const libAirich = require('../lib/airich');
                 if (libAirich.bolehWallpaper(m.chat)) {
@@ -741,7 +794,7 @@ module.exports = {
 
             let terkirimMedia = false;
             try {
-              if (terkirimRich) throw { __lewati: true };   // kartu gambar tidak perlu
+              if (terkirimRich || terkirimDash) throw { __lewati: true };   // kartu gambar tidak perlu
               const kartuLib = require('../lib/kartu');
               const unikMenuA = uniqueCommands(registry).filter(c => !c.hidden);
               const jmlKatA = daftarKat.length;
@@ -793,7 +846,7 @@ module.exports = {
             } catch (e) {
               if (!e || !e.__lewati) console.warn('[MENU] kartu utama gagal:', String(e && e.message).slice(0, 70));
             }
-            if (!terkirimMedia && !terkirimRich) await m.reply(teks);
+            if (!terkirimMedia && !terkirimRich && !terkirimDash) await m.reply(teks);
 
             /* =================================================================
              * PANEL "📂 BUKA MENU" — KONSEP AWAL (dari screenshot user)

@@ -34,22 +34,36 @@ const cek = (nama, ok, ket) => {
   if (!ok) gagal++;
 };
 
-async function jalankanMenu(arg) {
+async function jalankanMenu(arg, opsi = {}) {
   const out = [];
   const sock = {
     user: { id: '628999000111:3@s.whatsapp.net' }, ws: { _lastPing: 1, _lastPong: 42 },
     sendMessage: async (c, p) => { out.push({ jenis: p.image ? 'gambar' : p.text !== undefined ? 'teks' : 'tombol', p }); return { key: { id: 'x' } }; },
     relayMessage: async (j, m) => {
-      /* Pesan rich (botForwardedMessage) disimpan sebagai teks aslinya supaya
-         butir uji bisa memeriksa isi kartu, bukan sekadar ada/tidak. */
+      /* relayMessage dipakai untuk menguji jalur CADANGAN: kalau dibuat gagal,
+         kartu HTML & kartu rich tidak bisa dikirim, jadi bot harus kembali ke
+         kartu gambar PNG (jaring terakhir supaya menu tetap tampil). */
+      if (opsi.rusakRelay) throw new Error('relay ditolak (uji cadangan)');
+      /* Pesan rich (botForwardedMessage) disimpan sebagai teks & HTML-nya
+         supaya butir uji bisa memeriksa isi kartu, bukan sekadar ada/tidak. */
       if (m && m.botForwardedMessage) {
-        let teks = '';
+        let teks = '', html = '';
         try {
           const d = m.botForwardedMessage.message.richResponseMessage.unifiedResponse.data;
-          const bytes = Buffer.isBuffer(d) ? d : Buffer.from((d && d.data) || []);
-          teks = JSON.parse(bytes.toString('utf8')).sections[0].view_model.primitive.text;
+          /* `data` bisa berupa string base64 (kartu HTML) atau objek
+             {type:'Buffer',data:[...]} (kartu rich) — dua-duanya diterima. */
+          const bytes = Buffer.isBuffer(d) ? d
+            : (typeof d === 'string' ? Buffer.from(d, 'base64')
+              : Buffer.from((d && d.data) || []));
+          const u = JSON.parse(bytes.toString('utf8'));
+          for (const seksi of u.sections || []) {
+            const pr = seksi.view_model && seksi.view_model.primitive;
+            if (!pr) continue;
+            if (pr.text) teks += pr.text + '\n';
+            if (pr.payload) html = pr.payload;
+          }
         } catch (_) {}
-        out.push({ jenis: 'rich', teks, p: { _native: JSON.stringify(m) } });
+        out.push({ jenis: 'rich', teks, html, p: { _native: JSON.stringify(m) } });
         return 'ok';
       }
       out.push({ jenis: 'tombol', p: { _native: JSON.stringify(m) } });
@@ -70,23 +84,30 @@ async function jalankanMenu(arg) {
 
 (async () => {
   console.log('== 1. MENU UTAMA ==');
+  /* Putaran 46: menu utama = KARTU DASHBOARD HTML (mirip menu bot di video
+     TikTok yang ditunjukkan owner) — wallpaper + grid STATUS/MODE/TOTAL
+     FITUR/RUNTIME + cuaca + jam berjalan + tips. Kartu rich tabel & kartu
+     gambar PNG tinggal jadi cadangan kalau jalur HTML tidak tersedia. */
   const utama = await jalankanMenu('');
-  /* Sejak putaran 43 menu utama = KARTU RICH (permintaan owner:
-     ".airich hapus, ganti dengan .menu"). Kartu gambar sekarang cadangan. */
   const richUtama = utama.filter(o => o.jenis === 'rich');
-  const teksUtama = String((richUtama[0] && richUtama[0].teks) || '');
-  cek('menu utama dikirim sebagai KARTU RICH', richUtama.length === 1, richUtama.length + ' kartu rich');
-  cek('tanpa kotak ASCII', !KOTAK.test(teksUtama), teksUtama.split('\n')[0]);
+  const kartuUtama = richUtama[0] || {};
+  const teksUtama = String(kartuUtama.teks || '');
+  const htmlUtama = String(kartuUtama.html || '');
+  cek('menu utama dikirim sebagai kartu HTML (dash)', !!htmlUtama, htmlUtama.length + ' byte HTML');
+  cek('tanpa kotak ASCII', !KOTAK.test(htmlUtama) && !KOTAK.test(teksUtama), teksUtama.split('\n')[0]);
   cek('nama bot benar (bukan "HALO")', teksUtama.includes(cfg.botName.toUpperCase()) && cfg.botName.toUpperCase() !== 'HALO', cfg.botName);
-  cek('kartu rich memuat tabel kategori', /Kategori/.test(teksUtama) && /\|/.test(teksUtama), (teksUtama.split('\n')[2] || '').slice(0, 40));
-  cek('kartu gambar TIDAK dikirim saat rich berhasil', utama.filter(o => o.jenis === 'gambar').length === 0);
+  cek('kartu memuat grid STATUS/MODE/TOTAL FITUR/RUNTIME',
+    /Label|label/.test(htmlUtama) && /Total fitur/i.test(htmlUtama) && /Runtime/i.test(htmlUtama) && /Mode/i.test(htmlUtama));
+  cek('jam & runtime berjalan sendiri di kartu',
+    /setInterval\(detak, 1000\)/.test(htmlUtama) && /runtimeTeks/.test(htmlUtama));
+  cek('wallpaper menempel DI DALAM kartu', /class="wp"/.test(htmlUtama) && /wp-kilau/.test(htmlUtama));
+  cek('tips game bubble disebut', /Main di bubble/i.test(htmlUtama));
+  cek('kartu gambar TIDAK dikirim saat dash berhasil', utama.filter(o => o.jenis === 'gambar').length === 0);
 
-  /* cadangan: AIRICH_NATIVE=off → kartu gambar lagi (jaring kalau HP rewel) */
-  process.env.AIRICH_NATIVE = 'off';
-  const cadangan = await jalankanMenu('');
-  delete process.env.AIRICH_NATIVE;
+  /* cadangan: relayMessage ditolak → kartu gambar PNG lagi (jaring terakhir) */
+  const cadangan = await jalankanMenu('', { rusakRelay: true });
   const gambarCadangan = cadangan.filter(o => o.jenis === 'gambar');
-  cek('AIRICH_NATIVE=off → kartu gambar dipakai lagi', gambarCadangan.length === 1 && !cadangan.some(o => o.jenis === 'rich'), gambarCadangan.length + ' gambar');
+  cek('relay gagal → kartu gambar dipakai lagi', gambarCadangan.length === 1, gambarCadangan.length + ' gambar');
   cek('caption cadangan tanpa kotak ASCII', !KOTAK.test(String((gambarCadangan[0] && gambarCadangan[0].p.caption) || '')));
 
   const panel = utama.filter(o => o.jenis === 'tombol').map(o => o.p._native || '').join(' ');
@@ -208,12 +229,29 @@ async function jalankanMenu(arg) {
        Jadi yang diuji di sini adalah jalur `.menu` (dan perintah .airich lama
        hanya sebagai penunjuk arah). */
     process.env.AIRICH_WALLPAPER = 'off';   // tanpa internet saat audit
-    const sekarangMenuRich = async (jid) => {
+    /* HTML kartu diambil dari section GenAIaeacdsnwHtmlPrimitive (kartu dash
+       putaran 46). `rusak=true` dipakai untuk menguji jaring terakhir. */
+    const htmlDariRelay = (msg) => {
+      try {
+        const d = msg.botForwardedMessage.message.richResponseMessage.unifiedResponse.data;
+        const u = JSON.parse((Buffer.isBuffer(d) ? d : Buffer.from(d, 'base64')).toString('utf8'));
+        let html = '';
+        for (const seksi of u.sections || []) {
+          const pr = seksi.view_model && seksi.view_model.primitive;
+          if (pr && pr.payload) html = pr.payload;
+        }
+        return html;
+      } catch (_) { return ''; }
+    };
+    const sekarangMenuRich = async (jid, rusak = false) => {
       const relay = [];
       await reg.get('menu').run({
         sock: {
           user: { id: '628999999999@s.whatsapp.net' },
-          relayMessage: async (x, msg) => { relay.push(msg); return 'ok'; },
+          relayMessage: async (x, msg) => {
+            if (rusak) throw new Error('relay ditolak (uji cadangan)');
+            relay.push(msg); return 'ok';
+          },
           sendMessage: async () => ({}),
         },
         m: { chat: jid, pushName: 'Audit', raw: { key: { id: 'AUDIT' } }, reply: async () => ({}) },
@@ -225,8 +263,15 @@ async function jalankanMenu(arg) {
     const rrp = relayRich[0] && relayRich[0].botForwardedMessage &&
       relayRich[0].botForwardedMessage.message && relayRich[0].botForwardedMessage.message.richResponseMessage;
     const bodyRich = require('./lib/wa-rich').teksDariRich(relayRich[0]);
-    cek('.menu mengirim kartu rich berisi jumlah fitur nyata', new RegExp(jml + '|fitur').test(bodyRich) && /MENU UTAMA/.test(bodyRich), bodyRich.split('\n')[0].slice(0, 40));
-    cek('.menu memuat tabel kategori', /Kategori/.test(bodyRich) && /tools|utama|game|MENU UTAMA/i.test(bodyRich));
+    const htmlRich = htmlDariRelay(relayRich[0] || {});
+    /* Putaran 46: isi kartu pindah ke HTML dashboard (jumlah fitur nyata ada di
+       kotak TOTAL FITUR, bukan lagi di tabel rich). */
+    const totalDiKartu = (/id="total"[^>]*>([^<]+)</.exec(htmlRich) || [])[1] || '';
+    cek('.menu mengirim kartu berisi jumlah fitur nyata',
+      (new RegExp('>' + jml + '<').test(htmlRich) || /fitur/i.test(bodyRich)) && /MENU UTAMA/.test(bodyRich),
+      (htmlRich.match(/Total fitur<\/span><b>([^<]+)</) || [])[1] || bodyRich.split('\n')[0].slice(0, 30));
+    cek('.menu memuat kategori (di kartu atau panel)',
+      /kategori/i.test(htmlRich) && /tools|utama|game|BUKA MENU/i.test(htmlRich + ' ' + bodyRich));
 
     /* --- HTML mini: halaman menu --- */
     const htmlMenu = mini.buatHtml({
@@ -355,10 +400,8 @@ async function jalankanMenu(arg) {
     cek('baris tabel utuh di protobuf', !!(tabelRich && tabelRich.tableMetadata.rows[1].items.join('|') === 'game|97'));
     cek('.menu memakai jalur native (kartu rich, bukan gambar)', !!rrp);
 
-    process.env.AIRICH_NATIVE = 'off';
-    const relayKartu = await sekarangMenuRich('120363000000000001@g.us');
-    delete process.env.AIRICH_NATIVE;
-    cek('AIRICH_NATIVE=off → .menu balik ke kartu gambar/nativeFlow', !relayKartu.some((m) => m && m.botForwardedMessage));
+    const relayKartu = await sekarangMenuRich('120363000000000001@g.us', true);
+    cek('relay gagal → .menu balik ke kartu gambar/nativeFlow', !relayKartu.some((m) => m && m.botForwardedMessage));
 
     const srcAirichNative = fs.readFileSync(path.join(__dirname, 'lib', 'airich.js'), 'utf8');
     cek('lib/airich tidak lagi memanggil library langsung', !/require\('@whiskeysockets\/baileys'\)/.test(srcAirichNative));
