@@ -170,6 +170,28 @@ function fmtMabar(s, cfg, db) {
 async function relayTeks(sock, m, judul, teks) {
   return require('../lib/panel').sendInteractive(sock, m.chat, { title: judul, text: teks, footer: 'EYANVERS • MOBA', buttons: [{ id: require('../config').prefix[0] + 'menu', text: '🏠 Menu Utama' }] }, m.raw);
 }
+/** Kirim/pindah lobi mabar jadi panel tap-able (tombol + nomor cadangan).
+ *  WhatsApp akun biasa sering tidak merender tombol nativeFlow, jadi
+ *  lib/panel juga menyiapkan baris angka 1/2/3 yang dibalas user. */
+async function kirimLobi(sock, m, st, cfg, db, catatan = '') {
+  const teks = fmtMabar(st, cfg, db) + catatan;
+  const p = cfg.prefix[0];
+  try {
+    return await require('../lib/panel').sendInteractive(sock, m.chat, {
+      title: '🎮 LOBI MABAR',
+      text: teks,
+      footer: 'EYANVERS • MOBA',
+      buttons: [
+        { id: p + 'mabar gabung', text: '✅ Gabung Tim' },
+        { id: p + 'mabar tim', text: '👥 Lihat Tim' },
+        { id: p + 'mabar batal', text: '🚪 Tutup Lobi' },
+      ],
+    }, m.raw);
+  } catch (_) {
+    return sock.sendMessage(m.chat, { text: teks, mentions: st.members }, { quoted: m.raw });
+  }
+}
+
 module.exports = {
   category: 'game',
   commands: [
@@ -185,27 +207,31 @@ module.exports = {
         }
         const s = mabarState.get(m.chat);
         if (sub === 'mulai') {
-          if (!db.user(m.sender).ml) return m.reply('⚠️ *Register akun ML dulu sebelum mabar!*\n\n🆔 *' + cfg.prefix[0] + 'mlreg <ID> | <Nama ML> | <rank> | <role>*\nContoh: *' + cfg.prefix[0] + 'mlreg 12345678 (9012) | BudiGaming | Legend | Gold*\n\nAgar tim bisa lihat profilmu & lebih kompak! 💪');
+          /* Dulu `mabar mulai` ditolak total kalau belum `.mlreg` — user merasa
+             fitur "tidak jalan". Sekarang lobi tetap dibuka; profil ML hanya
+             memperkaya tampilan tim. */
+          const tanpaMl = !db.user(m.sender).ml;
           const parts = String(arg || '').split('|').map(x => x.trim());
           const gameKey = (parts[0] || '').split(/\s+/).slice(1).join(' ').toLowerCase().replace(/\s+/g, '') || (args[1] || 'ml').toLowerCase();
           const game = GAMES_MABAR[gameKey];
           if (!game) return m.reply('Game tidak dikenal. Pilihan: *' + Object.keys(GAMES_MABAR).join(', ') + '*\nContoh: *mabar mulai ml | Legend | 3*');
           const st = { game: gameKey, rank: parts[1] || 'bebas', need: parseInt(parts[2]) || 4, host: m.sender, members: [m.sender] };
           mabarState.set(m.chat, st);
-          return sock.sendMessage(m.chat, { text: fmtMabar(st, cfg, db), mentions: st.members }, { quoted: m.raw });
+          return kirimLobi(sock, m, st, cfg, db,
+            tanpaMl ? '\n\n💡 Biar tim lihat ID & rank-mu: *' + cfg.prefix[0] + 'mlreg <ID> | <Nama ML>* (opsional)' : '');
         }
         if (sub === 'gabung') {
           if (!s) return m.reply('Belum ada sesi mabar. Mulai: *mabar mulai ml | rank | butuh*');
-          if (!db.user(m.sender).ml) return m.reply('⚠️ *Register akun ML dulu sebelum gabung!*\n\n🆔 *' + cfg.prefix[0] + 'mlreg <ID> | <Nama ML> | <rank> | <role>*\nAgar host & tim bisa melihat profilmu! 💪');
+          /* gabung tidak lagi diblokir karena belum `.mlreg` */
           if (s.members.includes(m.sender)) return m.reply('Kamu sudah di tim!');
           if (s.members.length > s.need) return m.reply('Tim sudah penuh!');
           s.members.push(m.sender);
           const penuh = s.members.length >= s.need + 1;
-          return sock.sendMessage(m.chat, { text: fmtMabar(s, cfg, db) + (penuh ? '\n\n🎉 *TIM PENUH! Saatnya push rank!*' : ''), mentions: s.members }, { quoted: m.raw });
+          return kirimLobi(sock, m, s, cfg, db, penuh ? '\n\n🎉 *TIM PENUH! Saatnya push rank!*' : '');
         }
         if (sub === 'tim') {
-          if (!s) return m.reply('Belum ada sesi mabar.');
-          return sock.sendMessage(m.chat, { text: fmtMabar(s, cfg, db), mentions: s.members }, { quoted: m.raw });
+          if (!s) return m.reply('Belum ada sesi mabar. Buka dulu: *' + cfg.prefix[0] + 'mabar mulai ml | Legend | 3*');
+          return kirimLobi(sock, m, s, cfg, db);
         }
         if (sub === 'selesai') {
           if (!s) return m.reply('Belum ada sesi mabar.');
@@ -213,6 +239,7 @@ module.exports = {
           mabarState.delete(m.chat);
           return m.reply('✅ Sesi mabar ditutup. GG! 🎮');
         }
+        if (s) return kirimLobi(sock, m, s, cfg, db);
         const daftar = Object.entries(GAMES_MABAR).map(([k, g]) => g.emoji + ' *' + k + '* — ' + g.nama).join('\n');
         return m.reply('🎮 *MABAR ONLINE*\n\n🆔 Register dulu: *' + cfg.prefix[0] + 'mlreg <ID> | <Nama>*\n👤 Lihat profil: *' + cfg.prefix[0] + 'mlprofil @user*\n\n▶️ *mabar mulai <game> | <rank> | <butuh>*\n👥 *mabar gabung* — ikut tim\n📋 *mabar tim* — lihat tim\n🏁 *mabar selesai* — tutup sesi\n\n*Game tersedia:*\n' + daftar + '\n\nContoh: *mabar mulai ml | Legend | 3*');
       }

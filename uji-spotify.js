@@ -73,7 +73,7 @@ const muatUlang = (p = './commands/spotifylive') => { delete require.cache[requi
   /* keputusan pemilik: audio 30 detik tetap dikirim walau Spotify tidak punya
      preview → diambil dari katalog pengganti dan diberi catatan jujur. */
   cek('tanpa preview Spotify: audio dari katalog pengganti + catatan',
-    !!(audioPersonal && /katalog pengganti/i.test(teks)) || (!audioPersonal && /Spotify/i.test(teks)),
+    !!(audioPersonal && /katalog pengganti|iTunes/i.test(teks)) || (!audioPersonal && /Spotify/i.test(teks)),
     audioPersonal ? `${Math.round(audioPersonal.audio.length / 1024)} KB audio cadangan` : 'tanpa audio, disertai tautan');
 
   /* ---------------- 4: 429 QUOTA_EXCEEDED ---------------- */

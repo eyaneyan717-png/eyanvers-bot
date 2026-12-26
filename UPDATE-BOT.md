@@ -1969,3 +1969,35 @@ terlihat di chat hanya foto. Perbaikan:
 4. `.spotifylive cek` (baru) → menampilkan build, autoplay, tier Spotify,
    hasil cari + ketersediaan preview/cadangan, dan jejak format pesan terakhir
    (mana yang ditolak server).
+
+## Lanjutan 35 — kartu hitam kosong diperbaiki + audio tanpa kunci API
+
+**Keluhan:** kartu `.spotifylive` dianggap "cuma foto". Ternyata kartunya tetap
+gambar, tapi **sampulnya tidak pernah tergambar**, jadi yang dikirim ke HP
+adalah kotak hitam besar kosong (terlihat seperti foto hitam).
+
+**Akar masalah:** `sharp()` TIDAK bisa membuka URL — libvips di server tidak
+dibangun dengan dukungan curl. Semua pemakaian `sharp(sampul)` untuk sampul
+Spotify/iTunes (URL https) gagal senyap di dalam `try/catch`, sehingga
+`sampulTag` dan `latarBlur` kosong.
+
+**Perbaikan:**
+- `lib/spotify-ui.js` — fungsi baru `ambilGambar(src)`: unduh URL → Buffer
+  (cache 10 menit, batas 12 dtk, User-Agent browser), dukung Buffer, data URI,
+  dan path lokal. Dipakai di `latarBlur()`, sampul besar `layarPutar()`, dan
+  `miniPlayer()`. Diekspor agar bisa dipakai modul lain.
+- `lib/audio-cari.js` — `cariDaftar()` sekarang **iTunes lebih dulu**, lalu
+  Deezer (iTunes menaruh artis asli di peringkat 1 untuk lagu Indonesia);
+  `cariAudio()` ikut mengembalikan `judul`/`artis`.
+- `commands/spotifylive.js` — bila Spotify tidak bisa dipakai (Client ID/Secret
+  kosong, 403, kuota habis) pencarian otomatis pindah ke iTunes/Deezer dan
+  caption menulis `_sumber: iTunes (tanpa kunci API) · Spotify: kuota habis_`;
+  audio cadangan menyebut sumbernya (`iTunes`/`Deezer`/`Napster`).
+- `commands/moba.js` — `.mabar mulai` **tidak lagi diblokir** hanya karena
+  belum `.mlreg` (profil ML jadi opsional); lobi dikirim sebagai panel
+  tap-able (Gabung / Lihat Tim / Tutup Lobi) dengan baris angka cadangan.
+  `.mabar` tanpa argumen menampilkan lobi yang sedang aktif.
+
+**Uji baru:** `tools/uji-audio-cari.js` — 11/11 (audio iTunes benar-benar
+terunduh 992 KB, sampul 500×500 terunduh, kartu bersampul 120 KB vs 41 KB
+tanpa sampul = bukti gambar masuk).

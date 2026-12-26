@@ -23,6 +23,7 @@ const cfg = require('../config');
 const spotify = require('../lib/spotify');
 const { AIRich } = require('../lib/airich');
 const uiSpotify = require('../lib/spotify-ui');
+const audioCari = require('../lib/audio-cari');
 const lirik = require('../lib/lirik');
 const waUI = require('../lib/wa-ui');
 
@@ -54,23 +55,20 @@ async function kecilkan(buf, sisi = 320) {
   } catch (_) { return null; }
 }
 
-/** Potongan 30 detik cadangan bila `preview_url` Spotify kosong (lagu tertentu
- *  memang tidak punya preview walau tier Business). Dipakai hanya untuk audio;
- *  judul/artis/sampul tetap dari Spotify. */
+/** Potongan 30 detik cadangan bila `preview_url` Spotify kosong.
+ *  Spotify menghapus preview untuk app baru → dicari dari iTunes, Deezer,
+ *  lalu Napster (lib/audio-cari.js). Judul/artis/sampul tetap dari Spotify. */
 async function previewCadangan(lagu) {
   try {
-    const q = `${lagu.judul} ${lagu.artis}`.trim();
-    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=1&country=ID`;
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 12000);
-    const r = await fetch(url, { signal: ctl.signal, headers: { 'user-agent': 'Mozilla/5.0' } });
-    clearTimeout(t);
-    if (!r.ok) return '';
-    const j = await r.json();
-    const satu = (j.results || [])[0];
-    return (satu && satu.previewUrl) || '';
-  } catch (_) { return ''; }
+    const hasil = await audioCari.cariAudio(lagu);
+    if (hasil && hasil.url) {
+      cadanganTerakhir = hasil;
+      return hasil.url;
+    }
+  } catch (_) {}
+  return '';
 }
+let cadanganTerakhir = null;
 
 function barisLagu(daftar) {
   return daftar.map((s, i) => `${i + 1}. ${s.judul}\n     ${s.artis}${s.menit ? ` · ${s.menit}` : ''}`).join('\n');
@@ -153,11 +151,16 @@ async function kirimKartuUI(sock, m, buffer, caption = '') {
 
 /* teks daftar lagu untuk CAPTION kartu — supaya isi tetap terbaca walaupun
    tombol/daftar tidak dirender di HP pengguna */
+let SUMBER_CATATAN = '';
+let alasanCadangan = '';
 const VERSI = (() => { try { return require('../lib/versi').commit(); } catch (_) { return 'dev'; } })();
 
 function captionHasil(kueri, daftar) {
   const baris = daftar.slice(0, 6).map((x, i) => `${i + 1}. ${x.judul} — ${x.artis}${x.menit ? ` (${x.menit})` : ''}`);
-  return `🎧 *Hasil untuk "${kueri}"*\n\n${baris.join('\n')}` +
+  return `🎧 *Hasil untuk "${kueri}"*` +
+    (SUMBER_CATATAN
+      ? `\n_sumber: ${SUMBER_CATATAN} (tanpa kunci API)` + (alasanCadangan ? ` · Spotify: ${alasanCadangan}` : '') + '_'
+      : '') + `\n\n${baris.join('\n')}` +
     (daftar.length > 6 ? `\n…dan ${daftar.length - 6} lagu lain` : '') +
     `\n\n▶️ Balas *nomornya* (contoh: 1) atau ketik *${P()}spotifylive 1*\n` +
     `📜 Lirik: *${P()}spotifylive lirik* · 📋 Semua: *${P()}spotifylive hasil*\n` +
@@ -214,7 +217,8 @@ async function putarLagu(sock, m, lagu, sesi, nomor, { denganKartu = true } = {}
     }, { quoted: m.raw });
 
     if (dariCadangan) {
-      await m.reply('ℹ️ _Spotify tidak menyediakan preview untuk lagu ini — potongan 30 detik diambil dari katalog pengganti._');
+      const dari = (cadanganTerakhir && cadanganTerakhir.sumber) || 'katalog pengganti';
+      await m.reply(`ℹ️ _Spotify tidak menyediakan preview untuk lagu ini — potongan 30 detik diambil dari ${dari}._`);
     }
     if (sesi) sesi.nomor = nomor;
     if (denganKartu) {
@@ -397,11 +401,22 @@ module.exports = {
         /* --------------------------- 3. pencarian / tautan ------------------ */
         await reaksi(m, '🔎');
         let daftar = [];
+        let sumberDaftar = 'Spotify';
         try {
           const dariLink = await spotify.dariTautan(kueri);
           daftar = dariLink ? [dariLink] : await spotify.cari(kueri, 6);
         } catch (e) {
-          return m.reply(pesanGalat(e));
+          /* Spotify belum siap (tanpa Client ID/Secret, 403, atau kuota habis)
+             → cari lewat sumber lain yang tidak butuh kunci API. */
+          const pesanAsli = String((e && e.message) || e || '');
+          daftar = await audioCari.cariDaftar(kueri, 6).catch(() => []);
+          if (daftar.length) {
+            sumberDaftar = daftar[0].sumber || 'iTunes';
+            /* alasan Spotify dilewati tetap diberitahukan (jujur, bukan disembunyikan) */
+            alasanCadangan = /kuota|quota|429/i.test(pesanAsli) ? 'kuota habis'
+              : /403|Premium|allowlist|terlarang|forbidden/i.test(pesanAsli) ? 'akses ditolak — cek Premium/allowlist di dashboard Spotify'
+              : 'tidak tersedia';
+          } else return m.reply(pesanGalat(e));
         }
         if (!daftar.length) return m.reply(`🔎 Lagu *${kueri}* tidak ditemukan di Spotify. Coba kata kunci lain.`);
 
@@ -417,6 +432,7 @@ module.exports = {
         /* KARTU UI gaya referensi: setelah mencari, langsung tampil layar
            "now playing" lagu teratas (sampul besar + kontrol), lalu daftar
            lengkapnya sebagai daftar ketuk supaya bisa pilih lagu lain. */
+        SUMBER_CATATAN = sumberDaftar === 'Spotify' ? '' : sumberDaftar;
         const teratas = daftar[0];
         const sesiKini = SESI.get(m.chat);
         if (sesiKini) sesiKini.nomor = 1;
