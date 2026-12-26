@@ -44,6 +44,39 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+### "Masih kosong" — ternyata SVG-nya RUSAK (bukan soal WhatsApp)
+Laporan lanjutan owner: *"masih kosong"*. Kali ini bukan dugaan — halamannya
+benar-benar divalidasi: SVG wallpaper diambil dari HTML lalu **dirasterisasi**
+(`sharp`). Hasilnya:
+
+```
+gagal: Input buffer has corrupt header: glib: XML parse error:
+Couldn't find end of Start Tag path line 30
+```
+
+Penyebabnya sepele tapi fatal: atribut `transform` setiap kelopak sakura
+disisipkan dengan `.replace('>', ...)`, sehingga tag jadi
+`<path .../ transform="...">` — tanda `/` nyangkut di depan atribut. XML tidak
+sah, jadi **peramban tidak menggambar apa pun** dan area wallpaper tampil kosong.
+(Catatan jujur: dua putaran sebelumnya saya menyalahkan perender WhatsApp;
+yang salah ternyata berkas saya sendiri.)
+
+Perbaikan:
+1. Atribut `transform` + `style="animation-delay"` ditulis langsung di template,
+   jadi SVG sah. Sekarang terverifikasi bisa diparse dan menghasilkan **7.068
+   warna unik** saat dirasterisasi (artinya benar-benar bergambar).
+2. Latarnya dibuat lebih hidup: langit ungu-biru bergradasi, bulan besar
+   bercahaya, 8 bintang, awan tipis, aurora bergerak, bintang jatuh, dua lapis
+   gunung, dan 9 kelopak sakura jatuh dengan jeda berbeda.
+3. Uji baru di `uji-wallpaper-airich.js`: (a) SVG harus sah, (b) hasil
+   rasterisasi tidak boleh satu warna, (c) skrip kartu dijalankan di DOM tiruan
+   untuk memastikan jam benar-benar terbentuk `HH:MM:SS` dan runtime terisi.
+
+Pratinjau hasil rasterisasi SVG-nya ada di `contoh-wallpaper-kartu.png`.
+
+**Uji:** `uji-wallpaper-airich.js` **24/24** LULUS · `audit-menu.js`,
+`audit-duplikat.js`, `audit-semua.js` LULUS.
+
 ### "Kok kosong" — akar kedua: media data-URI di kartu
 Setelah video diaktifkan, owner melaporkan area wallpaper **kosong**. Penyebabnya
 disimpulkan dari perilaku perender WhatsApp:

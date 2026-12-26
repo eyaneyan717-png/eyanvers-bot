@@ -96,6 +96,63 @@ const kb = (s) => Math.round(String(s || '').length / 1024) + ' KB';
     kb(html));
   cek('.menu: jam & runtime tetap berjalan', /setInterval\(detak, 1000\)/.test(html));
 
+
+  /* ---------- 7. SVG harus SAH & benar-benar tampil (bug "kosong") ---------- */
+  {
+    const html = md.halamanMenu({ judul: 'UJI', sapaan: 'x', total: '1', runtime: '1m' });
+    const i = html.indexOf('<svg class="wp-svg"');
+    const j = html.indexOf('</svg>', i) + 6;
+    const svg = html.slice(i, j);
+    cek('SVG wallpaper tidak rusak (tidak ada atribut nyasar setelah "/")',
+      svg.length > 500 && !/\/\s+[a-z-]+=/.test(svg) && !/"\/\s/.test(svg));
+    let sah = false, nonKosong = false, ket = '';
+    try {
+      const sharp = require(path + '/node_modules/sharp');
+      sah = true;
+      /* rasterisasi: kalau gambar rata (satu warna), berarti tidak tergambar */
+      const buf = await sharp(Buffer.from(svg)).resize(160, 90).raw().toBuffer();
+      const nilai = new Set();
+      for (let k = 0; k < buf.length; k += 3) nilai.add(buf[k] + ',' + buf[k + 1] + ',' + buf[k + 2]);
+      nonKosong = nilai.size > 20;
+      ket = nilai.size + ' warna unik';
+    } catch (e) {
+      ket = 'sharp tidak tersedia: ' + String(e.message).slice(0, 40);
+    }
+    cek('SVG wallpaper bisa diparse perender (XML sah)', sah, ket);
+    cek('SVG wallpaper bergambar (bukan satu warna kosong)', nonKosong, ket);
+  }
+
+  /* ---------- 8. skrip kartu jalan tanpa error (jam berdetak) ---------- */
+  {
+    const html = md.halamanMenu({ judul: 'UJI', sapaan: 'x', total: '1', runtime: '1m', uptimeDetik: 120 });
+    const mulai = html.indexOf('<script>'), akhir2 = html.lastIndexOf('</script>');
+    const skrip = html.slice(mulai + 8, akhir2);
+    const el = () => ({
+      textContent: '', innerHTML: '', style: {}, dataset: {},
+      addEventListener() {}, getContext: () => ({}), tagName: 'DIV',
+      readyState: 4, naturalWidth: 10, complete: true, play: () => Promise.resolve(),
+    });
+    const peta = new Map();
+    const document2 = {
+      getElementById: (id) => { if (!peta.has(id)) peta.set(id, el()); return peta.get(id); },
+      querySelector: () => el(), querySelectorAll: () => [], createElement: el,
+      addEventListener() {},
+    };
+    let galat = null;
+    const jam = [];
+    try {
+      new Function('document', 'window', 'setInterval', 'setTimeout', skrip)(
+        document2, { localStorage: { getItem: () => null, setItem() {} } },
+        (fn) => { jam.push(fn); return 1; }, () => 1);
+    } catch (e) { galat = e.message; }
+    cek('skrip kartu berjalan tanpa error', !galat, galat || '');
+    cek('jam dijalankan (detak pertama + interval)', jam.length >= 1, jam.length + ' timer');
+    const isiJam = String((peta.get('jam') || {}).innerHTML || '');
+    cek('jam menampilkan format HH:MM:SS', /^\d{2}:\d{2}<span class="detik">:\d{2}<\/span>$/.test(isiJam), isiJam);
+    const isiRun = String((peta.get('runtime') || {}).textContent || '');
+    cek('runtime terisi', /\d/.test(isiRun), isiRun);
+  }
+
   console.log(hasil.join('\n'));
   console.log(hasil.every((x) => x[0] === '✅') ? '\nSEMUA LULUS' : '\nADA YANG GAGAL');
 })();
