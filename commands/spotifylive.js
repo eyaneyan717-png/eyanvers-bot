@@ -23,6 +23,7 @@ const cfg = require('../config');
 const spotify = require('../lib/spotify');
 const { AIRich } = require('../lib/airich');
 const lirik = require('../lib/lirik');
+const waUI = require('../lib/wa-ui');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 const reaksi = async (m, e) => { try { await m.react(e); } catch (_) {} };
@@ -257,6 +258,24 @@ module.exports = {
           return kirimKartu(sock, m, kartuLagu(daftar[0]), sampul,
             `🎧 *${daftar[0].judul}* — ${daftar[0].artis}${daftar[0].link ? `\n${daftar[0].link}` : ''}`);
         }
+
+        /* KORSEL gaya referensi: tiap lagu satu kartu bergambar + tombol Putar.
+           Kalau perangkat tidak mendukung korsel, kartu AIRich dipakai. */
+        try {
+          const daftarKartu = await Promise.all(daftar.slice(0, 8).map(async (s, i) => ({
+            judul: s.judul.slice(0, 60),
+            teks: `${s.artis}${s.menit ? ' · ' + s.menit : ''}`,
+            gambar: await ambilGambar(s.sampul),
+            tombol: { teks: 'Putar', id: `${P()}spotifylive ${i + 1}` },
+          })));
+          const korselTerkirim = await waUI.korsel(sock, m.chat, {
+            judul: '🎧 Cari & Dengarkan Lagu',
+            teks: `Hasil untuk *${kueri}* — geser kartunya, tekan *Putar*.`,
+            kaki: 'Powered by Spotify',
+            kartu: daftarKartu,
+          }, { quoted: m.raw });
+          if (korselTerkirim) return true;
+        } catch (_) { /* lanjut ke kartu AIRich */ }
 
         return kirimKartu(sock, m, kartuDaftar(kueri, daftar), sampul,
           `🎧 *Spotify*\n🔎 ${kueri}\n\n${barisLagu(daftar)}\n\n▶️ Balas nomornya: *${P()}spotifylive 1*\n_Powered by Spotify_`);

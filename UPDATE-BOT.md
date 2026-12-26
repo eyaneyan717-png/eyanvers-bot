@@ -1862,3 +1862,22 @@ kartu kaya (AIRich) + audio + lirik + tombol kendali.
   menemukan duplikat sungguhan, hasilnya diterapkan saat bot menyala (duplikat
   hilang dari menu, nama lamanya jadi alias) tanpa mengubah file perintah.
 - Laporan lengkap: `LAPORAN-DUPLIKAT-MENU.md`.
+
+---
+
+## Lanjutan 29 — semua format interaktif dipakai di menu/fitur
+
+1. `lib/wa-ui.js` (baru): `tombol/daftar/korsel/poll/kemampuan/siapkanMedia` + cadangan teks.
+2. `commands/uikit.js` (baru) didaftarkan di `commands/index.js`; nama bentrok `kategori`
+   dibuang, perintah kategorinya tetap di `commands/carifitur.js` (`fiturkategori` + alias `kategori`)
+   yang sekarang mengirim **daftar ketuk**.
+3. `commands/carifitur.js`: hasil cari selalu daftar ketuk (9 hasil + baris navigasi halaman).
+4. `commands/menu.js`:
+   - `.menu <kategori>` → kartu gambar dipakai sebagai header pesan **tombol**
+     (📂 Kategori / 🔍 Cari fitur / 📄 Menu teks), fallback gambar+caption seperti dulu.
+   - `.owner` → **cta_call** (telepon owner) + **quick_reply** (donasi) + **cta_url** (saluran),
+     cadangan panel lama.
+   - log `kartu rich gagal` tidak lagi mencetak `undefined`.
+5. `commands/spotifylive.js` → korsel kartu lagu; `commands/stikerku.js` → korsel kartu stiker.
+6. Uji baru `tools/uji-ui-fitur.js`: 12 lulus, 0 gagal.
+7. Dokumen `PESAN-INTERAKTIF.md`: tabel format → menu pemakainya.

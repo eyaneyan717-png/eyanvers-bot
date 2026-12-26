@@ -16,6 +16,7 @@ const path = require('path');
 const cfg = require('../config');
 const tools = require('../lib/tools');
 const media = require('../lib/jenis-pesan');
+const waUI = require('../lib/wa-ui');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 
@@ -139,6 +140,35 @@ module.exports = {
           `Reaksi: *${P()}stikreact <nomor> [emoji]*`,
           `Hapus: *${P()}hapusstik <nomor>*`,
         ].join('\n');
+
+        /* KORSEL: tiap stiker jadi satu kartu bergambar (webp → jpeg kecil)
+           dengan tombol Kirim. Kalau tidak didukung, jatuh ke teks + 3 contoh. */
+        try {
+          const sharp = require('sharp');
+          const kartuStiker = [];
+          for (let i = 0; i < Math.min(daftar.length, 10); i++) {
+            const f = path.join(folder(m.sender), daftar[i].id + '.webp');
+            if (!fs.existsSync(f)) continue;
+            let gambar = null;
+            try { gambar = await sharp(fs.readFileSync(f)).resize(320, 320, { fit: 'cover' }).jpeg({ quality: 82 }).toBuffer(); } catch (_) {}
+            kartuStiker.push({
+              judul: daftar[i].nama,
+              teks: `Stiker ${i + 1}`,
+              gambar,
+              tombol: { teks: 'Kirim', id: `${P()}kirimstik ${i + 1}` },
+            });
+          }
+          if (kartuStiker.length >= 2) {
+            const terkirim = await waUI.korsel(sock, m.chat, {
+              judul: '📦 Pack Stiker Kamu',
+              teks: `${daftar.length}/${MAKS} stiker · geser kartunya, tekan *Kirim*.`,
+              kaki: 'Powered by Eyanvers',
+              kartu: kartuStiker,
+            }, { quoted: m.raw });
+            if (terkirim) return true;
+          }
+        } catch (_) { /* lanjut ke cara lama */ }
+
         /* kirim 3 stiker pertama sebagai contoh */
         for (const s of daftar.slice(0, 3)) {
           const f = path.join(folder(m.sender), s.id + '.webp');

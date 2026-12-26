@@ -793,7 +793,7 @@ module.exports = {
                   try { require('../lib/airich').tandaiWallpaper(m.chat); } catch (_) {}
                 }
               }
-            } catch (e) { console.warn('[MENU] kartu rich gagal:', String(e.message).slice(0, 70)); }
+            } catch (e) { console.warn('[MENU] kartu rich gagal:', String((e && e.message) || e).slice(0, 70)); }
 
             /* kartu gagal = wallpaper belum tampil di mana pun → kirim video
                terpisah seperti perilaku lama (tidak pernah dobel). */
@@ -986,13 +986,33 @@ module.exports = {
                User melihat 3 gambar (banner + kartu + panel) dan merasa menunya
                "masih sama". Sekarang banner SUDAH menyatu di dalam kartu ->
                cukup SATU gambar + caption singkat. */
+            /* KARTU + TOMBOL: satu gambar yang sama dipakai sebagai header
+               pesan interaktif, jadi user langsung bisa mengetuk pilihan.
+               Kalau tombol tidak didukung di HP-nya, waUI otomatis mengirim
+               gambar + caption biasa (perilaku lama, tanpa gambar ganda). */
+            const teksMenu =
+              `🌸 *${cfg.botName.toUpperCase()}* — ${uniqueCommands(registry).filter(c => !c.hidden).length} fitur · ${Object.keys(CATEGORY_META).length} kategori\n` +
+              `_Ketuk tombol, atau ketik ${cfg.prefix[0]}menu <kategori>_`;
+            let tombolOk = false;
             try {
-              await sock.sendMessage(m.chat, {
-                image: kartuBuf,
-                caption: `🌸 *${cfg.botName.toUpperCase()}* — ${uniqueCommands(registry).filter(c => !c.hidden).length} fitur · ${Object.keys(CATEGORY_META).length} kategori\n` +
-                  `_Tap tombol di bawah atau balas nomornya_`
+              const waUI = require('../lib/wa-ui');
+              tombolOk = await waUI.tombol(sock, m.chat, {
+                judul: `🌸 ${cfg.botName.toUpperCase()}`,
+                teks: teksMenu,
+                gambar: kartuBuf,
+                tombol: [
+                  { teks: '📂 Kategori', id: `${cfg.prefix[0]}fiturkategori` },
+                  { teks: '🔍 Cari fitur', id: `${cfg.prefix[0]}carifitur ` },
+                  { teks: '📄 Menu teks', id: `${cfg.prefix[0]}menulist` },
+                ],
+                kaki: `by ${cfg.ownerName} • balas nomor juga bisa`,
               }, { quoted: m.raw });
             } catch (_) {}
+            if (!tombolOk) {
+              try {
+                await sock.sendMessage(m.chat, { image: kartuBuf, caption: teksMenu }, { quoted: m.raw });
+              } catch (_) {}
+            }
           } else {
             // fallback: banner live + teks ringkas
             try {
@@ -1723,26 +1743,49 @@ module.exports = {
           return;
         }
 
-        /* 2) panel tombol aksi (TANPA POLL — sama seperti UNO) */
+        /* 2) TOMBOL AKSI — tiga jenis tombol dipakai sekaligus:
+              cta_call  -> langsung menelepon owner (tidak ada di menu lain)
+              cta_url   -> membuka saluran resmi
+              quick_reply -> menjalankan perintah donasi
+           WhatsApp hanya memberi 3 slot tombol per pesan, jadi dipilih yang
+           paling berguna. Kalau tombol tidak tampil, panel cadangan + teks
+           perintah tetap disebut di caption. */
         try {
-          const panel = require('../lib/panel');
-          await panel.sendInteractive(sock, m.chat, {
-            title: `👑 ${cfg.ownerName} — Owner ${cfg.botName}`,
-            text:
+          const waUI = require('../lib/wa-ui');
+          const linkSaluran = String((cfg.links && (cfg.links.channel || cfg.links.saluran)) || '').trim();
+          const tombol = [
+            { teks: '📞 Telepon Owner', telepon: '+' + nomor },
+            { teks: '💝 Donasi', id: `${cfg.prefix[0]}donasi` },
+          ];
+          if (/^https?:\/\//i.test(linkSaluran)) tombol.push({ teks: '📣 Saluran', url: linkSaluran });
+          else tombol.push({ teks: '📣 Saluran', id: `${cfg.prefix[0]}saluran` });
+
+          const okTombol = await waUI.tombol(sock, m.chat, {
+            judul: `👑 ${cfg.ownerName}`,
+            teks:
               `👑 *HUBUNGI / IKUTI OWNER*\n\n` +
-              `1️⃣ Simpan kontak ${cfg.ownerName}\n` +
-              `2️⃣ Dukung bot (donasi)\n` +
-              `3️⃣ Saluran resmi\n` +
-              `4️⃣ Sewa bot untuk grup\n\n` +
+              `1️⃣ Simpan kontak: ${cfg.prefix[0]}owner kontak\n` +
+              `2️⃣ Dukung bot: ${cfg.prefix[0]}donasi\n` +
+              `3️⃣ Saluran resmi: ${cfg.prefix[0]}saluran\n` +
+              `4️⃣ Sewa bot untuk grup: ${cfg.prefix[0]}sewa\n\n` +
               `_Ketuk tombolnya, atau balas/ketik perintahnya._`,
-            buttons: [
-              { id: `${cfg.prefix[0]}owner kontak`, text: '👑 Simpan Kontak' },
-              { id: `${cfg.prefix[0]}donasi`, text: '💝 Donasi' },
-              { id: `${cfg.prefix[0]}saluran`, text: '📣 Saluran' },
-              { id: `${cfg.prefix[0]}sewa`, text: '🛒 Sewa Bot' }
-            ],
-            tanpaPoll: true
-          }, m.raw);
+            tombol,
+            kaki: `${cfg.botName} • owner ${rapiNomor(nomor)}`,
+          }, { quoted: m.raw });
+
+          if (!okTombol) {
+            const panel = require('../lib/panel');
+            await panel.sendInteractive(sock, m.chat, {
+              title: `👑 ${cfg.ownerName} — Owner ${cfg.botName}`,
+              text: `👑 *HUBUNGI / IKUTI OWNER*\n\n_Ketuk tombolnya, atau ketik perintahnya._`,
+              buttons: [
+                { id: `${cfg.prefix[0]}owner kontak`, text: '👑 Simpan Kontak' },
+                { id: `${cfg.prefix[0]}donasi`, text: '💝 Donasi' },
+                { id: `${cfg.prefix[0]}saluran`, text: '📣 Saluran' }
+              ],
+              tanpaPoll: true
+            }, m.raw);
+          }
         } catch (_) {}
 
         /* 3) vCard supaya nomor owner langsung bisa disimpan */
