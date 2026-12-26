@@ -236,4 +236,36 @@ try {
   console.error('[DEDUP] gagal:', e.message);
 }
 
+/* =========================================================================
+ * MENU SELALU LENGKAP (permintaan pemilik bot: "menu fiturnya sampai lengkap").
+ *
+ * Kalau ada modul yang menaruh perintah di kategori yang belum punya entri
+ * CATEGORY_META, perintah itu TIDAK akan pernah muncul di `.menu`. Dulu hal ini
+ * terjadi pada kategori `primbon` (perintah `haribaik` hilang dari menu).
+ * Sekarang kategori tak dikenal otomatis dibuatkan entri, jadi tidak ada fitur
+ * yang "yatim" dari menu walau nanti ada modul baru.
+ * ========================================================================= */
+try {
+  const menuMod = require('./menu.js');
+  const meta = menuMod.CATEGORY_META;
+  if (meta && typeof meta === 'object') {
+    const belum = new Set();
+    for (const [, cmd] of registry) {
+      if (!cmd || typeof cmd.run !== 'function' || cmd.hidden) continue;
+      const kat = cmd.category || 'lainnya';
+      if (!meta[kat]) belum.add(kat);
+    }
+    for (const kat of belum) {
+      meta[kat] = {
+        emoji: '📦',
+        title: String(kat).toUpperCase(),
+        desc: 'Kategori tambahan (otomatis muncul di menu)',
+      };
+    }
+    registry.__kategoriBaru = [...belum];
+  }
+} catch (e) {
+  console.error('[MENU] gagal melengkapi kategori:', e.message);
+}
+
 module.exports = registry;

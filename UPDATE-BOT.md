@@ -44,6 +44,33 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 17) — menu fitur dicek sampai lengkap
+
+Owner: *"tambahkan menu fitur … sampai lengkap"* (contoh: bot Rixx MD di TikTok
+@rixxcode). Sebelum menambah fitur baru, saya audit dulu: **apa yang sudah ada
+tapi tidak pernah muncul di menu**.
+
+Ditemukan 3 lubang nyata:
+
+1. **Multiplayer mati, bukan cuma tak terlihat.** `lib/game-center.js`
+   mempensiunkan SEMUA perintah berkategori `game` yang tidak masuk daftar
+   putih — dan `main`, `masuk`, `gas`, `lempar`, `mundur`, `multiplayer` tidak
+   ada di daftar itu. Akibatnya `.main ular` dibalas *"game dipensiunkan"*,
+   lobi tidak pernah bisa dibuka (padahal fitur ini baru dibuat putaran 53).
+   → ditambahkan ke daftar `INFRA`; sudah diuji: lobi ular terbuka lagi.
+2. **Kategori `primbon` tidak punya entri menu** → perintah `haribaik` tidak
+   pernah tampil. → ditambahkan `🔮 PRIMBON & WETON`.
+3. **Tidak ada jaring pengaman.** Kalau nanti ada modul baru dengan kategori
+   yang belum terdaftar, fiturnya akan hilang dari menu lagi. → `commands/
+   index.js` sekarang membuatkan entri kategori otomatis (`📦 NAMA KATEGORI`).
+
+Alat barunya: `node tools/cek-menu-lengkap.js` — membandingkan registry dengan
+menu: jumlah per kategori, kategori tanpa entri, total fitur.
+
+Hasil akhir: **1.994 perintah terdaftar, 1.845 tampil di menu**, 21 kategori,
+0 kategori tanpa entri. `GAME_PENSIUN=off` bisa dipakai kalau owner ingin 101
+game lama ikut ditampilkan lagi.
+
 ## 2026-12-10 (lanjutan 16) — PP Pinterest + PP waifu & PP husbu
 
 Owner: *"pp couple kok aneh … tambahkan aja Pinterest di ppcouple. Ama waifu

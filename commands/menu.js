@@ -99,6 +99,7 @@ const CATEGORY_META = {
      penomoran .menu1 … .menu18 yang sudah dipakai pengguna tidak bergeser */
   cek: { emoji: '🔎', title: 'CEK & STALKER', desc: 'NIK, plat, resi, cuaca, gempa, kurs, IP, weton, zodiak, stalk GitHub/npm/Roblox/TikTok' },
   suara: { emoji: '🎙️', title: 'VOICE CHANGER', desc: '191 nama suara: teks jadi voice note dengan karakter berbeda' },
+  primbon: { emoji: '🔮', title: 'PRIMBON & WETON', desc: 'Hari baik, neptu Jawa, hitungan adat' },
 };
 
 /* =====================================================================
