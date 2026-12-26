@@ -108,6 +108,118 @@ async function jalankan(nama, args = []) {
     semuaTeks.split('\n').length + ' baris');
   cek('perintah .duplikat terdaftar dengan alias', !!reg.get('dupmenu') && reg.get('dupmenu').name === 'duplikat');
 
+
+  /* ======================================================================
+   * 7. HUNTER DUPLIKAT FUNGSI (bukan cuma nama)
+   *
+   * Yang lama: dedup.js cuma membandingkan nama/deskripsi mentah, sehingga
+   * dua perintah yang fungsinya sama tapi kalimatnya beda lolos. Hunter ini
+   * membandingkan MAKNA deskripsi:
+   *   • token dinormalkan (sinonim: bikin=buat, konversi=ubah, cek=periksa…)
+   *   • kata umum (perintah/fitur/bot/untuk…) dibuang
+   *   • kemiripan Jaccard ≥ 0,8 ATAU deskripsi identik
+   *   • bentuk pemakaian (jumlah argumen) harus sama
+   * Keluarga yang SAH dibebaskan otomatis:
+   *   • nama dasar sama (brat/brat2), nama beda 1–2 huruf (halah/hilih)
+   *   • keluarga varian gaya (font/gaya/warna)
+   *   • arah berlawanan (tobinary/frombinary, urlencode/urldecode)
+   *   • kategori suara (tiap voice memang perintah sendiri)
+   * Hunter juga menguji dirinya sendiri dengan canary: perintah palsu yang
+   * menyalin deskripsi perintah nyata HARUS tertangkap.
+   * ==================================================================== */
+  judul('7. HUNTER DUPLIKAT FUNGSI');
+
+  const SINONIM = {
+    bikin: 'buat', membuat: 'buat', buatkan: 'buat', konversi: 'ubah', convert: 'ubah', mengubah: 'ubah',
+    tampilkan: 'lihat', tampil: 'lihat', cek: 'periksa', lihat: 'periksa', hitung: 'kalkulasi',
+    kalkulator: 'kalkulasi', acak: 'random', unduh: 'download', ambil: 'download',
+    info: 'keterangan', penjelasan: 'keterangan'
+  };
+  const BUANG = new Set(['yang', 'dan', 'untuk', 'dari', 'dengan', 'atau', 'bisa', 'juga', 'akan', 'sudah',
+    'saja', 'lagi', 'ini', 'itu', 'perintah', 'fitur', 'bot', 'ketik', 'pakai', 'dipakai', 'cara', 'secara',
+    'hasil', 'sebuah', 'para', 'di', 'ke', 'per', 'the', 'a', 'an', 'of']);
+  const token = (s) => new Set(String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
+    .map(w => SINONIM[w] || w).filter(w => w.length > 2 && !BUANG.has(w)));
+  const jaccard = (A, B) => {
+    if (!A.size || !B.size) return 0;
+    let irisan = 0;
+    for (const x of A) if (B.has(x)) irisan++;
+    return irisan / new Set([...A, ...B]).size;
+  };
+  const jarakNama = (a, b) => {
+    const m = a.length, n = b.length;
+    const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+    for (let j = 0; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    return d[m][n];
+  };
+  const dasarNama = (n) => String(n || '').toLowerCase().replace(/\d+$/, '');
+  const varianGaya = (c) => /gaya|style|font|warna|efek|effect|animasi|variant/i.test(String(c.desc || ''));
+  const ARAH = ['to', 'from', 'encode', 'decode', 'binary', 'hex', 'roman', 'up', 'down', 'buka', 'tutup',
+    'open', 'close', 'on', 'off', 'mulai', 'stop', 'add', 'del', 'set', 'promote', 'demote', 'mute',
+    'unmute', 'naik', 'turun', 'enable', 'disable', 'start', 'end'];
+  const arahNama = (c) => ARAH.filter(a => String(c.name || '').toLowerCase().includes(a)).join(',');
+  const bentukPakai = (c) => String(c.usage || c.name || '').replace(/[a-z]+/gi, '').replace(/\s+/g, '');
+
+  function alasanSah(a, b) {
+    if (a.category === 'suara' || b.category === 'suara') return 'keluarga suara/TTS';
+    if (dasarNama(a.name) === dasarNama(b.name)) return 'nama dasar sama';
+    if (jarakNama(a.name, b.name) <= 2) return 'nama beda 1–2 huruf';
+    if (varianGaya(a) && varianGaya(b)) return 'keluarga varian gaya';
+    const aa = arahNama(a), ab = arahNama(b);
+    if (aa !== ab && (aa || ab)) return 'arah/bentuk berbeda';
+    return null;
+  }
+
+  function cariKembar(daftar) {
+    const kembar = [];
+    const bebas = {};
+    for (let i = 0; i < daftar.length; i++) {
+      for (let j = i + 1; j < daftar.length; j++) {
+        const a = daftar[i], b = daftar[j];
+        if (a.category !== b.category) continue;
+        const ta = token(a.desc), tb = token(b.desc);
+        const skor = jaccard(ta, tb);
+        const descSama = String(a.desc || '').toLowerCase().trim() === String(b.desc || '').toLowerCase().trim()
+          && ta.size >= 2;
+        if (!(descSama || skor >= 0.8) || bentukPakai(a) !== bentukPakai(b)) continue;
+        const alasan = alasanSah(a, b);
+        if (alasan) { bebas[alasan] = (bebas[alasan] || 0) + 1; continue; }
+        kembar.push({ skor, a: a.name, b: b.name, kategori: a.category, descSama, desc: a.desc });
+      }
+    }
+    kembar.sort((x, y) => y.skor - x.skor);
+    return { kembar, bebas };
+  }
+
+  const daftarHunter = [...new Map([...new Set(reg.values())]
+    .filter(c => c && c.name && !c.hidden).map(c => [c.name, c])).values()];
+  cek('hunter memindai seluruh perintah tampil', daftarHunter.length > 1500, daftarHunter.length + ' perintah');
+
+  /* canary: duplikat buatan harus tertangkap */
+  const korban = daftarHunter.find(c => c.name === 'zakatpenghasilan') || tampil[0];
+  const canary = [
+    ...daftarHunter,
+    { name: 'zakatgajibaru', desc: korban.desc, usage: korban.usage, category: korban.category }
+  ];
+  const hasilCanary = cariKembar(canary);
+  cek('canary duplikat buatan tertangkap',
+    hasilCanary.kembar.some(k => k.a === 'zakatgajibaru' || k.b === 'zakatgajibaru'),
+    hasilCanary.kembar.length + ' pasangan');
+
+  const hasil = cariKembar(daftarHunter);
+  cek('tidak ada kembar fungsi di registry', hasil.kembar.length === 0,
+    hasil.kembar.length ? hasil.kembar.slice(0, 3).map(k => `${k.a}~${k.b}`).join(', ') : 'bersih');
+  const bebasTotal = Object.values(hasil.bebas).reduce((a, b) => a + b, 0);
+  cek('keluarga sah (varian/arah/suara) dibebaskan', bebasTotal > 40,
+    Object.entries(hasil.bebas).map(([k, v]) => `${k}:${v}`).join(' · '));
+  if (hasil.kembar.length) {
+    console.log('  ⚠️ pasangan kembar yang harus dibereskan:');
+    hasil.kembar.slice(0, 10).forEach(k => console.log(`     ${k.skor.toFixed(2)}  ${k.a} ~ ${k.b}  [${k.kategori}]`));
+  }
+
   console.log('\n' + '═'.repeat(54));
   console.log(`LULUS: ${lulus}   GAGAL: ${gagal}`);
   if (gagal) { console.log('❌ ADA YANG GAGAL'); process.exitCode = 1; }

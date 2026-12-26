@@ -75,45 +75,53 @@ Bukti: `audit-menu.js` **semua cek lulus** (kartu + panel BUKA MENU + SALURAN +
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
-## 2026-12-10 — Menu Plus: 17 fitur menu KREATIF (bukan duplikat)
+## 2026-12-10 — Menu Plus DIHAPUS, ganti 96 fitur unik + hunter duplikat
 
-Permintaan pemilik bot: *"tambahkan fitur menu selain bot zireku, tambahkan
-sampai lengkap"*, lalu dikoreksi: *"jangan jadi duplikat, ganti dengan fitur
-menu lain yang kreatif"*.
+Pemilik bot: *"masih duplikat itu mah… audit hunter duplikat"*, lalu memilih
+**buang total Menu Plus** dan minta fitur yang **unik, boleh cari referensi di
+internet, sebanyak mungkin**.
 
-**Yang DIBUANG karena dobel dengan fitur yang sudah ada:**
-`menukategori` (dobel `.fiturkategori`), `menuinfo` (dobel `.help <perintah>`),
-`menuringkas` (dobel `.menu`/`.menulist`), `menupintasan` (dobel daftar
-`.menu1`–`.menu20`), `menukosong` (dobel `.duplikat`), `menubantuan` (dobel
-`.help`), `menualias` (dobel `.cari`/`.carifitur`).
+### 1. Yang dibuang
+`commands/menuplus.js` (17 perintah `menu*`) **dihapus seluruhnya**. Alasannya:
+isinya tetap "bicara tentang katalog menu" — peta, statistik, peringkat,
+daftar owner/grup/media, jelajah huruf, kuis, undian, progres. Semua itu
+mengulang fungsi `.menu`, `.menulist`, `.cari`, `.fiturkategori`, `.help`,
+`.duplikat`, dan `.menu1–.menu20`. Bagian 5 di `audit-menu.js` ikut dibuang
+supaya tidak ada audit khusus untuk fitur yang sudah tidak ada.
 
-**Yang DIPASANG (17, semuanya kerja baru):**
+### 2. Yang dipasang: 96 fitur baru, 4 modul
 
-| Perintah | Bedanya |
-|---|---|
-| `menucocok <kalimat>` | rekomendasi dari kalimat kebutuhan ("mau bikin stiker dari video") pakai skor + sinonim — `.cari` cuma cocok kata kunci |
-| `menupaket <tema>` | bundel tematik siap pakai: jualan, konten, stiker, belajar, grup, lagu, islami, hemat |
-| `menualur <tujuan>` | **urutan langkah** (workflow), bukan sekadar daftar perintah |
-| `menutebak` | kuis: tebak nama perintah dari deskripsi (3 percobaan + petunjuk) |
-| `menuprogres` | progres jelajah menu-mu + lencana (Pemula → Master Menu) |
-| `menuundian` | 3 saran perintah per hari, beda tiap orang, stabil sehari |
-| `menutantang` | tantangan harian 3 perintah + status ✅ dari riwayatmu |
-| `menupeta` | peta 20 kategori satu layar |
-| `menustat` | statistik isi menu (alias, grup, media, owner) |
-| `menurank` | peringkat kategori + bar persentase |
-| `menuacak` | 6 perintah acak yang **belum** kamu coba |
-| `menuhuruf`, `menuawalan` | jelajah per awalan huruf/kata |
-| `menuowner`, `menugrup`, `menumedia` | daftar perintah khusus owner / grup / butuh media |
-| `menubanding` | bandingkan jumlah fitur vs katalog Zireku (+ `list`) |
+| Modul | Isi | Contoh |
+|---|---|---|
+| `commands/hitung3.js` (37) | zakat & ibadah, keuangan usaha, kebugaran, kebun sawit/karet, ikan & ternak | `zakatpenghasilan`, `cicilantabel`-pengganti, `bepunit`, `ongkirvolume`, `sphsawit`, `pupuksawit`, `produksitbs`, `pakanlele`, `benihjagung`, `latihan1rm`, `pace` |
+| `commands/lokal.js` (14) | satuan tanah Melayu, jarak kota (haversine + 49 koordinat), arah kiblat, jam dunia, weton/neptu, pantun & pepatah Melayu, listrik PLN, BBM | `tanah 100 tumbak`, `jaukkota pekanbaru medan`, `kiblat pekanbaru`, `weton 1998-05-17`, `pantunmelayu`, `listriktoken`, `biayabbm` |
+| `commands/dokumen.js` (25) | pembuat teks siap pakai: kwitansi/nota/invoice, surat izin/kuasa/jual/SKU, CV, lamaran, resign, berita acara, undangan, ucapan, caption jualan, bio, slogan, checklist, SOP | `notajual 2x15000`, `suratizin sakit 2`, `undanganwalimah`, `ucapanultah Budi` |
+| `commands/alatgrup.js` (20) | pembagi tim, jadwal turnamen round-robin, rotasi piket, kas grup, bagi untung modal, rekap absen, hitung mundur, usia kehamilan (Naegele), umur tanaman, tarif ojek, kebutuhan cat & keramik | `bagitim 2 budi,ani`, `jadwalturnamen …`, `kehamilan 2026-03-10`, `dobelukur 60 2` |
 
-**Audit juga tidak lagi dobel:** berkas `audit-menu-plus.js` **dihapus**;
-pemeriksaannya digabung menjadi **bagian 5 di `audit-menu.js`** (15 cek:
-anti-duplikat nama, larangan membuat ulang fitur yang sudah ada, wajib teks
-tanpa media, isi jawaban dicocokkan dengan registry).
+Aturan yang dipegang:
+* **Tidak ada satu pun** perintah berjenis "daftar/ringkasan/peta menu".
+* Semua hitungan **offline** (tanpa API) → tidak bisa mati karena layanan luar.
+* Angka dikembalikan bersama **asumsi** yang dipakai (harga emas, tarif listrik,
+  dosis pupuk) sehingga pengguna tahu sumbernya.
+* Nama & alias dicek dulu ke registry: **13 nama + 30 alias** yang sudah dipakai
+  perintah lama DIBUANG dari modul (bukan ditabrak), jadi 0 bentrok.
 
-Bukti: `audit-menu.js` **semua lulus** (bagian 1–5), `audit-duplikat` 33 lulus,
-`audit-freshness` 34 lulus, `audit-ide2` 134 lulus, `audit-semua` 0 rusak /
-0 diam / 0 gantung. Registry: **3.847 kunci / 1.706 perintah tampil**.
+### 3. Hunter duplikat yang benar-benar nyala
+`audit-duplikat.js` bagian 7 sekarang membandingkan **makna**, bukan cuma nama:
+
+* token dinormalkan pakai kamus sinonim (`bikin=buat`, `konversi=ubah`, `cek=periksa`);
+* kata umum (`perintah`, `fitur`, `bot`, `untuk`…) dibuang;
+* kemiripan Jaccard ≥ 0,8 **atau** deskripsi identik, dan bentuk pemakaian (jumlah
+  argumen) harus sama;
+* keluarga sah dibebaskan otomatis: nama dasar sama (`brat`/`brat2`), nama beda
+  1–2 huruf (`halah`/`hilih`), varian gaya, arah berlawanan
+  (`tobinary`/`frombinary`), kategori `suara`;
+* **canary**: hunter menyuntik perintah palsu `zakatgajibaru` yang menyalin
+  deskripsi `zakatpenghasilan`; kalau canary lolos berarti hunter rusak → audit gagal.
+
+Bukti: `audit-duplikat` **37 lulus / 0 gagal** (hunter memindai 1.785 perintah
+tampil, 0 kembar fungsi, canary tertangkap). Registry: **3.986 kunci / 1.785
+perintah tampil**.
 
 ## 2026-12-10 — AI tidak lagi basi: data live jabatan + prioritas model terbaik
 
