@@ -61,9 +61,22 @@ ${g.Dirasakan ? `📳 *Dirasakan:* ${g.Dirasakan}` : ''}${peringatan}
         if (!q) return m.reply(`Contoh: *${P()}kodepos pekanbaru*`);
         await m.react('📮');
         try {
-          const r = await jfetch(`${B}/tools/kodepos?form=${encodeURIComponent(q)}`, 16000);
-          const d = r.json?.data || r.json?.result || r.json;
-          const list = Array.isArray(d) ? d : (d?.data || []);
+          let list = [];
+          try {
+            const r = await jfetch(`${B}/tools/kodepos?form=${encodeURIComponent(q)}`, 16000);
+            const d = r.json?.data || r.json?.result || r.json;
+            list = Array.isArray(d) ? d : (d?.data || []);
+          } catch (_) { list = []; }
+          /* CADANGAN GRATIS TANPA KEY: kodepos.vercel.app (data Kemendagri).
+             API utama di atas butuh key pihak ketiga, jadi sering kosong/gagal. */
+          if (!list.length) {
+            try {
+              const rr = await fetch('https://kodepos.vercel.app/search/?q=' + encodeURIComponent(q),
+                { signal: AbortSignal.timeout(9000) });
+              const jj = await rr.json();
+              list = (jj && jj.data) || [];
+            } catch (_) { list = []; }
+          }
           if (!list.length) return m.reply(`📮 Kode pos *${q}* tidak ditemukan`);
           const isi = list.slice(0, 12).map((x, i) =>
             `${i + 1}. ${x.village || x.kelurahan || x.nama || '-'}\n   📮 ${x.postalcode || x.kodepos || x.code || '-'} • ${x.district || x.kecamatan || x.regency || ''}`

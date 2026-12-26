@@ -374,13 +374,36 @@ commands.cekresi = {
         KURIR.slice(0, 6).map(k => `• ${k.nama}: ${LINK_RESI[k.kode]}`).join('\n')
       );
     }
+    /* Kalau BINDERBYTE_API_KEY diisi, ambil riwayat perjalanan paket asli. */
+    const keyBb = (cfg.api && cfg.api.binderbyte) || process.env.BINDERBYTE_API_KEY || '';
+    if (keyBb) {
+      try {
+        const kodeKurir = t.kode[0];
+        const r = await fetch('https://api.binderbyte.com/v1/track?api_key=' + encodeURIComponent(keyBb) +
+          '&courier=' + encodeURIComponent(kodeKurir) + '&awb=' + encodeURIComponent(t.resi),
+          { signal: AbortSignal.timeout(9000) });
+        const j = await r.json();
+        const data = j && j.data;
+        if (data && data.summary) {
+          const s = data.summary;
+          const riwayat = (data.history || []).slice(0, 6)
+            .map(h => '• ' + String(h.date || '').slice(0, 16) + ' — ' + String(h.desc || '').slice(0, 70)).join('\n');
+          return m.reply(`📦 *LACAK RESI (langsung)*\n${'─'.repeat(22)}\n` +
+            `Resi : *${s.awb || t.resi}*\nKurir : ${s.courier || kodeKurir}\n` +
+            `Status : *${s.status || '-'}*\n${s.desc ? 'Keterangan : ' + s.desc + '\n' : ''}\n` +
+            (riwayat || 'Belum ada riwayat.') +
+            `\n\nSumber: BinderByte API.`);
+        }
+      } catch (_) { /* gagal → jatuh ke tautan resmi di bawah */ }
+    }
     return m.reply(
       `📦 *CEK RESI*\n${'─'.repeat(22)}\n` +
       `Resi    : *${t.resi}*\n` +
       `Dugaan  : ${t.cocok.join(' / ')}\n\n` +
       `Lacak resmi:\n` +
       t.kode.slice(0, 3).map(k => `• ${LINK_RESI[k]}`).join('\n') +
-      `\n\n_Bot tidak menyimpan data pengiriman; tautan di atas situs resmi kurir._`
+      `\n\n_Bot tidak menyimpan data pengiriman; tautan di atas situs resmi kurir._` +
+      (keyBb ? '' : `\n\n💡 Ingin status langsung di chat? Isi \`BINDERBYTE_API_KEY\` di .env (lihat API-CATALOG.md).`)
     );
   }
 };

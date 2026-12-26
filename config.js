@@ -48,7 +48,18 @@ const cfg = {
      * Risiko: bisa kena cekal IG bila dipakai berlebihan. Isi di .env server,
      * JANGAN dibagikan ke siapa pun. */
     igsession: process.env.IG_SESSIONID || '',
-    igcsrftoken: process.env.IG_CSRFTOKEN || ''
+    igcsrftoken: process.env.IG_CSRFTOKEN || '',
+    /* ===== API logistik & data Indonesia (GRATIS, daftar sendiri) =====
+     * Lihat API-CATALOG.md untuk kuota & cara daftar.
+     *   RAJAONGKIR_KEY      → ongkir asli (Starter gratis 100 hit/hari)
+     *   AGENWEBSITE_API_KEY → ongkir 14 kurir (Free 150 req/hari)
+     *   BINDERBYTE_API_KEY  → lacak resi asli (berbayar ±Rp15/cek)
+     *   API_INDONESIA_KEY   → kode pos, hari libur, UMP, kurs BI (3000 kredit awal)
+     */
+    rajaongkir: process.env.RAJAONGKIR_KEY || '',
+    agenwebsite: process.env.AGENWEBSITE_API_KEY || '',
+    binderbyte: process.env.BINDERBYTE_API_KEY || '',
+    apiindonesia: process.env.API_INDONESIA_KEY || ''
   },
 
   /* ================= SALURAN (WHATSAPP CHANNEL) =================

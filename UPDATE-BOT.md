@@ -75,6 +75,43 @@ Bukti: `audit-menu.js` **semua cek lulus** (kartu + panel BUKA MENU + SALURAN +
 - **Fitur grup baru**: `.admin`, `.groups`, `.accept`, `.requestlist`, `.mute`/`.unmute`, `.setnamegc`, `.kickall` (pakai konfirmasi).
 - **Cek cakupan**: `.cekfitur` — 658/1336 nama katalog Zireku dikenali (49,3%), naik dari 33,9%. Rincian & alasan: `LAPORAN-ZIREKU-3.md`.
 
+## 2026-12-10 — Riset API gratis + sambungkan ke bot
+
+Permintaan pemilik bot: *"Cari api nya"* (lanjutan catatan bahwa ongkir asli,
+resi real-time, harga emas & kripto butuh API).
+
+Hasil riset lengkap ada di **`API-CATALOG.md`** (endpoint, kuota, cara daftar,
+dan alasan API yang ditolak). Ringkasnya:
+
+### Dipakai — GRATIS TANPA KEY (langsung jalan, sudah diuji)
+| Perintah baru | Sumber |
+|---|---|
+| `.hargamas [gram]` | `api.goldprice.dev/v1/carat?currency=IDR` (spot per karat) + `logam-mulia-api.iamutaki.workers.dev` (ANTAM jual/buyback) |
+| `.hargakripto [btc eth …]` | `api.coingecko.com/api/v3/simple/price` |
+| `.wilayah [provinsi/kabupaten/kecamatan/desa]` | `wilayah.id` |
+| `.kodepos` (diperbaiki) | cadangan `kodepos.vercel.app` — API lamanya butuh key jadi sering kosong |
+
+Hasil uji nyata hari ini: 24K **Rp2.158.859/gram**, ANTAM jual Rp2.385.000 /
+buyback Rp2.150.000, BTC **Rp921.520.894** ($49.982, +0,98%), `.kodepos
+pekanbaru` → 20 hasil (28126 Jadirejo, Sukajadi).
+
+### Dipakai kalau key diisi (gratis, daftar sendiri)
+| Perintah | Butuh | Kuota gratis |
+|---|---|---|
+| `.ongkirasli <asal> <tujuan> <gram>` | `RAJAONGKIR_KEY` | 100 hit/hari (JNE/POS/TIKI) |
+| `.cekresi <resi>` (status langsung) | `BINDERBYTE_API_KEY` | berbayar ±Rp15/cek |
+| alternatif ongkir 14 kurir | `AGENWEBSITE_API_KEY` | 150 req/hari |
+| kode pos + hari libur + UMP + kurs BI | `API_INDONESIA_KEY` | 3.000 kredit awal |
+
+Kalau key kosong, bot **tidak error**: `.ongkirasli` menjelaskan cara daftar
+dan mengarahkan ke `.ongkir` (hitung berat terchargeable + estimasi per kg),
+`.cekresi` tetap memberi tebakan kurir + tautan pelacakan resmi.
+
+Bukti: 6 perintah API dijalankan langsung → 0 gagal, 0 teks kotor.
+Audit: duplikat 37 lulus (1.806 perintah, hunter bersih), menu lulus,
+freshness 34, ide2 134, audit-semua **0 rusak / 0 diam**.
+Registry: **4.035 kunci / 1.806 perintah tampil**.
+
 ## 2026-12-10 — Cek duplikat ulang + 17 fitur dari bot terkenal
 
 Permintaan pemilik bot: *"cek lagi menu fitur yg saya miliki ada duplikat, trs

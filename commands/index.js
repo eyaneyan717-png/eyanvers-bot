@@ -7,6 +7,7 @@ const modules = [
   require('./hitung3'),
   require('./populer'),
   require('./populer2'),
+  require('./apiid'),
   require('./lokal'),
   require('./dokumen'),
   require('./alatgrup'),
