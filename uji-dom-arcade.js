@@ -102,6 +102,9 @@ function kanvasTiruan(dom) {
     setLineDash() {}, measureText: () => ({ width: 4 }),
     fillText: (...a) => gambar.push(a), strokeText() {}, clearRect() {},
     createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    clip() {}, ellipse() {}, quadraticCurveTo() {}, bezierCurveTo() {}, rect() {},
+    globalAlpha: 1, lineWidth: 1, font: '', textAlign: '', textBaseline: '',
   });
   return gambar;
 }
@@ -145,7 +148,12 @@ function kanvasTiruan(dom) {
     new Function('document', 'window', 'setTimeout', 'setInterval', 'clearInterval', ambilSkrip(html))(
       dom.document, dom.window, dom.setTimeoutSync, dom.setIntervalSync, dom.clearIntervalSync);
     const papan = dom.document.getElementById('papan');
-    cek('ludo (halaman): 225 kotak grid 15×15', papan.children.length === 225, papan.children.length + ' kotak');
+    const sel = papan.children.filter((c) => String(c.className).indexOf('sel') === 0);
+    const pangkalan = papan.children.filter((c) => String(c.className).indexOf('pangkalan') === 0);
+    cek('ludo (halaman): 225 kotak grid 15×15', sel.length === 225, sel.length + ' kotak');
+    cek('ludo (halaman): 4 pangkalan warna + 1 segitiga tengah',
+      pangkalan.length === 4 && papan.children.length === 230,
+      pangkalan.length + ' pangkalan · ' + papan.children.length + ' total');
     const lempar = dom.document.getElementById('lempar');
     let jalan = 0, error = null;
     try {

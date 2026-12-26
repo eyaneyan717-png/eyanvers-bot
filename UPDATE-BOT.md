@@ -44,6 +44,36 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 4) — papan game dirombak pakai referensi asli
+
+Owner: *"liat dulu refrensi nya game tu"*. Referensi yang saya buka:
+8 Ball Pool (Miniclip), papan Monopoly klasik, Chrome Dino, Ludo King,
+ular tangga papan cetak.
+
+| Game | Sebelum | Sesudah |
+|---|---|---|
+| **Biliar** | felt hijau, bingkai coklat, lubang tempelan | **felt biru-teal, bingkai maroon, penanda berlian putih** seperti 8 Ball Pool; bola mengkilap + garis bidik + stik berujung biru |
+| **Monopoli** | kotak biru gelap penuh warna | **papan krem, pita warna grup** (coklat/biru/pink/oranye/merah) di tepi atas, nama + harga di tiap kotak, ikon di kotak sudut, tengah bertuliskan MONOPOLI merah |
+| **Dino** | langit malam + dino balok putih | **gaya Chrome Dino**: kertas putih, T-Rex piksel bergaris tepi, awan, kaktus piksel, garis tanah + kerikil, skor `HI 00000 00000` |
+| **Ludo** | papan gelap, kotak abu, markas titik-titik | **gaya Ludo King**: 4 pangkalan warna (hijau/kuning/merah/biru) + panel putih berisi 4 lubang, jalur putih bergaris, kolom rumah berwarna, segitiga tengah, bintang di kotak aman |
+| **Ular tangga** | kotak pelangi + emoji 🪜🐍 | **papan pastel bernomor**, tangga digambar (dua tiang + anak tangga), ular digambar (badan melengkung + kepala + mata + lidah), kotak 100 emas |
+
+### PP couple: satu karya dipotong dua
+Dulu gambar solo si gadis dan gambar solo si pria diambil dari **karya berbeda**,
+jadi gaya/latar beda → terasa "nggak pas". Sekarang satu lukisan berdua dipotong
+jadi dua potret persegi (kiri & kanan) lewat `potretDuo()`; cadangan terakhir pun
+memotong satu gambar, bukan memasangkan dua karakter acak.
+
+### Kartu menu: SVG DIHAPUS
+`latarSVG()` dibuang seluruhnya (0 tag `<svg>` di kartu). Wallpaper sekarang
+murni video, dan kartu membawa **dua kodek**: WebM/VP9 + MP4/H.264 — peramban
+pilih yang bisa diputar. Ini penting karena Chromium tanpa kodek H.264 (dan
+webview lama) dulu berhenti di gambar poster sehingga terlihat "masih gambar".
+
+**Uji:** `uji-arcade.js` LULUS · `uji-dom-arcade.js` LULUS (225 kotak + 4
+pangkalan + segitiga tengah) · `uji-wallpaper-airich.js` LULUS · `audit-menu.js`,
+`audit-semua.js` LULUS.
+
 ## 2026-12-10 (lanjutan 3) — "kok masih SVG / bukan wallpaper live" & meja biliar dirapikan
 
 ### Kenapa kartu masih terlihat seperti SVG
