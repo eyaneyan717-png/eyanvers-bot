@@ -55,8 +55,9 @@ di-zoom + silang = **slide**. Sekarang pakai **klip anime asli**.
   crop 16:9, 15 fps, sambung silang 0,25 s → **loop 6,5 detik, 181 KB**.
   Kalau folder klip kosong, skrip mengunduh sendiri dari sakugabooru.
 - Poster = bingkai asli klip (9 KB).
-- `urlCdn()` diberi **cache-buster** `?v=<ukuran berkas>` supaya jsDelivr tidak
-  menyajikan video lama (jsDelivr cache sampai 12 jam).
+- `urlCdn()` sekarang memakai **commit SHA** sebagai versi
+  (`@9e6d7d4…`), bukan query `?v=` — jsDelivr mengabaikan query tapi
+  menghormati path versi, jadi CDN langsung menyajikan berkas baru setelah push.
 
 Bukti gerak (bukan transisi): 0,6 s → 1,2 s = **54 %**, 2,2 s → 3,4 s = **99,9 %**,
 4,4 s → 5,6 s = **98 %** area berubah. Kartu tetap ringan: **36 KB**.
