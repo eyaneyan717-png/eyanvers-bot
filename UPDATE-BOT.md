@@ -44,6 +44,38 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 9) — "kok poto?" → alamat publik belum diisi
+
+Owner lihat kartu masih **foto**. Penyebabnya bukan kode pemutar video, tapi
+**tidak ada alamat publik** di `.env`:
+
+1. Tanpa `PUBLIC_URL`, video ditanam sebagai **base64** di dalam HTML (333 KB).
+2. Webview WhatsApp menolak `<video>` data-URI → yang tampil **poster = foto**.
+3. Di `.env` owner cuma ada `ARENA_BASE_URL=https://api.arena.ai/v1` — itu
+   alamat API Arena, **bukan** alamat bot. Kalau dipakai, videonya 404.
+
+### Perbaikan
+- `lib/media-publik.js`: daftar alamat publik ditambah `E2B_BASE_URL` dan
+  `MEDIA_URL`, dan **menolak** alamat yang jelas bukan bot (`api.arena.ai`,
+  berakhiran `/v1`).
+- `tools/serve-media.js`: server `/media/...` dengan dukungan **HTTP Range**
+  (video bisa di-stream & di-loop, tidak perlu unduh penuh).
+- `tools/cek-media.js`: **pemeriksa sekali jalan** — kalau `PUBLIC_URL` kosong
+  ia bilang "kartu akan tampil FOTO" + langkah perbaikannya; kalau ada, ia
+  mengunduh 1 KB pertama dan memastikan headernya benar-benar mp4.
+- `lib/menu-dash.js`: memberi peringatan di konsol sekali per proses saat
+  terpaksa menanam base64.
+
+### Sesudah `PUBLIC_URL` diisi (dibuktikan di sandbox)
+| | base64 (sebelum) | URL (sesudah) |
+|---|---|---|
+| ukuran kartu | 333 KB | **88 KB** |
+| isi `<video>` | `data:video/mp4;base64,…` | `http://…/media/wallpaper.mp4` |
+| status putar | poster/foto | **readyState 4 · currentTime 1,98 s · durasi 11,2 s · paused false** |
+| uji dua bingkai | — | **18,3 % area berubah** (video benar-benar bergerak) |
+
+Contoh kartu ber-URL: `contoh-menu-url.html`.
+
 ## 2026-12-10 (lanjutan 8) — FITUR BARU: game MULTIPLAYER (main bareng)
 
 Owner: *"Tambahkan fitur game multiplayer"*. Dulu game mini cuma "kamu lawan
