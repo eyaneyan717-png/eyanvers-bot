@@ -342,6 +342,9 @@ async function jalankanMenu(arg, opsi = {}) {
      * tidak ada panggilan ke internet/ffmpeg saat audit, dan ada jeda anti-spam.
      * ================================================================== */
     const ar = require('./lib/airich');
+    cek('lib/airich mengekspor bolehWallpaper & tandaiWallpaper (dipakai .menu)',
+      typeof require('./lib/airich').bolehWallpaper === 'function' &&
+      typeof require('./lib/airich').tandaiWallpaper === 'function');
     cek('lib/airich mengekspor helper wallpaper', ['kirimWallpaper', 'siapkanWallpaper', 'infoWallpaper', 'matiWallpaper']
       .every((f) => typeof ar[f] === 'function'));
     cek('AUDIT_MODE mematikan wallpaper (audit tetap cepat)', ar.matiWallpaper() === true);

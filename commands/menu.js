@@ -660,7 +660,12 @@ module.exports = {
             try {
               const libAirich = require('../lib/airich');
               if (libAirich.bolehWallpaper(m.chat)) wpMenu = await libAirich.siapkanWallpaper();
-            } catch (_) { wpMenu = null; }
+            } catch (e) {
+              wpMenu = null;
+              /* JANGAN diam: bug "wallpaper tidak pernah muncul" dulu terjadi
+                 karena error di sini ditelan tanpa jejak. */
+              console.warn('[MENU] wallpaper gagal disiapkan:', String(e && e.message ? e.message : e).slice(0, 80));
+            }
 
             /* ==================================================================
              * BUG YANG DIPERBAIKI — "menu aneh dan jelek":

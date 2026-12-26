@@ -44,6 +44,30 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+### Akar masalah "kok nggak ada wallpaper live" — `bolehWallpaper` TIDAK DIEKSPOR
+Waktu menelusuri keluhan *"kenapa foto bukan video"*, ketemu penyebab yang lebih
+dalam: `lib/airich.js` punya `bolehWallpaper()` dan `tandaiWallpaper()`, tapi
+keduanya **tidak ada di `module.exports`**. `commands/menu.js` memanggil
+`libAirich.bolehWallpaper(m.chat)` → `TypeError` → ditelan `catch` → `wpMenu`
+selalu `null` → kartu menu **tidak pernah** mendapat wallpaper, sejak jalur ini
+dipasang. Itu sebabnya yang muncul hanya foto aset/latar CSS.
+
+Yang diperbaiki:
+1. Kedua fungsi diekspor; pemanggilnya sekarang **menulis peringatan** kalau
+   gagal (tidak lagi hilang tanpa jejak).
+2. `audit-menu.js` menambah butir uji: `bolehWallpaper` & `tandaiWallpaper`
+   harus berupa fungsi — supaya bug ini tidak kembali diam-diam.
+3. **Video jadi bawaan** (`AIRICH_WALLPAPER_VIDEO=off` untuk mematikan).
+   Supaya tetap ringan, video dikompres khusus: `videoRingan()` → lebar 480,
+   12 fps, ±4,5 detik, tanpa suara (`-an`), `+faststart` → dari video 989 KB
+   jadi ±128 KB (171 KB setelah base64). Satu bingkai ikut dipasang sebagai
+   atribut `poster`, jadi kalau HP penerima belum bisa memutar video, yang
+   tampil tetap wallpaper. Ukuran kartu akhir: **±155–361 KB** (masih jauh di
+   bawah batas media WhatsApp).
+
+**Uji:** `uji-wallpaper-airich.js` 15/15 — termasuk `.menu` ujung-ke-ujung
+sekarang benar-benar memuat `data:video/mp4` (bukan foto).
+
 ### Perbaikan lanjutan — "kok nggak ada wallpaper live di kartunya?"
 Dilaporkan owner setelah mencoba. Dua sebab nyata, dua-duanya diperbaiki:
 
