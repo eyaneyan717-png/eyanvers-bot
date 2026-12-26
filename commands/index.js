@@ -101,6 +101,7 @@ const modules = [
   require('./carifitur'),
   require('./uikit'),
   require('./wa-baru'),
+  require('./wa-lengkap'),
   require('./lainkit'),
   require('./batchlain'),
   require('./batchlain2'),

@@ -57,3 +57,63 @@ npm install
 ```
 Bot tetap jalan (semua kode memakai nama paket yang sama), hanya kartu Meta AI
 jatuh ke versi kartu nativeFlow.
+
+---
+
+# Lanjutan: fitur library yang SUDAH dipakai vs yang belum
+
+Daftar ini hasil audit langsung ke `src/Utils/messages.js` library (bukan tebakan).
+Uji bukti: `node tools/uji-library-ui.js` (14/14) dan `node tools/uji-fitur-baru.js` (12/12).
+
+## Sudah dipakai
+
+| Kunci pesan | Perintah / tempat |
+|---|---|
+| `text`, `image`, `video`, `audio`, `document`, `sticker` | semua fitur biasa |
+| `nativeFlow` (quick_reply / cta_url / cta_call) | `.menu <kategori>`, `.owner`, `.infofitur`, `.uikit`, `.ujipesan` |
+| `sections` (listMessage) | `.menu`, `.fiturkategori`, `.carifitur`, `.uikit` |
+| `cards` (carousel) | `.spotifylive`, `.stikku`, `.uikit` |
+| `poll` (+ pilihan bergambar `media_poll`) | `.uikit`, `.pollfoto`, game |
+| `song` (audio + sampul + externalAdReply) | `.spotifylive <nomor>` |
+| `album` | `.album`, `.ujipesan` |
+| `groupStatus` | `.statusgrup` |
+| `buttons` (tombol lama) | cadangan otomatis `waUI.tombol()` |
+| `edit` (MESSAGE_EDIT) | `.edit` |
+| `pin` (pinInChatMessage) | `.sematkan` |
+| `keep` (keepInChatMessage) | `.keep` |
+| `disappearingMessagesInChat` | `.hilang` |
+| `location` | `.lokasi` |
+| `contacts` (vCard) | `.simpankontak`, `.owner kontak` |
+| `groupInvite` | `.undanggrup` |
+| `richLink` (kartu tautan) | `.pratinjau` |
+| `requestPhoneNumber` | `.tanyanomor` |
+| `sharePhoneNumber` | `.baginomor` |
+| `event` (acara kalender, RSVP) | `.eventwa` |
+| `contacts`, `react`, `delete`, `forward` | fitur yang sudah ada sebelumnya |
+| `updateBusinessProfile`, `groupInviteCode` | `.bisnis`, `.undanggrup` |
+
+## Belum dipakai / belum bisa
+
+| Fitur | Kenapa |
+|---|---|
+| `verifiedBizName` (label "terverifikasi" di bubble) | **tidak dibangun library** (0 kemunculan di `messages.js`); setorannya harus protobuf mentah dan itu memalsukan tanda kepercayaan WhatsApp |
+| `music` (musicMessage) | butuh `songUri` dari host musik Meta, bukan Spotify |
+| `bloksWidget`, `flowReply` | butuh flow resmi Meta yang didaftarkan per bisnis |
+| `payment*`, `orderText`, `splitPayment` | butuh akun pembayaran WhatsApp Business |
+| `product` / katalog | butuh katalog bisnis aktif + `productCreate` yang disetujui |
+| `stickers` (stickerPackMessage) | butuh paket stiker resmi yang diunggah & disetujui |
+| `statusMention`, `comment`, `pollResult` | butuh pesan/status milik orang lain sebagai acuan |
+| `slot`, `reaksi stiker` | protobuf belum punya field stiker pada `ReactionMessage` |
+
+## Soal centang biru / terverifikasi — tegas
+
+1. **Centang biru pesan dibaca (✓✓)** → BISA: `.ceklisbiru on` / `.autoread on`.
+2. **Badge terverifikasi di profil** → HANYA dari Meta (WhatsApp Business API resmi,
+   verifikasi bisnis). Library apa pun — Baileys, kage, fork mana pun — tidak bisa
+   menandatangani sertifikatnya. Yang beredar sebagai "bot centang biru" biasanya:
+   - menaruh emoji ✔ di teks/kartu pesannya sendiri (kosmetik, bukan badge),
+   - menyetel `verifiedBizName` mentah (sering diabaikan server WhatsApp, dan itu
+     memalsukan tanda kepercayaan),
+   - atau memang akun WhatsApp Business API yang sudah diverifikasi Meta.
+3. Yang bisa didekati dari sisi bot: profil bisnis lengkap (`.bisnis`), katalog produk,
+   bio profil, dan label "✔" milik bot sendiri di dalam pesan (bukan badge WhatsApp).
