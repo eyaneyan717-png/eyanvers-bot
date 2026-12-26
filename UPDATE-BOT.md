@@ -2110,3 +2110,42 @@ Semuanya ditulis apa adanya di dalam `.wabeta`.
 
 **Uji baru:** `tools/uji-wa-beta.js` — 11/11 (semua tipe pesan di-encode,
 perintah terdaftar, `.wabeta` jalan, kategori beta punya foto). Total fitur: 2344.
+
+## Lanjutan 39 — menu kategori BENAR-BENAR AIRich + panduan & uji mandiri beta
+
+**Keluhan owner:** *"kok belum airich sih kategori menu tu"*, *"reaction stiker
+gimana dah g jelas"*, *"stiker berbunyi suaranya tidak diputar"*, *"beta masih
+cacat, tidak ada panduan jelas, hasil tidak berfungsi"*.
+
+**1. Kategori menu sekarang AIRich ASLI (dan berfoto).**
+Ternyata kartu AIRich native hanya bisa memuat gambar lewat URL http(s), bukan
+Buffer. Karena repo bot publik, foto kategori diambil dari
+`raw.githubusercontent.com/<repo>/main/assets/karakter-kategori/<kategori>.jpg`
+(`lib/karakter-kategori.urlPublik()`, bisa ditimpa env `ASET_URL` / `REPO_ASET`).
+`kirimKategoriAirich()` sekarang mencoba: **native rich (foto inline) → kartu
+nativeFlow (foto header) → PNG**. Terbukti di uji: submessage
+`3 (INLINE_IMAGE), 2 (TEXT), 2 (TEXT), 4 (TABLE)` dengan `islami.jpg`.
+Kartu AIRich juga dipakai untuk SEMUA gaya menu (dulu hanya gaya `bot`); kalau
+kartu berhasil, banner/video tidak dikirim lagi (tidak ada dua gambar).
+
+**2. Stiker bersuara diperbaiki.**
+`stickerMessage.audioMessage` kini membawa `seconds` + `waveform` (dari audio
+asli) dan `ptt = false` — tanpa metadata itu sebagian HP menolak memutar.
+Stiker **tidak lagi acak**: stiker yang kamu kirim → stiker yang kamu balas →
+nama yang kamu tulis → `keren`. Balasan bot menyebut stiker & ukuran audio, dan
+memberi peringatan kalau audionya bukan Opus.
+
+**3. Reaksi stiker jelas.**
+`.reaksistiker` tanpa target sekarang menampilkan langkah 1-2-3; balasan sukses
+menyebut stiker yang dipakai; ada `.reaksistiker daftar` dan
+`.reaksistiker panduan`.
+
+**4. PANDUAN + UJI MANDIRI (jawaban "tidak ada panduan jelas / hasil tidak berfungsi").**
+- `.wabeta panduan [fitur]` → langkah demi langkah tiap fitur.
+- `.wabeta tes` → **benar-benar mengirim contoh tiap fitur ke chat** lalu
+  melaporkan ✅ / ⚠️ butuh bahan / ❌ + alasan.
+- `PANDUAN-BETA.md` → dokumen panduan lengkap (termasuk tabel fitur yang
+  memang tidak mungkin).
+
+**Uji:** `tools/uji-wa-beta.js` — 14/14 (termasuk `.wabeta panduan`,
+`.wabeta tes` yang mengirim 11 pesan contoh, dan kategori beta berfoto).

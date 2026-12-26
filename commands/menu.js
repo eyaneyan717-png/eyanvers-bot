@@ -347,13 +347,16 @@ async function kirimKategoriAirich(sock, m, cat, meta, opsi = {}) {
   const awal = Number(opsi.awal || 0);
   const hal = Number(opsi.hal || 1);
   const jmlHal = Number(opsi.jmlHal || 1);
+  const kk = require('../lib/karakter-kategori');
   let foto = null;
-  try { foto = require('../lib/karakter-kategori').ambil(cat); } catch (_) {}
+  try { foto = kk.ambil(cat); } catch (_) {}
+  const fotoUrl = (() => { try { return kk.urlPublik(cat); } catch (_) { return ''; } })();
 
+  const judulKartu = `${meta.emoji || '📂'} ${String(meta.title || cat).toUpperCase()}`;
   try {
     const { AIRich } = require('../lib/airich');
     const nm = String(m.pushName || 'kak').split(' ')[0];
-    const kartu = new AIRich(`${meta.emoji || '📂'} ${String(meta.title || cat).toUpperCase()}`);
+    const kartu = new AIRich(judulKartu);
     kartu.text(
       `Halo ${nm}! 👋\n` +
       `${meta.desc || 'Daftar perintah kategori ini'} — *${opsi.total || cmds.length} perintah*` +
@@ -367,22 +370,35 @@ async function kirimKategoriAirich(sock, m, cat, meta, opsi = {}) {
         String(c.desc || '').replace(/\n/g, ' ').slice(0, 42),
       ]),
     ]);
+    /* FOTO karakter kategori DI DALAM kartu rich (inline image).
+       Hanya bisa lewat URL publik — lihat lib/karakter-kategori.urlPublik(). */
+    if (fotoUrl) kartu.gambar(fotoUrl);
     kartu.tip(jmlHal > 1
-      ? `Balas nomornya (mis. 3), atau ketik ${p}menu ${slugKat(cat)} ${Math.min(hal + 1, jmlHal)} untuk halaman berikutnya.`
+      ? `Balas nomornya (mis. 3), atau buka halaman berikutnya: ${p}menu ${slugKat(cat)} ${Math.min(hal + 1, jmlHal)}`
       : `Balas nomornya (mis. 3) atau ketik langsung perintahnya.`);
     const aksi = [];
     if (hal < jmlHal) aksi.push([`${p}menu ${slugKat(cat)} ${hal + 1}`, '➡️ HALAMAN BERIKUT']);
     if (hal > 1) aksi.push([`${p}menu ${slugKat(cat)} ${hal - 1}`, '⬅️ HALAMAN SEBELUM']);
     aksi.push([`${p}menu`, '🏠 MENU UTAMA']);
     for (const [id, teks] of aksi.slice(0, 3)) kartu.aksi(id, teks);
-    kartu.footer(`by ${cfg.ownerName} • ${cfg.botName} • ${meta.emoji || ''} ${meta.title || cat}`);
-    /* TINGKAT 'kartu' DIPAKSA: rich native tidak bisa memuat foto header,
-       sedangkan permintaan owner justru "poto karakter anime" per kategori. */
-    const hasil = await kartu.kirim(sock, m.chat, {
+    kartu.footer(`by ${cfg.ownerName} • ${cfg.botName} • ${meta.title || cat}`);
+
+    /* URUTAN: (1) AIRich ASLI (gaya Meta AI) — foto lewat URL,
+       (2) kartu nativeFlow ber-header foto Buffer,
+       (3) teks (diurus pemanggil). */
+    if (kartu.tingkat() !== 'teks') {
+      const hasilNative = await kartu.kirim(sock, m.chat, {
+        quoted: m.raw, prefix: p, tingkat: 'native',
+      });
+      if (hasilNative && hasilNative.tingkat === 'native') {
+        return { tingkat: 'native', foto: !!fotoUrl, ...hasilNative };
+      }
+    }
+    const hasilKartu = await kartu.kirim(sock, m.chat, {
       quoted: m.raw, prefix: p, gambarHeader: foto || undefined, tingkat: 'kartu',
-      judulHeader: `${meta.emoji || '📂'} ${String(meta.title || cat).toUpperCase()}`,
+      judulHeader: judulKartu,
     });
-    if (hasil && hasil.tingkat === 'kartu') return hasil;
+    if (hasilKartu && hasilKartu.tingkat === 'kartu') return { tingkat: 'kartu', foto: !!foto, ...hasilKartu };
   } catch (e) {
     console.warn('[MENU] kartu AIRich kategori gagal:', String(e && e.message).slice(0, 70));
   }
@@ -401,7 +417,7 @@ async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
     const viaRich = await kirimKategoriAirich(sock, m, targetCat, meta, {
       cmds: cmds.slice(0, 18), total: cmds.length, hal: 1, jmlHal: 1, awal: 0,
     });
-    if (viaRich) return viaRich;
+    if (viaRich) return viaRich;   /* penanda: AIRich sudah terkirim */
     const kartuLib = require('../lib/kartu');
     const buf = await kartuLib.kartuMenuPro({
       banner: null,
@@ -1210,7 +1226,7 @@ module.exports = {
               cmds: potongB, total: cmdsKat.length, hal: halB, jmlHal: jmlHalB,
               awal: (halB - 1) * PER_HAL_B,
             });
-            if (viaRichKat) { /* kartu rich sudah terkirim — tidak perlu PNG */ }
+            if (viaRichKat) { /* kartu AIRich sudah terkirim — tidak perlu PNG */ }
             else if (kartuKat) {
               /* caption: daftar bernomor ringkas + navigasi (tanpa kotak ASCII) */
               const daftarRingkas = potongB.map((c2, i) =>
@@ -1286,20 +1302,21 @@ module.exports = {
           } catch (e) { console.warn('[MENU] tombol kategori gagal:', e.message.slice(0, 60)); }
           return;
         } else {
-          // banner live (video) + ringkasan teks singkat
-          const banner = loadBanner(targetCat);
-          const text = buildMenuRingkas(registry, targetCat);
-          if (banner) {
-            await kirimBanner(sock, m, targetCat, text);
-          } else {
-            await m.reply(text);
-          }
-          // KARTU GAMBAR kategori (ala referensi) — visual lengkap + 12 perintah teratas
+          /* KARTU AIRich DULU (permintaan owner: "kok belum airich sih kategori
+             menu tu"). Kalau kartu rich berhasil, banner/video tidak dikirim
+             lagi supaya tidak ada dua gambar untuk satu kategori. */
+          let kartuOk = null;
           try {
             const meta2 = CATEGORY_META[targetCat];
             const cmds2 = urutkanTampil(uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden));
-            await kirimKartuKategori(sock, m, targetCat, cmds2, meta2);
+            kartuOk = await kirimKartuKategori(sock, m, targetCat, cmds2, meta2);
           } catch (_) {}
+          if (!kartuOk) {
+            const banner = loadBanner(targetCat);
+            const text = buildMenuRingkas(registry, targetCat);
+            if (banner) await kirimBanner(sock, m, targetCat, text);
+            else await m.reply(text);
+          }
         }
 
         // ===== MENU INTERAKTIF (interactive message) =====

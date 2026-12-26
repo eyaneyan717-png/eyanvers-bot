@@ -33,7 +33,7 @@ const DIR_STIKER = path.join(__dirname, '..', 'assets', 'stiker-reaksi', 'ketawa
   const audio = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(4096, 7)]);
 
   /* ---------------- 1. stiker bersuara ---------------- */
-  let r = await beta.stikerBunyi(sock, '1@s.whatsapp.net', { stiker, audio });
+  let r = await beta.stikerBunyi(sock, '1@s.whatsapp.net', { stiker, audio, detik: 3, mimetype: 'audio/ogg; codecs=opus' });
   const sb = relay[relay.length - 1];
   cek('stiker bersuara: stickerMessage + audioMessage ikut',
     !!(r.ok && sb && sb.stickerMessage && sb.stickerMessage.audioMessage),
@@ -121,6 +121,25 @@ const DIR_STIKER = path.join(__dirname, '..', 'assets', 'stiker-reaksi', 'ketawa
   kirim.length = 0; relay.length = 0; out.length = 0;
   await reg.get('wabeta').run({ sock, m, args: [], arg: '', cfg: require('../config') });
   const semua = JSON.stringify([...relay, ...kirim]) + out.join('\n');
+  /* panduan + uji mandiri */
+  kirim.length = 0; relay.length = 0; out.length = 0;
+  await reg.get('wabeta').run({ sock, m, args: ['panduan'], arg: 'panduan', cfg: require('../config') });
+  const panduan = out.join('\n');
+  cek('.wabeta panduan berisi daftar 9 fitur + langkah', /PANDUAN FITUR WA BETA/.test(panduan) && /stikerbunyi/.test(panduan));
+
+  out.length = 0;
+  await reg.get('wabeta').run({ sock, m, args: ['panduan', 'stikerbunyi'], arg: 'panduan stikerbunyi', cfg: require('../config') });
+  cek('.wabeta panduan stikerbunyi memuat langkah 1-3', /Langkah/.test(out.join('')) && /1\./.test(out.join('')));
+
+  kirim.length = 0; relay.length = 0; out.length = 0;
+  await reg.get('wabeta').run({ sock, m, args: ['tes'], arg: 'tes', cfg: require('../config') });
+  const laporan = out[out.length - 1] || '';
+  cek('.wabeta tes mengirim contoh nyata & melaporkan tiap fitur',
+    /HASIL UJI FITUR BETA/.test(laporan) && (laporan.match(/✅|⚠️/g) || []).length >= 6,
+    `${(laporan.match(/✅/g) || []).length} fitur ✅ · ${relay.length + kirim.length} pesan contoh`);
+
+  kirim.length = 0; relay.length = 0; out.length = 0;
+  await reg.get('wabeta').run({ sock, m, args: [], arg: '', cfg: require('../config') });
   cek('.wabeta menampilkan daftar fitur beta (kartu AIRich / teks)',
     /reaksistiker/.test(semua) && /stikerbunyi/.test(semua) && /sekaliteks/.test(semua),
     `${relay.length + kirim.length} pesan terkirim`);

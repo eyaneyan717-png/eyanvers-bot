@@ -69,15 +69,23 @@ cek('tidak ada kategori yang fotonya kembar', new Set(sidik).size === sidik.leng
       cek(`.menu ${cat} tidak galat`, false, String(e && e.message).slice(0, 60));
       continue;
     }
-    const inter = kirim.find((k) => k && (k.interactiveMessage || k.viewOnceMessage || k.businessMessage || k.imageMessage));
-    const pokok = inter && (inter.interactiveMessage ||
-      (inter.viewOnceMessage && inter.viewOnceMessage.message && inter.viewOnceMessage.message.interactiveMessage) ||
-      Object.values(inter)[0]);
-    const header = pokok && pokok.header;
-    const adaFoto = !!(header && (header.hasMediaAttachment || header.imageMessage));
-    const judul = pokok && (pokok.title || (pokok.header && pokok.header.title) || '');
-    cek(`.menu ${cat}: kartu AIRich terkirim dengan header foto`, adaFoto,
-      `${judul || '-'} · ${kirim.length} pesan`);
+    /* (a) AIRich ASLI: foto ada sebagai INLINE_IMAGE (messageType 3) */
+    const native = kirim.find((k) => k && k.botForwardedMessage);
+    const sub = native && native.botForwardedMessage.message.richResponseMessage
+      && native.botForwardedMessage.message.richResponseMessage.submessages;
+    const img = sub && sub.find((x) => Number(x.messageType) === 3);
+    const url = img && img.imageMetadata && img.imageMetadata.imageUrl
+      && (img.imageMetadata.imageUrl.imagePreviewUrl || img.imageMetadata.imageUrl.sourceUrl);
+    const namaBerkas = (kk.PETA[cat] || cat) + '.jpg';
+    if (url && url.endsWith(namaBerkas)) {
+      cek(`.menu ${cat}: AIRich ASLI + foto kategori`, true, `native rich · ${namaBerkas}`);
+      continue;
+    }
+    /* (b) cadangan: kartu nativeFlow dengan header foto */
+    const kartu = kirim.find((k) => k && k.viewOnceMessage);
+    const im = kartu && kartu.viewOnceMessage.message.interactiveMessage;
+    const adaFoto = !!(im && im.header && (im.header.hasMediaAttachment || im.header.imageMessage));
+    cek(`.menu ${cat}: kartu ber-header foto (cadangan)`, adaFoto, im ? im.header.title : 'tidak ada kartu');
   }
 
   /* foto tiap kategori memang berbeda saat dikirim */
