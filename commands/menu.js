@@ -700,7 +700,12 @@ module.exports = {
               const libH = require('../lib/htmlgame');
               const nm = String(m.pushName || 'kak').split(' ')[0];
               const cuacaDash = await ambilCuacaKota().catch(() => '');
-              const htmlDash = md.halamanMenu({
+              /* siapkan media dulu: video kecil ditanam, kalau besar jadi
+                 satu bingkai, kalau tidak ada → gambar aset bot, dan lapisan
+                 animasi CSS selalu ada supaya kartu tidak pernah kosong. */
+              const siapDash = await md.halamanMenuSiap({
+                video: wpMenu && wpMenu.mp4 ? wpMenu.mp4 : null,
+                gambar: wpMenu && wpMenu.gambar ? wpMenu.gambar : null,
                 judul: `${String(cfg.botName || 'EYANVERS').toUpperCase()} BOT`,
                 sapaan: `Halo, ${nm}! Mau dibantu apa hari ini?`,
                 status: `👑 ${cfg.ownerName || 'Owner'}`.slice(0, 22),
@@ -713,8 +718,11 @@ module.exports = {
                 tips: `Main di bubble: game (*${cfg.prefix[0]}ular*, *${cfg.prefix[0]}ludo*, *${cfg.prefix[0]}tetris*, *${cfg.prefix[0]}dino*, *${cfg.prefix[0]}catur*)`,
                 kaki: `by ${cfg.ownerName || 'Owner'} • ${cfg.botName || 'Eyanvers'} • ${daftarKat.length} kategori`,
                 prefix: cfg.prefix[0],
-                video: wpMenu && wpMenu.mp4 ? wpMenu.mp4 : null,
               });
+              const htmlDash = siapDash.html;
+              if (siapDash.jenis === 'kosong') {
+                console.warn('[MENU] wallpaper tidak tersedia — kartu pakai lapisan animasi CSS');
+              }
               const hasilDash = await libH.kirimGame(sock, m.chat, htmlDash, {
                 title: `📂 *MENU UTAMA* — ${String(cfg.botName || 'EYANVERS').toUpperCase()}`,
                 namaFile: 'Eyanvers-Menu.html',

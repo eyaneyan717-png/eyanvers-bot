@@ -44,6 +44,28 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+### Perbaikan lanjutan — "kok nggak ada wallpaper live di kartunya?"
+Dilaporkan owner setelah mencoba. Dua sebab nyata, dua-duanya diperbaiki:
+
+1. **`lib/menu-dash.js` tidak pernah menyiapkan gambar cadangan.** Dulu hanya
+   `wpMenu.mp4` yang ditanam, dan kalau videonya lebih besar dari batas
+   (`wp-kosong`), kartunya **kosong tanpa wallpaper sama sekali**. Sekarang ada
+   `siapkanMedia()` berurutan: video kecil → satu bingkai dari video → gambar
+   dari `assets/wallpaper` atau `assets/banners-anime` (dikecilkan dulu) →
+   terakhir lapisan animasi CSS. Jadi wallpaper SELALU ada, termasuk di server
+   tanpa ffmpeg/internet.
+2. **`<video>` data-URI belum tentu diputar WhatsApp.** Karena itu bawaannya
+   sekarang: **satu bingkai wallpaper + gerakan CSS** (ken-burns, kilau,
+   partikel, aurora) — ringan (kartu ±55 KB, dulu bisa 220 KB) dan pasti
+   tampil. Mau video asli? set `AIRICH_WALLPAPER_VIDEO=on`.
+Lapisan `.wp-live` (aurora CSS) juga selalu dipasang **di bawah** media, dan
+gambar/video diberi `onerror` — kalau media gagal dimuat di HP penerima, latar
+animasi tetap terlihat, kartu tidak pernah kosong.
+
+**Uji:** `/tmp/uji-wallpaper-airich.js` 12/12 (bawaan bingkai, `=on` → video,
+video kebesaran → bingkai, tanpa video → aset, tanpa ffmpeg → aset, tanpa media
+→ CSS, `.menu` ujung-ke-ujung 55 KB) · `audit-menu.js` LULUS.
+
 **Uji:** `/tmp/uji-menu-dash.js` 13/13 · `/tmp/uji-arcade.js` 33/33 (termasuk
 400 simulasi ludo tanpa langkah ilegal) · `/tmp/uji-dom-arcade.js` 17/17 (DOM
 tiruan, tanpa browser: papan jalan, bidak diketuk, blok menumpuk, kanvas
