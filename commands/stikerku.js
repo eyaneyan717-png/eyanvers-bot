@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const cfg = require('../config');
 const tools = require('../lib/tools');
+const media = require('../lib/jenis-pesan');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 const MAKS = 50;
@@ -50,11 +51,17 @@ module.exports = {
       usage: 'addstik (balas stiker / foto / video)',
       alias: ['simpestiker', 'addsticker', 'stikersimpan'],
       async run({ sock, m }) {
-        const target = m.quoted || m;
-        const jenis = String((m.quoted ? m.quoted.type : m.type) || '').toLowerCase();
+        /* FIX: m.quoted.type berisi 'stickerMessage' / 'imageMessage' (kunci
+           mentah Baileys), jadi perbandingan 'sticker' dulu SELALU gagal —
+           itulah sebabnya .addstik tidak pernah menyimpan apa pun. */
+        const jenis = media.jenisBalasan(m) || media.jenisMedia(m);
         const boleh = ['sticker', 'image', 'video', 'gif', 'document'];
-        if (!boleh.includes(jenis)) {
-          return m.reply(`🧩 Balas *stiker*, *foto*, atau *video* dengan *${P()}addstik* untuk menyimpannya.`);
+        if (!jenis || !media.cocok(jenis, boleh)) {
+          return m.reply(
+            `🧩 *SIMPAN STIKER*\n` +
+            `Balas *stiker* (atau foto/video) dengan *${P()}addstik*.\n` +
+            `Yang terbaca sekarang: *${jenis || 'teks'}*.`
+          );
         }
         const nomor = m.sender;
         const daftar = bacaIndex(nomor);
@@ -62,10 +69,7 @@ module.exports = {
           return m.reply(`📦 Pack kamu sudah penuh (${MAKS}/${MAKS}).\nHapus dulu: *${P()}hapusstik <nomor>*`);
         }
         await m.react('⏳');
-        let buf;
-        try {
-          buf = target === m ? await m.download() : await m.quoted.download();
-        } catch (_) { buf = null; }
+        const buf = await media.unduhMedia(m);
         if (!buf || !buf.length) return m.reply('❌ Medianya gagal diunduh, coba kirim ulang.');
 
         /* WAJIB webp: kalau yang dibalas ternyata bukan webp (mis. foto yang

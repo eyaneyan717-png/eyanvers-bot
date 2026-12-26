@@ -14,6 +14,7 @@
  * ========================================================================== */
 const cfg = require('../config');
 const db = require('../lib/database');
+const gambar = require('../lib/gambar');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 const GARIS = '────────────────────';
@@ -58,7 +59,7 @@ const stalk = {
         u.website ? `🔗 ${u.website.display_url || u.website}` : '',
         u.joined ? `📅 Bergabung: ${u.joined}` : '',
       ].filter(Boolean).join('\n');
-      if (u.avatar_url) return sock.sendMessage(m.chat, { image: { url: u.avatar_url }, caption: ket }, { quoted: m.raw });
+      if (u.avatar_url) return sock.sendMessage(m.chat, { ...(await gambar.mediaGambar(u.avatar_url)), caption: ket }, { quoted: m.raw });
       return m.reply(ket);
     }
   },

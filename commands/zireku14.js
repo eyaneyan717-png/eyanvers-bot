@@ -16,6 +16,7 @@
  *   • **Google Translate TTS** → pengganti elevenlabs (suara bahasa Indonesia).
  * ========================================================================== */
 const cfg = require('../config');
+const gambar = require('../lib/gambar');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 const GARIS = '────────────────────';
@@ -149,7 +150,9 @@ function anime(nama, aksi, label) {
           : aksi === 'stream'
             ? `⛩️ *TAUTAN STREAMING RESMI*\n${GARIS}\n` + (d.stream.length ? d.stream.map((s, i) => `${i + 1}. ${s.site || 'Streaming'}: ${s.url}`).join('\n') : 'Tidak ada tautan resmi untuk judul ini.')
             : d.teks;
-        if (aksi === 'detail' && d.gambar) return sock.sendMessage(m.chat, { image: { url: d.gambar }, caption: teks }, { quoted: m.raw });
+        if (aksi === 'detail' && d.gambar) {
+          return sock.sendMessage(m.chat, { ...(await gambar.mediaGambar(d.gambar)), caption: teks }, { quoted: m.raw });
+        }
         return m.reply(teks);
       }
       if (aksi === 'download') {

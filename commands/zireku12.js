@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const cfg = require('../config');
 const db = require('../lib/database');
+const media = require('../lib/jenis-pesan');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 const GARIS = '────────────────────';
@@ -400,9 +401,9 @@ T({
   name: 'seticon', category: 'user',
   desc: '🖼️ Pasang ikon profilmu di bot', usage: `${P()}seticon (balas foto)`,
   async run({ m }) {
-    if (!m.quoted || String(m.quoted.type) !== 'image') return m.reply(`🖼️ Balas sebuah foto dengan *${P()}seticon*`);
+    if (!media.cocok(media.jenisBalasan(m), ['image'])) return m.reply(`🖼️ Balas sebuah foto dengan *${P()}seticon*`);
     try {
-      const buf = await m.quoted.download();
+      const buf = await media.unduhMedia(m);
       const dir = path.join(cfg.paths.root, 'data', 'ikon');
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, String(m.sender).replace(/\D/g, '') + '.jpg'), buf);

@@ -15,6 +15,7 @@
  * read, genres, home, schedule.
  * ========================================================================== */
 const cfg = require('../config');
+const gambar = require('../lib/gambar');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 const GARIS = '────────────────────';
@@ -184,7 +185,9 @@ function daftarPerintah(nama, aksi, label) {
         if (!/^[0-9a-f-]{36}$/i.test(isi)) return m.reply(`📖 Contoh: *${P()}${nama} 275c3ee8-bdeb-40b5-9d7e-2f2a0d4a1d75*`);
         const d = await detail(isi);
         if (d.error) return m.reply('⚠️ ' + d.error);
-        if (d.gambar) return sock.sendMessage(m.chat, { image: { url: d.gambar }, caption: d.teks }, { quoted: m.raw });
+        if (d.gambar) {
+          return sock.sendMessage(m.chat, { ...(await gambar.mediaGambar(d.gambar)), caption: d.teks }, { quoted: m.raw });
+        }
         return m.reply(d.teks);
       }
       if (aksi === 'chapters') {

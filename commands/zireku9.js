@@ -12,6 +12,7 @@
  * ========================================================================== */
 const cfg = require('../config');
 const db = require('../lib/database');
+const media = require('../lib/jenis-pesan');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 const GARIS = '────────────────────';
@@ -208,11 +209,12 @@ grup.swgcall = {
   usage: `${P()}swgcall (balas foto)`,
   alias: ['swgcallv2', 'setwelcomeimg'],
   async run({ m }) {
-    if (!m.quoted || String(m.quoted.type) !== 'image') {
+    const jenis = media.jenisBalasan(m);
+    if (!media.cocok(jenis, ['image'])) {
       return m.reply(`🖼️ Balas sebuah *foto* dengan *${P()}swgcall* untuk menjadikannya sambutan grup.`);
     }
     try {
-      const buf = await m.quoted.download();
+      const buf = await media.unduhMedia(m);
       if (!buf || !buf.length) return m.reply('❌ Fotonya gagal diunduh.');
       const fs = require('fs');
       const path = require('path');
@@ -495,9 +497,11 @@ grup.rvo = {
     const target = m.quoted;
     if (!target) return m.reply('👁️ Balas pesan *sekali lihat* dengan perintah ini.');
     try {
-      const buf = await target.download();
+      const buf = await media.unduhMedia(m);
       if (!buf || !buf.length) return m.reply('❌ Media tidak bisa diunduh (mungkin sudah kedaluwarsa).');
-      const jenis = String(target.type || '').includes('video') ? 'video' : 'image';
+      /* pesan sekali-lihat datang sebagai viewOnceMessageV2 — jenis aslinya
+         harus dibongkar dulu supaya video tidak terkirim sebagai gambar */
+      const jenis = media.jenisBalasan(m) === 'video' ? 'video' : 'image';
       return sock.sendMessage(m.chat, { [jenis]: buf, caption: '👁️ Pesan sekali-lihat dibuka' }, { quoted: m.raw });
     } catch (e) { return m.reply('❌ Gagal: ' + e.message); }
   }

@@ -70,8 +70,9 @@ const gagalPesan = (m, apa) => m.reply(
   `Sumber yang dicek: nekos.best (3 endpoint). Coba lagi beberapa saat lagi ya.`
 );
 
-const kirim = (sock, m, url, caption) =>
-  sock.sendMessage(m.chat, { image: { url }, caption, mimetype: 'image/jpeg' }, { quoted: m.raw });
+const gambar = require('../lib/gambar');
+const kirim = async (sock, m, url, caption) =>
+  sock.sendMessage(m.chat, { ...(await gambar.mediaGambar(url)), caption }, { quoted: m.raw });
 
 /* ============================== 1. WAIFU ================================= */
 commands.waifu = {

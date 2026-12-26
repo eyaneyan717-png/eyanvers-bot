@@ -1665,3 +1665,36 @@ uji 13 7/8 (satu uji chapter berlisensi = perilaku benar), `tools/cek-menu-lengk
 - Hasil akhir: **1.265/1.265 nama = 100%** (`.cekfitur`), menu **2.320 perintah**
   tampil, 23/23 kategori, 0 yatim. Uji gelombang 15: 46/47 (satu baris uji
   keliru menyebut perintah yang tidak ada).
+
+## Lanjutan 22 — perbaikan nyata dari laporan pemilik (".addstik nggak jalan")
+Akar masalahnya bukan pada penyimpanan, tapi pada **deteksi jenis pesan**:
+`lib/serialize.js` mengisi `m.type` / `m.quoted.type` dengan kunci MENTAH Baileys
+(`stickerMessage`, `imageMessage`, …). Perintah yang membandingkan dengan
+`'sticker'` / `'image'` karena itu SELALU gagal walau pengguna sudah membalas
+stiker — inilah sebab `.addstik` hanya membalas "balas stiker".
+
+Yang diperbaiki:
+1. `lib/jenis-pesan.js` (baru) — `jenisMedia`, `jenisBalasan`, `unduhMedia`,
+   `cocok`. Membongkar `viewOnceMessageV2`, `ephemeralMessage`,
+   `documentWithCaptionMessage`, dan menerima jenis yang sudah dinormalkan.
+2. `commands/stikerku.js` — `.addstik` memakai helper itu (stiker/foto/video
+   dari balasan atau pesan itu sendiri). Diuji: stiker webp asli tersimpan,
+   foto dikonversi jadi webp, kirim/hapus jalan.
+3. `.swgcall` (sambutan gambar), `.seticon`, `.rvo` (video sekali-lihat tidak
+   lagi terkirim sebagai gambar) ikut diperbaiki.
+4. `lib/gambar.js` (baru) — gambar diunduh dulu jadi Buffer sebelum dikirim
+   (dipakai `zireku10` avatar Twitter, `zireku13` sampul manga, `zireku14`
+   sampul anime, `animelive`). Salah satu penyebab "gambar tidak muncul" adalah
+   `image: { url }` yang gagal diambil server WhatsApp.
+5. `commands/spotifylive.js` ditulis ulang agar seperti referensi:
+   satu kartu (sampul album + daftar bernomor) → pilih nomor → **audio 30 detik
+   dengan sampul sebagai thumbnail** + keterangan singkat. Dulu kartu dikirim
+   sebagai URL (sering gagal) dan audionya polos tanpa sampul.
+6. Uji baru:
+   - `uji-media.js` → 13 skenario media (addstik stiker/foto, stikku, kirimstik,
+     hapusstik, swgcall, seticon, jpg2png, trigger, faviconico, spotifylive
+     kartu + audio+thumbnail): **13/13 lulus**.
+   - `tools/uji-semua-perintah.js` → menjalankan SEMUA perintah (4.550 entri,
+     skenario tanpa balasan + balas stiker) dengan jaringan dimatikan untuk
+     mencari perintah yang error atau diam. Hasil terakhir: 0 error nyata,
+     3 "diam", 6 lambat (semua karena menunggu jaringan yang sengaja dimatikan).

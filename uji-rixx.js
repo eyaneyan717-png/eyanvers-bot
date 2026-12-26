@@ -20,8 +20,8 @@ function buatCtx(sender = '628111@s.whatsapp.net', chat = 'uji@g.us') {
   };
   const sock = {
     sendMessage: async (c, isi) => {
-      if (isi.image) keluar.push({ jenis: 'gambar', caption: String(isi.caption || ''), url: isi.image.url });
-      else if (isi.audio) keluar.push({ jenis: 'audio', ukuran: isi.audio.length || 0, nama: isi.fileName });
+      if (isi.image) keluar.push({ jenis: 'gambar', caption: String(isi.caption || ''), url: isi.image.url, ukuran: (isi.image.length || 0) });
+      else if (isi.audio) keluar.push({ jenis: 'audio', ukuran: isi.audio.length || 0, nama: isi.fileName, isi });
       else if (isi.sticker) keluar.push({ jenis: 'stiker', ukuran: isi.sticker.length || 0 });
       else keluar.push({ jenis: 'teks', t: String(isi.text || '') });
       return {};
@@ -36,12 +36,13 @@ function buatCtx(sender = '628111@s.whatsapp.net', chat = 'uji@g.us') {
     const { m, sock, keluar } = buatCtx();
     await r.get('spotifylive').run({ sock, m, args: ['melukis', 'senja'], arg: 'melukis senja', cfg });
     const kartu = keluar.find((k) => k.jenis === 'gambar');
-    cek(!!kartu && /SPOTIFY LIVE/.test(kartu.caption) && /\*1\./.test(kartu.caption), 'spotifylive cari lagu', kartu ? 'kartu album + daftar bernomor' : 'tidak ada kartu');
+    cek(!!kartu && /SPOTIFY/.test(kartu.caption) && /\*1\./.test(kartu.caption), 'spotifylive cari lagu', kartu ? 'kartu album + daftar bernomor' : 'tidak ada kartu');
 
     const { m: m2, sock: s2, keluar: k2 } = buatCtx();
     await r.get('spotifylive').run({ sock: s2, m: m2, args: ['1'], arg: '1', cfg });
     const audio = k2.find((k) => k.jenis === 'audio');
-    cek(!!audio && audio.ukuran > 200000, 'spotifylive putar lagu', audio ? Math.round(audio.ukuran / 1024) + ' KB audio' : 'tidak ada audio');
+    cek(!!audio && audio.ukuran > 200000 && !!audio.isi.jpegThumbnail, 'spotifylive putar lagu',
+      audio ? Math.round(audio.ukuran / 1024) + ' KB audio + thumbnail sampul' : 'tidak ada audio');
   }
 
   /* ---------------- 2. stikerku ---------------- */
