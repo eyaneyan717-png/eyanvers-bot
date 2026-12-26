@@ -72,15 +72,15 @@ function siapkanKlip(butuh = 4) {
 }
 
 function utama() {
-  const klip = siapkanKlip(Number(process.env.WP_KLIP || 2));
+  const klip = siapkanKlip(Number(process.env.WP_KLIP || 3));
   if (klip.length < 2) {
     console.error('❌ tidak ada klip anime. Isi assets/anime-klip/ dengan mp4.');
     process.exit(1);
   }
   fs.mkdirSync(KELUAR, { recursive: true });
 
-  const DETIK = Number(process.env.WP_DETIK || 4.5);
-  const SILANG = Number(process.env.WP_SILANG || 0.6);
+  const DETIK = Number(process.env.WP_DETIK || 4);
+  const SILANG = Number(process.env.WP_SILANG || 0.5);
   const arga = [];
   const filter = [];
   klip.forEach((f, i) => {
@@ -104,7 +104,7 @@ function utama() {
     '-map', `[${rantai}]`,
     '-an', '-movflags', '+faststart',
     '-c:v', 'libx264', '-profile:v', 'main', '-pix_fmt', 'yuv420p',
-    '-crf', process.env.WP_CRF || '22', '-preset', 'medium', '-g', String(FPS * 2),
+    '-crf', process.env.WP_CRF || '24', '-preset', 'medium', '-g', String(FPS * 2),
     MP4
   );
   jalankan(arga);

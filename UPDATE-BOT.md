@@ -44,6 +44,25 @@ Nama perintah lama dilepas supaya tidak bentrok: `ludo` → `ludolama`, `ut` →
 tercatat di `data/fitur-riwayat.js` dan bisa ditanya lewat `.riwayatfitur`.
 Game Center sekarang: **6 game baru** (uno, catur, ular, ludo, tetris, dino).
 
+## 2026-12-10 (lanjutan 15) — semua klip diukur geraknya, yang "slide" dibuang
+
+Owner: *"banyak yg bagus kenapa yg pilih slide doang"* — benar. Klip hujan meteor
+ternyata **0,0 % piksel berubah** antar frame (gambar diam + zoom halus).
+
+Cara pilih sekarang: unduh 71 wallpaper anime HD, ukur gerak per frame
+(`fps=5`, ambang 14), hanya yang **median > 10 %** dipakai:
+
+| klip | gerak |
+|---|---|
+| Jiyan — jubah tertiup angin | 25,6 % |
+| Gadis kereta malam hujan | 21,5 % |
+| Rengoku — ayunan katana berapi | 19,8 % |
+| matahari di bawah 0,1 % (dibuang) | 0,0–0,1 % |
+
+Loop final: 3 adegan, **10,8 dtk, 1280×720 @30fps, 3,28 MB**, gerak
+**rata-rata 19,7 % / minimal 15 %** sepanjang video. Daftar sumber + titik potong
+disimpan di `assets/anime-klip/sumber.json`.
+
 ## 2026-12-10 (lanjutan 14) — wallpaper anime HD ASLI (bukan hasil penajaman)
 
 Owner: *"masih keras, cari yang bagus yang HD"* — benar, versi sebelumnya
