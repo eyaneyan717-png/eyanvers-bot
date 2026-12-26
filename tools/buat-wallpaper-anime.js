@@ -72,24 +72,24 @@ function siapkanKlip(butuh = 4) {
 }
 
 function utama() {
-  const klip = siapkanKlip(4);
+  const klip = siapkanKlip(Number(process.env.WP_KLIP || 2));
   if (klip.length < 2) {
     console.error('❌ tidak ada klip anime. Isi assets/anime-klip/ dengan mp4.');
     process.exit(1);
   }
   fs.mkdirSync(KELUAR, { recursive: true });
 
-  const DETIK = 1.8;
-  const SILANG = 0.25;
+  const DETIK = Number(process.env.WP_DETIK || 4.5);
+  const SILANG = Number(process.env.WP_SILANG || 0.6);
   const arga = [];
   const filter = [];
   klip.forEach((f, i) => {
-    arga.push('-ss', '0.3', '-t', String(DETIK), '-i', f);
+    arga.push('-ss', '0.2', '-t', String(DETIK), '-i', f);
     filter.push(
-      /* klip sumber ±640×480 → di-render ke HD dengan lanczos + penajaman
-         ringan supaya tidak keliatan blur di layar HP ber-DPR tinggi */
+      /* sumber sudah HD (1280×720) → cukup lanczos, TANPA penajaman
+         (unsharp bikin gambar "keras"/berduri di layar kecil) */
       `[${i}:v]scale=${LEBAR}:${TINGGI}:force_original_aspect_ratio=increase:flags=lanczos,` +
-      `crop=${LEBAR}:${TINGGI},unsharp=3:3:0.55:3:3:0.0,fps=${FPS},setsar=1,format=yuv420p[v${i}]`
+      `crop=${LEBAR}:${TINGGI},fps=${FPS},setsar=1,format=yuv420p[v${i}]`
     );
   });
   let rantai = 'v0';
@@ -104,7 +104,7 @@ function utama() {
     '-map', `[${rantai}]`,
     '-an', '-movflags', '+faststart',
     '-c:v', 'libx264', '-profile:v', 'main', '-pix_fmt', 'yuv420p',
-    '-crf', process.env.WP_CRF || '25', '-preset', 'medium', '-g', String(FPS * 2),
+    '-crf', process.env.WP_CRF || '22', '-preset', 'medium', '-g', String(FPS * 2),
     MP4
   );
   jalankan(arga);
