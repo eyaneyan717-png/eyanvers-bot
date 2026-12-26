@@ -1804,3 +1804,25 @@ Maka: `SPOTIFY_TIER=business` jadi bawaan di `.env`, dan bila `preview_url` sebu
 lagu kosong, bot mengambil potongan 30 detik dari katalog pengganti dengan catatan
 jujur di keterangan ("Spotify tidak menyediakan preview untuk lagu ini").
 Uji: `uji-spotify.js` 9/9, `uji-media.js` 14/14, `uji-rixx.js` 11/11.
+
+## Lanjutan 26 — Spotify Live ala referensi (kartu + lirik) & dedup nyata
+
+Referensi (video @rixxcode, caption "UI baru") memperlihatkan alur: buka "Cari &
+Dengarkan Lagu" → cari lagu → daftar sampul → **now playing** dengan sampul besar,
+judul/artis, lirik berjalan, dan tombol ⏮ ⏸ ⏭.
+
+Yang bisa diraih tanpa mengganti library WhatsApp (keputusan pemilik: library
+tidak diganti) — dan sudah dikerjakan:
+- Kartu pencarian berjudul **"🎧 Cari & Dengarkan Lagu"**, sampul sebagai header,
+  daftar lagu bernomor + tombol nomor.
+- Saat lagu diputar: audio 30 detik + thumbnail, lalu kartu **now playing** berisi
+  sampul, judul/artis/album/durasi, **8 baris lirik**, dan tombol
+  **⏮ Sebelumnya / ⏭ Berikutnya / 🔁 Lagu lain** (+ Buka di Spotify).
+- Lirik dari **LRCLIB** (`lib/lirik.js`, gratis tanpa API key, cache 10 menit).
+- Sesi menyimpan kata kunci, jadi "🔁 Lagu lain" mengulang pencarian yang sama.
+
+Batas jujur: tampilan di video adalah **app/mini-app di dalam chat** (ada chrome
+"Carl • …" dengan tombol tutup + kolom komentar). Itu memerlukan WhatsApp App
+Platform / library yang mendukung `richResponseMessage` penuh — tidak bisa dibuat
+hanya dengan pesan Baileys. Yang dikirim bot sekarang adalah versi terdekat:
+kartu kaya (AIRich) + audio + lirik + tombol kendali.

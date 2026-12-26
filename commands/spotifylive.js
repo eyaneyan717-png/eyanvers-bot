@@ -22,6 +22,7 @@
 const cfg = require('../config');
 const spotify = require('../lib/spotify');
 const { AIRich } = require('../lib/airich');
+const lirik = require('../lib/lirik');
 
 const P = () => (cfg.prefix && cfg.prefix[0]) || '.';
 const reaksi = async (m, e) => { try { await m.react(e); } catch (_) {} };
@@ -90,7 +91,7 @@ function pesanGalat(e) {
 }
 
 function kartuDaftar(kueri, daftar) {
-  const kartu = new AIRich('🎧 Spotify')
+  const kartu = new AIRich('🎧 Cari & Dengarkan Lagu')
     .text(`Hasil untuk *${kueri}*`)
     .text(barisLagu(daftar))
     .tip('Balas nomornya, atau tekan tombol di bawah.');
@@ -112,13 +113,34 @@ function kartuLagu(lagu) {
   return kartu;
 }
 
+/* kartu "now playing" ala referensi: judul, lirik, dan tombol kendali */
+function kartuNowPlaying(lagu, sesi, nomor, barisLirik) {
+  const kartu = new AIRich('▶️ ' + lagu.judul)
+    .text(`*${lagu.judul}* — ${lagu.artis}`)
+    .text([lagu.album ? `💽 ${lagu.album}` : '', lagu.menit ? `⏱️ ${lagu.menit}` : '', '⏱️ diputar 30 detik'].filter(Boolean).join(' · '));
+
+  if (barisLirik && barisLirik.length) {
+    kartu.heading('📜 Lirik');
+    kartu.text(barisLirik.slice(0, 8).join('\n'));
+    if (barisLirik.length > 8) kartu.tip(`Lirik lengkap: ${P()}lirik ${lagu.judul} ${lagu.artis}`);
+  }
+
+  const total = sesi?.daftar?.length || 1;
+  if (nomor > 1) kartu.aksi(`${P()}spotifylive ${nomor - 1}`, '⏮ Sebelumnya');
+  if (nomor < total) kartu.aksi(`${P()}spotifylive ${nomor + 1}`, '⏭ Berikutnya');
+  if (sesi?.kueri) kartu.aksi(`${P()}spotifylive ${sesi.kueri}`, '🔁 Lagu lain');
+  kartu.footer('Powered by Spotify · lirik oleh LRCLIB');
+  return kartu;
+}
+
 async function kirimKartu(sock, m, kartu, sampul, fallbackTeks) {
   let hasil = null;
   try {
     hasil = await kartu.kirim(sock, m.chat, { quoted: m.raw, prefix: P(), gambarHeader: sampul || undefined });
   } catch (_) { hasil = null; }
-  /* perangkat tidak mendukung kartu rich → kirim gambar + teks (isi sama) */
-  if (!hasil || hasil.tingkat === 'teks') {
+  /* kartu gagal terkirim sama sekali → kirim gambar + teks (isi sama).
+     Kalau AIRich sudah mengirim versi teks, jangan kirim ulang. */
+  if (!hasil) {
     if (sampul) {
       try {
         return await sock.sendMessage(m.chat, { image: sampul, caption: fallbackTeks }, { quoted: m.raw });
@@ -145,6 +167,7 @@ module.exports = {
         /* ---------------- 1. memilih nomor dari kartu sebelumnya ------------- */
         if (sesi && Date.now() - sesi.t < TTL && Number.isInteger(nomor) && nomor >= 1 && nomor <= sesi.daftar.length) {
           const lagu = sesi.daftar[nomor - 1];
+          sesi.t = Date.now();                       // sesi diperpanjang tiap interaksi
           await reaksi(m, '🎵');
           const sampul = await ambilGambar(lagu.sampul);
 
@@ -173,9 +196,20 @@ module.exports = {
                   fileName: `${lagu.judul} - ${lagu.artis}.mp3`,
                   ...(thumb ? { jpegThumbnail: thumb } : {}),
                 }, { quoted: m.raw });
-                return m.reply(`🎧 *${lagu.judul}* — ${lagu.artis}` +
-                  `${lagu.menit ? `\n⏱️ ${lagu.menit}` : ''}` +
-                  `${dariCadangan ? '\n_(Spotify tidak menyediakan preview untuk lagu ini — potongan 30 detik diambil dari katalog pengganti)_' : ''}` +
+                /* lirik: bagian yang bikin "now playing" terasa hidup seperti referensi */
+                let barisLirik = [];
+                try {
+                  const l = await lirik.cari(lagu.judul, lagu.artis);
+                  barisLirik = (l && l.baris) || [];
+                } catch (_) {}
+
+                if (dariCadangan) {
+                  await m.reply('ℹ️ _Spotify tidak menyediakan preview untuk lagu ini — potongan 30 detik diambil dari katalog pengganti._');
+                }
+                return kirimKartu(sock, m, kartuNowPlaying(lagu, sesi, nomor, barisLirik), sampul,
+                  `▶️ *${lagu.judul}* — ${lagu.artis}` +
+                  `${lagu.menit ? `\n⏱️ ${lagu.menit} · diputar 30 detik` : ''}` +
+                  `${barisLirik.length ? `\n\n📜 *Lirik*\n${barisLirik.slice(0, 8).join('\n')}` : ''}` +
                   `\n\n_Powered by Spotify_${lagu.link ? `\n${lagu.link}` : ''}`);
               } catch (_) {}
             }
@@ -209,7 +243,7 @@ module.exports = {
         }
         if (!daftar.length) return m.reply(`🔎 Lagu *${kueri}* tidak ditemukan di Spotify. Coba kata kunci lain.`);
 
-        SESI.set(m.chat, { t: Date.now(), daftar });
+        SESI.set(m.chat, { t: Date.now(), daftar, kueri });
         const sampul = await ambilGambar(daftar.find((s) => s.sampul)?.sampul);
 
         /* satu tautan = langsung detail lagunya */

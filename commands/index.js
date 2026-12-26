@@ -247,6 +247,23 @@ try {
 }
 
 /* =========================================================================
+ * DEDUP NYATA (permintaan pemilik 2026-12-26: "cari fitur menu duplikat hapus")
+ * Daftar duplikat dihitung oleh tools/cari-duplikat-menu.js (sumber identik +
+ * keluaran identik) dan disimpan di data/duplikat-menu.json. Di sini daftar itu
+ * diterapkan: duplikat hilang dari menu, nama lamanya jadi alias.
+ * ========================================================================= */
+try {
+  const dedupNyata = require('../lib/dedup-nyata');
+  registry.__dedupNyata = dedupNyata.terapkan(registry);
+  if (process.env.DEDUP_LOG) {
+    const l = registry.__dedupNyata;
+    console.log('[DEDUP NYATA] kelompok:', l.kelompok, '| disembunyikan:', l.disembunyikan.length);
+  }
+} catch (e) {
+  console.error('[DEDUP NYATA] gagal:', e.message);
+}
+
+/* =========================================================================
  * ISI MENU DIRAPIKAN (laporan pemilik 2026-12-26: "fitur menu banyak yang
  * nggak sesuai"). Varian *skip/*clue disembunyikan (tetap bisa diketik), dan
  * perintah non-game yang nyasar di kategori game dipindah ke kategori benar.

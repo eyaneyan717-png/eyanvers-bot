@@ -112,6 +112,9 @@ function wakil(namaList, cmdMap) {
   const cmdMap = new Map();
   for (const [nama, cmd] of registry) {
     if (!cmd || typeof cmd.run !== 'function' || cmd.hidden || cmd.pensiun) continue;
+    /* kunci registry juga memuat ALIAS — hanya nama asli perintah yang dihitung,
+       supaya tidak ada "duplikat palsu" dari alias */
+    if (cmd.name !== nama) continue;
     if (cmdMap.has(nama)) continue;
     cmdMap.set(nama, cmd);
   }
@@ -174,6 +177,28 @@ function wakil(namaList, cmdMap) {
   }
 
   /* ------------------------------- terapkan ------------------------------- */
+  /* Simpan daftar duplikat ke data/duplikat-menu.json supaya bisa diterapkan
+     lagi setiap bot start (lihat lib/dedup-nyata.js) tanpa mengubah perintah
+     satu per satu. */
+  const fs = require('fs');
+  const daftarSimpan = duplikatNyata.map((grup) => {
+    const w = wakil(grup, cmdMap);
+    return { dipakai: w, digabung: grup.filter((n) => n !== w) };
+  });
+  try {
+    const berkas = path.join(AKAR, 'data', 'duplikat-menu.json');
+    fs.mkdirSync(path.dirname(berkas), { recursive: true });
+    fs.writeFileSync(berkas, JSON.stringify({
+      dibuat: new Date().toISOString(),
+      jumlahKelompok: daftarSimpan.length,
+      jumlahBerlebih: daftarSimpan.reduce((n, x) => n + x.digabung.length, 0),
+      daftar: daftarSimpan,
+    }, null, 1));
+    cetak(`Daftar duplikat disimpan ke data/duplikat-menu.json (${daftarSimpan.length} kelompok)`);
+  } catch (e) {
+    cetak('Gagal menyimpan daftar duplikat:', e.message);
+  }
+
   let disembunyikan = 0;
   const contohAlias = [];
   for (const grup of duplikatNyata) {

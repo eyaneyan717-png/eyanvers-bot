@@ -28,7 +28,12 @@ function konteks(arg) {
   };
   const sock = {
     user: { id: '6280000@s.whatsapp.net' },
-    sendMessage: async (jid, isi) => { kirim.push(isi); keluar.push(typeof isi.image === 'object' ? String(isi.caption || '') : JSON.stringify(Object.keys(isi))); return { key: { id: 'y' } }; },
+    sendMessage: async (jid, isi) => {
+      kirim.push(isi);
+      /* kartu AIRich mengirim teks lewat sendMessage({text}) → ikut ditangkap */
+      keluar.push(String(isi.text || isi.caption || (isi.image ? '[gambar]' : JSON.stringify(Object.keys(isi)))));
+      return { key: { id: 'y' } };
+    },
   };
   return { sock, m, keluar };
 }
