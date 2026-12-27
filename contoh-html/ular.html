@@ -288,7 +288,7 @@
   .papan{position:relative;width:100%;height:100%;border-radius:16px;
     overflow:hidden;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);
     background:#f7f3e8;padding:4px;box-sizing:border-box;gap:2px;
-    box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35);touch-action:manipulation}
+    box-shadow:0 1px 2px rgba(20,22,26,.10);border:1px solid var(--garis);touch-action:manipulation}
   .peta{position:absolute;left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px);
     z-index:3;pointer-events:none;overflow:visible}
   .sel{position:relative;display:grid;place-items:center;font-size:9px;color:#4b4234;font-weight:700;
@@ -297,8 +297,7 @@
   .sel.terang{background:#fdfaf1}
   .sel.tangga{background:#fdf1cf;color:#7c5b12}
   .sel.ular{background:#f3ecfd;color:#5b3a94}
-  .sel.akhir{background:linear-gradient(160deg,#ffd970,#fff0b8);color:#6b4a00;
-    box-shadow:inset 0 0 0 1.5px #e2a800}
+  .sel.akhir{background:#fdf1cf;color:#7a4a00;box-shadow:inset 0 0 0 1.5px #e0c07a}
   .sel .no{position:absolute;left:2px;top:1px;font-size:8px;font-weight:800;color:#54483a;
     background:rgba(255,255,255,.86);border-radius:4px;padding:0 2px;line-height:1.35}
   .sel .ikon{font-size:11px;opacity:.85}
@@ -308,9 +307,10 @@
   .bidak.diri{background:radial-gradient(circle at 34% 26%,#8fc4ff,#2f6fe0 62%,#1b48a0);border:1.5px solid #123472}
   .bidak.bot{background:radial-gradient(circle at 34% 26%,#ff9d9d,#e33b3b 62%,#a01818);border:1.5px solid #711010;
     left:auto;right:6%}
-  .log{margin-top:12px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--redup);
-    max-height:104px;overflow:auto}
-  .log b{color:var(--teks)}</style>
+  .log{margin-top:12px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--redup);
+    max-height:104px;overflow:auto;background:var(--kartu2);border:1px solid var(--garis);
+    border-radius:12px;padding:8px 11px}
+  .log b{color:var(--tinta)}</style>
 </head>
 <body>
 <div class="bungkus">
@@ -338,15 +338,18 @@
   </div>
   <div class="airi-slider">
     <div class="airi-slide">
-  <div class="info">
-    <span>🎲 Dadu: <b id="mata">-</b></span>
-    <span>🧑 <b id="posKamu">1</b></span>
-    <span>🤖 <b id="posBot">1</b></span>
+  <div class="hud">
+    <div class="kartu-stat"><span>Dadu</span><b id="mata">–</b></div>
+    <div class="kartu-stat"><span>Kamu</span><b id="posKamu">0</b></div>
+    <div class="kartu-stat"><span>Bot</span><b id="posBot">0</b></div>
   </div>
   <div class="papan-wrap"><svg class="peta" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden="true"><g opacity=".8"><line x1="0.608" y1="9.572" x2="2.608" y2="6.572" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.392" y1="9.428" x2="2.392" y2="6.428" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.830" y1="9.239" x2="0.614" y2="9.095" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.053" y1="8.905" x2="0.836" y2="8.761" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.275" y1="8.572" x2="1.059" y2="8.428" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.497" y1="8.239" x2="1.281" y2="8.095" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.719" y1="7.905" x2="1.503" y2="7.761" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.941" y1="7.572" x2="1.725" y2="7.428" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="2.164" y1="7.239" x2="1.947" y2="7.095" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="2.386" y1="6.905" x2="2.170" y2="6.761" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="3.541" y1="9.623" x2="6.541" y2="8.623" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="3.459" y1="9.377" x2="6.459" y2="8.377" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="3.916" y1="9.498" x2="3.834" y2="9.252" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.291" y1="9.373" x2="4.209" y2="9.127" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.666" y1="9.248" x2="4.584" y2="9.002" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.041" y1="9.123" x2="4.959" y2="8.877" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.416" y1="8.998" x2="5.334" y2="8.752" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.791" y1="8.873" x2="5.709" y2="8.627" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.166" y1="8.748" x2="6.084" y2="8.502" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="8.623" y1="9.541" x2="9.623" y2="6.541" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="8.377" y1="9.459" x2="9.377" y2="6.459" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="8.748" y1="9.166" x2="8.502" y2="9.084" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.873" y1="8.791" x2="8.627" y2="8.709" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.998" y1="8.416" x2="8.752" y2="8.334" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.123" y1="8.041" x2="8.877" y2="7.959" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.248" y1="7.666" x2="9.002" y2="7.584" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.373" y1="7.291" x2="9.127" y2="7.209" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.498" y1="6.916" x2="9.252" y2="6.834" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="0.616" y1="7.558" x2="1.616" y2="5.558" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.384" y1="7.442" x2="1.384" y2="5.442" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.816" y1="7.158" x2="0.584" y2="7.042" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.016" y1="6.758" x2="0.784" y2="6.642" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.216" y1="6.358" x2="0.984" y2="6.242" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.416" y1="5.958" x2="1.184" y2="5.842" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="7.608" y1="7.428" x2="3.608" y2="1.428" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="7.392" y1="7.572" x2="3.392" y2="1.572" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="7.373" y1="7.075" x2="7.157" y2="7.219" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="7.138" y1="6.722" x2="6.921" y2="6.866" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.902" y1="6.369" x2="6.686" y2="6.513" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.667" y1="6.016" x2="6.451" y2="6.160" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.432" y1="5.663" x2="6.215" y2="5.807" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.196" y1="5.310" x2="5.980" y2="5.454" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.961" y1="4.957" x2="5.745" y2="5.102" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.726" y1="4.604" x2="5.509" y2="4.749" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.491" y1="4.251" x2="5.274" y2="4.396" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.255" y1="3.898" x2="5.039" y2="4.043" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.020" y1="3.546" x2="4.804" y2="3.690" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.785" y1="3.193" x2="4.568" y2="3.337" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.549" y1="2.840" x2="4.333" y2="2.984" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.314" y1="2.487" x2="4.098" y2="2.631" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.079" y1="2.134" x2="3.862" y2="2.278" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="3.843" y1="1.781" x2="3.627" y2="1.925" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="4.592" y1="6.408" x2="3.592" y2="5.408" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="4.408" y1="6.592" x2="3.408" y2="5.592" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="4.259" y1="6.075" x2="4.075" y2="6.259" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="3.925" y1="5.741" x2="3.741" y2="5.925" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="9.541" y1="4.377" x2="6.541" y2="3.377" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="9.459" y1="4.623" x2="6.459" y2="3.623" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="9.166" y1="4.252" x2="9.084" y2="4.498" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.791" y1="4.127" x2="8.709" y2="4.373" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.416" y1="4.002" x2="8.334" y2="4.248" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.041" y1="3.877" x2="7.959" y2="4.123" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="7.666" y1="3.752" x2="7.584" y2="3.998" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="7.291" y1="3.627" x2="7.209" y2="3.873" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.916" y1="3.502" x2="6.834" y2="3.748" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="9.630" y1="2.500" x2="9.630" y2="0.500" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="9.370" y1="2.500" x2="9.370" y2="0.500" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="9.630" y1="2.100" x2="9.370" y2="2.100" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.630" y1="1.700" x2="9.370" y2="1.700" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.630" y1="1.300" x2="9.370" y2="1.300" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.630" y1="0.900" x2="9.370" y2="0.900" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="0.630" y1="2.500" x2="0.630" y2="0.500" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.370" y1="2.500" x2="0.370" y2="0.500" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.630" y1="2.100" x2="0.370" y2="2.100" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="0.630" y1="1.700" x2="0.370" y2="1.700" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="0.630" y1="1.300" x2="0.370" y2="1.300" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="0.630" y1="0.900" x2="0.370" y2="0.900" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g><path d="M4.500,8.500 C4.580,9.020 5.420,8.980 5.500,9.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M4.500,8.500 C4.580,9.020 5.420,8.980 5.500,9.500" fill="none" stroke="#7c3aed" stroke-width="0.19" stroke-linecap="round"/><path d="M4.500,8.500 C4.580,9.020 5.420,8.980 5.500,9.500" fill="none" stroke="#a78bfa" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(4.500,8.500) rotate(-98.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#7c3aed"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M6.500,5.500 C5.760,5.880 6.240,7.120 5.500,7.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M6.500,5.500 C5.760,5.880 6.240,7.120 5.500,7.500" fill="none" stroke="#0e7490" stroke-width="0.19" stroke-linecap="round"/><path d="M6.500,5.500 C5.760,5.880 6.240,7.120 5.500,7.500" fill="none" stroke="#22d3ee" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(6.500,5.500) rotate(-27.2)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#0e7490"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M8.500,5.500 C8.140,6.620 9.860,7.380 9.500,8.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M8.500,5.500 C8.140,6.620 9.860,7.380 9.500,8.500" fill="none" stroke="#be123c" stroke-width="0.19" stroke-linecap="round"/><path d="M8.500,5.500 C8.140,6.620 9.860,7.380 9.500,8.500" fill="none" stroke="#fb7185" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(8.500,5.500) rotate(-72.2)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#be123c"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M4.500,4.500 C5.400,5.160 6.600,3.840 7.500,4.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M4.500,4.500 C5.400,5.160 6.600,3.840 7.500,4.500" fill="none" stroke="#15803d" stroke-width="0.19" stroke-linecap="round"/><path d="M4.500,4.500 C5.400,5.160 6.600,3.840 7.500,4.500" fill="none" stroke="#4ade80" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(4.500,4.500) rotate(-143.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#15803d"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M1.500,3.500 C0.400,5.000 2.600,7.000 1.500,8.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M1.500,3.500 C0.400,5.000 2.600,7.000 1.500,8.500" fill="none" stroke="#b45309" stroke-width="0.19" stroke-linecap="round"/><path d="M1.500,3.500 C0.400,5.000 2.600,7.000 1.500,8.500" fill="none" stroke="#fbbf24" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(1.500,3.500) rotate(-53.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#b45309"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M3.500,3.500 C2.380,3.140 1.620,4.860 0.500,4.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M3.500,3.500 C2.380,3.140 1.620,4.860 0.500,4.500" fill="none" stroke="#7c3aed" stroke-width="0.19" stroke-linecap="round"/><path d="M3.500,3.500 C2.380,3.140 1.620,4.860 0.500,4.500" fill="none" stroke="#a78bfa" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(3.500,3.500) rotate(17.8)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#7c3aed"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M6.500,1.500 C4.616,2.808 5.384,6.192 3.500,7.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M6.500,1.500 C4.616,2.808 5.384,6.192 3.500,7.500" fill="none" stroke="#0e7490" stroke-width="0.19" stroke-linecap="round"/><path d="M6.500,1.500 C4.616,2.808 5.384,6.192 3.500,7.500" fill="none" stroke="#22d3ee" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(6.500,1.500) rotate(-34.8)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#0e7490"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M7.500,0.500 C7.060,1.100 7.940,1.900 7.500,2.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M7.500,0.500 C7.060,1.100 7.940,1.900 7.500,2.500" fill="none" stroke="#be123c" stroke-width="0.19" stroke-linecap="round"/><path d="M7.500,0.500 C7.060,1.100 7.940,1.900 7.500,2.500" fill="none" stroke="#fb7185" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(7.500,0.500) rotate(-53.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#be123c"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M5.500,0.500 C5.060,1.100 5.940,1.900 5.500,2.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M5.500,0.500 C5.060,1.100 5.940,1.900 5.500,2.500" fill="none" stroke="#15803d" stroke-width="0.19" stroke-linecap="round"/><path d="M5.500,0.500 C5.060,1.100 5.940,1.900 5.500,2.500" fill="none" stroke="#4ade80" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(5.500,0.500) rotate(-53.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#15803d"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M2.500,0.500 C2.060,1.100 2.940,1.900 2.500,2.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M2.500,0.500 C2.060,1.100 2.940,1.900 2.500,2.500" fill="none" stroke="#b45309" stroke-width="0.19" stroke-linecap="round"/><path d="M2.500,0.500 C2.060,1.100 2.940,1.900 2.500,2.500" fill="none" stroke="#fbbf24" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(2.500,0.500) rotate(-53.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#b45309"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g></svg><div class="papan" id="papan"></div></div>
   <div class="bar">
-    <button class="utama" id="lempar">🎲 Lempar dadu</button>
-    <button id="baru">🔄 Game baru</button>
+    <button class="utama" id="lempar">Lempar dadu</button>
+  </div>
+  <div class="bar-kecil">
+    <button id="baru">Game baru</button>
+    <button id="suara" aria-pressed="true">Suara: aktif</button>
   </div>
   <div class="status" id="status">Ketuk <b>Lempar dadu</b> untuk mulai. Kamu biru, bot merah.</div>
   <div class="log" id="log"></div></div>
@@ -499,8 +502,186 @@ var Ular = (function(){
   return { NAIK: NAIK, TURUN: TURUN, tujuan: tujuan, dadu: dadu };
 })();
 /*LOGIKA-SELESAI*/
+var buatSfx = function pabrikSfx(opsi) {
+  var KUNCI = (opsi && opsi.kunci) || 'sfxHidup';
+  var akun = null, hidup = true, jumlah = 0, siap = false, terakhir = 0;
+
+  /* ------------- penyimpanan aman (localStorage bisa melempar) ------------- */
+  function baca() {
+    try { var v = window.localStorage.getItem(KUNCI); return v == null ? null : v; }
+    catch (_) { return null; }
+  }
+  function tulis(v) {
+    try { window.localStorage.setItem(KUNCI, String(v)); } catch (_) {}
+  }
+
+  function bangun() {
+    if (akun) {
+      if (akun.state === 'suspended' && akun.resume) { try { akun.resume(); } catch (_) {} }
+      return akun;
+    }
+    var A = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+    if (!A) return null;
+    try { akun = new A(); } catch (_) { akun = null; }
+    if (akun && akun.resume) { try { akun.resume(); } catch (_) {} }
+    siap = !!akun;
+    return akun;
+  }
+
+  /* ---------------------------------- nada ---------------------------------- */
+  function nada(freq, durasi, jenis, volume, freqAkhir) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    try {
+      var t = a.currentTime, os = a.createOscillator(), g = a.createGain();
+      os.type = jenis || 'square';
+      os.frequency.setValueAtTime(freq, t);
+      if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.12 : volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
+      os.connect(g); g.connect(a.destination);
+      os.start(); os.stop(t + durasi + 0.02);
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- derau ---------------------------------- */
+  function derau(durasi, volume, bentuk) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    if (Date.now() - terakhir < 18) return false;       /* jangan menumpuk */
+    try {
+      var panjang = Math.max(1, Math.floor(a.sampleRate * (durasi || 0.18)));
+      var buf = a.createBuffer(1, panjang, a.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < panjang; i++) {
+        var amp = 1 - i / panjang;
+        data[i] = (Math.random() * 2 - 1) * amp * amp;
+        if (bentuk === 'tepuk') data[i] *= (i % 97 === 0 ? 1 : 0.35);
+      }
+      var src = a.createBufferSource(), g = a.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.18 : volume), a.currentTime);
+      src.connect(g); g.connect(a.destination);
+      src.start();
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function jeda(ms, fn) {
+    try { setTimeout(fn, ms); } catch (_) { fn(); }
+  }
+
+  /* -------------------------------- bunyi jadi ------------------------------ */
+  var bunyi = {
+    klik: function () { return nada(520, 0.05, 'triangle', 0.06, 480); },
+    dadu: function () {
+      var ok = derau(0.09, 0.10, 'tepuk');
+      jeda(70, function () { derau(0.07, 0.08, 'tepuk'); });
+      jeda(140, function () { nada(340, 0.06, 'square', 0.07, 300); });
+      return ok;
+    },
+    angkat: function () { return nada(520, 0.09, 'square', 0.11, 880); },
+    turun: function () { return nada(420, 0.12, 'square', 0.11, 220); },
+    poin: function () {
+      nada(1046, 0.06, 'square', 0.09, 1046);
+      jeda(70, function () { nada(1396, 0.07, 'square', 0.08, 1396); });
+      return true;
+    },
+    tembak: function () {
+      derau(0.12, 0.16);
+      return nada(180, 0.14, 'sawtooth', 0.12, 70);
+    },
+    kalah: function () {
+      derau(0.26, 0.20);
+      return nada(240, 0.3, 'sawtooth', 0.14, 55);
+    },
+    menang: function () {
+      var t = [[523, 0], [659, 110], [784, 220], [1046, 340]];
+      for (var i = 0; i < t.length; i++) {
+        (function (f, d) { jeda(d, function () { nada(f, 0.16, 'triangle', 0.13, f * 1.01); }); })(t[i][0], t[i][1]);
+      }
+      return true;
+    },
+    level: function () {
+      nada(392, 0.09, 'square', 0.10, 523);
+      jeda(90, function () { nada(523, 0.10, 'square', 0.10, 659); });
+      return true;
+    },
+    rayakan: function () {
+      bunyi.menang();
+      jeda(120, function () { derau(0.3, 0.12); });
+      return true;
+    },
+  };
+
+  /* ------------------------------- kendali UI ------------------------------- */
+  function perbaruiTombol(el) {
+    if (!el) return;
+    el.textContent = hidup ? 'Suara: aktif' : 'Suara: mati';
+    if (el.setAttribute) el.setAttribute('aria-pressed', hidup ? 'true' : 'false');
+  }
+
+  function pasangTombol(el) {
+    if (!el) return;
+    perbaruiTombol(el);
+    el.onclick = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      hidup = !hidup;
+      tulis(hidup ? '1' : '0');
+      perbaruiTombol(el);
+      if (hidup) { bangun(); bunyi.poin(); }
+    };
+  }
+
+  /** Pasang tombol #suara (kalau ada) + tombol M untuk bisu. */
+  function pasangKontrol() {
+    var el = null;
+    try { el = document.getElementById('suara'); } catch (_) {}
+    var awal = baca();
+    if (awal === '0') hidup = false;
+    pasangTombol(el);
+    try {
+      document.addEventListener('keydown', function (e) {
+        if (!e) return;
+        var k = e.key;
+        if (k === 'm' || k === 'M') {
+          hidup = !hidup;
+          tulis(hidup ? '1' : '0');
+          perbaruiTombol(el);
+          if (hidup) { bangun(); bunyi.poin(); }
+        }
+      });
+    } catch (_) {}
+    return el;
+  }
+
+  var sfx = {
+    bangun: bangun,
+    nada: nada,
+    derau: derau,
+    pasangTombol: pasangTombol,
+    pasangKontrol: pasangKontrol,
+    /* nama-nama di atas */
+    klik: bunyi.klik, dadu: bunyi.dadu, angkat: bunyi.angkat, turun: bunyi.turun,
+    poin: bunyi.poin, tembak: bunyi.tembak, kalah: bunyi.kalah, menang: bunyi.menang,
+    level: bunyi.level, rayakan: bunyi.rayakan,
+    /* status untuk uji & UI */
+    jumlah: function () { return jumlah; },
+    get hidup() { return hidup; },
+    set hidup(v) { hidup = !!v; tulis(hidup ? '1' : '0'); },
+    get siap() { return siap; },
+  };
+  return sfx;
+};
+var SFX = buatSfx({ kunci: 'ularSfx' });
 (function(){
   'use strict';
+  SFX.pasangKontrol();
   var NAIK = Ular.NAIK, TURUN = Ular.TURUN;
   var elPapan = document.getElementById('papan');
   var elStatus = document.getElementById('status');
@@ -577,12 +758,14 @@ var Ular = (function(){
     var t = Ular.tujuan(S.pos[pemain], mata);
     var siapa = pemain === 0 ? 'Kamu' : 'Bot';
     if (t.jenis === 'lewat'){
+      SFX.klik();
       catat('<b>' + siapa + '</b> dapat ' + mata + ' — perlu tepat ' + (100 - S.pos[pemain]) + ' lagi, diam dulu.');
       return lanjut();
     }
     jalan(pemain, t.dari, function(){
       if (t.jenis === 'naik' || t.jenis === 'turun'){
         S.pos[pemain] = t.pos; taruhBidak();
+        if (t.jenis === 'naik') SFX.angkat(); else SFX.turun();
         catat('<b>' + siapa + '</b> ' + (t.jenis === 'naik' ? '🪜 naik tangga' : '🐍 kena ular') +
           ' ' + t.dari + ' → ' + t.pos);
       } else {
@@ -590,6 +773,7 @@ var Ular = (function(){
       }
       if (S.pos[pemain] >= 100){
         S.selesai = true;
+        if (pemain === 0) SFX.menang(); else SFX.kalah();
         elStatus.innerHTML = pemain === 0 ? '🏆 <b>Kamu menang!</b> Ketuk Game baru untuk main lagi.'
           : '🤖 <b>Bot menang.</b> Ketuk Game baru untuk coba lagi.';
         btnLempar.disabled = true;
@@ -605,6 +789,7 @@ var Ular = (function(){
     elStatus.innerHTML = '🤖 Bot sedang melempar dadu…';
     setTimeout(function(){
       var mata = Ular.dadu();
+      SFX.dadu();
       elMata.textContent = mata;
       langkahPemain(1, mata, function(){
         S.giliran = 0; S.sibuk = false; btnLempar.disabled = S.selesai;
@@ -617,6 +802,7 @@ var Ular = (function(){
     if (S.sibuk || S.selesai) return;
     S.sibuk = true; btnLempar.disabled = true;
     var mata = Ular.dadu();
+    SFX.dadu();
     elMata.textContent = mata;
     catat('🎲 Kamu dapat <b>' + mata + '</b>');
     langkahPemain(0, mata, function(){
@@ -627,7 +813,8 @@ var Ular = (function(){
   };
 
   btnBaru.onclick = function(){
-    S = { pos: [1, 1], giliran: 0, sibuk: false, selesai: false };
+    SFX.bangun(); SFX.klik();
+    S = { pos: [0, 0], giliran: 0, sibuk: false, selesai: false };
     elLog.innerHTML = ''; elMata.textContent = '-';
     btnLempar.disabled = false;
     elStatus.innerHTML = 'Game baru. Kamu biru, bot merah — ketuk <b>Lempar dadu</b>.';

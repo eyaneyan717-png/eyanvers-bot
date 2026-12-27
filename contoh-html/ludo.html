@@ -287,7 +287,7 @@
   .papan{position:relative;width:100%;aspect-ratio:1/1;margin-top:12px;border-radius:16px;
     background:#f6f2e7;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);
     padding:5px;box-sizing:border-box;gap:0;
-    box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35);touch-action:manipulation}
+    box-shadow:0 1px 2px rgba(20,22,26,.10);border:1px solid var(--garis);touch-action:manipulation}
   .sel{position:relative;z-index:2;border:1px solid #d8d2c2;background:#fbf8f0;display:grid;place-items:center}
   .sel.jalur{background:#fbf8f0}
   .sel.aman::after{content:"★";font-size:9px;line-height:1;color:#a89c80}
@@ -351,15 +351,18 @@
   </div>
   <div class="airi-slider">
     <div class="airi-slide">
-  <div class="info">
-    <span>🎲 <b id="mata">-</b></span>
-    <span>🧑 rumah <b id="sisaKamu">4</b></span>
-    <span>🤖 rumah <b id="sisaBot">4</b></span>
+  <div class="hud">
+    <div class="kartu-stat"><span>Dadu</span><b id="mata">–</b></div>
+    <div class="kartu-stat"><span>Kamu di rumah</span><b id="sisaKamu">4</b></div>
+    <div class="kartu-stat"><span>Bot di rumah</span><b id="sisaBot">4</b></div>
   </div>
   <div class="papan" id="papan"></div>
   <div class="bar">
-    <button class="utama" id="lempar">🎲 Lempar dadu</button>
-    <button id="baru">🔄 Game baru</button>
+    <button class="utama" id="lempar">Lempar dadu</button>
+  </div>
+  <div class="bar-kecil">
+    <button id="baru">Game baru</button>
+    <button id="suara" aria-pressed="true">Suara: aktif</button>
   </div>
   <div class="status" id="status">Ketuk <b>Lempar dadu</b>. Butuh angka 6 untuk keluar dari markas.</div>
   <div class="log" id="log"></div></div>
@@ -498,6 +501,183 @@
 
 
 /*LOGIKA-MULAI*/
+var buatSfx = function pabrikSfx(opsi) {
+  var KUNCI = (opsi && opsi.kunci) || 'sfxHidup';
+  var akun = null, hidup = true, jumlah = 0, siap = false, terakhir = 0;
+
+  /* ------------- penyimpanan aman (localStorage bisa melempar) ------------- */
+  function baca() {
+    try { var v = window.localStorage.getItem(KUNCI); return v == null ? null : v; }
+    catch (_) { return null; }
+  }
+  function tulis(v) {
+    try { window.localStorage.setItem(KUNCI, String(v)); } catch (_) {}
+  }
+
+  function bangun() {
+    if (akun) {
+      if (akun.state === 'suspended' && akun.resume) { try { akun.resume(); } catch (_) {} }
+      return akun;
+    }
+    var A = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+    if (!A) return null;
+    try { akun = new A(); } catch (_) { akun = null; }
+    if (akun && akun.resume) { try { akun.resume(); } catch (_) {} }
+    siap = !!akun;
+    return akun;
+  }
+
+  /* ---------------------------------- nada ---------------------------------- */
+  function nada(freq, durasi, jenis, volume, freqAkhir) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    try {
+      var t = a.currentTime, os = a.createOscillator(), g = a.createGain();
+      os.type = jenis || 'square';
+      os.frequency.setValueAtTime(freq, t);
+      if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.12 : volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
+      os.connect(g); g.connect(a.destination);
+      os.start(); os.stop(t + durasi + 0.02);
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- derau ---------------------------------- */
+  function derau(durasi, volume, bentuk) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    if (Date.now() - terakhir < 18) return false;       /* jangan menumpuk */
+    try {
+      var panjang = Math.max(1, Math.floor(a.sampleRate * (durasi || 0.18)));
+      var buf = a.createBuffer(1, panjang, a.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < panjang; i++) {
+        var amp = 1 - i / panjang;
+        data[i] = (Math.random() * 2 - 1) * amp * amp;
+        if (bentuk === 'tepuk') data[i] *= (i % 97 === 0 ? 1 : 0.35);
+      }
+      var src = a.createBufferSource(), g = a.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.18 : volume), a.currentTime);
+      src.connect(g); g.connect(a.destination);
+      src.start();
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function jeda(ms, fn) {
+    try { setTimeout(fn, ms); } catch (_) { fn(); }
+  }
+
+  /* -------------------------------- bunyi jadi ------------------------------ */
+  var bunyi = {
+    klik: function () { return nada(520, 0.05, 'triangle', 0.06, 480); },
+    dadu: function () {
+      var ok = derau(0.09, 0.10, 'tepuk');
+      jeda(70, function () { derau(0.07, 0.08, 'tepuk'); });
+      jeda(140, function () { nada(340, 0.06, 'square', 0.07, 300); });
+      return ok;
+    },
+    angkat: function () { return nada(520, 0.09, 'square', 0.11, 880); },
+    turun: function () { return nada(420, 0.12, 'square', 0.11, 220); },
+    poin: function () {
+      nada(1046, 0.06, 'square', 0.09, 1046);
+      jeda(70, function () { nada(1396, 0.07, 'square', 0.08, 1396); });
+      return true;
+    },
+    tembak: function () {
+      derau(0.12, 0.16);
+      return nada(180, 0.14, 'sawtooth', 0.12, 70);
+    },
+    kalah: function () {
+      derau(0.26, 0.20);
+      return nada(240, 0.3, 'sawtooth', 0.14, 55);
+    },
+    menang: function () {
+      var t = [[523, 0], [659, 110], [784, 220], [1046, 340]];
+      for (var i = 0; i < t.length; i++) {
+        (function (f, d) { jeda(d, function () { nada(f, 0.16, 'triangle', 0.13, f * 1.01); }); })(t[i][0], t[i][1]);
+      }
+      return true;
+    },
+    level: function () {
+      nada(392, 0.09, 'square', 0.10, 523);
+      jeda(90, function () { nada(523, 0.10, 'square', 0.10, 659); });
+      return true;
+    },
+    rayakan: function () {
+      bunyi.menang();
+      jeda(120, function () { derau(0.3, 0.12); });
+      return true;
+    },
+  };
+
+  /* ------------------------------- kendali UI ------------------------------- */
+  function perbaruiTombol(el) {
+    if (!el) return;
+    el.textContent = hidup ? 'Suara: aktif' : 'Suara: mati';
+    if (el.setAttribute) el.setAttribute('aria-pressed', hidup ? 'true' : 'false');
+  }
+
+  function pasangTombol(el) {
+    if (!el) return;
+    perbaruiTombol(el);
+    el.onclick = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      hidup = !hidup;
+      tulis(hidup ? '1' : '0');
+      perbaruiTombol(el);
+      if (hidup) { bangun(); bunyi.poin(); }
+    };
+  }
+
+  /** Pasang tombol #suara (kalau ada) + tombol M untuk bisu. */
+  function pasangKontrol() {
+    var el = null;
+    try { el = document.getElementById('suara'); } catch (_) {}
+    var awal = baca();
+    if (awal === '0') hidup = false;
+    pasangTombol(el);
+    try {
+      document.addEventListener('keydown', function (e) {
+        if (!e) return;
+        var k = e.key;
+        if (k === 'm' || k === 'M') {
+          hidup = !hidup;
+          tulis(hidup ? '1' : '0');
+          perbaruiTombol(el);
+          if (hidup) { bangun(); bunyi.poin(); }
+        }
+      });
+    } catch (_) {}
+    return el;
+  }
+
+  var sfx = {
+    bangun: bangun,
+    nada: nada,
+    derau: derau,
+    pasangTombol: pasangTombol,
+    pasangKontrol: pasangKontrol,
+    /* nama-nama di atas */
+    klik: bunyi.klik, dadu: bunyi.dadu, angkat: bunyi.angkat, turun: bunyi.turun,
+    poin: bunyi.poin, tembak: bunyi.tembak, kalah: bunyi.kalah, menang: bunyi.menang,
+    level: bunyi.level, rayakan: bunyi.rayakan,
+    /* status untuk uji & UI */
+    jumlah: function () { return jumlah; },
+    get hidup() { return hidup; },
+    set hidup(v) { hidup = !!v; tulis(hidup ? '1' : '0'); },
+    get siap() { return siap; },
+  };
+  return sfx;
+};
+var SFX = buatSfx({ kunci: 'ludoSfx' });
 var Ludo = (function(){
   var JALUR = [[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
   var RUMAH = {"0":[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],"1":[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]};
@@ -587,6 +767,7 @@ var Ludo = (function(){
 /*LOGIKA-SELESAI*/
 (function(){
   'use strict';
+  SFX.pasangKontrol();
   var elPapan = document.getElementById('papan');
   var elStatus = document.getElementById('status');
   var elLog = document.getElementById('log');
@@ -599,6 +780,7 @@ var Ludo = (function(){
   var S = null, selPeta = {}, langkahTersedia = [];
 
   function baru(){
+    SFX.klik();
     S = { bidak: [[-1,-1,-1,-1],[-1,-1,-1,-1]], giliran: 0, sibuk: false, selesai: false, mata: 0,
       enamKamu: 0, enamBot: 0 };
     langkahTersedia = [];
@@ -739,11 +921,13 @@ var Ludo = (function(){
 
   function lempar(){
     if (S.sibuk || S.selesai) return;
+    SFX.dadu();
     S.mata = 1 + Math.floor(Math.random() * 6);
     elMata.textContent = S.mata;
     var enam = Ludo.hitungEnam(S.enamKamu, S.mata);
     S.enamKamu = enam.enam;
     if (enam.hangus){
+      SFX.turun();
       catat('🎲 Kamu dapat <b>6</b> — tiga kali berturut-turut, giliran HANGUS.');
       S.enamKamu = 0;
       S.sibuk = true;
@@ -780,6 +964,9 @@ var Ludo = (function(){
     var korban = Ludo.terapkan(S.bidak, 0, pilihan);
     if (korban != null) catat('💥 Bidak bot nomor ' + (korban + 1) + ' terlempar pulang!');
     if (pilihan.ke === Ludo.FINISH) catat('🏁 Bidak ' + (i + 1) + ' sampai finish!');
+    if (korban != null) SFX.angkat();
+    else if (pilihan.ke === Ludo.FINISH) SFX.poin();
+    else SFX.klik();
     gambar();
     if (Ludo.menang(S.bidak, 0)) return selesai(0);
     if (S.mata === 6 || korban != null || pilihan.ke === Ludo.FINISH){
@@ -795,6 +982,7 @@ var Ludo = (function(){
     S.sibuk = true; btnLempar.disabled = true;
     elStatus.innerHTML = '🤖 Bot melempar…';
     setTimeout(function(){
+      SFX.dadu();
       var mata = 1 + Math.floor(Math.random() * 6);
       elMata.textContent = mata;
       var enam = Ludo.hitungEnam(S.enamBot, mata);
@@ -814,6 +1002,8 @@ var Ludo = (function(){
       var korban = Ludo.terapkan(S.bidak, 1, l);
       if (korban != null) catat('💥 Bidakmu nomor ' + (korban + 1) + ' pulang ke markas!');
       if (l.ke === Ludo.FINISH) catat('🤖 Bidak bot sampai finish.');
+      if (korban != null) SFX.turun();
+      else if (l.ke === Ludo.FINISH) SFX.klik();
       gambar();
       if (Ludo.menang(S.bidak, 1)) return selesai(1);
       if (mata === 6 || korban != null || l.ke === Ludo.FINISH){
@@ -832,6 +1022,7 @@ var Ludo = (function(){
   function selesai(pemenang){
     S.selesai = true; S.sibuk = false;
     btnLempar.disabled = true;
+    if (pemenang === 0) SFX.menang(); else SFX.kalah();
     elStatus.innerHTML = pemenang === 0 ? '🏆 <b>Kamu menang!</b> Keempat bidak finish.'
       : '🤖 <b>Bot menang.</b> Ketuk Game baru untuk coba lagi.';
   }

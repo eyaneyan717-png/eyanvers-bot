@@ -283,14 +283,13 @@
 
 
   .meja{position:relative;margin-top:12px;border-radius:16px;overflow:hidden;background:#0a3d2a;
-    box-shadow:0 18px 46px rgba(0,0,0,.6),0 0 0 1px rgba(230,198,129,.22)}
+    box-shadow:0 1px 2px rgba(20,22,26,.14);border:1px solid var(--garis)}
   canvas{display:block;width:100%;height:auto;touch-action:none}
   .petunjuk{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:10.5px;color:#dfeee6;
     padding:5px;background:linear-gradient(to top,rgba(6,26,18,.92),transparent);pointer-events:none}
-  .geser{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--redup);
-    text-transform:uppercase;letter-spacing:.14em}
-  .geser input{flex:1;accent-color:var(--emas);height:26px}
-  .riwayat{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#cfd8e3;max-height:132px;overflow:auto}
+  .geser{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--redup);font-weight:600}
+  .geser input{flex:1;height:26px}
+  .riwayat{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--tinta2);max-height:132px;overflow:auto}
   .riwayat div{background:var(--kartu2);border:1px solid var(--garis);
     border-radius:10px;padding:7px 10px}
   .riwayat .kosong{color:#7d8da8;font-style:italic}
@@ -336,8 +335,11 @@
     <input id="tenaga" type="range" min="10" max="100" value="55" aria-label="tenaga tembakan">
   </label>
   <div class="bar">
-    <button class="utama" id="tembak">🎯 TEMBAK</button>
-    <button id="baru">🔄 Meja baru</button>
+    <button class="utama" id="tembak">Tembak</button>
+  </div>
+  <div class="bar-kecil">
+    <button id="baru">Meja baru</button>
+    <button id="suara" aria-pressed="true">Suara: aktif</button>
   </div>
   <div class="status" id="status">Break! Bola 8 paling akhir. Ketuk meja untuk membidik, lalu <b>TEMBAK</b>.</div>
   <h3>Riwayat pukulan</h3>
@@ -475,6 +477,185 @@
   window.__getar = getar;
 })();
 
+
+/* ===== suara (satu sumber: lib/sfx-html.js) ===== */
+var buatSfx = function pabrikSfx(opsi) {
+  var KUNCI = (opsi && opsi.kunci) || 'sfxHidup';
+  var akun = null, hidup = true, jumlah = 0, siap = false, terakhir = 0;
+
+  /* ------------- penyimpanan aman (localStorage bisa melempar) ------------- */
+  function baca() {
+    try { var v = window.localStorage.getItem(KUNCI); return v == null ? null : v; }
+    catch (_) { return null; }
+  }
+  function tulis(v) {
+    try { window.localStorage.setItem(KUNCI, String(v)); } catch (_) {}
+  }
+
+  function bangun() {
+    if (akun) {
+      if (akun.state === 'suspended' && akun.resume) { try { akun.resume(); } catch (_) {} }
+      return akun;
+    }
+    var A = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+    if (!A) return null;
+    try { akun = new A(); } catch (_) { akun = null; }
+    if (akun && akun.resume) { try { akun.resume(); } catch (_) {} }
+    siap = !!akun;
+    return akun;
+  }
+
+  /* ---------------------------------- nada ---------------------------------- */
+  function nada(freq, durasi, jenis, volume, freqAkhir) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    try {
+      var t = a.currentTime, os = a.createOscillator(), g = a.createGain();
+      os.type = jenis || 'square';
+      os.frequency.setValueAtTime(freq, t);
+      if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.12 : volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
+      os.connect(g); g.connect(a.destination);
+      os.start(); os.stop(t + durasi + 0.02);
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- derau ---------------------------------- */
+  function derau(durasi, volume, bentuk) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    if (Date.now() - terakhir < 18) return false;       /* jangan menumpuk */
+    try {
+      var panjang = Math.max(1, Math.floor(a.sampleRate * (durasi || 0.18)));
+      var buf = a.createBuffer(1, panjang, a.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < panjang; i++) {
+        var amp = 1 - i / panjang;
+        data[i] = (Math.random() * 2 - 1) * amp * amp;
+        if (bentuk === 'tepuk') data[i] *= (i % 97 === 0 ? 1 : 0.35);
+      }
+      var src = a.createBufferSource(), g = a.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.18 : volume), a.currentTime);
+      src.connect(g); g.connect(a.destination);
+      src.start();
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function jeda(ms, fn) {
+    try { setTimeout(fn, ms); } catch (_) { fn(); }
+  }
+
+  /* -------------------------------- bunyi jadi ------------------------------ */
+  var bunyi = {
+    klik: function () { return nada(520, 0.05, 'triangle', 0.06, 480); },
+    dadu: function () {
+      var ok = derau(0.09, 0.10, 'tepuk');
+      jeda(70, function () { derau(0.07, 0.08, 'tepuk'); });
+      jeda(140, function () { nada(340, 0.06, 'square', 0.07, 300); });
+      return ok;
+    },
+    angkat: function () { return nada(520, 0.09, 'square', 0.11, 880); },
+    turun: function () { return nada(420, 0.12, 'square', 0.11, 220); },
+    poin: function () {
+      nada(1046, 0.06, 'square', 0.09, 1046);
+      jeda(70, function () { nada(1396, 0.07, 'square', 0.08, 1396); });
+      return true;
+    },
+    tembak: function () {
+      derau(0.12, 0.16);
+      return nada(180, 0.14, 'sawtooth', 0.12, 70);
+    },
+    kalah: function () {
+      derau(0.26, 0.20);
+      return nada(240, 0.3, 'sawtooth', 0.14, 55);
+    },
+    menang: function () {
+      var t = [[523, 0], [659, 110], [784, 220], [1046, 340]];
+      for (var i = 0; i < t.length; i++) {
+        (function (f, d) { jeda(d, function () { nada(f, 0.16, 'triangle', 0.13, f * 1.01); }); })(t[i][0], t[i][1]);
+      }
+      return true;
+    },
+    level: function () {
+      nada(392, 0.09, 'square', 0.10, 523);
+      jeda(90, function () { nada(523, 0.10, 'square', 0.10, 659); });
+      return true;
+    },
+    rayakan: function () {
+      bunyi.menang();
+      jeda(120, function () { derau(0.3, 0.12); });
+      return true;
+    },
+  };
+
+  /* ------------------------------- kendali UI ------------------------------- */
+  function perbaruiTombol(el) {
+    if (!el) return;
+    el.textContent = hidup ? 'Suara: aktif' : 'Suara: mati';
+    if (el.setAttribute) el.setAttribute('aria-pressed', hidup ? 'true' : 'false');
+  }
+
+  function pasangTombol(el) {
+    if (!el) return;
+    perbaruiTombol(el);
+    el.onclick = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      hidup = !hidup;
+      tulis(hidup ? '1' : '0');
+      perbaruiTombol(el);
+      if (hidup) { bangun(); bunyi.poin(); }
+    };
+  }
+
+  /** Pasang tombol #suara (kalau ada) + tombol M untuk bisu. */
+  function pasangKontrol() {
+    var el = null;
+    try { el = document.getElementById('suara'); } catch (_) {}
+    var awal = baca();
+    if (awal === '0') hidup = false;
+    pasangTombol(el);
+    try {
+      document.addEventListener('keydown', function (e) {
+        if (!e) return;
+        var k = e.key;
+        if (k === 'm' || k === 'M') {
+          hidup = !hidup;
+          tulis(hidup ? '1' : '0');
+          perbaruiTombol(el);
+          if (hidup) { bangun(); bunyi.poin(); }
+        }
+      });
+    } catch (_) {}
+    return el;
+  }
+
+  var sfx = {
+    bangun: bangun,
+    nada: nada,
+    derau: derau,
+    pasangTombol: pasangTombol,
+    pasangKontrol: pasangKontrol,
+    /* nama-nama di atas */
+    klik: bunyi.klik, dadu: bunyi.dadu, angkat: bunyi.angkat, turun: bunyi.turun,
+    poin: bunyi.poin, tembak: bunyi.tembak, kalah: bunyi.kalah, menang: bunyi.menang,
+    level: bunyi.level, rayakan: bunyi.rayakan,
+    /* status untuk uji & UI */
+    jumlah: function () { return jumlah; },
+    get hidup() { return hidup; },
+    set hidup(v) { hidup = !!v; tulis(hidup ? '1' : '0'); },
+    get siap() { return siap; },
+  };
+  return sfx;
+};
+var SFX = buatSfx({ kunci: 'biliarSfx' });
 
 /* ===== inti 8-ball BCA (satu sumber: lib/biliar-inti.js) ===== */
 var buatBiliar = function pabrikBiliar(KONF) {
@@ -889,6 +1070,7 @@ var B = buatBiliar({"MEJA":{"w":360,"h":210,"x0":20,"y0":20,"pw":320,"ph":170,"r
 
 (function(){
   'use strict';
+  SFX.pasangKontrol();
   var KANVAS = document.getElementById('kanvas');
   var ctx = KANVAS.getContext('2d');
   var elStatus = document.getElementById('status');
@@ -905,6 +1087,7 @@ var B = buatBiliar({"MEJA":{"w":360,"h":210,"x0":20,"y0":20,"pw":320,"ph":170,"r
 
   /* ------------------------------- keadaan ------------------------------- */
   function baru(){
+    SFX.klik();
     S = B.baru(['Kamu', 'Bot']);
     sasaran = { x: MEJA.x0 + MEJA.pw * 0.55, y: MEJA.y0 + MEJA.ph / 2 };
     menembak = false; tarik = null;
@@ -1135,10 +1318,13 @@ var B = buatBiliar({"MEJA":{"w":360,"h":210,"x0":20,"y0":20,"pw":320,"ph":170,"r
         if (!B.adaGerak(S)){
           S.jalan = false;
           var hasil = B.selesaikan(S);
+          if (hasil.foul) SFX.turun();
+          else if ((hasil.log || []).some(function(x){ return /masuk/i.test(x); })) SFX.poin();
           catat((hasil.log || []).map(bungkus));
           perbarui();
           if (hasil.selesai){
             S.selesai = true;
+            if (hasil.pemenang === 0) SFX.menang(); else SFX.kalah();
             elStatus.innerHTML = hasil.pemenang === 0
               ? '🏆 <b>KAMU MENANG!</b> Ketuk Meja baru untuk main lagi.'
               : '💀 <b>Kamu kalah.</b> Ketuk Meja baru untuk coba lagi.';
@@ -1162,6 +1348,7 @@ var B = buatBiliar({"MEJA":{"w":360,"h":210,"x0":20,"y0":20,"pw":320,"ph":170,"r
 
   function tembakSekarang(){
     if (!S || S.menang !== null || S.jalan) return;
+    SFX.bangun();
     if (S.giliran !== 0 || S.bolaTangan) return;
     var p = B.putih(S);
     if (!p || !sasaran) return;
@@ -1171,6 +1358,7 @@ var B = buatBiliar({"MEJA":{"w":360,"h":210,"x0":20,"y0":20,"pw":320,"ph":170,"r
     var h = B.tembak(S, sudut, tenaga);
     if (h.galat){ elStatus.innerHTML = '⚠️ ' + h.pesan; return; }
     menembak = true;
+    SFX.tembak();
     catat(['🎯 tembak ' + Math.round(sudut) + '° · tenaga ' + Math.round(tenaga * 100) + '%']);
     if (elPetunjuk) elPetunjuk.style.display = 'none';
     elStatus.innerHTML = '🎱 bola bergerak…';
@@ -1194,6 +1382,7 @@ var B = buatBiliar({"MEJA":{"w":360,"h":210,"x0":20,"y0":20,"pw":320,"ph":170,"r
     if (!R) return;
     var h = B.tembak(S, R.sudut, R.tenaga);
     if (h.galat){ elStatus.innerHTML = '🤖 bot bingung — giliranmu.'; S.giliran = 0; return; }
+    SFX.tembak();
     catat(['🤖 bot menembak ' + Math.round(R.sudut) + '°']);
     elStatus.innerHTML = '🤖 bola bergerak…';
   }

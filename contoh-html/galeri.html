@@ -317,7 +317,7 @@
   .papan{position:relative;width:100%;height:100%;border-radius:16px;
     overflow:hidden;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);
     background:#f7f3e8;padding:4px;box-sizing:border-box;gap:2px;
-    box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35);touch-action:manipulation}
+    box-shadow:0 1px 2px rgba(20,22,26,.10);border:1px solid var(--garis);touch-action:manipulation}
   .peta{position:absolute;left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px);
     z-index:3;pointer-events:none;overflow:visible}
   .sel{position:relative;display:grid;place-items:center;font-size:9px;color:#4b4234;font-weight:700;
@@ -326,8 +326,7 @@
   .sel.terang{background:#fdfaf1}
   .sel.tangga{background:#fdf1cf;color:#7c5b12}
   .sel.ular{background:#f3ecfd;color:#5b3a94}
-  .sel.akhir{background:linear-gradient(160deg,#ffd970,#fff0b8);color:#6b4a00;
-    box-shadow:inset 0 0 0 1.5px #e2a800}
+  .sel.akhir{background:#fdf1cf;color:#7a4a00;box-shadow:inset 0 0 0 1.5px #e0c07a}
   .sel .no{position:absolute;left:2px;top:1px;font-size:8px;font-weight:800;color:#54483a;
     background:rgba(255,255,255,.86);border-radius:4px;padding:0 2px;line-height:1.35}
   .sel .ikon{font-size:11px;opacity:.85}
@@ -337,9 +336,10 @@
   .bidak.diri{background:radial-gradient(circle at 34% 26%,#8fc4ff,#2f6fe0 62%,#1b48a0);border:1.5px solid #123472}
   .bidak.bot{background:radial-gradient(circle at 34% 26%,#ff9d9d,#e33b3b 62%,#a01818);border:1.5px solid #711010;
     left:auto;right:6%}
-  .log{margin-top:12px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--redup);
-    max-height:104px;overflow:auto}
-  .log b{color:var(--teks)}</style>
+  .log{margin-top:12px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--redup);
+    max-height:104px;overflow:auto;background:var(--kartu2);border:1px solid var(--garis);
+    border-radius:12px;padding:8px 11px}
+  .log b{color:var(--tinta)}</style>
 </head>
 <body>
 <div class=&quot;bungkus&quot;>
@@ -367,15 +367,18 @@
   </div>
   <div class=&quot;airi-slider&quot;>
     <div class=&quot;airi-slide&quot;>
-  <div class=&quot;info&quot;>
-    <span>🎲 Dadu: <b id=&quot;mata&quot;>-</b></span>
-    <span>🧑 <b id=&quot;posKamu&quot;>1</b></span>
-    <span>🤖 <b id=&quot;posBot&quot;>1</b></span>
+  <div class=&quot;hud&quot;>
+    <div class=&quot;kartu-stat&quot;><span>Dadu</span><b id=&quot;mata&quot;>–</b></div>
+    <div class=&quot;kartu-stat&quot;><span>Kamu</span><b id=&quot;posKamu&quot;>0</b></div>
+    <div class=&quot;kartu-stat&quot;><span>Bot</span><b id=&quot;posBot&quot;>0</b></div>
   </div>
   <div class=&quot;papan-wrap&quot;><svg class=&quot;peta&quot; viewBox=&quot;0 0 10 10&quot; preserveAspectRatio=&quot;none&quot; aria-hidden=&quot;true&quot;><g opacity=&quot;.8&quot;><line x1=&quot;0.608&quot; y1=&quot;9.572&quot; x2=&quot;2.608&quot; y2=&quot;6.572&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;0.392&quot; y1=&quot;9.428&quot; x2=&quot;2.392&quot; y2=&quot;6.428&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;0.830&quot; y1=&quot;9.239&quot; x2=&quot;0.614&quot; y2=&quot;9.095&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;1.053&quot; y1=&quot;8.905&quot; x2=&quot;0.836&quot; y2=&quot;8.761&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;1.275&quot; y1=&quot;8.572&quot; x2=&quot;1.059&quot; y2=&quot;8.428&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;1.497&quot; y1=&quot;8.239&quot; x2=&quot;1.281&quot; y2=&quot;8.095&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;1.719&quot; y1=&quot;7.905&quot; x2=&quot;1.503&quot; y2=&quot;7.761&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;1.941&quot; y1=&quot;7.572&quot; x2=&quot;1.725&quot; y2=&quot;7.428&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;2.164&quot; y1=&quot;7.239&quot; x2=&quot;1.947&quot; y2=&quot;7.095&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;2.386&quot; y1=&quot;6.905&quot; x2=&quot;2.170&quot; y2=&quot;6.761&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/></g><g opacity=&quot;.8&quot;><line x1=&quot;3.541&quot; y1=&quot;9.623&quot; x2=&quot;6.541&quot; y2=&quot;8.623&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;3.459&quot; y1=&quot;9.377&quot; x2=&quot;6.459&quot; y2=&quot;8.377&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;3.916&quot; y1=&quot;9.498&quot; x2=&quot;3.834&quot; y2=&quot;9.252&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;4.291&quot; y1=&quot;9.373&quot; x2=&quot;4.209&quot; y2=&quot;9.127&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;4.666&quot; y1=&quot;9.248&quot; x2=&quot;4.584&quot; y2=&quot;9.002&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;5.041&quot; y1=&quot;9.123&quot; x2=&quot;4.959&quot; y2=&quot;8.877&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;5.416&quot; y1=&quot;8.998&quot; x2=&quot;5.334&quot; y2=&quot;8.752&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;5.791&quot; y1=&quot;8.873&quot; x2=&quot;5.709&quot; y2=&quot;8.627&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;6.166&quot; y1=&quot;8.748&quot; x2=&quot;6.084&quot; y2=&quot;8.502&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/></g><g opacity=&quot;.8&quot;><line x1=&quot;8.623&quot; y1=&quot;9.541&quot; x2=&quot;9.623&quot; y2=&quot;6.541&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;8.377&quot; y1=&quot;9.459&quot; x2=&quot;9.377&quot; y2=&quot;6.459&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;8.748&quot; y1=&quot;9.166&quot; x2=&quot;8.502&quot; y2=&quot;9.084&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;8.873&quot; y1=&quot;8.791&quot; x2=&quot;8.627&quot; y2=&quot;8.709&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;8.998&quot; y1=&quot;8.416&quot; x2=&quot;8.752&quot; y2=&quot;8.334&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.123&quot; y1=&quot;8.041&quot; x2=&quot;8.877&quot; y2=&quot;7.959&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.248&quot; y1=&quot;7.666&quot; x2=&quot;9.002&quot; y2=&quot;7.584&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.373&quot; y1=&quot;7.291&quot; x2=&quot;9.127&quot; y2=&quot;7.209&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.498&quot; y1=&quot;6.916&quot; x2=&quot;9.252&quot; y2=&quot;6.834&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/></g><g opacity=&quot;.8&quot;><line x1=&quot;0.616&quot; y1=&quot;7.558&quot; x2=&quot;1.616&quot; y2=&quot;5.558&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;0.384&quot; y1=&quot;7.442&quot; x2=&quot;1.384&quot; y2=&quot;5.442&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;0.816&quot; y1=&quot;7.158&quot; x2=&quot;0.584&quot; y2=&quot;7.042&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;1.016&quot; y1=&quot;6.758&quot; x2=&quot;0.784&quot; y2=&quot;6.642&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;1.216&quot; y1=&quot;6.358&quot; x2=&quot;0.984&quot; y2=&quot;6.242&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;1.416&quot; y1=&quot;5.958&quot; x2=&quot;1.184&quot; y2=&quot;5.842&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/></g><g opacity=&quot;.8&quot;><line x1=&quot;7.608&quot; y1=&quot;7.428&quot; x2=&quot;3.608&quot; y2=&quot;1.428&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;7.392&quot; y1=&quot;7.572&quot; x2=&quot;3.392&quot; y2=&quot;1.572&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;7.373&quot; y1=&quot;7.075&quot; x2=&quot;7.157&quot; y2=&quot;7.219&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;7.138&quot; y1=&quot;6.722&quot; x2=&quot;6.921&quot; y2=&quot;6.866&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;6.902&quot; y1=&quot;6.369&quot; x2=&quot;6.686&quot; y2=&quot;6.513&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;6.667&quot; y1=&quot;6.016&quot; x2=&quot;6.451&quot; y2=&quot;6.160&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;6.432&quot; y1=&quot;5.663&quot; x2=&quot;6.215&quot; y2=&quot;5.807&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;6.196&quot; y1=&quot;5.310&quot; x2=&quot;5.980&quot; y2=&quot;5.454&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;5.961&quot; y1=&quot;4.957&quot; x2=&quot;5.745&quot; y2=&quot;5.102&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;5.726&quot; y1=&quot;4.604&quot; x2=&quot;5.509&quot; y2=&quot;4.749&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;5.491&quot; y1=&quot;4.251&quot; x2=&quot;5.274&quot; y2=&quot;4.396&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;5.255&quot; y1=&quot;3.898&quot; x2=&quot;5.039&quot; y2=&quot;4.043&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;5.020&quot; y1=&quot;3.546&quot; x2=&quot;4.804&quot; y2=&quot;3.690&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;4.785&quot; y1=&quot;3.193&quot; x2=&quot;4.568&quot; y2=&quot;3.337&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;4.549&quot; y1=&quot;2.840&quot; x2=&quot;4.333&quot; y2=&quot;2.984&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;4.314&quot; y1=&quot;2.487&quot; x2=&quot;4.098&quot; y2=&quot;2.631&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;4.079&quot; y1=&quot;2.134&quot; x2=&quot;3.862&quot; y2=&quot;2.278&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;3.843&quot; y1=&quot;1.781&quot; x2=&quot;3.627&quot; y2=&quot;1.925&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/></g><g opacity=&quot;.8&quot;><line x1=&quot;4.592&quot; y1=&quot;6.408&quot; x2=&quot;3.592&quot; y2=&quot;5.408&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;4.408&quot; y1=&quot;6.592&quot; x2=&quot;3.408&quot; y2=&quot;5.592&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;4.259&quot; y1=&quot;6.075&quot; x2=&quot;4.075&quot; y2=&quot;6.259&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;3.925&quot; y1=&quot;5.741&quot; x2=&quot;3.741&quot; y2=&quot;5.925&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/></g><g opacity=&quot;.8&quot;><line x1=&quot;9.541&quot; y1=&quot;4.377&quot; x2=&quot;6.541&quot; y2=&quot;3.377&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.459&quot; y1=&quot;4.623&quot; x2=&quot;6.459&quot; y2=&quot;3.623&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.166&quot; y1=&quot;4.252&quot; x2=&quot;9.084&quot; y2=&quot;4.498&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;8.791&quot; y1=&quot;4.127&quot; x2=&quot;8.709&quot; y2=&quot;4.373&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;8.416&quot; y1=&quot;4.002&quot; x2=&quot;8.334&quot; y2=&quot;4.248&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;8.041&quot; y1=&quot;3.877&quot; x2=&quot;7.959&quot; y2=&quot;4.123&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;7.666&quot; y1=&quot;3.752&quot; x2=&quot;7.584&quot; y2=&quot;3.998&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;7.291&quot; y1=&quot;3.627&quot; x2=&quot;7.209&quot; y2=&quot;3.873&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;6.916&quot; y1=&quot;3.502&quot; x2=&quot;6.834&quot; y2=&quot;3.748&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/></g><g opacity=&quot;.8&quot;><line x1=&quot;9.630&quot; y1=&quot;2.500&quot; x2=&quot;9.630&quot; y2=&quot;0.500&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.370&quot; y1=&quot;2.500&quot; x2=&quot;9.370&quot; y2=&quot;0.500&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.630&quot; y1=&quot;2.100&quot; x2=&quot;9.370&quot; y2=&quot;2.100&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.630&quot; y1=&quot;1.700&quot; x2=&quot;9.370&quot; y2=&quot;1.700&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.630&quot; y1=&quot;1.300&quot; x2=&quot;9.370&quot; y2=&quot;1.300&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;9.630&quot; y1=&quot;0.900&quot; x2=&quot;9.370&quot; y2=&quot;0.900&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/></g><g opacity=&quot;.8&quot;><line x1=&quot;0.630&quot; y1=&quot;2.500&quot; x2=&quot;0.630&quot; y2=&quot;0.500&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;0.370&quot; y1=&quot;2.500&quot; x2=&quot;0.370&quot; y2=&quot;0.500&quot; stroke=&quot;#a9741f&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;0.630&quot; y1=&quot;2.100&quot; x2=&quot;0.370&quot; y2=&quot;2.100&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;0.630&quot; y1=&quot;1.700&quot; x2=&quot;0.370&quot; y2=&quot;1.700&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;0.630&quot; y1=&quot;1.300&quot; x2=&quot;0.370&quot; y2=&quot;1.300&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/><line x1=&quot;0.630&quot; y1=&quot;0.900&quot; x2=&quot;0.370&quot; y2=&quot;0.900&quot; stroke=&quot;#f7c948&quot; stroke-width=&quot;0.055&quot; stroke-linecap=&quot;round&quot;/></g><g><path d=&quot;M4.500,8.500 C4.580,9.020 5.420,8.980 5.500,9.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M4.500,8.500 C4.580,9.020 5.420,8.980 5.500,9.500&quot; fill=&quot;none&quot; stroke=&quot;#7c3aed&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M4.500,8.500 C4.580,9.020 5.420,8.980 5.500,9.500&quot; fill=&quot;none&quot; stroke=&quot;#a78bfa&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(4.500,8.500) rotate(-98.7)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#7c3aed&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g><g><path d=&quot;M6.500,5.500 C5.760,5.880 6.240,7.120 5.500,7.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M6.500,5.500 C5.760,5.880 6.240,7.120 5.500,7.500&quot; fill=&quot;none&quot; stroke=&quot;#0e7490&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M6.500,5.500 C5.760,5.880 6.240,7.120 5.500,7.500&quot; fill=&quot;none&quot; stroke=&quot;#22d3ee&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(6.500,5.500) rotate(-27.2)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#0e7490&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g><g><path d=&quot;M8.500,5.500 C8.140,6.620 9.860,7.380 9.500,8.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M8.500,5.500 C8.140,6.620 9.860,7.380 9.500,8.500&quot; fill=&quot;none&quot; stroke=&quot;#be123c&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M8.500,5.500 C8.140,6.620 9.860,7.380 9.500,8.500&quot; fill=&quot;none&quot; stroke=&quot;#fb7185&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(8.500,5.500) rotate(-72.2)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#be123c&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g><g><path d=&quot;M4.500,4.500 C5.400,5.160 6.600,3.840 7.500,4.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M4.500,4.500 C5.400,5.160 6.600,3.840 7.500,4.500&quot; fill=&quot;none&quot; stroke=&quot;#15803d&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M4.500,4.500 C5.400,5.160 6.600,3.840 7.500,4.500&quot; fill=&quot;none&quot; stroke=&quot;#4ade80&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(4.500,4.500) rotate(-143.7)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#15803d&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g><g><path d=&quot;M1.500,3.500 C0.400,5.000 2.600,7.000 1.500,8.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M1.500,3.500 C0.400,5.000 2.600,7.000 1.500,8.500&quot; fill=&quot;none&quot; stroke=&quot;#b45309&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M1.500,3.500 C0.400,5.000 2.600,7.000 1.500,8.500&quot; fill=&quot;none&quot; stroke=&quot;#fbbf24&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(1.500,3.500) rotate(-53.7)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#b45309&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g><g><path d=&quot;M3.500,3.500 C2.380,3.140 1.620,4.860 0.500,4.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M3.500,3.500 C2.380,3.140 1.620,4.860 0.500,4.500&quot; fill=&quot;none&quot; stroke=&quot;#7c3aed&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M3.500,3.500 C2.380,3.140 1.620,4.860 0.500,4.500&quot; fill=&quot;none&quot; stroke=&quot;#a78bfa&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(3.500,3.500) rotate(17.8)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#7c3aed&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g><g><path d=&quot;M6.500,1.500 C4.616,2.808 5.384,6.192 3.500,7.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M6.500,1.500 C4.616,2.808 5.384,6.192 3.500,7.500&quot; fill=&quot;none&quot; stroke=&quot;#0e7490&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M6.500,1.500 C4.616,2.808 5.384,6.192 3.500,7.500&quot; fill=&quot;none&quot; stroke=&quot;#22d3ee&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(6.500,1.500) rotate(-34.8)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#0e7490&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g><g><path d=&quot;M7.500,0.500 C7.060,1.100 7.940,1.900 7.500,2.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M7.500,0.500 C7.060,1.100 7.940,1.900 7.500,2.500&quot; fill=&quot;none&quot; stroke=&quot;#be123c&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M7.500,0.500 C7.060,1.100 7.940,1.900 7.500,2.500&quot; fill=&quot;none&quot; stroke=&quot;#fb7185&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(7.500,0.500) rotate(-53.7)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#be123c&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g><g><path d=&quot;M5.500,0.500 C5.060,1.100 5.940,1.900 5.500,2.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M5.500,0.500 C5.060,1.100 5.940,1.900 5.500,2.500&quot; fill=&quot;none&quot; stroke=&quot;#15803d&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M5.500,0.500 C5.060,1.100 5.940,1.900 5.500,2.500&quot; fill=&quot;none&quot; stroke=&quot;#4ade80&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(5.500,0.500) rotate(-53.7)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#15803d&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g><g><path d=&quot;M2.500,0.500 C2.060,1.100 2.940,1.900 2.500,2.500&quot; fill=&quot;none&quot; stroke=&quot;rgba(0,0,0,.13)&quot; stroke-width=&quot;0.24&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M2.500,0.500 C2.060,1.100 2.940,1.900 2.500,2.500&quot; fill=&quot;none&quot; stroke=&quot;#b45309&quot; stroke-width=&quot;0.19&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M2.500,0.500 C2.060,1.100 2.940,1.900 2.500,2.500&quot; fill=&quot;none&quot; stroke=&quot;#fbbf24&quot; stroke-width=&quot;0.07&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;0.18 0.28&quot; opacity=&quot;.85&quot;/><g transform=&quot;translate(2.500,0.500) rotate(-53.7)&quot;><ellipse cx=&quot;0&quot; cy=&quot;0&quot; rx=&quot;0.26&quot; ry=&quot;0.19&quot; fill=&quot;#b45309&quot;/><circle cx=&quot;0.10&quot; cy=&quot;-0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.10&quot; cy=&quot;0.09&quot; r=&quot;0.055&quot; fill=&quot;#fff&quot;/><circle cx=&quot;0.12&quot; cy=&quot;-0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><circle cx=&quot;0.12&quot; cy=&quot;0.09&quot; r=&quot;0.028&quot; fill=&quot;#111&quot;/><path d=&quot;M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05&quot; stroke=&quot;#f43f5e&quot; stroke-width=&quot;0.03&quot; stroke-linecap=&quot;round&quot;/></g></g></svg><div class=&quot;papan&quot; id=&quot;papan&quot;></div></div>
   <div class=&quot;bar&quot;>
-    <button class=&quot;utama&quot; id=&quot;lempar&quot;>🎲 Lempar dadu</button>
-    <button id=&quot;baru&quot;>🔄 Game baru</button>
+    <button class=&quot;utama&quot; id=&quot;lempar&quot;>Lempar dadu</button>
+  </div>
+  <div class=&quot;bar-kecil&quot;>
+    <button id=&quot;baru&quot;>Game baru</button>
+    <button id=&quot;suara&quot; aria-pressed=&quot;true&quot;>Suara: aktif</button>
   </div>
   <div class=&quot;status&quot; id=&quot;status&quot;>Ketuk <b>Lempar dadu</b> untuk mulai. Kamu biru, bot merah.</div>
   <div class=&quot;log&quot; id=&quot;log&quot;></div></div>
@@ -528,8 +531,186 @@ var Ular = (function(){
   return { NAIK: NAIK, TURUN: TURUN, tujuan: tujuan, dadu: dadu };
 })();
 /*LOGIKA-SELESAI*/
+var buatSfx = function pabrikSfx(opsi) {
+  var KUNCI = (opsi &amp;&amp; opsi.kunci) || 'sfxHidup';
+  var akun = null, hidup = true, jumlah = 0, siap = false, terakhir = 0;
+
+  /* ------------- penyimpanan aman (localStorage bisa melempar) ------------- */
+  function baca() {
+    try { var v = window.localStorage.getItem(KUNCI); return v == null ? null : v; }
+    catch (_) { return null; }
+  }
+  function tulis(v) {
+    try { window.localStorage.setItem(KUNCI, String(v)); } catch (_) {}
+  }
+
+  function bangun() {
+    if (akun) {
+      if (akun.state === 'suspended' &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+      return akun;
+    }
+    var A = (typeof window !== 'undefined') &amp;&amp; (window.AudioContext || window.webkitAudioContext);
+    if (!A) return null;
+    try { akun = new A(); } catch (_) { akun = null; }
+    if (akun &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+    siap = !!akun;
+    return akun;
+  }
+
+  /* ---------------------------------- nada ---------------------------------- */
+  function nada(freq, durasi, jenis, volume, freqAkhir) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    try {
+      var t = a.currentTime, os = a.createOscillator(), g = a.createGain();
+      os.type = jenis || 'square';
+      os.frequency.setValueAtTime(freq, t);
+      if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.12 : volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
+      os.connect(g); g.connect(a.destination);
+      os.start(); os.stop(t + durasi + 0.02);
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- derau ---------------------------------- */
+  function derau(durasi, volume, bentuk) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    if (Date.now() - terakhir < 18) return false;       /* jangan menumpuk */
+    try {
+      var panjang = Math.max(1, Math.floor(a.sampleRate * (durasi || 0.18)));
+      var buf = a.createBuffer(1, panjang, a.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < panjang; i++) {
+        var amp = 1 - i / panjang;
+        data[i] = (Math.random() * 2 - 1) * amp * amp;
+        if (bentuk === 'tepuk') data[i] *= (i % 97 === 0 ? 1 : 0.35);
+      }
+      var src = a.createBufferSource(), g = a.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.18 : volume), a.currentTime);
+      src.connect(g); g.connect(a.destination);
+      src.start();
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function jeda(ms, fn) {
+    try { setTimeout(fn, ms); } catch (_) { fn(); }
+  }
+
+  /* -------------------------------- bunyi jadi ------------------------------ */
+  var bunyi = {
+    klik: function () { return nada(520, 0.05, 'triangle', 0.06, 480); },
+    dadu: function () {
+      var ok = derau(0.09, 0.10, 'tepuk');
+      jeda(70, function () { derau(0.07, 0.08, 'tepuk'); });
+      jeda(140, function () { nada(340, 0.06, 'square', 0.07, 300); });
+      return ok;
+    },
+    angkat: function () { return nada(520, 0.09, 'square', 0.11, 880); },
+    turun: function () { return nada(420, 0.12, 'square', 0.11, 220); },
+    poin: function () {
+      nada(1046, 0.06, 'square', 0.09, 1046);
+      jeda(70, function () { nada(1396, 0.07, 'square', 0.08, 1396); });
+      return true;
+    },
+    tembak: function () {
+      derau(0.12, 0.16);
+      return nada(180, 0.14, 'sawtooth', 0.12, 70);
+    },
+    kalah: function () {
+      derau(0.26, 0.20);
+      return nada(240, 0.3, 'sawtooth', 0.14, 55);
+    },
+    menang: function () {
+      var t = [[523, 0], [659, 110], [784, 220], [1046, 340]];
+      for (var i = 0; i < t.length; i++) {
+        (function (f, d) { jeda(d, function () { nada(f, 0.16, 'triangle', 0.13, f * 1.01); }); })(t[i][0], t[i][1]);
+      }
+      return true;
+    },
+    level: function () {
+      nada(392, 0.09, 'square', 0.10, 523);
+      jeda(90, function () { nada(523, 0.10, 'square', 0.10, 659); });
+      return true;
+    },
+    rayakan: function () {
+      bunyi.menang();
+      jeda(120, function () { derau(0.3, 0.12); });
+      return true;
+    },
+  };
+
+  /* ------------------------------- kendali UI ------------------------------- */
+  function perbaruiTombol(el) {
+    if (!el) return;
+    el.textContent = hidup ? 'Suara: aktif' : 'Suara: mati';
+    if (el.setAttribute) el.setAttribute('aria-pressed', hidup ? 'true' : 'false');
+  }
+
+  function pasangTombol(el) {
+    if (!el) return;
+    perbaruiTombol(el);
+    el.onclick = function (e) {
+      if (e &amp;&amp; e.preventDefault) e.preventDefault();
+      hidup = !hidup;
+      tulis(hidup ? '1' : '0');
+      perbaruiTombol(el);
+      if (hidup) { bangun(); bunyi.poin(); }
+    };
+  }
+
+  /** Pasang tombol #suara (kalau ada) + tombol M untuk bisu. */
+  function pasangKontrol() {
+    var el = null;
+    try { el = document.getElementById('suara'); } catch (_) {}
+    var awal = baca();
+    if (awal === '0') hidup = false;
+    pasangTombol(el);
+    try {
+      document.addEventListener('keydown', function (e) {
+        if (!e) return;
+        var k = e.key;
+        if (k === 'm' || k === 'M') {
+          hidup = !hidup;
+          tulis(hidup ? '1' : '0');
+          perbaruiTombol(el);
+          if (hidup) { bangun(); bunyi.poin(); }
+        }
+      });
+    } catch (_) {}
+    return el;
+  }
+
+  var sfx = {
+    bangun: bangun,
+    nada: nada,
+    derau: derau,
+    pasangTombol: pasangTombol,
+    pasangKontrol: pasangKontrol,
+    /* nama-nama di atas */
+    klik: bunyi.klik, dadu: bunyi.dadu, angkat: bunyi.angkat, turun: bunyi.turun,
+    poin: bunyi.poin, tembak: bunyi.tembak, kalah: bunyi.kalah, menang: bunyi.menang,
+    level: bunyi.level, rayakan: bunyi.rayakan,
+    /* status untuk uji &amp; UI */
+    jumlah: function () { return jumlah; },
+    get hidup() { return hidup; },
+    set hidup(v) { hidup = !!v; tulis(hidup ? '1' : '0'); },
+    get siap() { return siap; },
+  };
+  return sfx;
+};
+var SFX = buatSfx({ kunci: 'ularSfx' });
 (function(){
   'use strict';
+  SFX.pasangKontrol();
   var NAIK = Ular.NAIK, TURUN = Ular.TURUN;
   var elPapan = document.getElementById('papan');
   var elStatus = document.getElementById('status');
@@ -606,12 +787,14 @@ var Ular = (function(){
     var t = Ular.tujuan(S.pos[pemain], mata);
     var siapa = pemain === 0 ? 'Kamu' : 'Bot';
     if (t.jenis === 'lewat'){
+      SFX.klik();
       catat('<b>' + siapa + '</b> dapat ' + mata + ' — perlu tepat ' + (100 - S.pos[pemain]) + ' lagi, diam dulu.');
       return lanjut();
     }
     jalan(pemain, t.dari, function(){
       if (t.jenis === 'naik' || t.jenis === 'turun'){
         S.pos[pemain] = t.pos; taruhBidak();
+        if (t.jenis === 'naik') SFX.angkat(); else SFX.turun();
         catat('<b>' + siapa + '</b> ' + (t.jenis === 'naik' ? '🪜 naik tangga' : '🐍 kena ular') +
           ' ' + t.dari + ' → ' + t.pos);
       } else {
@@ -619,6 +802,7 @@ var Ular = (function(){
       }
       if (S.pos[pemain] >= 100){
         S.selesai = true;
+        if (pemain === 0) SFX.menang(); else SFX.kalah();
         elStatus.innerHTML = pemain === 0 ? '🏆 <b>Kamu menang!</b> Ketuk Game baru untuk main lagi.'
           : '🤖 <b>Bot menang.</b> Ketuk Game baru untuk coba lagi.';
         btnLempar.disabled = true;
@@ -634,6 +818,7 @@ var Ular = (function(){
     elStatus.innerHTML = '🤖 Bot sedang melempar dadu…';
     setTimeout(function(){
       var mata = Ular.dadu();
+      SFX.dadu();
       elMata.textContent = mata;
       langkahPemain(1, mata, function(){
         S.giliran = 0; S.sibuk = false; btnLempar.disabled = S.selesai;
@@ -646,6 +831,7 @@ var Ular = (function(){
     if (S.sibuk || S.selesai) return;
     S.sibuk = true; btnLempar.disabled = true;
     var mata = Ular.dadu();
+    SFX.dadu();
     elMata.textContent = mata;
     catat('🎲 Kamu dapat <b>' + mata + '</b>');
     langkahPemain(0, mata, function(){
@@ -656,7 +842,8 @@ var Ular = (function(){
   };
 
   btnBaru.onclick = function(){
-    S = { pos: [1, 1], giliran: 0, sibuk: false, selesai: false };
+    SFX.bangun(); SFX.klik();
+    S = { pos: [0, 0], giliran: 0, sibuk: false, selesai: false };
     elLog.innerHTML = ''; elMata.textContent = '-';
     btnLempar.disabled = false;
     elStatus.innerHTML = 'Game baru. Kamu biru, bot merah — ketuk <b>Lempar dadu</b>.';
@@ -963,7 +1150,7 @@ var Ular = (function(){
   .papan{position:relative;width:100%;aspect-ratio:1/1;margin-top:12px;border-radius:16px;
     background:#f6f2e7;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);
     padding:5px;box-sizing:border-box;gap:0;
-    box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35);touch-action:manipulation}
+    box-shadow:0 1px 2px rgba(20,22,26,.10);border:1px solid var(--garis);touch-action:manipulation}
   .sel{position:relative;z-index:2;border:1px solid #d8d2c2;background:#fbf8f0;display:grid;place-items:center}
   .sel.jalur{background:#fbf8f0}
   .sel.aman::after{content:&quot;★&quot;;font-size:9px;line-height:1;color:#a89c80}
@@ -1027,15 +1214,18 @@ var Ular = (function(){
   </div>
   <div class=&quot;airi-slider&quot;>
     <div class=&quot;airi-slide&quot;>
-  <div class=&quot;info&quot;>
-    <span>🎲 <b id=&quot;mata&quot;>-</b></span>
-    <span>🧑 rumah <b id=&quot;sisaKamu&quot;>4</b></span>
-    <span>🤖 rumah <b id=&quot;sisaBot&quot;>4</b></span>
+  <div class=&quot;hud&quot;>
+    <div class=&quot;kartu-stat&quot;><span>Dadu</span><b id=&quot;mata&quot;>–</b></div>
+    <div class=&quot;kartu-stat&quot;><span>Kamu di rumah</span><b id=&quot;sisaKamu&quot;>4</b></div>
+    <div class=&quot;kartu-stat&quot;><span>Bot di rumah</span><b id=&quot;sisaBot&quot;>4</b></div>
   </div>
   <div class=&quot;papan&quot; id=&quot;papan&quot;></div>
   <div class=&quot;bar&quot;>
-    <button class=&quot;utama&quot; id=&quot;lempar&quot;>🎲 Lempar dadu</button>
-    <button id=&quot;baru&quot;>🔄 Game baru</button>
+    <button class=&quot;utama&quot; id=&quot;lempar&quot;>Lempar dadu</button>
+  </div>
+  <div class=&quot;bar-kecil&quot;>
+    <button id=&quot;baru&quot;>Game baru</button>
+    <button id=&quot;suara&quot; aria-pressed=&quot;true&quot;>Suara: aktif</button>
   </div>
   <div class=&quot;status&quot; id=&quot;status&quot;>Ketuk <b>Lempar dadu</b>. Butuh angka 6 untuk keluar dari markas.</div>
   <div class=&quot;log&quot; id=&quot;log&quot;></div></div>
@@ -1174,6 +1364,183 @@ var Ular = (function(){
 
 
 /*LOGIKA-MULAI*/
+var buatSfx = function pabrikSfx(opsi) {
+  var KUNCI = (opsi &amp;&amp; opsi.kunci) || 'sfxHidup';
+  var akun = null, hidup = true, jumlah = 0, siap = false, terakhir = 0;
+
+  /* ------------- penyimpanan aman (localStorage bisa melempar) ------------- */
+  function baca() {
+    try { var v = window.localStorage.getItem(KUNCI); return v == null ? null : v; }
+    catch (_) { return null; }
+  }
+  function tulis(v) {
+    try { window.localStorage.setItem(KUNCI, String(v)); } catch (_) {}
+  }
+
+  function bangun() {
+    if (akun) {
+      if (akun.state === 'suspended' &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+      return akun;
+    }
+    var A = (typeof window !== 'undefined') &amp;&amp; (window.AudioContext || window.webkitAudioContext);
+    if (!A) return null;
+    try { akun = new A(); } catch (_) { akun = null; }
+    if (akun &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+    siap = !!akun;
+    return akun;
+  }
+
+  /* ---------------------------------- nada ---------------------------------- */
+  function nada(freq, durasi, jenis, volume, freqAkhir) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    try {
+      var t = a.currentTime, os = a.createOscillator(), g = a.createGain();
+      os.type = jenis || 'square';
+      os.frequency.setValueAtTime(freq, t);
+      if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.12 : volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
+      os.connect(g); g.connect(a.destination);
+      os.start(); os.stop(t + durasi + 0.02);
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- derau ---------------------------------- */
+  function derau(durasi, volume, bentuk) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    if (Date.now() - terakhir < 18) return false;       /* jangan menumpuk */
+    try {
+      var panjang = Math.max(1, Math.floor(a.sampleRate * (durasi || 0.18)));
+      var buf = a.createBuffer(1, panjang, a.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < panjang; i++) {
+        var amp = 1 - i / panjang;
+        data[i] = (Math.random() * 2 - 1) * amp * amp;
+        if (bentuk === 'tepuk') data[i] *= (i % 97 === 0 ? 1 : 0.35);
+      }
+      var src = a.createBufferSource(), g = a.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.18 : volume), a.currentTime);
+      src.connect(g); g.connect(a.destination);
+      src.start();
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function jeda(ms, fn) {
+    try { setTimeout(fn, ms); } catch (_) { fn(); }
+  }
+
+  /* -------------------------------- bunyi jadi ------------------------------ */
+  var bunyi = {
+    klik: function () { return nada(520, 0.05, 'triangle', 0.06, 480); },
+    dadu: function () {
+      var ok = derau(0.09, 0.10, 'tepuk');
+      jeda(70, function () { derau(0.07, 0.08, 'tepuk'); });
+      jeda(140, function () { nada(340, 0.06, 'square', 0.07, 300); });
+      return ok;
+    },
+    angkat: function () { return nada(520, 0.09, 'square', 0.11, 880); },
+    turun: function () { return nada(420, 0.12, 'square', 0.11, 220); },
+    poin: function () {
+      nada(1046, 0.06, 'square', 0.09, 1046);
+      jeda(70, function () { nada(1396, 0.07, 'square', 0.08, 1396); });
+      return true;
+    },
+    tembak: function () {
+      derau(0.12, 0.16);
+      return nada(180, 0.14, 'sawtooth', 0.12, 70);
+    },
+    kalah: function () {
+      derau(0.26, 0.20);
+      return nada(240, 0.3, 'sawtooth', 0.14, 55);
+    },
+    menang: function () {
+      var t = [[523, 0], [659, 110], [784, 220], [1046, 340]];
+      for (var i = 0; i < t.length; i++) {
+        (function (f, d) { jeda(d, function () { nada(f, 0.16, 'triangle', 0.13, f * 1.01); }); })(t[i][0], t[i][1]);
+      }
+      return true;
+    },
+    level: function () {
+      nada(392, 0.09, 'square', 0.10, 523);
+      jeda(90, function () { nada(523, 0.10, 'square', 0.10, 659); });
+      return true;
+    },
+    rayakan: function () {
+      bunyi.menang();
+      jeda(120, function () { derau(0.3, 0.12); });
+      return true;
+    },
+  };
+
+  /* ------------------------------- kendali UI ------------------------------- */
+  function perbaruiTombol(el) {
+    if (!el) return;
+    el.textContent = hidup ? 'Suara: aktif' : 'Suara: mati';
+    if (el.setAttribute) el.setAttribute('aria-pressed', hidup ? 'true' : 'false');
+  }
+
+  function pasangTombol(el) {
+    if (!el) return;
+    perbaruiTombol(el);
+    el.onclick = function (e) {
+      if (e &amp;&amp; e.preventDefault) e.preventDefault();
+      hidup = !hidup;
+      tulis(hidup ? '1' : '0');
+      perbaruiTombol(el);
+      if (hidup) { bangun(); bunyi.poin(); }
+    };
+  }
+
+  /** Pasang tombol #suara (kalau ada) + tombol M untuk bisu. */
+  function pasangKontrol() {
+    var el = null;
+    try { el = document.getElementById('suara'); } catch (_) {}
+    var awal = baca();
+    if (awal === '0') hidup = false;
+    pasangTombol(el);
+    try {
+      document.addEventListener('keydown', function (e) {
+        if (!e) return;
+        var k = e.key;
+        if (k === 'm' || k === 'M') {
+          hidup = !hidup;
+          tulis(hidup ? '1' : '0');
+          perbaruiTombol(el);
+          if (hidup) { bangun(); bunyi.poin(); }
+        }
+      });
+    } catch (_) {}
+    return el;
+  }
+
+  var sfx = {
+    bangun: bangun,
+    nada: nada,
+    derau: derau,
+    pasangTombol: pasangTombol,
+    pasangKontrol: pasangKontrol,
+    /* nama-nama di atas */
+    klik: bunyi.klik, dadu: bunyi.dadu, angkat: bunyi.angkat, turun: bunyi.turun,
+    poin: bunyi.poin, tembak: bunyi.tembak, kalah: bunyi.kalah, menang: bunyi.menang,
+    level: bunyi.level, rayakan: bunyi.rayakan,
+    /* status untuk uji &amp; UI */
+    jumlah: function () { return jumlah; },
+    get hidup() { return hidup; },
+    set hidup(v) { hidup = !!v; tulis(hidup ? '1' : '0'); },
+    get siap() { return siap; },
+  };
+  return sfx;
+};
+var SFX = buatSfx({ kunci: 'ludoSfx' });
 var Ludo = (function(){
   var JALUR = [[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
   var RUMAH = {&quot;0&quot;:[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],&quot;1&quot;:[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]};
@@ -1263,6 +1630,7 @@ var Ludo = (function(){
 /*LOGIKA-SELESAI*/
 (function(){
   'use strict';
+  SFX.pasangKontrol();
   var elPapan = document.getElementById('papan');
   var elStatus = document.getElementById('status');
   var elLog = document.getElementById('log');
@@ -1275,6 +1643,7 @@ var Ludo = (function(){
   var S = null, selPeta = {}, langkahTersedia = [];
 
   function baru(){
+    SFX.klik();
     S = { bidak: [[-1,-1,-1,-1],[-1,-1,-1,-1]], giliran: 0, sibuk: false, selesai: false, mata: 0,
       enamKamu: 0, enamBot: 0 };
     langkahTersedia = [];
@@ -1415,11 +1784,13 @@ var Ludo = (function(){
 
   function lempar(){
     if (S.sibuk || S.selesai) return;
+    SFX.dadu();
     S.mata = 1 + Math.floor(Math.random() * 6);
     elMata.textContent = S.mata;
     var enam = Ludo.hitungEnam(S.enamKamu, S.mata);
     S.enamKamu = enam.enam;
     if (enam.hangus){
+      SFX.turun();
       catat('🎲 Kamu dapat <b>6</b> — tiga kali berturut-turut, giliran HANGUS.');
       S.enamKamu = 0;
       S.sibuk = true;
@@ -1456,6 +1827,9 @@ var Ludo = (function(){
     var korban = Ludo.terapkan(S.bidak, 0, pilihan);
     if (korban != null) catat('💥 Bidak bot nomor ' + (korban + 1) + ' terlempar pulang!');
     if (pilihan.ke === Ludo.FINISH) catat('🏁 Bidak ' + (i + 1) + ' sampai finish!');
+    if (korban != null) SFX.angkat();
+    else if (pilihan.ke === Ludo.FINISH) SFX.poin();
+    else SFX.klik();
     gambar();
     if (Ludo.menang(S.bidak, 0)) return selesai(0);
     if (S.mata === 6 || korban != null || pilihan.ke === Ludo.FINISH){
@@ -1471,6 +1845,7 @@ var Ludo = (function(){
     S.sibuk = true; btnLempar.disabled = true;
     elStatus.innerHTML = '🤖 Bot melempar…';
     setTimeout(function(){
+      SFX.dadu();
       var mata = 1 + Math.floor(Math.random() * 6);
       elMata.textContent = mata;
       var enam = Ludo.hitungEnam(S.enamBot, mata);
@@ -1490,6 +1865,8 @@ var Ludo = (function(){
       var korban = Ludo.terapkan(S.bidak, 1, l);
       if (korban != null) catat('💥 Bidakmu nomor ' + (korban + 1) + ' pulang ke markas!');
       if (l.ke === Ludo.FINISH) catat('🤖 Bidak bot sampai finish.');
+      if (korban != null) SFX.turun();
+      else if (l.ke === Ludo.FINISH) SFX.klik();
       gambar();
       if (Ludo.menang(S.bidak, 1)) return selesai(1);
       if (mata === 6 || korban != null || l.ke === Ludo.FINISH){
@@ -1508,6 +1885,7 @@ var Ludo = (function(){
   function selesai(pemenang){
     S.selesai = true; S.sibuk = false;
     btnLempar.disabled = true;
+    if (pemenang === 0) SFX.menang(); else SFX.kalah();
     elStatus.innerHTML = pemenang === 0 ? '🏆 <b>Kamu menang!</b> Keempat bidak finish.'
       : '🤖 <b>Bot menang.</b> Ketuk Game baru untuk coba lagi.';
   }
@@ -1850,10 +2228,10 @@ var Ludo = (function(){
   </div>
   <div class=&quot;airi-slider&quot;>
     <div class=&quot;airi-slide&quot;>
-  <div class=&quot;info&quot;>
-    <span>⭐ skor <b id=&quot;skor&quot;>0</b></span>
-    <span>📏 baris <b id=&quot;baris&quot;>0</b></span>
-    <span>⚡ level <b id=&quot;level&quot;>1</b></span>
+  <div class=&quot;hud&quot;>
+    <div class=&quot;kartu-stat&quot;><span>Skor</span><b id=&quot;skor&quot;>0</b></div>
+    <div class=&quot;kartu-stat&quot;><span>Baris</span><b id=&quot;baris&quot;>0</b></div>
+    <div class=&quot;kartu-stat&quot;><span>Level</span><b id=&quot;level&quot;>1</b></div>
   </div>
   <div class=&quot;arena&quot;>
     <div class=&quot;papan&quot; id=&quot;papan&quot;></div>
@@ -1872,13 +2250,16 @@ var Ludo = (function(){
     <button id=&quot;kanan&quot; aria-label=&quot;geser kanan&quot;>▶</button>
     <button class=&quot;utama&quot; id=&quot;jatuh&quot; aria-label=&quot;jatuhkan&quot;>⤓</button>
   </div>
-  <div class=&quot;bar&quot;>
-    <button id=&quot;lunak&quot;>⇩ Turun</button>
-    <button id=&quot;tahan&quot;>📦 Hold</button>
-    <button id=&quot;jeda&quot;>⏸ Jeda</button>
-    <button id=&quot;baru&quot;>🔄 Game baru</button>
+  <div class=&quot;bar-kecil tiga&quot;>
+    <button id=&quot;lunak&quot;>Turun pelan</button>
+    <button id=&quot;tahan&quot;>Hold</button>
+    <button id=&quot;jeda&quot;>Jeda</button>
   </div>
-  <div class=&quot;status&quot; id=&quot;status&quot;>Ketuk ◀ ▶ geser · ⟳ putar · ⇩ turun pelan · ⤓ jatuh cepat · 📦 hold.</div></div>
+  <div class=&quot;bar-kecil&quot;>
+    <button id=&quot;baru&quot;>Game baru</button>
+    <button id=&quot;suara&quot; aria-pressed=&quot;true&quot;>Suara: aktif</button>
+  </div>
+  <div class=&quot;status&quot; id=&quot;status&quot;>Geser ◀ ▶ · putar ⟳ · jatuh cepat ⤓ · turun pelan untuk poin tambahan.</div></div>
     <div class=&quot;airi-slide&quot;><div class=&quot;airi-stat&quot;></div></div>
     <div class=&quot;airi-slide&quot;><div class=&quot;airi-cara&quot;><h3>Cara main</h3><ol><li>Ketuk ◀ ▶ untuk menggeser, ⟳ untuk memutar (ada <b>wall kick</b> di tepi papan).</li><li>⇩ <b>Turun</b> = soft drop (+1 poin/sel). ⤓ <b>Jatuh</b> = hard drop (+2 poin/sel).</li><li>📦 <b>Hold</b> menyimpan potongan — hanya sekali sampai potongan berikutnya mendarat.</li><li>Potongan muncul dengan <b>7-bag</b>: tiap 7 potongan berisi I O T S Z J L sekali.</li><li>Skor baris: 1=100 · 2=300 · 3=500 · 4=800 (× level). Level naik tiap 10 baris.</li><li>Kotak putus-putus tipis = <b>bayangan</b> tempat potongan akan mendarat.</li></ol></div></div>
   </div>
@@ -2273,8 +2654,187 @@ var buatTetris = function pabrikTetris(KONF) {
 };
 var T = buatTetris({&quot;KOLOM&quot;:10,&quot;BARIS&quot;:20,&quot;BENTUK&quot;:{&quot;I&quot;:[[1,1,1,1]],&quot;O&quot;:[[1,1],[1,1]],&quot;T&quot;:[[0,1,0],[1,1,1]],&quot;S&quot;:[[0,1,1],[1,1,0]],&quot;Z&quot;:[[1,1,0],[0,1,1]],&quot;J&quot;:[[1,0,0],[1,1,1]],&quot;L&quot;:[[0,0,1],[1,1,1]]}});
 
+var buatSfx = function pabrikSfx(opsi) {
+  var KUNCI = (opsi &amp;&amp; opsi.kunci) || 'sfxHidup';
+  var akun = null, hidup = true, jumlah = 0, siap = false, terakhir = 0;
+
+  /* ------------- penyimpanan aman (localStorage bisa melempar) ------------- */
+  function baca() {
+    try { var v = window.localStorage.getItem(KUNCI); return v == null ? null : v; }
+    catch (_) { return null; }
+  }
+  function tulis(v) {
+    try { window.localStorage.setItem(KUNCI, String(v)); } catch (_) {}
+  }
+
+  function bangun() {
+    if (akun) {
+      if (akun.state === 'suspended' &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+      return akun;
+    }
+    var A = (typeof window !== 'undefined') &amp;&amp; (window.AudioContext || window.webkitAudioContext);
+    if (!A) return null;
+    try { akun = new A(); } catch (_) { akun = null; }
+    if (akun &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+    siap = !!akun;
+    return akun;
+  }
+
+  /* ---------------------------------- nada ---------------------------------- */
+  function nada(freq, durasi, jenis, volume, freqAkhir) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    try {
+      var t = a.currentTime, os = a.createOscillator(), g = a.createGain();
+      os.type = jenis || 'square';
+      os.frequency.setValueAtTime(freq, t);
+      if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.12 : volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
+      os.connect(g); g.connect(a.destination);
+      os.start(); os.stop(t + durasi + 0.02);
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- derau ---------------------------------- */
+  function derau(durasi, volume, bentuk) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    if (Date.now() - terakhir < 18) return false;       /* jangan menumpuk */
+    try {
+      var panjang = Math.max(1, Math.floor(a.sampleRate * (durasi || 0.18)));
+      var buf = a.createBuffer(1, panjang, a.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < panjang; i++) {
+        var amp = 1 - i / panjang;
+        data[i] = (Math.random() * 2 - 1) * amp * amp;
+        if (bentuk === 'tepuk') data[i] *= (i % 97 === 0 ? 1 : 0.35);
+      }
+      var src = a.createBufferSource(), g = a.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.18 : volume), a.currentTime);
+      src.connect(g); g.connect(a.destination);
+      src.start();
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function jeda(ms, fn) {
+    try { setTimeout(fn, ms); } catch (_) { fn(); }
+  }
+
+  /* -------------------------------- bunyi jadi ------------------------------ */
+  var bunyi = {
+    klik: function () { return nada(520, 0.05, 'triangle', 0.06, 480); },
+    dadu: function () {
+      var ok = derau(0.09, 0.10, 'tepuk');
+      jeda(70, function () { derau(0.07, 0.08, 'tepuk'); });
+      jeda(140, function () { nada(340, 0.06, 'square', 0.07, 300); });
+      return ok;
+    },
+    angkat: function () { return nada(520, 0.09, 'square', 0.11, 880); },
+    turun: function () { return nada(420, 0.12, 'square', 0.11, 220); },
+    poin: function () {
+      nada(1046, 0.06, 'square', 0.09, 1046);
+      jeda(70, function () { nada(1396, 0.07, 'square', 0.08, 1396); });
+      return true;
+    },
+    tembak: function () {
+      derau(0.12, 0.16);
+      return nada(180, 0.14, 'sawtooth', 0.12, 70);
+    },
+    kalah: function () {
+      derau(0.26, 0.20);
+      return nada(240, 0.3, 'sawtooth', 0.14, 55);
+    },
+    menang: function () {
+      var t = [[523, 0], [659, 110], [784, 220], [1046, 340]];
+      for (var i = 0; i < t.length; i++) {
+        (function (f, d) { jeda(d, function () { nada(f, 0.16, 'triangle', 0.13, f * 1.01); }); })(t[i][0], t[i][1]);
+      }
+      return true;
+    },
+    level: function () {
+      nada(392, 0.09, 'square', 0.10, 523);
+      jeda(90, function () { nada(523, 0.10, 'square', 0.10, 659); });
+      return true;
+    },
+    rayakan: function () {
+      bunyi.menang();
+      jeda(120, function () { derau(0.3, 0.12); });
+      return true;
+    },
+  };
+
+  /* ------------------------------- kendali UI ------------------------------- */
+  function perbaruiTombol(el) {
+    if (!el) return;
+    el.textContent = hidup ? 'Suara: aktif' : 'Suara: mati';
+    if (el.setAttribute) el.setAttribute('aria-pressed', hidup ? 'true' : 'false');
+  }
+
+  function pasangTombol(el) {
+    if (!el) return;
+    perbaruiTombol(el);
+    el.onclick = function (e) {
+      if (e &amp;&amp; e.preventDefault) e.preventDefault();
+      hidup = !hidup;
+      tulis(hidup ? '1' : '0');
+      perbaruiTombol(el);
+      if (hidup) { bangun(); bunyi.poin(); }
+    };
+  }
+
+  /** Pasang tombol #suara (kalau ada) + tombol M untuk bisu. */
+  function pasangKontrol() {
+    var el = null;
+    try { el = document.getElementById('suara'); } catch (_) {}
+    var awal = baca();
+    if (awal === '0') hidup = false;
+    pasangTombol(el);
+    try {
+      document.addEventListener('keydown', function (e) {
+        if (!e) return;
+        var k = e.key;
+        if (k === 'm' || k === 'M') {
+          hidup = !hidup;
+          tulis(hidup ? '1' : '0');
+          perbaruiTombol(el);
+          if (hidup) { bangun(); bunyi.poin(); }
+        }
+      });
+    } catch (_) {}
+    return el;
+  }
+
+  var sfx = {
+    bangun: bangun,
+    nada: nada,
+    derau: derau,
+    pasangTombol: pasangTombol,
+    pasangKontrol: pasangKontrol,
+    /* nama-nama di atas */
+    klik: bunyi.klik, dadu: bunyi.dadu, angkat: bunyi.angkat, turun: bunyi.turun,
+    poin: bunyi.poin, tembak: bunyi.tembak, kalah: bunyi.kalah, menang: bunyi.menang,
+    level: bunyi.level, rayakan: bunyi.rayakan,
+    /* status untuk uji &amp; UI */
+    jumlah: function () { return jumlah; },
+    get hidup() { return hidup; },
+    set hidup(v) { hidup = !!v; tulis(hidup ? '1' : '0'); },
+    get siap() { return siap; },
+  };
+  return sfx;
+};
+var SFX = buatSfx({ kunci: 'tetrisSfx' });
 (function(){
   'use strict';
+  SFX.pasangKontrol();
+  var levelLama = 1;
   var KOLOM = T.KOLOM, BARIS = T.BARIS, BENTUK = T.BENTUK;
   var WARNA = {&quot;I&quot;:&quot;#31c7ef&quot;,&quot;O&quot;:&quot;#f7d038&quot;,&quot;T&quot;:&quot;#a949d8&quot;,&quot;S&quot;:&quot;#42d67a&quot;,&quot;Z&quot;:&quot;#ef4b5a&quot;,&quot;J&quot;:&quot;#4b7bef&quot;,&quot;L&quot;:&quot;#ef9a3f&quot;};
   var elPapan = document.getElementById('papan');
@@ -2296,7 +2856,9 @@ var T = buatTetris({&quot;KOLOM&quot;:10,&quot;BARIS&quot;:20,&quot;BENTUK&quot;
   }
 
   function baru(){
+    SFX.bangun();
     S = T.baru();
+    levelLama = 1;
     elSkor.textContent = '0'; elBaris.textContent = '0'; elLevel.textContent = '1';
     elStatus.innerHTML = 'Main! ◀ ▶ geser · ⟳ putar · ⤓ jatuh cepat · 📦 hold.';
     bangunGrid();
@@ -2368,6 +2930,7 @@ var T = buatTetris({&quot;KOLOM&quot;:10,&quot;BARIS&quot;:20,&quot;BENTUK&quot;
   }
 
   function gameOver(){
+    SFX.kalah();
     elStatus.innerHTML = '💀 <b>Game over.</b> Skor <b>' + S.skor + '</b> · ' + S.baris +
       ' baris · level ' + S.level + '. Ketuk <b>Game baru</b>.';
   }
@@ -2382,7 +2945,11 @@ var T = buatTetris({&quot;KOLOM&quot;:10,&quot;BARIS&quot;:20,&quot;BENTUK&quot;
         perbarui();
         gambarMini();
         if (S.selesai){ gameOver(); }
-        else if (h.baris > 0){ elStatus.innerHTML = '✨ ' + h.baris + ' baris hilang!'; }
+        else if (h.baris > 0){
+          if (h.baris >= 4) SFX.rayakan(); else SFX.poin();
+          elStatus.innerHTML = '✨ ' + h.baris + ' baris hilang!';
+        }
+        if (S.level > levelLama){ levelLama = S.level; SFX.level(); }
       }
     }
     gambar();
@@ -2390,19 +2957,20 @@ var T = buatTetris({&quot;KOLOM&quot;:10,&quot;BARIS&quot;:20,&quot;BENTUK&quot;
   }
 
   /* ------------------------------ tombol ------------------------------- */
-  function geser(dx){ if (S &amp;&amp; T.gerak(S, dx)) gambar(); }
-  function putarP(){ if (S &amp;&amp; T.putarPotongan(S)) gambar(); }
+  function geser(dx){ if (S &amp;&amp; T.gerak(S, dx)){ SFX.klik(); gambar(); } }
+  function putarP(){ if (S &amp;&amp; T.putarPotongan(S)){ SFX.klik(); gambar(); } }
   function lunak(){ if (S &amp;&amp; T.jatuhLunak(S)){ perbarui(); gambar(); } }
   function cepat(){
     if (!S || S.selesai || S.jeda) return;
     var jauh = T.jatuhCepat(S);
+    SFX.tembak();
     perbarui(); gambarMini(); gambar();
     if (S.selesai) gameOver();
     else if (jauh >= 0) elStatus.innerHTML = '⤓ jatuh ' + jauh + ' sel (+' + (jauh * 2) + ' poin)';
   }
   function simpanPotongan(){
     if (!S) return;
-    if (T.tahan(S)){ perbarui(); gambarMini(); gambar(); elStatus.innerHTML = '📦 potongan disimpan (sekali per jatuh).'; }
+    if (T.tahan(S)){ SFX.poin(); perbarui(); gambarMini(); gambar(); elStatus.innerHTML = 'Potongan disimpan (sekali per jatuh).'; }
     else elStatus.innerHTML = '📦 hold sudah dipakai — tunggu potongan berikutnya.';
   }
 
@@ -3179,6 +3747,183 @@ var D = buatDino({&quot;LEBAR&quot;:600,&quot;TINGGI&quot;:150,&quot;TANAH&quot;
 var SPRITE_LARI = [&quot;..............######..&quot;,&quot;.............########.&quot;,&quot;.............###o####.&quot;,&quot;.............########.&quot;,&quot;.............#########&quot;,&quot;.............####.....&quot;,&quot;.............######...&quot;,&quot;#............#####....&quot;,&quot;##..........#######...&quot;,&quot;###........########...&quot;,&quot;####......#########...&quot;,&quot;#####....##########...&quot;,&quot;.#################....&quot;,&quot;..##############......&quot;,&quot;...############.......&quot;,&quot;....##########........&quot;,&quot;.....########.........&quot;,&quot;.....###..###.........&quot;,&quot;.....###..###.........&quot;,&quot;.....###..###.........&quot;,&quot;.....###..####........&quot;,&quot;.....###...###........&quot;,&quot;.....###...###........&quot;,&quot;.....###...###........&quot;];
 var SPRITE_LARI2 = [&quot;..............######..&quot;,&quot;.............########.&quot;,&quot;.............###o####.&quot;,&quot;.............########.&quot;,&quot;.............#########&quot;,&quot;.............####.....&quot;,&quot;.............######...&quot;,&quot;#............#####....&quot;,&quot;##..........#######...&quot;,&quot;###........########...&quot;,&quot;####......#########...&quot;,&quot;#####....##########...&quot;,&quot;.#################....&quot;,&quot;..##############......&quot;,&quot;...############.......&quot;,&quot;....##########........&quot;,&quot;.....########.........&quot;,&quot;.....###..###.........&quot;,&quot;.....###..###.........&quot;,&quot;.....###..###.........&quot;,&quot;.....####.###.........&quot;,&quot;......###..###........&quot;,&quot;......###..###........&quot;,&quot;......###..###........&quot;];
 var SPRITE_TUNDUK = [&quot;....................######.&quot;,&quot;...................########&quot;,&quot;...................###o####&quot;,&quot;...................########&quot;,&quot;...................######..&quot;,&quot;########################...&quot;,&quot;#######################....&quot;,&quot;.#####################.....&quot;,&quot;..##################.......&quot;,&quot;...#####...#####...........&quot;,&quot;...####....#####...........&quot;,&quot;...####.....####...........&quot;];
+var buatSfx = function pabrikSfx(opsi) {
+  var KUNCI = (opsi &amp;&amp; opsi.kunci) || 'sfxHidup';
+  var akun = null, hidup = true, jumlah = 0, siap = false, terakhir = 0;
+
+  /* ------------- penyimpanan aman (localStorage bisa melempar) ------------- */
+  function baca() {
+    try { var v = window.localStorage.getItem(KUNCI); return v == null ? null : v; }
+    catch (_) { return null; }
+  }
+  function tulis(v) {
+    try { window.localStorage.setItem(KUNCI, String(v)); } catch (_) {}
+  }
+
+  function bangun() {
+    if (akun) {
+      if (akun.state === 'suspended' &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+      return akun;
+    }
+    var A = (typeof window !== 'undefined') &amp;&amp; (window.AudioContext || window.webkitAudioContext);
+    if (!A) return null;
+    try { akun = new A(); } catch (_) { akun = null; }
+    if (akun &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+    siap = !!akun;
+    return akun;
+  }
+
+  /* ---------------------------------- nada ---------------------------------- */
+  function nada(freq, durasi, jenis, volume, freqAkhir) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    try {
+      var t = a.currentTime, os = a.createOscillator(), g = a.createGain();
+      os.type = jenis || 'square';
+      os.frequency.setValueAtTime(freq, t);
+      if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.12 : volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
+      os.connect(g); g.connect(a.destination);
+      os.start(); os.stop(t + durasi + 0.02);
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- derau ---------------------------------- */
+  function derau(durasi, volume, bentuk) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    if (Date.now() - terakhir < 18) return false;       /* jangan menumpuk */
+    try {
+      var panjang = Math.max(1, Math.floor(a.sampleRate * (durasi || 0.18)));
+      var buf = a.createBuffer(1, panjang, a.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < panjang; i++) {
+        var amp = 1 - i / panjang;
+        data[i] = (Math.random() * 2 - 1) * amp * amp;
+        if (bentuk === 'tepuk') data[i] *= (i % 97 === 0 ? 1 : 0.35);
+      }
+      var src = a.createBufferSource(), g = a.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.18 : volume), a.currentTime);
+      src.connect(g); g.connect(a.destination);
+      src.start();
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function jeda(ms, fn) {
+    try { setTimeout(fn, ms); } catch (_) { fn(); }
+  }
+
+  /* -------------------------------- bunyi jadi ------------------------------ */
+  var bunyi = {
+    klik: function () { return nada(520, 0.05, 'triangle', 0.06, 480); },
+    dadu: function () {
+      var ok = derau(0.09, 0.10, 'tepuk');
+      jeda(70, function () { derau(0.07, 0.08, 'tepuk'); });
+      jeda(140, function () { nada(340, 0.06, 'square', 0.07, 300); });
+      return ok;
+    },
+    angkat: function () { return nada(520, 0.09, 'square', 0.11, 880); },
+    turun: function () { return nada(420, 0.12, 'square', 0.11, 220); },
+    poin: function () {
+      nada(1046, 0.06, 'square', 0.09, 1046);
+      jeda(70, function () { nada(1396, 0.07, 'square', 0.08, 1396); });
+      return true;
+    },
+    tembak: function () {
+      derau(0.12, 0.16);
+      return nada(180, 0.14, 'sawtooth', 0.12, 70);
+    },
+    kalah: function () {
+      derau(0.26, 0.20);
+      return nada(240, 0.3, 'sawtooth', 0.14, 55);
+    },
+    menang: function () {
+      var t = [[523, 0], [659, 110], [784, 220], [1046, 340]];
+      for (var i = 0; i < t.length; i++) {
+        (function (f, d) { jeda(d, function () { nada(f, 0.16, 'triangle', 0.13, f * 1.01); }); })(t[i][0], t[i][1]);
+      }
+      return true;
+    },
+    level: function () {
+      nada(392, 0.09, 'square', 0.10, 523);
+      jeda(90, function () { nada(523, 0.10, 'square', 0.10, 659); });
+      return true;
+    },
+    rayakan: function () {
+      bunyi.menang();
+      jeda(120, function () { derau(0.3, 0.12); });
+      return true;
+    },
+  };
+
+  /* ------------------------------- kendali UI ------------------------------- */
+  function perbaruiTombol(el) {
+    if (!el) return;
+    el.textContent = hidup ? 'Suara: aktif' : 'Suara: mati';
+    if (el.setAttribute) el.setAttribute('aria-pressed', hidup ? 'true' : 'false');
+  }
+
+  function pasangTombol(el) {
+    if (!el) return;
+    perbaruiTombol(el);
+    el.onclick = function (e) {
+      if (e &amp;&amp; e.preventDefault) e.preventDefault();
+      hidup = !hidup;
+      tulis(hidup ? '1' : '0');
+      perbaruiTombol(el);
+      if (hidup) { bangun(); bunyi.poin(); }
+    };
+  }
+
+  /** Pasang tombol #suara (kalau ada) + tombol M untuk bisu. */
+  function pasangKontrol() {
+    var el = null;
+    try { el = document.getElementById('suara'); } catch (_) {}
+    var awal = baca();
+    if (awal === '0') hidup = false;
+    pasangTombol(el);
+    try {
+      document.addEventListener('keydown', function (e) {
+        if (!e) return;
+        var k = e.key;
+        if (k === 'm' || k === 'M') {
+          hidup = !hidup;
+          tulis(hidup ? '1' : '0');
+          perbaruiTombol(el);
+          if (hidup) { bangun(); bunyi.poin(); }
+        }
+      });
+    } catch (_) {}
+    return el;
+  }
+
+  var sfx = {
+    bangun: bangun,
+    nada: nada,
+    derau: derau,
+    pasangTombol: pasangTombol,
+    pasangKontrol: pasangKontrol,
+    /* nama-nama di atas */
+    klik: bunyi.klik, dadu: bunyi.dadu, angkat: bunyi.angkat, turun: bunyi.turun,
+    poin: bunyi.poin, tembak: bunyi.tembak, kalah: bunyi.kalah, menang: bunyi.menang,
+    level: bunyi.level, rayakan: bunyi.rayakan,
+    /* status untuk uji &amp; UI */
+    jumlah: function () { return jumlah; },
+    get hidup() { return hidup; },
+    set hidup(v) { hidup = !!v; tulis(hidup ? '1' : '0'); },
+    get siap() { return siap; },
+  };
+  return sfx;
+};
+var SFX = buatSfx({ kunci: 'dinoSfx' });
 var KAKTUS_KECIL = [&quot;..##..&quot;,&quot;..##..&quot;,&quot;..##..&quot;,&quot;#.##..&quot;,&quot;#.##.#&quot;,&quot;#.##.#&quot;,&quot;###..#&quot;,&quot;..####&quot;,&quot;..##..&quot;,&quot;..##..&quot;,&quot;..##..&quot;];
 var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quot;,&quot;#..##...&quot;,&quot;#..##..#&quot;,&quot;#..##..#&quot;,&quot;#..##..#&quot;,&quot;#####...&quot;,&quot;...##..#&quot;,&quot;...#####&quot;,&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quot;];
 
@@ -3198,7 +3943,6 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
   var elTirai = document.getElementById('tirai');
   var elTiraiSkor = document.getElementById('tiraiSkor');
   var elKilau = document.getElementById('kilau');
-  var elSuara = document.getElementById('suara');
 
   var LEBAR = D.LEBAR, TINGGI = D.TINGGI, TANAH = D.TANAH;
   var S = null, raf = null, rekorAwal = 0, skala = 2;
@@ -3223,69 +3967,8 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
   })();
 
   /* ------------------------------------------------------------- SFX WebAudio */
-  var SFX = (function(){
-    var akun = null, hidup = true, siap = false;
-
-    function bangun(){
-      if (akun) { if (akun.state === 'suspended' &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} } return akun; }
-      var A = window.AudioContext || window.webkitAudioContext;
-      if (!A) return null;
-      try { akun = new A(); } catch (_) { akun = null; }
-      if (akun &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
-      siap = !!akun;
-      return akun;
-    }
-
-    function nada(freq, durasi, jenis, volume, freqAkhir){
-      if (!hidup) return;
-      var a = akun || bangun();
-      if (!a) return;
-      try {
-        var os = a.createOscillator();
-        var g = a.createGain();
-        var t = a.currentTime;
-        os.type = jenis || 'square';
-        os.frequency.setValueAtTime(freq, t);
-        if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
-        g.gain.setValueAtTime(volume == null ? 0.16 : volume, t);
-        g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
-        os.connect(g); g.connect(a.destination);
-        os.start(); os.stop(t + durasi + 0.02);
-      } catch (_) {}
-    }
-
-    function derau(durasi, volume){
-      if (!hidup) return;
-      var a = akun || bangun();
-      if (!a) return;
-      try {
-        var panjang = Math.floor(a.sampleRate * durasi);
-        var buf = a.createBuffer(1, panjang, a.sampleRate);
-        var data = buf.getChannelData(0);
-        for (var i = 0; i < panjang; i++){
-          data[i] = (Math.random() * 2 - 1) * (1 - i / panjang);
-        }
-        var src = a.createBufferSource();
-        var g = a.createGain();
-        src.buffer = buf;
-        g.gain.setValueAtTime(volume == null ? 0.22 : volume, a.currentTime);
-        src.connect(g); g.connect(a.destination);
-        src.start();
-      } catch (_) {}
-    }
-
-    return {
-      bangun: bangun,
-      lompat: function(){ nada(430, 0.10, 'square', 0.12, 780); },
-      tunduk: function(){ nada(220, 0.05, 'triangle', 0.07, 160); },
-      poin: function(){ nada(1050, 0.07, 'square', 0.11, 1050); setTimeout(function(){ nada(1400, 0.08, 'square', 0.09, 1400); }, 90); },
-      malam: function(){ nada(300, 0.18, 'sine', 0.10, 190); },
-      tabrakan: function(){ derau(0.26, 0.24); nada(240, 0.28, 'sawtooth', 0.16, 55); },
-      get hidup(){ return hidup; },
-      set hidup(v){ hidup = !!v; },
-      get siap(){ return siap; }
-    };
-  })();
+  /* satu mesin suara untuk semua game: lib/sfx-html.js */
+  var bunyi = SFX;
 
   /* canvas tajam: gambar di resolusi 2–3× lalu diskalakan */
   function pasLayar(){
@@ -3574,7 +4257,7 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
           if (e.jenis === 'malam'){
             elWaktu.textContent = e.malam ? '🌙 malam' : '☀️ siang';
             if (elLayar) elLayar.classList[e.malam ? 'add' : 'remove']('malam');
-            SFX.malam();
+            SFX.level();
           }
           if (e.jenis === 'selesai'){
             S.selesai = true;
@@ -3582,7 +4265,7 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
             simpanan.tulis('dinoRekor', S.rekor);
             elRekor.textContent = String(S.rekor);
             tambahDebu(S.dino.x + 18, D.TANAH - 6, 12);
-            SFX.tabrakan();
+            SFX.kalah();
             if (navigator.vibrate) { try { navigator.vibrate(120); } catch (_) {} }
             if (elKilau){
               elKilau.classList.add('on');
@@ -3618,7 +4301,7 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
     if (!S) return;
     if (S.selesai){ baru(); return; }
     if (D.lompat(S)){
-      SFX.lompat();
+      SFX.angkat();
       tambahDebu(S.dino.x + 14, D.TANAH - 2, 5);
       if (elPetunjuk) elPetunjuk.style.display = 'none';
     }
@@ -3627,9 +4310,10 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
     if (!S || S.selesai) return;
     var sebelumnya = S.dino.menunduk;
     D.tunduk(S, aktif);
-    if (aktif &amp;&amp; !sebelumnya &amp;&amp; S.dino.diTanah) SFX.tunduk();
+    if (aktif &amp;&amp; !sebelumnya &amp;&amp; S.dino.diTanah) SFX.klik();
   }
 
+  SFX.pasangKontrol();
   var btnLompat = document.getElementById('lompat');
   var btnTunduk = document.getElementById('tunduk');
 
@@ -3672,26 +4356,16 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
       bunyikanKonteks();
       tunduk(true);
     } else if (k === 'r' || k === 'R'){ baru(); }
-    else if (k === 'm' || k === 'M'){ tombolSuara(); }
+    /* tombol M ditangani SFX.pasangKontrol() */
   });
   document.addEventListener('keyup', function(e){
     if (e &amp;&amp; e.key === 'ArrowDown') tunduk(false);
   });
 
-  function tombolSuara(){
-    SFX.hidup = !SFX.hidup;
-    if (elSuara){
-      elSuara.textContent = SFX.hidup ? 'Suara: aktif' : 'Suara: mati';
-      elSuara.setAttribute('aria-pressed', SFX.hidup ? 'true' : 'false');
-    }
-    if (SFX.hidup){ bunyikanKonteks(); SFX.poin(); }
-  }
-
   var btnBaru = document.getElementById('baru');
   if (btnBaru) btnBaru.onclick = function(e){ if (e &amp;&amp; e.preventDefault) e.preventDefault(); baru(); };
   var btnLagi = document.getElementById('lagi');
   if (btnLagi) btnLagi.onclick = function(e){ if (e &amp;&amp; e.preventDefault) e.preventDefault(); baru(); };
-  if (elSuara) elSuara.onclick = function(e){ if (e &amp;&amp; e.preventDefault) e.preventDefault(); tombolSuara(); };
 
   /* kait uji (dipakai tools/uji-dino-nyata.js — tidak mengubah permainan) */
   try {
@@ -4004,14 +4678,13 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
 
 
   .meja{position:relative;margin-top:12px;border-radius:16px;overflow:hidden;background:#0a3d2a;
-    box-shadow:0 18px 46px rgba(0,0,0,.6),0 0 0 1px rgba(230,198,129,.22)}
+    box-shadow:0 1px 2px rgba(20,22,26,.14);border:1px solid var(--garis)}
   canvas{display:block;width:100%;height:auto;touch-action:none}
   .petunjuk{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:10.5px;color:#dfeee6;
     padding:5px;background:linear-gradient(to top,rgba(6,26,18,.92),transparent);pointer-events:none}
-  .geser{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--redup);
-    text-transform:uppercase;letter-spacing:.14em}
-  .geser input{flex:1;accent-color:var(--emas);height:26px}
-  .riwayat{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#cfd8e3;max-height:132px;overflow:auto}
+  .geser{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--redup);font-weight:600}
+  .geser input{flex:1;height:26px}
+  .riwayat{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--tinta2);max-height:132px;overflow:auto}
   .riwayat div{background:var(--kartu2);border:1px solid var(--garis);
     border-radius:10px;padding:7px 10px}
   .riwayat .kosong{color:#7d8da8;font-style:italic}
@@ -4057,8 +4730,11 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
     <input id=&quot;tenaga&quot; type=&quot;range&quot; min=&quot;10&quot; max=&quot;100&quot; value=&quot;55&quot; aria-label=&quot;tenaga tembakan&quot;>
   </label>
   <div class=&quot;bar&quot;>
-    <button class=&quot;utama&quot; id=&quot;tembak&quot;>🎯 TEMBAK</button>
-    <button id=&quot;baru&quot;>🔄 Meja baru</button>
+    <button class=&quot;utama&quot; id=&quot;tembak&quot;>Tembak</button>
+  </div>
+  <div class=&quot;bar-kecil&quot;>
+    <button id=&quot;baru&quot;>Meja baru</button>
+    <button id=&quot;suara&quot; aria-pressed=&quot;true&quot;>Suara: aktif</button>
   </div>
   <div class=&quot;status&quot; id=&quot;status&quot;>Break! Bola 8 paling akhir. Ketuk meja untuk membidik, lalu <b>TEMBAK</b>.</div>
   <h3>Riwayat pukulan</h3>
@@ -4196,6 +4872,185 @@ var KAKTUS_BESAR = [&quot;...##...&quot;,&quot;...##...&quot;,&quot;...##...&quo
   window.__getar = getar;
 })();
 
+
+/* ===== suara (satu sumber: lib/sfx-html.js) ===== */
+var buatSfx = function pabrikSfx(opsi) {
+  var KUNCI = (opsi &amp;&amp; opsi.kunci) || 'sfxHidup';
+  var akun = null, hidup = true, jumlah = 0, siap = false, terakhir = 0;
+
+  /* ------------- penyimpanan aman (localStorage bisa melempar) ------------- */
+  function baca() {
+    try { var v = window.localStorage.getItem(KUNCI); return v == null ? null : v; }
+    catch (_) { return null; }
+  }
+  function tulis(v) {
+    try { window.localStorage.setItem(KUNCI, String(v)); } catch (_) {}
+  }
+
+  function bangun() {
+    if (akun) {
+      if (akun.state === 'suspended' &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+      return akun;
+    }
+    var A = (typeof window !== 'undefined') &amp;&amp; (window.AudioContext || window.webkitAudioContext);
+    if (!A) return null;
+    try { akun = new A(); } catch (_) { akun = null; }
+    if (akun &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+    siap = !!akun;
+    return akun;
+  }
+
+  /* ---------------------------------- nada ---------------------------------- */
+  function nada(freq, durasi, jenis, volume, freqAkhir) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    try {
+      var t = a.currentTime, os = a.createOscillator(), g = a.createGain();
+      os.type = jenis || 'square';
+      os.frequency.setValueAtTime(freq, t);
+      if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.12 : volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
+      os.connect(g); g.connect(a.destination);
+      os.start(); os.stop(t + durasi + 0.02);
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- derau ---------------------------------- */
+  function derau(durasi, volume, bentuk) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    if (Date.now() - terakhir < 18) return false;       /* jangan menumpuk */
+    try {
+      var panjang = Math.max(1, Math.floor(a.sampleRate * (durasi || 0.18)));
+      var buf = a.createBuffer(1, panjang, a.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < panjang; i++) {
+        var amp = 1 - i / panjang;
+        data[i] = (Math.random() * 2 - 1) * amp * amp;
+        if (bentuk === 'tepuk') data[i] *= (i % 97 === 0 ? 1 : 0.35);
+      }
+      var src = a.createBufferSource(), g = a.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.18 : volume), a.currentTime);
+      src.connect(g); g.connect(a.destination);
+      src.start();
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function jeda(ms, fn) {
+    try { setTimeout(fn, ms); } catch (_) { fn(); }
+  }
+
+  /* -------------------------------- bunyi jadi ------------------------------ */
+  var bunyi = {
+    klik: function () { return nada(520, 0.05, 'triangle', 0.06, 480); },
+    dadu: function () {
+      var ok = derau(0.09, 0.10, 'tepuk');
+      jeda(70, function () { derau(0.07, 0.08, 'tepuk'); });
+      jeda(140, function () { nada(340, 0.06, 'square', 0.07, 300); });
+      return ok;
+    },
+    angkat: function () { return nada(520, 0.09, 'square', 0.11, 880); },
+    turun: function () { return nada(420, 0.12, 'square', 0.11, 220); },
+    poin: function () {
+      nada(1046, 0.06, 'square', 0.09, 1046);
+      jeda(70, function () { nada(1396, 0.07, 'square', 0.08, 1396); });
+      return true;
+    },
+    tembak: function () {
+      derau(0.12, 0.16);
+      return nada(180, 0.14, 'sawtooth', 0.12, 70);
+    },
+    kalah: function () {
+      derau(0.26, 0.20);
+      return nada(240, 0.3, 'sawtooth', 0.14, 55);
+    },
+    menang: function () {
+      var t = [[523, 0], [659, 110], [784, 220], [1046, 340]];
+      for (var i = 0; i < t.length; i++) {
+        (function (f, d) { jeda(d, function () { nada(f, 0.16, 'triangle', 0.13, f * 1.01); }); })(t[i][0], t[i][1]);
+      }
+      return true;
+    },
+    level: function () {
+      nada(392, 0.09, 'square', 0.10, 523);
+      jeda(90, function () { nada(523, 0.10, 'square', 0.10, 659); });
+      return true;
+    },
+    rayakan: function () {
+      bunyi.menang();
+      jeda(120, function () { derau(0.3, 0.12); });
+      return true;
+    },
+  };
+
+  /* ------------------------------- kendali UI ------------------------------- */
+  function perbaruiTombol(el) {
+    if (!el) return;
+    el.textContent = hidup ? 'Suara: aktif' : 'Suara: mati';
+    if (el.setAttribute) el.setAttribute('aria-pressed', hidup ? 'true' : 'false');
+  }
+
+  function pasangTombol(el) {
+    if (!el) return;
+    perbaruiTombol(el);
+    el.onclick = function (e) {
+      if (e &amp;&amp; e.preventDefault) e.preventDefault();
+      hidup = !hidup;
+      tulis(hidup ? '1' : '0');
+      perbaruiTombol(el);
+      if (hidup) { bangun(); bunyi.poin(); }
+    };
+  }
+
+  /** Pasang tombol #suara (kalau ada) + tombol M untuk bisu. */
+  function pasangKontrol() {
+    var el = null;
+    try { el = document.getElementById('suara'); } catch (_) {}
+    var awal = baca();
+    if (awal === '0') hidup = false;
+    pasangTombol(el);
+    try {
+      document.addEventListener('keydown', function (e) {
+        if (!e) return;
+        var k = e.key;
+        if (k === 'm' || k === 'M') {
+          hidup = !hidup;
+          tulis(hidup ? '1' : '0');
+          perbaruiTombol(el);
+          if (hidup) { bangun(); bunyi.poin(); }
+        }
+      });
+    } catch (_) {}
+    return el;
+  }
+
+  var sfx = {
+    bangun: bangun,
+    nada: nada,
+    derau: derau,
+    pasangTombol: pasangTombol,
+    pasangKontrol: pasangKontrol,
+    /* nama-nama di atas */
+    klik: bunyi.klik, dadu: bunyi.dadu, angkat: bunyi.angkat, turun: bunyi.turun,
+    poin: bunyi.poin, tembak: bunyi.tembak, kalah: bunyi.kalah, menang: bunyi.menang,
+    level: bunyi.level, rayakan: bunyi.rayakan,
+    /* status untuk uji &amp; UI */
+    jumlah: function () { return jumlah; },
+    get hidup() { return hidup; },
+    set hidup(v) { hidup = !!v; tulis(hidup ? '1' : '0'); },
+    get siap() { return siap; },
+  };
+  return sfx;
+};
+var SFX = buatSfx({ kunci: 'biliarSfx' });
 
 /* ===== inti 8-ball BCA (satu sumber: lib/biliar-inti.js) ===== */
 var buatBiliar = function pabrikBiliar(KONF) {
@@ -4610,6 +5465,7 @@ var B = buatBiliar({&quot;MEJA&quot;:{&quot;w&quot;:360,&quot;h&quot;:210,&quot;
 
 (function(){
   'use strict';
+  SFX.pasangKontrol();
   var KANVAS = document.getElementById('kanvas');
   var ctx = KANVAS.getContext('2d');
   var elStatus = document.getElementById('status');
@@ -4626,6 +5482,7 @@ var B = buatBiliar({&quot;MEJA&quot;:{&quot;w&quot;:360,&quot;h&quot;:210,&quot;
 
   /* ------------------------------- keadaan ------------------------------- */
   function baru(){
+    SFX.klik();
     S = B.baru(['Kamu', 'Bot']);
     sasaran = { x: MEJA.x0 + MEJA.pw * 0.55, y: MEJA.y0 + MEJA.ph / 2 };
     menembak = false; tarik = null;
@@ -4856,10 +5713,13 @@ var B = buatBiliar({&quot;MEJA&quot;:{&quot;w&quot;:360,&quot;h&quot;:210,&quot;
         if (!B.adaGerak(S)){
           S.jalan = false;
           var hasil = B.selesaikan(S);
+          if (hasil.foul) SFX.turun();
+          else if ((hasil.log || []).some(function(x){ return /masuk/i.test(x); })) SFX.poin();
           catat((hasil.log || []).map(bungkus));
           perbarui();
           if (hasil.selesai){
             S.selesai = true;
+            if (hasil.pemenang === 0) SFX.menang(); else SFX.kalah();
             elStatus.innerHTML = hasil.pemenang === 0
               ? '🏆 <b>KAMU MENANG!</b> Ketuk Meja baru untuk main lagi.'
               : '💀 <b>Kamu kalah.</b> Ketuk Meja baru untuk coba lagi.';
@@ -4883,6 +5743,7 @@ var B = buatBiliar({&quot;MEJA&quot;:{&quot;w&quot;:360,&quot;h&quot;:210,&quot;
 
   function tembakSekarang(){
     if (!S || S.menang !== null || S.jalan) return;
+    SFX.bangun();
     if (S.giliran !== 0 || S.bolaTangan) return;
     var p = B.putih(S);
     if (!p || !sasaran) return;
@@ -4892,6 +5753,7 @@ var B = buatBiliar({&quot;MEJA&quot;:{&quot;w&quot;:360,&quot;h&quot;:210,&quot;
     var h = B.tembak(S, sudut, tenaga);
     if (h.galat){ elStatus.innerHTML = '⚠️ ' + h.pesan; return; }
     menembak = true;
+    SFX.tembak();
     catat(['🎯 tembak ' + Math.round(sudut) + '° · tenaga ' + Math.round(tenaga * 100) + '%']);
     if (elPetunjuk) elPetunjuk.style.display = 'none';
     elStatus.innerHTML = '🎱 bola bergerak…';
@@ -4915,6 +5777,7 @@ var B = buatBiliar({&quot;MEJA&quot;:{&quot;w&quot;:360,&quot;h&quot;:210,&quot;
     if (!R) return;
     var h = B.tembak(S, R.sudut, R.tenaga);
     if (h.galat){ elStatus.innerHTML = '🤖 bot bingung — giliranmu.'; S.giliran = 0; return; }
+    SFX.tembak();
     catat(['🤖 bot menembak ' + Math.round(R.sudut) + '°']);
     elStatus.innerHTML = '🤖 bola bergerak…';
   }
@@ -5325,21 +6188,24 @@ var B = buatBiliar({&quot;MEJA&quot;:{&quot;w&quot;:360,&quot;h&quot;:210,&quot;
   </div>
   <div class=&quot;airi-slider&quot;>
     <div class=&quot;airi-slide&quot;>
-  <div class=&quot;info&quot;>
-    <span>💰 kamu <b id=&quot;uangKamu&quot;>1500</b></span>
-    <span>🤖 bot <b id=&quot;uangBot&quot;>1500</b></span>
-    <span>🎲 dadu <b id=&quot;dadu&quot;>-</b></span>
+  <div class=&quot;hud&quot;>
+    <div class=&quot;kartu-stat&quot;><span>Uang kamu</span><b id=&quot;uangKamu&quot;>1500</b></div>
+    <div class=&quot;kartu-stat&quot;><span>Uang bot</span><b id=&quot;uangBot&quot;>1500</b></div>
+    <div class=&quot;kartu-stat&quot;><span>Dadu</span><b id=&quot;dadu&quot;>–</b></div>
   </div>
   <div class=&quot;papan&quot; id=&quot;papan&quot;></div>
   <div class=&quot;bar&quot;>
-    <button class=&quot;utama&quot; id=&quot;lempar&quot;>🎲 Lempar dadu</button>
-    <button id=&quot;beli&quot;>🏠 Beli</button>
-    <button id=&quot;lewat&quot;>⏭️ Lewat</button>
+    <button class=&quot;utama&quot; id=&quot;lempar&quot;>Lempar dadu</button>
+    <button id=&quot;beli&quot;>Beli</button>
+    <button id=&quot;lewat&quot;>Lewat</button>
   </div>
-  <div class=&quot;bar&quot;>
-    <button id=&quot;bangun&quot;>🏗️ Bangun rumah</button>
-    <button id=&quot;bayar&quot;>💵 Bayar denda 50</button>
-    <button id=&quot;baru&quot;>🔄 Game baru</button>
+  <div class=&quot;bar-kecil&quot;>
+    <button id=&quot;bangun&quot;>Bangun rumah</button>
+    <button id=&quot;bayar&quot;>Bayar denda 50</button>
+  </div>
+  <div class=&quot;bar-kecil&quot;>
+    <button id=&quot;baru&quot;>Game baru</button>
+    <button id=&quot;suara&quot; aria-pressed=&quot;true&quot;>Suara: aktif</button>
   </div>
   <div class=&quot;status&quot; id=&quot;status&quot;>Ketuk <b>Lempar dadu</b>. Lewat START dapat 200. Beli jalan, lalu bangun rumah kalau satu grup warna sudah lengkap.</div>
   <h3>Riwayat</h3>
@@ -5514,8 +6380,186 @@ var hitungSewa = function hitungSewa(KOTAK_, opsi) {
   return 0;
 };
 
+var buatSfx = function pabrikSfx(opsi) {
+  var KUNCI = (opsi &amp;&amp; opsi.kunci) || 'sfxHidup';
+  var akun = null, hidup = true, jumlah = 0, siap = false, terakhir = 0;
+
+  /* ------------- penyimpanan aman (localStorage bisa melempar) ------------- */
+  function baca() {
+    try { var v = window.localStorage.getItem(KUNCI); return v == null ? null : v; }
+    catch (_) { return null; }
+  }
+  function tulis(v) {
+    try { window.localStorage.setItem(KUNCI, String(v)); } catch (_) {}
+  }
+
+  function bangun() {
+    if (akun) {
+      if (akun.state === 'suspended' &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+      return akun;
+    }
+    var A = (typeof window !== 'undefined') &amp;&amp; (window.AudioContext || window.webkitAudioContext);
+    if (!A) return null;
+    try { akun = new A(); } catch (_) { akun = null; }
+    if (akun &amp;&amp; akun.resume) { try { akun.resume(); } catch (_) {} }
+    siap = !!akun;
+    return akun;
+  }
+
+  /* ---------------------------------- nada ---------------------------------- */
+  function nada(freq, durasi, jenis, volume, freqAkhir) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    try {
+      var t = a.currentTime, os = a.createOscillator(), g = a.createGain();
+      os.type = jenis || 'square';
+      os.frequency.setValueAtTime(freq, t);
+      if (freqAkhir) os.frequency.exponentialRampToValueAtTime(Math.max(40, freqAkhir), t + durasi);
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.12 : volume), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + durasi);
+      os.connect(g); g.connect(a.destination);
+      os.start(); os.stop(t + durasi + 0.02);
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- derau ---------------------------------- */
+  function derau(durasi, volume, bentuk) {
+    if (!hidup) return false;
+    var a = akun || bangun();
+    if (!a) return false;
+    if (Date.now() - terakhir < 18) return false;       /* jangan menumpuk */
+    try {
+      var panjang = Math.max(1, Math.floor(a.sampleRate * (durasi || 0.18)));
+      var buf = a.createBuffer(1, panjang, a.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < panjang; i++) {
+        var amp = 1 - i / panjang;
+        data[i] = (Math.random() * 2 - 1) * amp * amp;
+        if (bentuk === 'tepuk') data[i] *= (i % 97 === 0 ? 1 : 0.35);
+      }
+      var src = a.createBufferSource(), g = a.createGain();
+      src.buffer = buf;
+      g.gain.setValueAtTime(Math.max(0.0001, volume == null ? 0.18 : volume), a.currentTime);
+      src.connect(g); g.connect(a.destination);
+      src.start();
+      jumlah += 1; terakhir = Date.now();
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function jeda(ms, fn) {
+    try { setTimeout(fn, ms); } catch (_) { fn(); }
+  }
+
+  /* -------------------------------- bunyi jadi ------------------------------ */
+  var bunyi = {
+    klik: function () { return nada(520, 0.05, 'triangle', 0.06, 480); },
+    dadu: function () {
+      var ok = derau(0.09, 0.10, 'tepuk');
+      jeda(70, function () { derau(0.07, 0.08, 'tepuk'); });
+      jeda(140, function () { nada(340, 0.06, 'square', 0.07, 300); });
+      return ok;
+    },
+    angkat: function () { return nada(520, 0.09, 'square', 0.11, 880); },
+    turun: function () { return nada(420, 0.12, 'square', 0.11, 220); },
+    poin: function () {
+      nada(1046, 0.06, 'square', 0.09, 1046);
+      jeda(70, function () { nada(1396, 0.07, 'square', 0.08, 1396); });
+      return true;
+    },
+    tembak: function () {
+      derau(0.12, 0.16);
+      return nada(180, 0.14, 'sawtooth', 0.12, 70);
+    },
+    kalah: function () {
+      derau(0.26, 0.20);
+      return nada(240, 0.3, 'sawtooth', 0.14, 55);
+    },
+    menang: function () {
+      var t = [[523, 0], [659, 110], [784, 220], [1046, 340]];
+      for (var i = 0; i < t.length; i++) {
+        (function (f, d) { jeda(d, function () { nada(f, 0.16, 'triangle', 0.13, f * 1.01); }); })(t[i][0], t[i][1]);
+      }
+      return true;
+    },
+    level: function () {
+      nada(392, 0.09, 'square', 0.10, 523);
+      jeda(90, function () { nada(523, 0.10, 'square', 0.10, 659); });
+      return true;
+    },
+    rayakan: function () {
+      bunyi.menang();
+      jeda(120, function () { derau(0.3, 0.12); });
+      return true;
+    },
+  };
+
+  /* ------------------------------- kendali UI ------------------------------- */
+  function perbaruiTombol(el) {
+    if (!el) return;
+    el.textContent = hidup ? 'Suara: aktif' : 'Suara: mati';
+    if (el.setAttribute) el.setAttribute('aria-pressed', hidup ? 'true' : 'false');
+  }
+
+  function pasangTombol(el) {
+    if (!el) return;
+    perbaruiTombol(el);
+    el.onclick = function (e) {
+      if (e &amp;&amp; e.preventDefault) e.preventDefault();
+      hidup = !hidup;
+      tulis(hidup ? '1' : '0');
+      perbaruiTombol(el);
+      if (hidup) { bangun(); bunyi.poin(); }
+    };
+  }
+
+  /** Pasang tombol #suara (kalau ada) + tombol M untuk bisu. */
+  function pasangKontrol() {
+    var el = null;
+    try { el = document.getElementById('suara'); } catch (_) {}
+    var awal = baca();
+    if (awal === '0') hidup = false;
+    pasangTombol(el);
+    try {
+      document.addEventListener('keydown', function (e) {
+        if (!e) return;
+        var k = e.key;
+        if (k === 'm' || k === 'M') {
+          hidup = !hidup;
+          tulis(hidup ? '1' : '0');
+          perbaruiTombol(el);
+          if (hidup) { bangun(); bunyi.poin(); }
+        }
+      });
+    } catch (_) {}
+    return el;
+  }
+
+  var sfx = {
+    bangun: bangun,
+    nada: nada,
+    derau: derau,
+    pasangTombol: pasangTombol,
+    pasangKontrol: pasangKontrol,
+    /* nama-nama di atas */
+    klik: bunyi.klik, dadu: bunyi.dadu, angkat: bunyi.angkat, turun: bunyi.turun,
+    poin: bunyi.poin, tembak: bunyi.tembak, kalah: bunyi.kalah, menang: bunyi.menang,
+    level: bunyi.level, rayakan: bunyi.rayakan,
+    /* status untuk uji &amp; UI */
+    jumlah: function () { return jumlah; },
+    get hidup() { return hidup; },
+    set hidup(v) { hidup = !!v; tulis(hidup ? '1' : '0'); },
+    get siap() { return siap; },
+  };
+  return sfx;
+};
+var SFX = buatSfx({ kunci: 'monopoliSfx' });
 (function(){
   'use strict';
+  SFX.pasangKontrol();
   var elPapan = document.getElementById('papan');
   var elStatus = document.getElementById('status');
   var elDadu = document.getElementById('dadu');
@@ -5699,6 +6743,7 @@ var hitungSewa = function hitungSewa(KOTAK_, opsi) {
       var kk = KOTAK[kartu.ke];
       if (kk &amp;&amp; kk.jenis === 'jalan' &amp;&amp; S.pemilik[kartu.ke] != null &amp;&amp; S.pemilik[kartu.ke] !== pemain){
         var s = sewaUntuk(kartu.ke, pemain, 7);
+        SFX.turun();
         S.uang[pemain] -= s; S.uang[S.pemilik[kartu.ke]] += s;
       }
     }
@@ -5733,7 +6778,9 @@ var hitungSewa = function hitungSewa(KOTAK_, opsi) {
       S.uang[lain] += Math.max(0, S.uang[pemain]);
       S.uang[pemain] = 0;
       S.selesai = true;
+      SFX.kalah();
       catat('💀 <b>' + NAMA[pemain] + ' BANGKRUT</b>');
+      SFX.menang();
       elStatus.innerHTML = lain === 0 ? '🏆 <b>KAMU MENANG!</b> Bot bangkrut. Ketuk Game baru.'
         : '💀 <b>Kamu bangkrut.</b> Ketuk Game baru untuk coba lagi.';
       perbarui();
@@ -5751,6 +6798,7 @@ var hitungSewa = function hitungSewa(KOTAK_, opsi) {
   }
 
   function lemparDadu(pemain){
+    SFX.bangun(); SFX.dadu();
     var d1 = 1 + Math.floor(Math.random() * 6);
     var d2 = 1 + Math.floor(Math.random() * 6);
     var total = d1 + d2;
@@ -5903,6 +6951,7 @@ var hitungSewa = function hitungSewa(KOTAK_, opsi) {
     S.pemilik[pos] = 0;
     S.uang[0] -= harga;
     S.menungguBeli = null;
+    SFX.angkat();
     catat('🏠 Kamu membeli <b>' + KOTAK[pos].nama + '</b> (' + harga + ')');
     perbarui();
     giliranBerikut();
@@ -5920,12 +6969,13 @@ var hitungSewa = function hitungSewa(KOTAK_, opsi) {
     S.uang[0] -= DENDA_PENJARA;
     S.penjara[0].dalam = false;
     S.penjara[0].coba = 0;
+    SFX.klik();
     catat('💵 bayar denda penjara ' + DENDA_PENJARA);
     perbarui();
     giliranBerikut();
   };
   btn.bangun.onclick = bangunRumah;
-  btn.baru.onclick = baru;
+  btn.baru.onclick = function(){ SFX.klik(); baru(); };
 
   baru();
 })();
