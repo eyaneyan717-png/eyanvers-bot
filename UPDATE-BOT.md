@@ -2549,3 +2549,45 @@ node tools/sapuan-error.js     2508 perintah · diam 0
 Catatan jujur: pada `sapuan-error.js` perintah **`wallpaper`** kena TIMEOUT 8000 ms
 karena ia **mengunduh gambar dari internet** dan sandbox uji tidak punya jaringan —
 bukan crash kode (16 timeout lain hilang saat diulang dengan batas 8 dtk).
+
+### Lanjutan 50b — hasil perburuan bug (fuzz + pemeriksaan ulang)
+
+Dibuat alat baru **`tools/uji-fuzz-arena.js`** (37 cek): 2000 aksi acak per mesin
+dengan input aneh (`null`, `"abc"`, `-999`, `1e9`, `NaN`, `Infinity`, `{}`,
+`"../../etc"`, nomor bidak 99) + invarian keadaan setelah 400 langkah +
+panggilan wasit dengan pemain/chat yang tidak ada.
+
+**7 bug nyata ketemu & dibetulkan:**
+
+1. **Monopoli crash** saat dadu negatif/aneh: `posisi` bisa jadi `-18`, lalu
+   `KOTAK[-18]` = `undefined` → `Cannot read properties of undefined (reading 'nama')`.
+   Sekarang semua dadu disanitasi lewat `util.DADU()` (0–6) dan posisi selalu
+   di-modulo 40.
+2. **Ludo**: dadu `-999` membuat bidak bernilai `-989` (di luar jalur), dan
+   nomor bidak `99` masuk ke array. Sekarang dadu disanitasi & nomor bidak
+   divalidasi 0–3.
+3. **Ular**: dadu negatif/`NaN` bisa membuat posisi di luar papan → disanitasi.
+4. **Wasit**: `arena.aksi(chat, id, null)` crash (`input.jenis` pada `null`) →
+   input sekarang dijamin objek.
+5. **Wasit**: `arena.papanHtml(null)` / chat tanpa lobi crash → ada penjagaan.
+6. **Monopoli: aturan utang** — dulu langsung bangkrut walau masih punya tanah
+   & rumah. Aturan Monopoli: pemain wajib menjual rumah / menggadaikan tanah
+   dulu. Sekarang ada `state.hutang`, giliran ditahan sampai lunas, `mp lewat`
+   ditolak selama uang minus, dan `mp bangkrut` untuk menyerah. Aset bangkrut
+   disita **pemberi piutang** (bukan pemain acak seperti versi sebelumnya).
+7. **Monopoli: kartu bebas penjara** tadinya cuma disimpan dan tidak bisa
+   dipakai (fitur mati). Sekarang `mp bayar` memakai kartu lebih dulu, gratis.
+
+Tambahan kecil: kekuatan tembakan biliar dibatasi 1–10; `mp bangkrut`
+ditambahkan ke parser `commands/multiplayer.js`.
+
+Hasil: `uji-arena` **126/126** (naik dari 117), `uji-fuzz-arena` **37/37**,
+19 skrip uji lain 0 gagal, `audit-tombol` 485 id · mati 0 · rusak 0 · poll 0,
+`cek-menu-lengkap` 2354, `sapuan-error` 2508 perintah · diam 0 (30 TIMEOUT
+1,2 dtk = perintah yang mengunduh internet di sandbox tanpa jaringan;
+dengan batas 8 dtk tinggal `wallpaper` — bukan crash kode).
+
+**Masih menyimpang dari aturan asli (jujur, belum dikerjakan):** dua halaman
+HTML **solo** lama tetap versi sederhana — `lib/game-monopoli.js` (papan 20
+kotak, sewa 30%) dan `lib/game-biliar.js` (2 bola lawan 2 bola). Arena
+multiplayer sudah memakai aturan asli; halaman solo belum.

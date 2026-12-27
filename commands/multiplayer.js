@@ -496,7 +496,7 @@ module.exports = {
         }
 
         /* ---- monopoli: beli / lewat / tawar / bangun / jual / gadai / tebus / bayar ---- */
-        if (['beli', 'lewat', 'tawar', 'bangun', 'jual', 'gadai', 'tebus', 'bayar'].includes(sub)) {
+        if (['beli', 'lewat', 'tawar', 'bangun', 'jual', 'gadai', 'tebus', 'bayar', 'bangkrut'].includes(sub)) {
           if (l.mesin.id !== 'monopoli') return m.reply('❌ Aksi itu untuk monopoli. Game sekarang: ' + l.mesin.nama + '.');
           if (l.status !== 'jalan') return m.reply('Game belum jalan — host ketik *' + p + 'gas*.');
           const hasil = arena.aksi(m.chat, m.sender, { jenis: sub, nilai: sisa });

@@ -269,6 +269,7 @@ const PEMAIN = [{ id: 'a@s.whatsapp.net', nama: 'Ani' }, { id: 'b@s.whatsapp.net
     st.grup[0] === null && st.grup[1] === null && st.breakSelesai === false);
 
   cek('biliar: sudut tidak valid ditolak', m.aksi(st, 0, { jenis: 'tembak', nilai: 'abc' }).galat === true);
+  cek('biliar: sudut di luar 0–359 ditolak', m.aksi(st, 0, { jenis: 'tembak', nilai: '400 5' }).galat === true);
 
   const st2 = m.buat(PEMAIN.slice(0, 2));
   const r2 = m.aksi(st2, 0, { jenis: 'tembak', nilai: '0 10' });
@@ -345,9 +346,9 @@ function MAKANY() { return 30; }
   cek('monopoli: dadu tidak kembar → giliran pindah', r.lemparLagi !== true);
 
   const stK = m.buat(PEMAIN.slice(0, 2));
-  const rK = m.aksi(stK, 0, { jenis: 'lempar', dadu: 1, dadu2: 1 });
-  cek('monopoli: dadu kembar = lempar lagi', rK.lemparLagi === true && stK.daduKembar[0] === 1,
-    `lemparLagi=${rK.lemparLagi}`);
+  const rK = m.aksi(stK, 0, { jenis: 'lempar', dadu: 5, dadu2: 5 });   // 0 → 10 (hanya berkunjung)
+  cek('monopoli: dadu kembar = lempar lagi', rK.lemparLagi === true && stK.daduKembar[0] === 1
+    && stK.posisi[0] === 10, `lemparLagi=${rK.lemparLagi} pos ${stK.posisi[0]}`);
 
   const st2 = m.buat(PEMAIN.slice(0, 2));
   st2.posisi[0] = 5;                     // stasiun Jakarta sesudah kotak 4
@@ -456,15 +457,64 @@ function MAKANY() { return 30; }
   cek('monopoli: lelang selesai & penawar tertinggi dapat properti',
     st13.pemilik[1] === 1 && st13.uang[1] === 1500 - 70, `pemilik ${st13.pemilik[1]} uang ${st13.uang[1]}`);
 
-  /* bangkrut → keluar, sisa 1 menang */
+  /* tidak sanggup bayar → wajib jual/gadai dulu (bukan langsung bangkrut) */
   const st14 = m.buat(PEMAIN.slice(0, 2));
   st14.uang[0] = 100;
-  st14.pemilik[26] = 1;              // Jl. Basuki Rahmat (kuning) sewa 22
+  st14.pemilik[26] = 1;              // Jl. Basuki Rahmat (kuning)
   st14.rumah[26] = 5;                // hotel → sewa 1150
   st14.posisi[0] = 23;
   r = m.aksi(st14, 0, { jenis: 'lempar', dadu: 2, dadu2: 1 });   // 23+3 = 26
-  cek('monopoli: uang minus = bangkrut & keluar', st14.keluar[0] === true, `uang ${st14.uang[0]}`);
+  cek('monopoli: tidak sanggup bayar = hutang (bukan langsung bangkrut)',
+    st14.hutang != null && st14.hutang.jumlah === 1050 && st14.keluar[0] === false,
+    JSON.stringify(st14.hutang));
+  cek('monopoli: giliran ditahan sampai utang ditutup', r.giliranBerikut === 0 && r.selesai !== true);
+  const rLewat = m.lewat(st14, 0);
+  cek('monopoli: tidak bisa melewati giliran selama uang minus', rLewat.galat === true);
+  r = m.aksi(st14, 0, { jenis: 'bangkrut' });
+  cek('monopoli: menyerah saat berutang = bangkrut & keluar', st14.keluar[0] === true,
+    `uang ${st14.uang[0]}`);
+  cek('monopoli: aset bangkrut disita pemberi piutang', st14.pemilik[26] === 1);
   cek('monopoli: sisa satu pemain = menang', r.selesai === true && r.pemenang === 1, JSON.stringify(r.log));
+
+  /* kartu bebas penjara bisa dipakai tanpa bayar */
+  const st15 = m.buat(PEMAIN.slice(0, 2));
+  st15.penjara[0] = { dalam: true, coba: 0, kartu: 1 };
+  const u15 = st15.uang[0];
+  r = m.aksi(st15, 0, { jenis: 'bayar' });
+  cek('monopoli: kartu bebas penjara dipakai tanpa membayar denda',
+    st15.penjara[0].dalam === false && st15.penjara[0].kartu === 0 && st15.uang[0] === u15,
+    `uang ${st15.uang[0]}`);
+}
+
+/* ====================== 8b. DADU ANEH TIDAK MERUSAK PAPAN ====================== */
+{
+  const mo = arena.MESIN.monopoli;
+  const st = mo.buat(PEMAIN.slice(0, 3));
+  let aman = true;
+  for (const dadu of ['abc', -999, 1e9, null, undefined, NaN, 3.7]) {
+    try { mo.aksi(st, 0, { jenis: 'lempar', dadu, dadu2: dadu }); } catch (e) { aman = false; }
+  }
+  cek('monopoli: dadu "abc"/-999/1e9 tidak membuat posisi di luar 0–39',
+    aman && st.posisi.every((p) => p >= 0 && p < 40), st.posisi.join(','));
+
+  const lu = arena.MESIN.ludo;
+  const st2 = lu.buat(PEMAIN.slice(0, 2));
+  let aman2 = true;
+  for (const dadu of ['abc', -999, 1e9, NaN]) {
+    try { lu.aksi(st2, 0, { jenis: 'lempar', dadu, bidak: 99 }); } catch (e) { aman2 = false; }
+  }
+  cek('ludo: dadu aneh & nomor bidak 99 tidak merusak bidak',
+    aman2 && st2.bidak.every((b) => b.every((v) => Number.isInteger(v) && v >= -1 && v <= 56)),
+    JSON.stringify(st2.bidak));
+
+  const ul = arena.MESIN.ular;
+  const st3 = ul.buat(PEMAIN.slice(0, 2));
+  let aman3 = true;
+  for (const dadu of ['abc', -999, NaN]) {
+    try { ul.aksi(st3, 0, { jenis: 'lempar', dadu }); } catch (e) { aman3 = false; }
+  }
+  cek('ular: dadu aneh tidak membuat bidak keluar papan',
+    aman3 && st3.posisi.every((p) => p >= 0 && p <= 100), st3.posisi.join(','));
 }
 
 /* ============================ 9. WASIT (arena) ============================ */
