@@ -7,8 +7,8 @@
  * premium, bukan tampilan lama, dan tetap 100% mandiri (tanpa internet).
  *
  * Yang diperiksa per halaman:
- *   1. kerangka: viewport (viewport-fit=cover), theme-color, color-scheme dark
- *   2. sistem desain: token emas (--emas), permukaan kaca, grain, aurora
+ *   1. kerangka: viewport (viewport-fit=cover), theme-color, color-scheme TERANG
+ *   2. sistem desain ANTI-SLOP: kertas terang, satu aksen, tanpa aurora/grain/glow
  *   3. aksesibilitas: tepat satu <h1>, prefers-reduced-motion, focus-visible
  *   4. mandiri: TIDAK ada <link rel=stylesheet>, @import, font/script/gambar
  *      dari alamat luar (preview di aplikasi tidak punya jaringan)
@@ -115,28 +115,53 @@ cek('semua halaman berhasil dibuat', galatMuat.length === 0, galatMuat.map((x) =
   const tanpaViewport = semua.filter((x) => !/name="viewport"/.test(x.html));
   const tanpaFit = semua.filter((x) => !/viewport-fit=cover/.test(x.html));
   const tanpaTema = semua.filter((x) => !/name="theme-color"/.test(x.html));
-  const terang = semua.filter((x) => !/color-scheme" content="dark"/.test(x.html));
+  const terang = semua.filter((x) => !/color-scheme" content="light"/.test(x.html)
+    || !/theme-color" content="#f7f6f3"/.test(x.html));
   cek('semua halaman punya meta viewport', tanpaViewport.length === 0, tanpaViewport.map((x) => x.nama).join(', '));
   cek('viewport memakai viewport-fit=cover (notch aman)', tanpaFit.length === 0, tanpaFit.map((x) => x.nama).join(', '));
   cek('semua halaman punya theme-color', tanpaTema.length === 0, tanpaTema.map((x) => x.nama).join(', '));
-  cek('semua halaman memaksa skema gelap (premium)', terang.length === 0, terang.map((x) => x.nama).join(', '));
+  cek('semua halaman terang (color-scheme light + theme-color kertas)', terang.length === 0,
+    terang.map((x) => x.nama).join(', '));
 }
 
-/* 2. sistem desain premium */
+/* 2. sistem desain ANTI-SLOP (terang, bersih, satu aksen) */
 {
   const premiumHarus = semua.filter((x) => x.premium);
-  const tanpaToken = premiumHarus.filter((x) => !/--emas:#e6c681/.test(x.html));
-  const tanpaKaca = premiumHarus.filter((x) => !/rgba\(255,255,255,\.0/.test(x.html));
-  const tanpaGrain = premiumHarus.filter((x) => !/feTurbulence/.test(x.html));
-  const tanpaAurora = premiumHarus.filter((x) => !/@keyframes aurora/.test(x.html));
-  const tanpaEmas = premiumHarus.filter((x) => !/#e6c681|#f6e0aa/.test(x.html));
-  cek(`token desain premium ada di ${premiumHarus.length} halaman`, tanpaToken.length === 0, tanpaToken.map((x) => x.nama).join(', '));
-  cek('permukaan kaca (glass) dipakai', tanpaKaca.length === 0, tanpaKaca.map((x) => x.nama).join(', '));
-  cek('grain tekstur ada (bukan kotak warna datar)', tanpaGrain.length === 0, tanpaGrain.map((x) => x.nama).join(', '));
-  cek('aurora latar bergerak ada', tanpaAurora.length === 0, tanpaAurora.map((x) => x.nama).join(', '));
-  cek('aksen emas champagne dipakai', tanpaEmas.length === 0, tanpaEmas.map((x) => x.nama).join(', '));
+  const nama = (arr) => arr.map((x) => x.nama).join(', ');
+
+  const tanpaToken = premiumHarus.filter((x) => !/--kertas:#f7f6f3/.test(x.html) || !/--aksen:#d9541f/.test(x.html));
+  cek(`token terang + satu aksen ada di ${premiumHarus.length} halaman`, tanpaToken.length === 0, nama(tanpaToken));
+
+  /* sisa-sisa gaya lama yang bikin terlihat seperti template AI */
+  const adaAurora = premiumHarus.filter((x) => /@keyframes aurora|\.bintang\{|feTurbulence/.test(x.html));
+  cek('tanpa aurora/grain/bintang (anti-slop)', adaAurora.length === 0, nama(adaAurora));
+
+  const adaGlow = premiumHarus.filter((x) => /text-shadow|drop-shadow\(0 0|0 0 10px 2px/.test(x.html));
+  cek('tanpa glow/teks berbayang berlebihan', adaGlow.length === 0, nama(adaGlow));
+
+  /* gradien emas champagne khas template: hanya diperiksa pada TOMBOL/panel UI */
+  const adaEmas = premiumHarus.filter((x) => /button\.utama\{[^}]*#f6e0aa|\.btn\{[^}]*#f6e0aa|\.airi-chip\.on\{[^}]*#f6e0aa/.test(x.html));
+  cek('tanpa gradien emas champagne', adaEmas.length === 0, nama(adaEmas));
+
+  /* latar harus kertas terang, bukan hitam */
+  const gelap = premiumHarus.filter((x) => /body\{[^}]*background:\s*(#0[0-9a-f]{5}|#1[0-9a-f]{5}|var\(--tinta\))/i.test(x.html)
+    || /--kertas:#f7f6f3/.test(x.html) === false);
+  cek('latar halaman terang (kertas), bukan hitam', gelap.length === 0, nama(gelap));
+
+  /* menu dikelompokkan: tab utama + aksi cepat */
+  const alaCatur = premiumHarus.filter((x) => /class="airi-menu"/.test(x.html));
+  const adaNav = premiumHarus.filter((x) => /airi-nav/.test(x.html) && /airi-tombol/.test(x.html));
+  cek('menu berkelompok: tab (.airi-nav) + aksi cepat (.airi-tombol)', adaNav.length === alaCatur.length, nama(premiumHarus.filter((x) => !adaNav.includes(x))));
+
+  /* tidak ada emoji berderet di menu (slop) */
+  const menuEmoji = premiumHarus.filter((x) => {
+    const m = x.html.match(/<button class="airi-chip[^"]*"[^>]*>([\s\S]*?)<\/button>/g) || [];
+    return m.some((b) => (b.match(/\p{Extended_Pictographic}/gu) || []).length > 1);
+  });
+  cek('label menu tanpa hiasan emoji berderet', menuEmoji.length === 0, nama(menuEmoji));
+
   const fontEksternal = semua.filter((x) => /fonts\.googleapis|fonts\.gstatic/.test(x.html));
-  cek('tidak ada font dari internet (preview tanpa jaringan)', fontEksternal.length === 0, fontEksternal.map((x) => x.nama).join(', '));
+  cek('tidak ada font dari internet (preview tanpa jaringan)', fontEksternal.length === 0, nama(fontEksternal));
 }
 
 /* 3. aksesibilitas */

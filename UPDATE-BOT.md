@@ -2741,3 +2741,66 @@ cek-menu-lengkap: 2354 fitur
 4. `commands/multiplayer.js`: **26 `\n` literal** membuat teks lobi tampil "…\n\nHost:".
 5. Aturan game hilang kalau kartu tombol berhasil dikirim → sekarang aturan ada di kartu lobi
    dan tombol aksi dikirim tepat setelah `gas`.
+
+---
+
+## Lanjutan 54 — HTML ditulis ulang (terang, anti-slop) · Dino diperbaiki · SFX
+
+Permintaan pemilik bot: **"Dino masih error, gak ada gambar, ancur ampas"**, **"menu HTML
+selain dino kurang jelas"**, lalu **"HTML ditulis ulang, jangan kayak AI slop — anti slop,
+hasil lebih bagus, cerah, tata letak jelas."**
+
+### 1. Dua bug NYATA di Dino (bukan kosmetik)
+
+| Bug | Akibat yang dilihat pemilik bot | Perbaikan |
+|---|---|---|
+| `window.localStorage` diakses langsung di `baru()` | Di preview/WhatsApp iframe `sandbox="allow-scripts"`, akses itu **melempar SecurityError** → `baru()` mati → `requestAnimationFrame` tak pernah jalan → **kanvas kosong total** ("gak ada gambar") | semua akses penyimpanan lewat `simpanan` ber-`try/catch`; rekor tetap jalan bila diizinkan, game tetap jalan bila tidak |
+| Posisi gambar dino memakai `D.TANAH` tetap, bukan `d.y` | **Lompat tidak kelihatan** — hitbox naik, gambarnya diam di tanah | gambar digambar dari `d.y`, bayangan mengecil saat di udara |
+| `TANAH` tidak didefinisikan di skrip halaman | halaman mati sebelum menggambar (bug "LEBAR is not defined" versi baru) | `var LEBAR, TINGGI, TANAH = D.*` |
+
+### 2. Desain ditulis ulang: terang, bersih, anti-slop
+
+| Sebelum (dibuang) | Sekarang |
+|---|---|
+| latar hitam + mesh gradient + aurora bergerak | kertas terang rata `#f7f6f3` |
+| grain overlay, vignette, glow, kaca gelap | permukaan putih, garis 1px, bayangan tipis |
+| tombol gradien emas champagne | satu aksen oranye `#d9541f` untuk aksi utama |
+| label HURUF BESAR + emoji di semua chip | kalimat biasa; emoji hanya yang berfungsi |
+| 6 chip mengambang tak berkelompok | **menu berkelompok**: tab `Papan · Statistik · Cara main` (segmented) + baris `Aksi: Ulang · Getar · Salin hasil` |
+
+Berkas yang diubah: `lib/html-premium.js` (token + kerangka), `lib/arcade-kit.js` (CSS kit),
+`lib/arcade-html.js` (menu + panel), `lib/catur-html.js`, `lib/htmlmini.js`,
+`lib/game-tetris.js` (papan jadi terang), `lib/game-biliar.js`, `lib/game-monopoli.js`,
+`lib/game-dino.js` (tata letak HUD kartu, keterangan di bawah kanvas, tirai game over terang).
+
+### 3. SFX Dino (WebAudio, tanpa berkas audio)
+
+Lompat · Tunduk · tiap **100 poin** (ding dua nada) · ganti **siang⇄malam** · **tabrakan**
+(derau + nada turun) · tombol **Suara: aktif/mati** (juga tombol `M`). Semua dibungkus
+`try/catch` — kalau browser menolak AudioContext, game tetap jalan tanpa suara.
+
+### 4. Kanvas lebih tajam
+
+Kanvas 600×150 logis digambar di **2–3× devicePixelRatio** + `setTransform`, jadi tidak
+buram di HP maupun desktop. Kaktus & burung kini dari sprite piksel (bukan tumpukan kotak
+yang terlihat seperti tiang).
+
+### 5. Alat uji baru (menangkap bug di atas)
+
+| Alat | Isi |
+|---|---|
+| `tools/uji-dino-nyata.js` (32 cek) | canvas 2D sungguhan + **localStorage yang melempar** + AudioContext ada/tidak/ditolak, cek tidak ada NaN, dino tergambar, lompat terlihat, game over + main lagi, SFX benar-benar membunyikan nada, tombol bisu |
+| `tools/uji-halaman-sandbox.js` (42 cek) | keenam halaman mini dijalankan seperti di iframe sandbox: harus **tampil** (kanvas tergambar / papan DOM terisi), tidak ada error, menu baru lengkap, tema terang |
+| `tools/render-dino.js` | merender potret PNG asli (canvast) → `contoh-html/pratinjau-dino-*.png` untuk cek visual tanpa browser |
+| `tools/uji-html-premium.js` (40 cek) | asersi diganti total: **terang**, satu aksen, tanpa aurora/grain/glow/gradien emas, menu berkelompok, label tanpa emoji berderet |
+
+### Gate (semua dijalankan)
+
+```
+uji-arena 182 · uji-fuzz-arena 49 · uji-html-premium 40 · uji-dom-mini 18
+uji-halaman-sandbox 42 · uji-dino-nyata 32 · uji-dino-inti 35 · uji-multiplayer-baru 38
+uji-tombol 45 · uji-konteks 18 · uji-biliar-inti 44 · uji-ludo-solo 27
+uji-monopoli-solo 38 · uji-tetris-inti 39 → GAGAL 0
+audit-tombol: 485 id · hidup 395 · mati 0 · rusak 0 · poll 0
+cek-menu-lengkap: 2354 fitur
+```
