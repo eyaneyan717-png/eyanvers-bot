@@ -110,7 +110,19 @@ for (const file of scanDir('commands')) {
   }
 }
 
-/* J — properti hantu: baca properti yang tak pernah ditulis di file yang sama */
+/* J — properti hantu: dibaca tapi tak pernah ditulis DI MANA PUN
+ *
+ * DIPERBAIKI (audit tombol): dulu pemeriksaan hanya dalam satu berkas, jadi
+ * properti yang jelas ada (mis. hasil `lib/ai.statusArena()` = aktif/alasan/
+ * model/url/dimatikanSampai, `fs.Stats.mtimeMs`) dilaporkan sebagai hantu.
+ * Sekarang "pernah ditulis" dihitung dari SELURUH commands/ + lib/ + index.js. */
+const TULIS_GLOBAL = new Set();
+for (const f of [...scanDir('commands'), ...scanDir('lib'), 'index.js']) {
+  if (!fs.existsSync(f)) continue;
+  const t = read(f);
+  for (const mm of t.matchAll(/(?:^|[{,\s])([a-zA-Z_$][\w$]*)\s*:/g)) TULIS_GLOBAL.add(mm[1]);
+  for (const mm of t.matchAll(/\.([a-zA-Z_$][\w$]*)\s*=(?!=)/g)) TULIS_GLOBAL.add(mm[1]);
+}
 for (const file of scanDir('commands')) {
   const s = read(file);
   const objVars = new Set();
@@ -125,7 +137,10 @@ for (const file of scanDir('commands')) {
     if (objVars.has(mm[1])) reads.add(mm[2]);
   }
   for (const r of reads) {
-    if (!writes.has(r) && !['length', 'size', 'name', 'alias', 'desc', 'usage', 'category', 'run', 'raw', 'key', 'sender', 'chat', 'pushName', 'mentions', 'quoted', 'isGroup', 'money', 'level', 'exp'].includes(r)) {
+    if (TULIS_GLOBAL.has(r)) continue;
+    if (!writes.has(r) && !['length', 'size', 'name', 'alias', 'desc', 'usage', 'category', 'run', 'raw', 'key', 'sender', 'chat', 'pushName', 'mentions', 'quoted', 'isGroup', 'money', 'level', 'exp',
+      /* properti bawaan Node (fs.Stats / fs.statfsSync) — bukan properti bot */
+      'mtimeMs', 'bavail', 'bsize', 'blocks', 'bfree', 'files', 'ffree'].includes(r)) {
       bugs2.push(`J⚠ ${file}: properti ".${r}" dibaca tapi tak pernah ditulis`);
     }
   }
@@ -147,6 +162,33 @@ for (const [name, c] of uniqCmds) {
   const blk = s.match(re);
   if (blk && /\.money\s*[+\-]=/.test(blk[0]) && !/saveNow\(\)/.test(blk[0])) {
     bugs2.push(`M❌ ${file} → ${name}: ubah money tanpa saveNow()`);
+  }
+}
+
+/* K — kunci konteks yang di-destructure perintah HARUS dikirim dispatcher
+ * (kalau tidak, nilainya undefined -> crash saat dipakai). */
+{
+  const SAH = new Set(['sock', 'm', 'args', 'arg', 'text', 'db', 'registry', 'cfg', 'games', 'tools', 'ai']);
+  for (const file of scanDir('commands')) {
+    const s = read(file);
+    for (const mm of s.matchAll(/run\s*:\s*(?:async\s*)?\(\s*\{([^}]*)\}/g)) {
+      const kunci = mm[1].split(',').map((k) => k.split(':')[0].split('=')[0].trim()).filter(Boolean);
+      for (const k of kunci) {
+        if (!SAH.has(k)) bugs2.push(`K❌ ${file}: run({ ${k} }) — dispatcher tidak mengirim "${k}"`);
+      }
+    }
+  }
+}
+
+/* L — konflik alias (informasi): alias yang dipakai >1 perintah.
+ * Pemenang sekarang deterministik (lihat commands/index.js), tetapi konfliknya
+ * perlu diketahui owner supaya bisa dirapikan. */
+{
+  const konflik = reg.__aliasKonflik || [];
+  if (konflik.length) {
+    bugs2.push(`Lℹ ${konflik.length} alias dipakai lebih dari satu perintah (pemenang dipilih otomatis): ` +
+      konflik.slice(0, 8).map((k) => '.' + k.alias + '→' + k.dipakai).join(', ') +
+      (konflik.length > 8 ? ' …' : ''));
   }
 }
 

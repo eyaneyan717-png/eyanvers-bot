@@ -2391,3 +2391,35 @@ Bug lain dari bug hunter putaran ini:
 Alat & hasil: `tools/audit-tombol.js` (484 id: mati 0 · rusak 0 ·
 pelanggaran poll 0), `tools/uji-tombol.js` **45/45**, 16 skrip uji lain hijau,
 `cek-menu-lengkap` TOTAL FITUR tetap **2351**.
+
+## Lanjutan 47 — bug hunter lanjutan: 2.505 perintah disapu
+
+Alat baru `tools/sapuan-error.js`: **setiap** perintah dijalankan dengan
+konteks pesan tiruan, lalu dicatat crash / diam / membalas.
+Hasil: 2.505 perintah → **2.322 membalas, 0 diam, 0 crash** (183 "crash"
+awalnya hanya timeout 900 ms; setelah diulang dengan batas 8 detik tinggal
+`.wallpaper` yang memang butuh ~14 detik).
+
+Bug nyata yang ditemukan & diperbaiki:
+
+1. **`m.isAdmin` tidak pernah diisi** → 10+ perintah grup
+   (`if (!m.isAdmin) return 'Khusus admin grup'`) **selalu menolak admin**.
+2. **`m.mentionedJid` tidak pernah diisi** → 14 berkas kehilangan target tag.
+3. **`m.sock` tidak pernah diisi** → perintah tak bisa kirim pesan susulan.
+   → semuanya diisi lewat **`lib/konteks.js`** (dipakai jalur ketik & tombol;
+   `groupMetadata` hanya diambil kalau perintahnya memang memakai `isAdmin`).
+4. **Flag `admin` (31 perintah) & `botAdmin` (3) tidak pernah ditegakkan**:
+   anggota biasa bisa memakai `.swgc`, `.setwarn`, `.nowarn`, `.approveall`,
+   `.setintro`, `.swgcall`. Sekarang ditegakkan (`cekHakAdmin`).
+5. **72 konflik alias** diselesaikan deterministik (skor: bukan `hidden`,
+   utamakan `baru`, buang versi `…lama`, nama paling mirip alias) dan dicatat
+   di `registry.__aliasKonflik`. Contoh: `.billiard` → `biliar` (bukan
+   `biliarlama`), `.uptime` → `status`, `.fakta` → `fakta`.
+6. **`bug-hunter.js` tidak lagi berisik**: alias dihitung, komentar dibuang,
+   `id:` objek data tidak dianggap tombol, properti lintas-modul tidak
+   dianggap hantu; tambah lapisan K (kunci `run({...})`) dan L (konflik alias).
+   Hasil: **fase 1 = 0, fase 2 = 0 error + 1 info**.
+
+Uji baru `tools/uji-konteks.js` **18/18**. Regresi: 17 skrip uji hijau,
+`uji-tombol` 45/45, audit tombol 484 id (mati 0 · rusak 0 · poll 0),
+`cek-menu-lengkap` TOTAL FITUR **2351**.

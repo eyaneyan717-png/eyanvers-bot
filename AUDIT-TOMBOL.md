@@ -134,6 +134,66 @@ pengganti tombol.
   `id:` milik objek data dianggap id tombol. Ketiganya diperbaiki →
   temuan fase 1 **4 → 0**.
 
+## Putaran 3 — sapuan eksekusi + izin (bug hunter lanjutan)
+
+### A. Semua 2.505 perintah benar-benar dijalankan
+Alat baru `tools/sapuan-error.js`: setiap perintah dieksekusi dengan konteks
+pesan tiruan (tanpa argumen), hasilnya dicatat.
+
+```
+node tools/sapuan-error.js --batas 900     # sapuan cepat
+node tools/sapuan-error.js --ulang --batas 8000   # ulangi yang lambat
+```
+
+| Hasil | Jumlah |
+|---|---|
+| ✅ membalas / mengirim tombol | 2.322 |
+| 🕳️ diam (tidak membalas apa pun) | 0 |
+| 💥 crash | 0 (183 "crash" pertama ternyata hanya **timeout 900 ms**; setelah diulang dengan batas 8 detik tinggal 1: `.wallpaper` butuh ~14 detik) |
+
+### B. Tiga properti `m` yang tidak pernah diisi → fitur selalu salah
+`lib/serialize.js` tidak pernah mengisi:
+
+| Properti | Dipakai di | Akibat sebelum diperbaiki |
+|---|---|---|
+| `m.isAdmin` | 10+ berkas | `if (!m.isAdmin) return 'Khusus admin grup'` → **admin grup selalu ditolak** saat memakai perintah grup (welcome, antilink, hidetag, …) |
+| `m.mentionedJid` | 14 berkas | target tag selalu `undefined` → perintah bertarget orang yang di-tag gagal / jatuh ke cadangan |
+| `m.sock` | 3 berkas | perintah tidak bisa mengirim pesan susulan |
+
+Diperbaiki lewat **`lib/konteks.js`** (dipakai jalur ketik, jalur tombol, dan
+alat uji). Admin dihitung **hanya kalau perintahnya memang memakai**
+`m.isAdmin`, jadi tidak ada `groupMetadata` tambahan untuk perintah biasa.
+
+### C. Flag `admin` & `botAdmin` tidak pernah ditegakkan (lubang izin)
+31 perintah bertanda `admin: true` dan 3 perintah `botAdmin: true`, tetapi
+`index.js` hanya menegakkan daftar nama `adminOnly`. Artinya **anggota biasa
+bisa memakai** `.swgc`, `.setwarn`, `.nowarn`, `.approveall`, `.setintro`,
+`.swgcall`, dsb. Sekarang `cekHakAdmin()` di `lib/konteks.js` ditegakkan
+sebelum perintah dijalankan: admin grup lolos, anggota biasa ditolak, dan
+`botAdmin` memeriksa bot benar-benar admin grup.
+
+### D. Alias "siapa cepat dia dapat" (72 konflik)
+72 alias dipakai lebih dari satu perintah (`.fakta` → `wiki`/`fact`,
+`.top` → `leveltop`/`papan`, `.billiard` → `biliar`/`biliarlama`, …). Dulu
+pemenangnya modul yang terakhir dimuat → tak bisa diprediksi. Sekarang
+pemenang dipilih dengan skor tetap (bukan `hidden`, utamakan `baru`,
+buang versi `…lama`, lalu nama yang paling mirip aliasnya) dan konfliknya
+dicatat di `registry.__aliasKonflik`.
+
+### E. `bug-hunter.js` sendiri dirapikan
+Tiga lapisan memunculkan temuan palsu: alias dianggap perintah tak dikenal
+(`ytmp3`), kode di dalam komentar ikut dipindai, `id:` milik objek data
+dianggap id tombol, dan properti lintas-modul (mis. hasil
+`ai.statusArena()`) dianggap "properti hantu". Semua diperbaiki, plus dua
+lapisan baru: **K** (kunci `run({...})` harus dikirim dispatcher) dan
+**L** (laporan konflik alias). Hasil: **fase 1 = 0 temuan, fase 2 = 0
+(error) + 1 info**.
+
+### Uji baru
+`tools/uji-konteks.js` — **18 cek**: `mentionedJid`, `isAdmin` (admin /
+anggota biasa / chat pribadi / metadata gagal), hemat `groupMetadata`,
+`m.sock`, `perluAdmin`, dan penegakan `admin`/`botAdmin` sebelum `cmd.run`.
+
 ## Arsitektur baru (kenapa tidak kambuh)
 
 * **`lib/tombol-router.js`** — satu-satunya tempat aturan "id tombol → perintah":
@@ -169,6 +229,8 @@ pengganti tombol.
 
 ```
 tools/uji-tombol.js           45/45
+tools/uji-konteks.js          18/18
+tools/sapuan-error.js         2.505 perintah: 0 crash · 0 diam
 tools/uji-mabar.js            23/23
 tools/uji-menu-kartu.js       33/33
 tools/uji-fiturwa.js          33/33

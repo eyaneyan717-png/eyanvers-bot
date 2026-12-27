@@ -1187,6 +1187,18 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
 
       if (cmd.owner && !ownerMode) return m.reply('👑 Perintah ini khusus owner!');
 
+      /* ===== FLAG admin / botAdmin — DULU TIDAK PERNAH DIPERIKSA =====
+         31 perintah bertanda `admin:true` dan 3 `botAdmin:true`, tapi index.js
+         hanya menegakkan daftar nama `adminOnly`. Akibatnya anggota biasa bisa
+         memakai .swgc / .setwarn / .nowarn / .approveall / .setintro dsb.
+         Logikanya di lib/konteks.js (punya uji sendiri: uji-konteks.js). */
+      try {
+        const hak = await require('./lib/konteks').cekHakAdmin({ m, sock, cmd, ownerMode });
+        if (hak.blokir) return m.reply(hak.pesan);
+      } catch (e) {
+        console.error('[HAK]', String((e && e.message) || e).slice(0, 110));
+      }
+
       /* ===== MODE PERAWATAN — PENEGAKAN =====
          BUG YANG DIPERBAIKI: `.maintenance on` dulu hanya menyimpan setelan
          (bahkan ke objek yang salah), tanpa satu baris pun yang menegakkannya.
@@ -1245,6 +1257,15 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
       } catch (_) {}
       db.addStat('commands');
       await m.react('⚡').catch(() => {});
+      /* ===== LENGKAPI KONTEKS (bug hunter) =====
+         m.isAdmin / m.mentionedJid / m.sock tidak pernah diisi serialize,
+         jadi perintah grup yang memeriksa admin SELALU menolak admin dan
+         perintah bertarget tag selalu kehilangan target. Lihat lib/konteks.js. */
+      try {
+        await require('./lib/konteks').lengkapi(m, sock, { sumber: cmd.run });
+      } catch (e) {
+        console.error('[KONTEKS]', String((e && e.message) || e).slice(0, 110));
+      }
       try {
         await cmd.run({ sock, m, args: m.args, arg: m.arg, db, registry, cfg, games, tools, ai: aiLib });
       } catch (e) {

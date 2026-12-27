@@ -177,16 +177,56 @@ for (const mod of modules) {
   }
 }
 
-// ALIAS didaftarkan setelah semua nama asli -> alias tak bisa membajak nama asli
+/* ================= ALIAS — TIDAK LAGI "SIAPA CEPAT DIA DAPAT" =================
+ * BUG YANG DIPERBAIKI (bug hunter): 79 alias dipakai oleh LEBIH DARI SATU
+ * perintah (mis. `.fakta` dipakai `wiki` dan `fact`, `.top` dipakai `leveltop`
+ * dan `papan`, `.pancing`/`.mancing` dipakai `fishing` dan `fishingrpg`).
+ * Dulu alias didaftarkan berurutan sehingga pemenangnya = modul yang terakhir
+ * dimuat — tidak bisa diprediksi dan berubah diam-diam saat urutan modul
+ * diubah. Sekarang semua calon dikumpulkan dulu, lalu dipilih pemenang dengan
+ * skor yang sama seperti duplikat nama: bukan `hidden`, utamakan `baru: true`,
+ * lalu implementasi yang lebih lengkap. Konfliknya dicatat di
+ * `registry.__aliasKonflik` supaya bisa diaudit.
+ * ========================================================================== */
+const kandidatAlias = new Map();
 for (const mod of modules) {
   for (const group of [mod.commands || {}, mod.animeCommands || {}]) {
     for (const [key, cmd] of Object.entries(group)) {
       if (typeof cmd?.run !== 'function') continue;
       const induk = registry.get(cmd.name || key) || cmd;
-      for (const a of induk.alias || []) if (!ASLI.has(a)) registry.set(a, induk);
+      for (const a of induk.alias || []) {
+        if (ASLI.has(a)) continue;                     // nama asli menang
+        if (!kandidatAlias.has(a)) kandidatAlias.set(a, new Set());
+        kandidatAlias.get(a).add(induk);
+      }
     }
   }
 }
+/* skor pemenang alias: utamakan implementasi BARU & bukan salinan `hidden`,
+   buang versi "lama", lalu yang namanya paling mirip dengan aliasnya
+   (mis. alias `.billiard` → perintah `biliar`, bukan `biliarlama`). */
+const awalanSama = (a, b) => {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return i;
+};
+const skorAlias = (c, alias) => {
+  let skor = 0;
+  if (c.hidden) skor -= 1e9;
+  if (c.pensiun) skor -= 9e8;
+  if (c.baru) skor += 1e7;
+  if (/lama$|lawas|old|v1$/i.test(String(c.name))) skor -= 5e6;
+  skor += awalanSama(String(alias), String(c.name)) * 1000;   // paling mirip menang
+  skor += Math.min(999, String(c.run).length / 100);          // tie-break: lebih lengkap
+  return skor;
+};
+const aliasKonflik = [];
+for (const [a, calon] of kandidatAlias) {
+  const daftar = [...calon].sort((x, y) => skorAlias(y, a) - skorAlias(x, a));
+  registry.set(a, daftar[0]);
+  if (daftar.length > 1) aliasKonflik.push({ alias: a, dipakai: daftar[0].name, kalah: daftar.slice(1).map((c) => c.name) });
+}
+registry.__aliasKonflik = aliasKonflik;
 
 /* ================= ALIAS NAMA KATALOG ZIREKU =================
  * Modul boleh menyediakan pasangAlias(registry). Dipanggil SETELAH registry
