@@ -657,7 +657,7 @@ cmd.shutdown = { name: 'shutdown', desc: 'Matikan proses bot (perlu konfirmasi)'
     const ok = /confirm|ya|yes/i.test(String(m.arg || ''));
     if (!ok) return m.reply('⚠️ *KONFIRMASI DIPERLUKAN*\n\nIni akan mematikan proses bot.\nKetik: *' + P + 'shutdown confirm*\n\n_Nyalakan lagi dengan pm2 start di server._');
     await m.reply('👋 Bot dimatikan. Nyalakan lagi dengan *pm2 start eyanvers*.');
-    setTimeout(() => { try { process.exit(0); } catch (_) {} }, 1500);
+    if (!process.env.AUDIT_MODE) setTimeout(() => { try { process.exit(0); } catch (_) {} }, 1500);
   } };
 
 cmd.tambahsewa = { name: 'tambahsewa', desc: 'Tambah masa sewa user (hari)', usage: P + 'tambahsewa <nomor> <hari>', category: 'owner', owner: true,

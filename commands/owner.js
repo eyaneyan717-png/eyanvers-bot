@@ -170,7 +170,7 @@ module.exports = {
         db.saveNow();
         // JANGAN exit saat audit/smoke (bikin test mati di tengah)
         if (process.env.AUDIT_MODE || process.env.SMOKE_TEST) return m.reply('♻️ (audit) restart dilewati');
-        setTimeout(() => process.exit(0), 1500);
+        if (!process.env.AUDIT_MODE) setTimeout(() => process.exit(0), 1500);
       }
     },
 

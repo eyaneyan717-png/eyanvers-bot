@@ -4,6 +4,10 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-27 — 1
+
+1
+
 ## 2026-12-26 — Judul
 
 isi update
@@ -2312,3 +2316,43 @@ PANDUAN-BETA.md §13–15.
 - Hasil: `data/` **15 MB → 1,9 MB**, `tmp/mini` kosong, repo bersih tanpa
   berkas nyasar. Aset bot (`assets/`, 23 foto kategori, stiker, klip) tidak
   disentuh.
+
+## Lanjutan 45 — audit tombol: tombol menu berhenti "diam"
+
+Keluhan: *"kok banyak bug setiap tekan tombol dalam menu, ada yang tidak
+berfungsi"*. Diaudit semua: **486 id tombol** diperiksa, dari 887 kemunculan
+di kode + 53 id hasil eksekusi nyata perintah UI.
+
+**Akar masalah:** tap tombol dijalankan **sebelum** `serialize()` dengan `m`
+tiruan (`isOwner:false`, `raw:null`, `sender` belum diterjemahkan dari `@lid`,
+tanpa `games/tools/ai`, semua guard dilewati). Sekarang deteksi tap/poll hanya
+mencatat aksi, lalu ditempelkan ke `m` asli dan masuk **satu jalur dispatch**
+yang sama dengan perintah ketik.
+
+Bug yang diperbaiki:
+- konteks tap & poll tiruan → perintah error padahal kalau diketik normal;
+- tombol ber-id angka (`3`) dicari sebagai perintah `.3` → mati;
+- id tak dikenal → bot **diam**; sekarang dijawab "tombol kedaluwarsa" + jalan
+  keluar;
+- **8 tombol panel Ular Tangga mati** (`.ut roll/pow/status` padahal
+  perintahnya `.utlama`);
+- tap tombol dihitung sebagai jawaban **captcha salah** (bisa menendang
+  member);
+- prefix dianggap 1 karakter (`.slice(1)`) → perintah rusak untuk prefix
+  multi-karakter;
+- perintah kustom grup (`.cmdset`) berhenti di "kedaluwarsa";
+- `.restart` mematikan proses audit (`AUDIT_MODE` kini dihormati di 2 tempat).
+
+Berkas baru:
+- `lib/tombol-router.js` — satu sumber aturan id→perintah (`ambilIdTombol`,
+  `rute`, `tempelkanKeM`), dipakai `index.js` **dan** audit;
+- `tools/audit-tombol.js` — audit semua tombol (`--json`, keluar kode 1 bila
+  ada temuan);
+- `tools/uji-tombol.js` — **39 cek** regresi tombol (7 bentuk id WA, semua
+  varian rute, paritas pipeline, captcha, fallback, tombol kartu menu/katalog/
+  panel game).
+
+Hasil: **mati 0 · rusak 0** dari 486 id. Regresi: 16 skrip uji hijau,
+`cek-menu-lengkap` TOTAL FITUR tetap **2351**.
+
+Rincian lengkap: `AUDIT-TOMBOL.md`.

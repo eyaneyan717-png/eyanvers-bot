@@ -372,132 +372,113 @@ async function handleMessage(msg) {
     if (!require('./lib/sakelar').bolehLanjut({ settings: db.settings(), cfg, key: msg.key })) return;
   } catch (_) {}
 
-  /* ===== KLIK POLL = TOMBOL SUNGGUHAN DI WA ===== */
-  // Poll selalu tampil & bisa diklik di semua versi WhatsApp (beda dgn tombol nativeFlow),
-  // dan Baileys 7 bisa membuka isi vote -> jalankan perintah bot seolah user mengetiknya.
+  /* =====================================================================
+   * TAP TOMBOL & KLIK POLL — DIDETEKSI DI SINI, DIJALANKAN SETELAH serialize()
+   *
+   * KENAPA DIUBAH (audit tombol, bug hunter):
+   * Versi lama langsung MENJALANKAN perintah di sini dengan objek `m` tiruan
+   * yang dibuat tangan:
+   *
+   *     { chat, sender, pushName:'Tombol', isOwner:false, mentions:[], quoted:null,
+   *       msg:{message:{}}, raw:null, reply(), react(){} }
+   *
+   * akibatnya, SETIAP tombol di menu mewarisi kerusakan yang sama:
+   *   • isOwner SELALU false  -> tombol fitur owner/premium selalu ditolak
+   *   • sender tidak diterjemahkan dari @lid -> pengguna LID dianggap bukan
+   *     siapa-siapa (level, ekonomi, premium, syarat grup semuanya meleset)
+   *   • raw = null -> perintah yang menghapus pesan / memakai pesan yang
+   *     dikutip error ("Cannot read properties of null (reading 'key')")
+   *   • jalur poll bahkan tidak mengirim games/tools/ai -> perintah game & AI
+   *     error walau saat DIKETIK berfungsi normal
+   *   • guard ban / maintenance / hanya-admin / mode grup DILEWATI, jadi
+   *     tombol bisa menembus larangan yang berlaku untuk jalur ketik
+   *
+   * Sekarang keduanya hanya MENCATAT aksi (aksiTombol), lalu setelah
+   * serialize() kita tempelkan ke `m` yang asli dan biarkan SATU jalur
+   * dispatch yang sama (penegakan, owner, premium, admin grup, sakelar)
+   * yang menjalankannya. Penerjemah id ada di lib/tombol-router.js supaya
+   * index.js dan tools/audit-tombol.js memakai aturan yang sama.
+   * ===================================================================== */
+  let aksiTombol = null;
+
+  /* ---- 1. KLIK POLL (tombol "sungguhan" yang selalu tampil di WA) ---- */
   if (msg.message.pollUpdateMessage) {
     try {
-      const pt = require('./lib/poll-tombol');
-      const hasil = await pt.tangani(sock, msg);
-      if (hasil && hasil.command) {
-        const perintah = hasil.command;
-        const args = hasil.args || [];
-        const daftar = {
-          ...require('./commands'),
-          get: k => require('./commands').get(k)
-        };
-        const cmd = daftar.get && daftar.get(perintah.toLowerCase());
-        if (cmd && typeof cmd.run === 'function') {
-          // buat konteks m tiruan agar perintah bisa jalan (sama seperti balasan angka)
-          const m = {
-            chat: hasil.chat, sender: hasil.sender || hasil.chat,
-            pushName: 'Poll', isGroup: String(hasil.chat).endsWith('@g.us'),
-            isOwner: false, mentions: [], quoted: null,
-            msg: { message: {} }, raw: null,
-            reply: async (teks, opsi, paket) => sock.sendMessage(hasil.chat, paket || (opsi && opsi.text ? opsi : { text: String(teks) })),
-            react: async () => {}
-          };
-          await cmd.run({
-            sock: sock, m, arg: args.join(' '), args,
-            db: require('./lib/database'), cfg: require('./config'),
-            registry: require('./commands')
-          });
-        }
-      }
-    } catch (e) { console.warn('[POLL] handler:', e.message.slice(0, 70)); }
-    return;
-  }
-
-
-  /* ===== TAP TOMBOL (single_select / list / quick_reply) =====
-     SEBELUMNYA TIDAK ADA HANDLER SAMA SEKALI di sini: pesan poll ditangani,
-     tapi tap tombol nativeFlow / list / template dibiarkan lewat begitu saja
-     sehingga tombol terasa "mati". Sekarang ketiganya dibaca, id-nya diambil,
-     lalu perintah dijalankan persis seperti user mengetiknya.
-     (id yang dikirim panel: ".menu game", "hal:2:game", dst.) */
-  {
-    let isi = msg.message || {};
-    /* FIX: nativeFlow bisa dibungkus viewOnceMessage / ephemeral dsb.
-       Bentuk yang benar: isi.nativeFlowResponseMessage (BUKAN di dalam
-       interactiveResponseMessage) — versi pertama saya salah dan selalu null. */
-    if (isi.viewOnceMessage) isi = isi.viewOnceMessage.message || isi;
-    if (isi.ephemeralMessage) isi = isi.ephemeralMessage.message || isi;
-    if (isi.documentWithCaptionMessage) isi = isi.documentWithCaptionMessage.message || isi;
-
-    const ambilIdTombol = () => {
-      const cobaParams = (raw) => {
-        if (!raw) return null;
-        try {
-          const j = typeof raw === 'string' ? JSON.parse(raw) : raw;
-          const v = j.id || j.selectedId || j.selectedRowId || j.buttonId || j.value;
-          return v ? String(v) : null;
-        } catch (_) { return null; }
+      const hasil = await require('./lib/poll-tombol').tangani(sock, msg);
+      if (!hasil) return;                       // poll bukan milik bot -> diamkan
+      if (!hasil.command) return;               // poll khusus (mis. bidak catur) sudah ditangani sendiri
+      aksiTombol = {
+        jenis: 'poll',
+        command: String(hasil.command).toLowerCase(),
+        args: Array.isArray(hasil.args) ? hasil.args : [],
+        sumber: 'poll',
       };
-      // 1) nativeFlow (single_select / quick_reply dari panel)
-      const nf = isi.nativeFlowResponseMessage
-        || isi.interactiveResponseMessage?.nativeFlowResponseMessage
-        || isi.interactiveResponseMessage?.body?.text;
-      const dariNf = cobaParams(nf?.paramsJson || nf);
-      if (dariNf) return dariNf;
-      // 2) tombol legacy
-      if (isi.buttonsResponseMessage?.selectedButtonId) return String(isi.buttonsResponseMessage.selectedButtonId);
-      // 3) template button
-      if (isi.templateButtonReplyMessage?.selectedId) return String(isi.templateButtonReplyMessage.selectedId);
-      // 4) list
-      if (isi.listResponseMessage?.singleSelectReply?.selectedRowId) return String(isi.listResponseMessage.singleSelectReply.selectedRowId);
-      if (isi.listMessage?.singleSelectReply?.selectedRowId) return String(isi.listMessage.singleSelectReply.selectedRowId);
-      return null;
-    };
-    const idTombol = ambilIdTombol();
-    if (idTombol) {
-      try {
-        const pfx = require('./config').prefix || ['.'];
-        let teks = idTombol.trim();
-
-        /* ===== FIX BUG: TOMBOL NAVIGASI HALAMAN MATI =====
-           Panel mengirim id "hal:2:game" (halaman berikutnya) untuk tombol
-           ⬅️/➡️. Tanpa penerjemahan di sini, id itu dicari sebagai perintah
-           bernama "hal:2:game" -> tak ada -> handler diam total, user merasa
-           tombolnya rusak. Sekarang diterjemahkan jadi ".menu <kategori> <hal>". */
-        const mHal = teks.match(/^hal:(\d+):(.+)$/);
-        if (mHal) teks = `${pfx[0]}menu ${mHal[2].trim()} ${mHal[1]}`;
-
-        if (!pfx.some(x => teks.startsWith(x))) teks = pfx[0] + teks.replace(/^[./!]+/, '');
-        const [perintah, ...args] = teks.slice(1).split(/\s+/);
-        const daftar = require('./commands');
-        const cmd = daftar.get(perintah.toLowerCase());
-        if (cmd && typeof cmd.run === 'function') {
-          const jidAsal = msg.key.remoteJid;
-          const m2 = {
-            chat: jidAsal, sender: msg.key.participant || jidAsal,
-            pushName: 'Tombol', isGroup: String(jidAsal).endsWith('@g.us'),
-            isOwner: false, mentions: [], quoted: null, msg: { message: {} }, raw: null,
-            reply: async (t, o, pk) => sock.sendMessage(jidAsal, pk || (o && o.text ? o : { text: String(t) })),
-            react: async () => {}
-          };
-          /* BUG YANG DIPERBAIKI: jalur TOMBOL dulu hanya mengirim
-             {sock, m, arg, args, db, cfg, registry} — TANPA ai / games / tools.
-             Akibatnya perintah yang diketuk dari menu (mis. .trivia, .otaku,
-             perintah game) langsung error "ai is undefined" /
-             "Cannot read properties of undefined", padahal kalau DIKETIK
-             berfungsi normal. Sekarang objeknya disamakan dengan jalur ketik. */
-          await cmd.run({
-            sock, m: m2, arg: args.join(' '), args,
-            db: require('./lib/database'), cfg: require('./config'), registry: daftar,
-            games: require('./lib/games'), tools: require('./lib/tools'),
-            ai: require('./lib/ai')
-          });
-          console.log('[TOMBOL] tap "' + teks + '" -> $' + perintah + ' dijalankan');
-        } else {
-          console.warn('[TOMBOL] id "' + teks + '" tidak cocok perintah mana pun');
-        }
-      } catch (e) { console.warn('[TOMBOL] handler:', e.message.slice(0, 70)); }
+    } catch (e) {
+      console.warn('[POLL] handler:', String((e && e.message) || e).slice(0, 70));
       return;
+    }
+  } else {
+    /* ---- 2. TAP TOMBOL nativeFlow / daftar / template / tombol legacy ---- */
+    try {
+      const tap = require('./lib/tombol-router').ambilIdTombol(msg.message);
+      if (tap) aksiTombol = { jenis: 'tombol', id: tap.id, sumber: tap.jenis };
+    } catch (e) {
+      console.warn('[TOMBOL] baca id:', String((e && e.message) || e).slice(0, 70));
     }
   }
 
   /* serialize kini async: dipakai untuk menerjemahkan tag LID -> nomor asli */
   const m = await serialize(sock, msg);
+
+  /* ===== AKSI TOMBOL/POLL DITEMPELKAN KE `m` ASLI =====
+     Terjemahan id + penempelan ke `m` ada di lib/tombol-router.js supaya
+     index.js dan tools/audit-tombol.js memakai aturan yang SAMA PERSIS
+     (bisa diuji tanpa menjalankan bot). */
+  if (aksiTombol) {
+    const hasilAksi = require('./lib/tombol-router').tempelkanKeM(aksiTombol, m, {
+      registry, prefix: cfg.prefix
+    });
+    if (hasilAksi.jenis === 'perintah') {
+      console.log('[TOMBOL] tap "' + String(hasilAksi.teks || hasilAksi.perintah) + '" -> .' + hasilAksi.perintah);
+    } else if (hasilAksi.jenis === 'mati') {
+      /* Perintah KUSTOM grup (.cmdset) tidak ada di registry, jadi jangan
+         langsung dianggap mati: kalau namanya terdaftar sebagai perintah
+         kustom, biarkan dispatch yang menjalankannya. */
+      try {
+        const rK = require('./lib/tombol-router').rute(hasilAksi.id, cfg.prefix);
+        const namaK = rK && rK.perintah;
+        if (namaK) {
+          const gK = m.isGroup ? db.group(m.chat) : null;
+          const stK = db.settings();
+          const kustomAda = (gK && gK.cmdKustom && gK.cmdKustom[namaK]) ||
+            ((stK.cmdKustom || {})[namaK]);
+          if (kustomAda) {
+            m.command = namaK;
+            m.args = rK.args || [];
+            m.arg = (rK.args || []).join(' ');
+            m.prefix = rK.prefix || cfg.prefix[0];
+            console.log('[TOMBOL] tap -> perintah kustom "' + namaK + '"');
+          }
+        }
+      } catch (_) {}
+    }
+    if (hasilAksi.jenis === 'mati' && !m.command) {
+      /* Dulu: bot DIAM TOTAL saat id tombol tak dikenal -> terasa "tombol rusak".
+         Sekarang dijelaskan, plus jalan keluarnya. */
+      console.warn('[TOMBOL] id tanpa perintah: "' + String(hasilAksi.id || '').slice(0, 60) + '"');
+      try {
+        await m.reply(
+          '⌛ *Tombol ini sudah kedaluwarsa.*\n\n' +
+          'Menu sudah diperbarui — buka yang baru:\n' +
+          `• *${cfg.prefix[0]}menu* — semua fitur\n` +
+          `• *${cfg.prefix[0]}menu <kategori>* — fitur per kategori\n\n` +
+          'Kalau tombol ini masih muncul di menu terbaru, laporkan ke owner.'
+        );
+      } catch (_) {}
+      return;
+    }
+  }
+
   db.addStat('messages');
   const g = m.isGroup ? db.group(m.chat) : null;
   const settings = db.settings();
@@ -533,7 +514,7 @@ async function handleMessage(msg) {
    * diperiksa. Sekarang jawaban member diverifikasi SEBELUM pesannya
    * diproses sebagai perintah. Salah 3x -> ditendang. Lewat 5 menit -> tendang.
    * ===================================================================== */
-  if (g && g.captcha && g.captchaSoal && g.captchaSoal[m.sender] !== undefined && !ownerMode) {
+  if (g && g.captcha && g.captchaSoal && g.captchaSoal[m.sender] !== undefined && !ownerMode && !aksiTombol) {
     const jawabBenar = g.captchaSoal[m.sender];
     const teksJawab = String(m.text || '').trim().replace(/[^0-9]/g, '');
     const umur = Date.now() - (g.captchaAt?.[m.sender] || Date.now());
