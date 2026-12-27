@@ -59,6 +59,7 @@ async function jalankan(nama, arg) {
 
   const menu = await jalankan('menu', '');
   const katalog = await jalankan('fiturwa', '');
+  const kategori = await jalankan('menu', 'interaktif');
 
   const bungkus = (judul, html) => `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
@@ -88,6 +89,7 @@ async function jalankan(nama, arg) {
   const berkas = [
     ['menu-pembuka.html', bungkus('MENU PEMBUKA', menu), menu],
     ['katalog-2026-2027.html', bungkus('KATALOG 2026–2027', katalog), katalog],
+    ['kategori-interaktif.html', bungkus('KATEGORI INTERAKTIF 2027', kategori), kategori],
   ];
   for (const [nama, halaman, asli] of berkas) {
     fs.writeFileSync(path.join(keluar, nama), halaman);

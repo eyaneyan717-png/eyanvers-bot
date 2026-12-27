@@ -44,11 +44,11 @@ const { runtime, tanggal, jam, num, pick } = require('../lib/utils');
 const { daftarNomor, kotak } = require('../lib/kotak');
 
 const CATEGORY_ALIAS = {
-  utama: 'menu', ai: 'ai', game: 'game', sticker: 'sticker',
+  utama: 'menu', ai: 'ai', game: 'game', sticker: 'sticker', interaktif: 'interaktif',
   downloader: 'downloader', tools: 'tools', grup: 'grup',
   ekonomi: 'ekonomi', anime: 'anime', fun: 'fun', owner: 'owner',
   info: 'info', rpg: 'rpg', pokemon: 'pokemon', islami: 'islami',
-  user: 'user', toko: 'toko', '🌟 Fitur Spesial': 'spesial'
+  user: 'user', toko: 'toko', '🌟 Fitur Spesial': 'spesial', interaktif: 'interaktif'
 };
 
 /* =====================================================================
@@ -73,7 +73,7 @@ const BANNERS = {
   downloader: 'downloader.jpg', tools: 'tools.jpg', grup: 'grup.jpg',
   ekonomi: 'ekonomi.jpg', anime: 'anime.jpg', fun: 'fun.jpg', owner: 'owner.jpg',
   info: 'info.jpg', rpg: 'rpg.jpg', pokemon: 'pokemon.jpg', islami: 'islami.jpg',
-  user: 'user.jpg', toko: 'toko.jpg', '🌟 Fitur Spesial': 'spesial.jpg'
+  user: 'user.jpg', toko: 'toko.jpg', '🌟 Fitur Spesial': 'spesial.jpg', interaktif: 'interaktif.jpg'
 };
 
 const CATEGORY_META = {
@@ -100,6 +100,7 @@ const CATEGORY_META = {
   cek: { emoji: '🔎', title: 'CEK & STALKER', desc: 'NIK, plat, resi, cuaca, gempa, kurs, IP, weton, zodiak, stalk GitHub/npm/Roblox/TikTok' },
   suara: { emoji: '🎙️', title: 'VOICE CHANGER', desc: '191 nama suara: teks jadi voice note dengan karakter berbeda' },
   primbon: { emoji: '🔮', title: 'PRIMBON & WETON', desc: 'Hari baik, neptu Jawa, hitungan adat' },
+  interaktif: { emoji: '🧩', title: 'INTERAKTIF 2027', desc: 'Chat bar (A2UI), korsel, semua jenis tombol, panel interaktif — permukaan WhatsApp generasi baru' },
   beta: { emoji: '🧪', title: 'FITUR WA BETA', desc: 'Reaksi stiker, stiker bersuara, teks sekali lihat, video loop, acara, album, kartu musik + KATALOG 2026–2027 (.fiturwa), kuitansi, kartu HTML, pesan terjadwal, alat uji bentuk' },
 };
 
@@ -341,6 +342,80 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
  * Kalau kartu rich gagal total, fungsi mengembalikan null → pemanggil memakai
  * jalur lama (kartu PNG), jadi menu tidak pernah hilang.
  */
+/* =====================================================================
+ * KARTU KATEGORI — GAYA SAMA DENGAN KARTU MENU (referensi 26 Des).
+ *
+ * Dulu tiap kategori punya gaya sendiri: poster PNG (kartuMenuPro) atau
+ * kartu AIRich Meta AI. Sekarang semuanya satu keluarga: kartu gelap navy
+ * dengan kepala berisi FOTO KARAKTER kategori (tetap berbeda tiap kategori),
+ * empat kotak statistik, kartu jam hijau, dan daftar perintah bernomor.
+ * AIRich native tetap jadi cadangan kalau jalur HTML tidak tersedia.
+ * ================================================================== */
+async function kirimKategoriKartu(sock, m, cat, meta, opsi = {}) {
+  const p = cfg.prefix[0];
+  const cmds = opsi.cmds || [];
+  const hal = Number(opsi.hal || 1);
+  const jmlHal = Number(opsi.jmlHal || 1);
+  const total = Number(opsi.total || cmds.length);
+  const awal = Number(opsi.awal || 0);
+  const kk = require('../lib/karakter-kategori');
+  let fotoUrl = '';
+  try { fotoUrl = kk.urlPublik(cat) || ''; } catch (_) {}
+  const nm = String(m.pushName || 'kak').split(' ')[0];
+
+  const daftar = cmds.map((c, i) =>
+    `${awal + i + 1}. ${p}${c.name} — ${String(c.desc || '').replace(/\n/g, ' ').slice(0, 40)}`
+  ).join('\n');
+
+  try {
+    const md = require('../lib/menu-dash');
+    const hg = require('../lib/htmlgame');
+    const html = md.halamanMenu({
+      judul: String(meta.title || cat).toUpperCase(),
+      sapaan: `Halo ${nm}! ${meta.desc || 'Daftar perintah kategori ini'}`,
+      kotak: [
+        { label: 'Perintah', nilai: String(total) },
+        { label: 'Halaman', nilai: `${hal}/${jmlHal}` },
+        { label: 'Kategori', nilai: String(slugKat(cat)).slice(0, 14) },
+        { label: 'Uptime', nilai: runtime(process.uptime()) },
+      ],
+      /* FOTO KARAKTER kategori jadi kepala kartu (URL publik; kalau kosong
+         kepala kartu otomatis gradasi seperti menu utama) */
+      media: fotoUrl,
+      jenisMedia: fotoUrl ? 'gambar' : 'kosong',
+      katalog: '',
+      interaktif: '',
+      tips: daftar,
+      petunjuk: `Balas nomornya (mis. 3) atau tap tombol di bawah · halaman *${hal}/${jmlHal}*`,
+      kaki: `by ${cfg.ownerName} • ${cfg.botName} • ${meta.title || cat}`,
+      prefix: p,
+      uptimeDetik: Math.round(process.uptime()),
+    });
+    const inline = await hg.kirimHtmlDiChat(sock, m.chat, html, {
+      title: `${meta.emoji || '📂'} ${meta.title || cat}`, quoted: m.raw,
+    });
+    if (inline.ok) {
+      /* tombol navigasi menyusul (maks 3 sesuai batas WhatsApp) */
+      try {
+        const tombol = [];
+        if (hal < jmlHal) tombol.push({ label: '➡️ Berikutnya', id: `${p}menu ${slugKat(cat)} ${hal + 1}` });
+        if (hal > 1) tombol.push({ label: '⬅️ Sebelumnya', id: `${p}menu ${slugKat(cat)} ${hal - 1}` });
+        tombol.push({ label: '🏠 Menu utama', id: `${p}menu` });
+        await require('../lib/interaktif-2027').kirimTombol(sock, m.chat, {
+          judul: `${meta.emoji || '📂'} ${String(meta.title || cat).toUpperCase()}`,
+          teks: `Halaman *${hal}/${jmlHal}* · ${total} perintah di kategori ini.`,
+          kaki: `by ${cfg.ownerName} • ${cfg.botName}`,
+          tombol: tombol.slice(0, 3),
+        });
+      } catch (_) {}
+      return { tingkat: 'kartu-kategori', foto: !!fotoUrl, hal, jmlHal };
+    }
+  } catch (e) {
+    console.warn('[MENU] kartu kategori gagal:', String((e && e.message) || e).slice(0, 70));
+  }
+  return null;
+}
+
 async function kirimKategoriAirich(sock, m, cat, meta, opsi = {}) {
   const p = cfg.prefix[0];
   const cmds = opsi.cmds || [];
@@ -667,6 +742,9 @@ module.exports = {
         const KATA_ALIAS = { spesial: 'fitur spesial', fiturspesial: 'fitur spesial', spesialfitur: 'fitur spesial',
           /* .menu katalog -> kategori beta (katalog WA 2026-2027 ada di sana) */
           katalog: 'beta', katalogwa: 'beta', fiturwa: 'beta', wa2027: 'beta', wa2026: 'beta',
+          /* kata kunci interaktif -> kategori interaktif */
+          bar: 'interaktif', korsel: 'interaktif', carousel: 'interaktif', tombol: 'interaktif',
+          a2ui: 'interaktif', bloks: 'interaktif', chatbar: 'interaktif', aksi: 'interaktif',
           utama: 'utama', main: 'utama', home: 'utama', 'menu utama': 'utama',
           menu: 'utama', semua: 'utama', all: 'utama', umum: 'utama' };
         const cariKata = KATA_ALIAS[catBersih] || catBersih;
@@ -840,6 +918,12 @@ module.exports = {
                 /* KATALOG 2026–2027 DIGABUNG KE MENU: satu baris di kartu
                    pembuka, jadi user tahu ada daftar status jujur fitur WA
                    tanpa harus tahu perintahnya dulu. */
+                interaktif: (() => {
+                  try {
+                    const p0 = cfg.prefix[0];
+                    return `Interaktif 2027 · *${p0}bar* · *${p0}korsel* · *${p0}tombol* · *${p0}a2ui* → *${p0}interaktif*`;
+                  } catch (_) { return ''; }
+                })(),
                 katalog: (() => {
                   try {
                     const r = require('../lib/fitur-wa').ringkas();
@@ -1032,8 +1116,8 @@ module.exports = {
                 bagian.push({
                   judul: 'Katalog WhatsApp',
                   baris: [{
-                    judul: `📋 Fitur WA 2026–2027 (${rK.total})`.slice(0, 24),
-                    ket: `${rK.siap} siap · ${rK.sebagian} sebagian · ${rK.tidak} tidak`.slice(0, 72),
+                    judul: '📋 Katalog WA 2026–2027'.slice(0, 24),
+                    ket: `${rK.total} fitur · ${rK.siap} siap · ${rK.sebagian} sebagian · ${rK.tidak} tidak`.slice(0, 72),
                     id: `${cfg.prefix[0]}fiturwa`,
                   }],
                 });
@@ -1197,7 +1281,7 @@ module.exports = {
              anime + teks daftar perintah bernomor + tombol quick-reply. */
           const metaKat = CATEGORY_META[targetCat];
           const cmdsKat = urutkanTampil(uniqueCommands(registry).filter(c => c.category === targetCat && !c.hidden));
-          const PER_HAL_B = 22;
+          const PER_HAL_B = 12;   /* kartu gaya menu: 12 baris/halaman */
           const jmlHalB = Math.max(1, Math.ceil(cmdsKat.length / PER_HAL_B));
           /* FIX: halaman di luar jangkauan dulu di-clamp DIAM-DIAM, jadi user
              yang minta hal 14 dari 13 tetap melihat hal 13 dan mengira tombol
@@ -1244,6 +1328,17 @@ module.exports = {
            * + daftar perintah bernomor, dengan caption ringkas di bawahnya.
            * Format teks ASCII dihapus dari tampilan.
            * ================================================================== */
+          /* SATU KELUARGA KARTU: coba kartu gaya menu dulu (foto karakter +
+             daftar bernomor + kartu jam). Gagal? jalur PNG di bawah tetap ada. */
+          try {
+            const viaKartu = await kirimKategoriKartu(sock, m, targetCat, metaKat, {
+              cmds: potongB, hal: halB, jmlHal: jmlHalB, total: cmdsKat.length,
+              awal: (halB - 1) * PER_HAL_B,
+            });
+            if (viaKartu && viaKartu.tingkat === 'kartu-kategori') return;
+          } catch (e) {
+            console.warn('[MENU] jalur kartu kategori error:', String((e && e.message) || e).slice(0, 70));
+          }
           try {
             const kartuKatLib = require('../lib/kartu');
             let bannerKat = null;

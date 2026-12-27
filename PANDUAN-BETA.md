@@ -386,3 +386,51 @@ yang benar-benar dikirim `.menu` / `.fiturwa` (base64-nya dibuka dulu).
 **Uji:** `node tools/uji-menu-kartu.js` — 33 cek (isi kartu, urutan blok,
 proporsi cqw, escape judul, kotak kustom, `.menu` mengirim kartu, baris
 katalog di panel, `.menu katalog`, kartu `.fiturwa`).
+
+---
+
+## 13. INTERAKTIF 2027 MASUK MENU (🧩 kategori sendiri)
+
+Dulu `.bar`, `.korsel`, `.tombol`, `.a2ui`, `.interaktif` hanya "numpang" di
+kategori 🧪 FITUR WA BETA. Sekarang punya kategori sendiri dan muncul di tiga
+tempat:
+
+| Tempat | Yang terlihat |
+|---|---|
+| Kartu pembuka `.menu` | baris **🧩 Interaktif 2027 · `.bar` · `.korsel` · `.tombol` · `.a2ui` → `.interaktif`** |
+| Panel 📂 BUKA MENU | baris **22. 🧩 INTERAKTIF 2027** (5 perintah) |
+| `.menu interaktif` | kartu kategori bergaya sama (foto karakter hologram) berisi kelima perintah |
+
+Alias yang ikut membuka kategori ini: `.menu bar`, `.menu korsel`,
+`.menu tombol`, `.menu a2ui`, `.menu chatbar`, `.menu bloks`, `.menu aksi`.
+
+Foto kategori baru: `assets/karakter-kategori/interaktif.jpg` (1280×720, gadis
+anime dengan panel holografik — diambil dari pencarian, bukan digambar).
+
+## 14. SEMUA KARTU KATEGORI = SATU GAYA
+
+`.menu <kategori>` untuk **semua** kategori sekarang memakai kartu yang sama
+dengan menu utama: kepala berisi **foto karakter kategori** (16:9), judul
+kategori, sapaan, empat kotak (Perintah · Halaman · Kategori · Uptime), kartu
+jam hijau yang berdetak, dan **daftar perintah bernomor** di kartu tips.
+
+- Halaman: **12 perintah/halaman** (sebelumnya 22 di jalur teks) supaya kartu
+  tidak jadi terlalu panjang; navigasi tetap ada di teks + tombol.
+- Balas nomor tetap jalan (state `kategori:<cat>` disimpan sebelum kirim).
+- Cadangan berlapis: kalau jalur HTML gagal → kartu AIRich native → kartu PNG
+  `kartuMenuPro` → teks. Tidak ada yang hilang.
+
+## 15. LOBI MABAR — TOMBOL + "TUTUP LOBI"
+
+```
+.main ular | .main ludo   → kartu lobi + tombol: 🤝 Masuk · ▶️ Gas · 🔒 Tutup Lobi
+.masuk                    → masuk lobi, tombol muncul lagi
+.tutup                    → tutup lobi (HANYA host atau owner bot)
+.mundur                   → keluar sendiri
+.mp                       → status + tombol
+```
+
+Aturan: **Tutup Lobi** hanya ditampilkan kepada **host** (pembuat lobi) dan
+**owner bot**; pemain lain melihat 🚪 Mundur. Kalau pemain biasa mengetik
+`.tutup`, bot menolak dengan alasan jelas ("hanya host atau owner") — dan lobi
+tetap hidup. `mp batal` tetap ada sebagai paksa-bubar (perilaku lama).

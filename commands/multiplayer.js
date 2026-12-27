@@ -1,6 +1,35 @@
 'use strict';
 /* ============ MULTIPLAYER: main bareng di grup (wasit: bot) ============ */
 const arena = require('../lib/arena-multi');
+const { isOwner } = require('../lib/utils');
+
+/* Tombol lobi — maksimal 3 (batas WhatsApp). "Tutup Lobi" hanya muncul
+   untuk host / owner; pemain lain tidak melihat tombol yang pasti ditolak. */
+async function tombolLobi(sock, chat, l, cfg, m) {
+  const p = cfg.prefix[0];
+  const hostAtauOwner = m && (l.host === m.sender || isOwner(m.sender, cfg));
+  const tombol = [];
+  if (l.status === 'buka') {
+    tombol.push({ label: '🤝 Masuk', id: `${p}masuk` });
+    tombol.push({ label: '▶️ Gas', id: `${p}gas` });
+    if (hostAtauOwner) tombol.push({ label: '🔒 Tutup Lobi', id: `${p}tutup` });
+    else tombol.push({ label: '🚪 Mundur', id: `${p}mundur` });
+  } else {
+    tombol.push({ label: '🎲 Lempar', id: `${p}lempar` });
+    tombol.push({ label: '🗺️ Papan', id: `${p}mp papan` });
+    if (hostAtauOwner) tombol.push({ label: '🔒 Tutup Lobi', id: `${p}tutup` });
+    else tombol.push({ label: '👥 Status', id: `${p}mp` });
+  }
+  try {
+    return await require('../lib/interaktif-2027').kirimTombol(sock, chat, {
+      judul: `${l.mesin.emoji || '🎮'} ${String(l.mesin.nama || '').toUpperCase()}`,
+      teks: `${l.pemain.length}/${l.mesin.maks} pemain${l.status === 'buka'
+        ? ' · menunggu pemain' : ' · sedang jalan'}\n${l.pemain.map((x, i) => `${i + 1}. ${x.nama}`).join(' · ')}`,
+      kaki: `${cfg.botName} • wasit: bot`,
+      tombol: tombol.slice(0, 3),
+    });
+  } catch (_) { return { ok: false }; }
+}
 
 let n = 0;
 function namaUnik() { n += 1; return 'P' + n; }
@@ -30,6 +59,9 @@ module.exports = {
         const hasil = arena.buka(m.chat, m.sender, game);
         if (hasil.error) return m.reply('❌ ' + hasil.error);
         const l = hasil.lobi;
+        /* kartu + TOMBOL: Masuk · Gas · Tutup Lobi (host/owner) */
+        const lewatTombol = await tombolLobi(sock, m.chat, l, cfg, m);
+        if (lewatTombol && lewatTombol.ok) return;
         return sock.sendMessage(m.chat, {
           text:
             `${l.mesin.emoji} *LOBI ${l.mesin.nama.toUpperCase()} DIBUKA*\n\n` +
@@ -50,11 +82,12 @@ module.exports = {
         const hasil = arena.masuk(m.chat, m.sender, m.pushName || namaUnik());
         if (hasil.error) return m.reply('❌ ' + hasil.error);
         const l = hasil.lobi;
-        return m.reply(
+        await m.reply(
           `✅ *${m.pushName || 'Kamu'}* ikut main *${l.mesin.nama}*\n\n` +
           `Pemain (${l.pemain.length}/${l.mesin.maks}): ${l.pemain.map((x) => x.nama).join(', ')}\n` +
-          `Host mulai dengan *${p}gas*.`
+          `Host mulai dengan *${p}gas* · host bisa menutup lobi dengan *${p}tutup*.`
         );
+        return tombolLobi(sock, m.chat, l, cfg, m);
       },
     },
     {
@@ -109,6 +142,24 @@ module.exports = {
             (h.lemparLagi ? '\n🎉 dapat 6, lempar lagi!' : '') +
             `\n\n➡️ Giliran: *${giliran}*\nKetik *${p}lempar* · papan: *${p}mp papan*`,
         }, { quoted: m.raw });
+      },
+    },
+    {
+      name: 'tutup',
+      desc: '🔒 Tutup lobi multiplayer (host / owner)',
+      usage: 'tutup',
+      alias: ['tutuplobi', 'tutupmp', 'bubarkan'],
+      async run({ sock, m, cfg }) {
+        const p = cfg.prefix[0];
+        const owner = isOwner(m.sender, cfg);
+        const hasil = arena.tutup(m.chat, m.sender, { owner });
+        if (hasil.error) return m.reply('❌ ' + hasil.error);
+        const l = hasil.lobi;
+        return m.reply(
+          `🔒 *LOBI ${String(l.mesin.nama).toUpperCase()} DITUTUP*\n\n` +
+          `${hasil.jumlah} pemain dikeluarkan.\n` +
+          `Buka lagi kapan saja: *${p}main ${l.game}*`
+        );
       },
     },
     {
@@ -172,9 +223,10 @@ module.exports = {
           const tanda = l.status === 'jalan' && l.giliran === i ? ' ← giliran' : '';
           teks += `${i + 1}. ${x.nama}${tanda}\n`;
         });
-        if (l.status === 'buka') teks += `\n⏳ Lobi batal sendiri dalam ${sisa}s.\n*${p}masuk* untuk ikut · *${p}gas* untuk mulai`;
-        else teks += `\n*${p}lempar* saat giliranmu · *${p}mp papan* lihat papan`;
-        return m.reply(teks);
+        if (l.status === 'buka') teks += `\n⏳ Lobi batal sendiri dalam ${sisa}s.\n*${p}masuk* untuk ikut · *${p}gas* untuk mulai · *${p}tutup* menutup lobi`;
+        else teks += `\n*${p}lempar* saat giliranmu · *${p}mp papan* lihat papan · *${p}tutup* menutup lobi`;
+        await m.reply(teks);
+        return tombolLobi(sock, m.chat, l, cfg, m);
       },
     },
   ],

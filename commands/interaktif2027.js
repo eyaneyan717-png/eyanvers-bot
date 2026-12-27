@@ -55,12 +55,12 @@ const HUB =
   `(warna bubble aplikasi), panggilan layar.`;
 
 module.exports = {
-  category: 'beta',
+  category: 'interaktif',
   commands: [
     /* ------------------------------- HUB ------------------------------- */
     {
       name: 'interaktif',
-      category: 'beta',
+      category: 'interaktif',
       desc: '🧩 Fitur INTERAKTIF WhatsApp terbaru (bar, korsel, tombol, A2UI)',
       usage: `${P()}interaktif`,
       alias: ['interaktif2027', 'ui2027', 'fiturinteraktif'],
@@ -83,7 +83,7 @@ module.exports = {
     /* ----------------------------- CHAT BAR ---------------------------- */
     {
       name: 'bar',
-      category: 'beta',
+      category: 'interaktif',
       desc: '🧷 Chat bar: baris tombol aksi cepat di chat ini',
       usage: `${P()}bar · ${P()}bar set .menu | 🏠 Menu ; .wabeta | 🧪 Beta · ${P()}bar reset`,
       alias: ['chatbar', 'baraksi', 'barcepat'],
@@ -132,7 +132,7 @@ module.exports = {
     /* ------------------------------ KORSEL ----------------------------- */
     {
       name: 'korsel',
-      category: 'beta',
+      category: 'interaktif',
       desc: '🃏 Korsel: kartu kategori bisa digeser, tiap kartu ada tombolnya',
       usage: `${P()}korsel [kategori...]`,
       alias: ['carousel', 'kartugeser'],
@@ -167,7 +167,7 @@ module.exports = {
     /* ------------------------------ TOMBOL ----------------------------- */
     {
       name: 'tombol',
-      category: 'beta',
+      category: 'interaktif',
       desc: '🔘 Demonstrasi semua jenis tombol WhatsApp (balas/url/telepon/salin/lokasi)',
       usage: `${P()}tombol`,
       alias: ['jenistombol', 'buttontest'],
@@ -207,7 +207,7 @@ module.exports = {
     /* ------------------------------- A2UI ------------------------------ */
     {
       name: 'a2ui',
-      category: 'beta',
+      category: 'interaktif',
       desc: '🧱 Kartu A2UI (lapisan UI dalam chat generasi baru)',
       usage: `${P()}a2ui`,
       alias: ['bloks', 'uibaru'],

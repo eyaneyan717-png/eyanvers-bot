@@ -2267,3 +2267,34 @@ cadangan kalau jalur kartu gagal.
 
 PANDUAN-BETA.md §12: tabel "apa yang diubah supaya persis", cara menyalakan
 wallpaper lagi, dan cara membuka pratinjau.
+
+## Lanjutan 43 — interaktif masuk menu, semua kartu kategori satu gaya, lobi mabar
+
+**Kategori baru `interaktif` (🧩)** — `.interaktif`, `.bar`, `.korsel`,
+`.tombol`, `.a2ui` pindah dari kategori `beta` ke kategori sendiri:
+- `CATEGORY_META.interaktif` + `CATEGORY_ALIAS` + `BANNERS` + `EMOJI_KAT`.
+- `lib/karakter-kategori.PETA.interaktif` → `assets/karakter-kategori/
+  interaktif.jpg` (1280×720, dari pencarian gambar, bukan digambar).
+- Alias `.menu bar|korsel|tombol|a2ui|chatbar|bloks|aksi` → kategori ini.
+- Baris 🧩 di kartu pembuka (`halamanMenu({ interaktif })`) + baris ke-22 di
+  panel 📂 BUKA MENU.
+
+**Semua kartu kategori satu gaya** (`kirimKategoriKartu` di `commands/menu.js`):
+kepala foto karakter kategori + judul + 4 kotak (Perintah/Halaman/Kategori/
+Uptime) + kartu jam + daftar perintah bernomor (12 per halaman), dikirim lewat
+`lib/htmlgame`. Cadangan: AIRich native → PNG `kartuMenuPro` → teks.
+`PER_HAL_B` 22 → **12** supaya tinggi kartu wajar.
+
+**Lobi mabar** (`lib/arena-multi.tutup` + `commands/multiplayer.js`):
+- `.main`, `.masuk`, `.mp` sekarang mengirim **tombol**: 🤝 Masuk · ▶️ Gas ·
+  🔒 Tutup Lobi (host/owner) atau 🚪 Mundur (pemain biasa).
+- Perintah baru `.tutup` (alias `tutuplobi`, `tutupmp`, `bubarkan`) dengan
+  pemeriksaan hak: host lobi atau owner bot; selain itu ditolak + lobi tetap.
+- `tombolLobi()` memilih tombol sesuai status lobi (buka vs jalan).
+
+**Uji:** `tools/uji-mabar.js` **23/23** (tombol lobi, hak tutup, owner,
+kartu kategori berfoto, `.menu game` ikut gaya baru). `uji-karakter-menu`
+diperbarui untuk jalur kartu dashboard → **8/8**. `cek-menu-lengkap`:
+kategori **interaktif = 5**, TOTAL FITUR tetap **2351**.
+
+PANDUAN-BETA.md §13–15.

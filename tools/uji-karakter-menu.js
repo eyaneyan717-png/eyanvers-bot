@@ -69,6 +69,29 @@ cek('tidak ada kategori yang fotonya kembar', new Set(sidik).size === sidik.leng
       cek(`.menu ${cat} tidak galat`, false, String(e && e.message).slice(0, 60));
       continue;
     }
+    /* (a0) KARTU DASHBOARD (gaya kartu menu 26 Des): foto kategori jadi
+       KEPALA kartu di dalam HTML — jalur utama sekarang. */
+    const namaBerkasUji = (kk.PETA[cat] || cat) + '.jpg';
+    let htmlKat = '';
+    for (const k of kirim) {
+      const bf = k && k.botForwardedMessage;
+      if (!bf) continue;
+      try {
+        const data = bf.message.richResponseMessage.unifiedResponse.data;
+        const buf = Buffer.isBuffer(data) ? data : Buffer.from(String(data), 'base64');
+        const json = JSON.parse(buf.toString('utf8'));
+        for (const sec of json.sections || []) {
+          const p0 = sec.view_model && sec.view_model.primitive;
+          if (p0 && p0.payload) htmlKat += p0.payload;
+        }
+      } catch (_) {}
+    }
+    const polaFoto = new RegExp('class="wp-media" src="[^"]*' + namaBerkasUji.replace('.', '\\.') + '"');
+    if (htmlKat && polaFoto.test(htmlKat)) {
+      cek(`.menu ${cat}: kartu dashboard + foto kategori`, true, `HTML ${htmlKat.length} byte · ${namaBerkasUji}`);
+      continue;
+    }
+
     /* (a) AIRich ASLI: foto ada sebagai INLINE_IMAGE (messageType 3) */
     const native = kirim.find((k) => k && k.botForwardedMessage);
     const sub = native && native.botForwardedMessage.message.richResponseMessage
