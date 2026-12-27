@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#04060c">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
-<title>MONOPOLI • multiplayer</title>
+<title>MONOPOLI • mini app</title>
 <style>
  :root{
    --tinta:#04060c; --tinta2:#080d18; --tinta3:#0d1524;
@@ -372,93 +372,32 @@
  .mini-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--samar);font-weight:800}
 
 
- /* ===================== PAPAN PREMIUM (obsidian + emas) ===================== */
- /* --- ULAR TANGGA --- */
- .lap{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:12px;aspect-ratio:1/1;
-   padding:8px;border-radius:18px;background:radial-gradient(circle at 30% 0%,rgba(255,255,255,.05),transparent 60%),#070b13;
-   border:1px solid var(--garis);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px -26px #000}
- .kot{position:relative;border-radius:7px;display:flex;align-items:flex-start;justify-content:flex-end;
-   padding:3px 4px;font-size:8.5px;font-weight:800;color:#8a93a6;font-variant-numeric:tabular-nums;
-   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
-   border:1px solid rgba(255,255,255,.07);transition:.18s}
- .kot.genap{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.03))}
- .kot.naik{color:#1c1405;border-color:rgba(255,236,190,.6);
-   background:linear-gradient(160deg,#f6e0aa,#dcb56b 70%,#b98d3f)}
- .kot.turun{color:#efe0ff;border-color:rgba(190,150,255,.45);
-   background:linear-gradient(160deg,rgba(122,92,255,.45),rgba(60,40,120,.55))}
- .kot.akhir{color:#1c1405;border-color:rgba(255,245,210,.9);
-   background:linear-gradient(160deg,#fff3cf,#e6c681);box-shadow:0 0 18px -2px rgba(230,198,129,.65)}
- .pion2{position:absolute;inset:auto 3px 3px auto;display:flex;gap:2px}
- .pion2 i{width:9px;height:9px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.55);
-   box-shadow:inset 0 1px 2px rgba(255,255,255,.75),inset 0 -2px 3px rgba(0,0,0,.45),0 2px 4px rgba(0,0,0,.5)}
-
- /* --- LUDO --- */
- .ludopeta{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin-top:12px;
-   padding:8px;border-radius:18px;background:#070b13;border:1px solid var(--garis)}
- .ludopeta span{aspect-ratio:1/1;border-radius:6px;display:grid;place-items:center;
-   font-size:8px;font-weight:800;color:#8a93a6;font-variant-numeric:tabular-nums;
-   background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
-   border:1px solid rgba(255,255,255,.07)}
-
- /* --- CATUR --- */
- .caturpapan{display:grid;grid-template-columns:repeat(8,1fr);margin-top:12px;max-width:372px;
-   border-radius:14px;overflow:hidden;padding:8px;
-   background:linear-gradient(160deg,#2a1d10,#150e08);
-   border:1px solid rgba(230,198,129,.35);
-   box-shadow:0 22px 46px -26px #000,inset 0 1px 0 rgba(255,255,255,.1)}
- .caturpapan span{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16)}
-
- /* --- TICTACTOE --- */
- .ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;max-width:264px}
- .ttt span{aspect-ratio:1/1;display:grid;place-items:center;font-size:30px;font-weight:900;
-   border-radius:16px;color:var(--teks);
-   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
-   border:1px solid var(--garis);box-shadow:var(--cahaya),0 14px 30px -22px #000}
-
- /* --- SUIT --- */
- .suitpapan{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
- .kartu-suit{border-radius:18px;padding:14px 10px;text-align:center;
-   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
-   border:1px solid var(--garis);box-shadow:var(--cahaya)}
- .kartu-suit b{display:block;font-size:12px;letter-spacing:.04em}
- .kartu-suit span{display:block;font-size:36px;line-height:1.25;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
- .kartu-suit i{font-size:10.5px;color:var(--samar);font-style:normal;text-transform:uppercase;letter-spacing:.1em}
-
- /* --- UNO --- */
- .uno-meja{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:12px}
- .uno-meja .tumpuk,.uno-meja .warna{border-radius:18px;padding:16px 12px;font-weight:800;
-   color:var(--teks);text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));
-   border:1px solid var(--garis);box-shadow:var(--cahaya)}
- .uno-meja .tumpuk{font-size:14px}
- .uno-meja .arah{font-size:26px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
-
- /* --- BILIAR --- */
- .meja-biliar{position:relative;width:100%;max-width:380px;aspect-ratio:12/7;margin-top:12px;border-radius:18px;
-   background:
-     radial-gradient(circle at 22% 18%,rgba(255,255,255,.16),transparent 45%),
-     radial-gradient(circle at 78% 82%,rgba(0,0,0,.4),transparent 55%),
-     radial-gradient(circle at 50% 50%,#12744c,#0a4d33 70%,#06331f);
-   border:7px solid transparent;
-   border-image:linear-gradient(150deg,#5a3a1f,#2a1a0c 60%,#6b4527) 1;
-   box-shadow:inset 0 0 60px rgba(0,0,0,.6),0 24px 50px -28px #000}
- .meja-biliar i{position:absolute;border-radius:50%;display:grid;place-items:center;font-size:8.5px;
-   font-weight:900;color:#0b0b0b;border:1px solid rgba(0,0,0,.5);
-   box-shadow:inset 2px 2px 4px rgba(255,255,255,.6),inset -2px -3px 6px rgba(0,0,0,.45),0 4px 8px rgba(0,0,0,.5)}
-
- /* --- MONOPOLI --- */
- .monopoli{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
- .monopoli span{border-radius:12px;padding:6px;font-size:9px;color:var(--teks);display:flex;flex-direction:column;gap:2px;
-   min-height:58px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
-   border:2px solid var(--garis);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
- .monopoli span b{font-size:8px;color:var(--samar);font-weight:800;font-variant-numeric:tabular-nums}
- .monopoli span i{font-style:normal;color:var(--redup);font-family:var(--mono);font-size:9.5px}
- .monopoli span u{text-decoration:none;font-weight:900;color:var(--emas);font-size:10px}
- .monopoli span em{font-style:normal;font-size:9px;letter-spacing:-1px}
- .monopoli span s{text-decoration:line-through;color:var(--merah);font-size:8.5px}
- .meja-biliar s{position:absolute;width:18px;height:18px;border-radius:50%;
-   background:radial-gradient(circle at 40% 35%,#101010,#000);
-   box-shadow:inset 0 3px 6px #000,0 0 0 2px rgba(0,0,0,.45)}
-</style>
+  .papan{position:relative;width:100%;aspect-ratio:1/1;margin-top:12px;display:grid;
+    grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);gap:1px;
+    background:#0b1220;border-radius:16px;padding:4px;box-sizing:border-box;
+    box-shadow:0 18px 46px rgba(0,0,0,.6),0 0 0 1px rgba(230,198,129,.22)}
+  .sel{position:relative;background:#f2ecdd;border-radius:4px;overflow:hidden;
+    display:flex;flex-direction:column;justify-content:space-between;padding:2px;
+    font-size:7px;line-height:1.05;color:#2a2a2a;text-align:center}
+  .sel .pita{height:7px;border-radius:2px;background:#c8c0ad}
+  .sel .nm{font-weight:800;letter-spacing:.01em;word-break:break-word}
+  .sel .hr{opacity:.72;font-size:6.5px}
+  .sel .pemilik{position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;
+    box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+  .sel .rmh{font-size:6px;letter-spacing:-1px}
+  .sel .bidak{position:absolute;bottom:1px;left:1px;width:7px;height:7px;border-radius:50%;
+    box-shadow:0 0 0 1px rgba(0,0,0,.45);font-size:5px;color:#fff;text-align:center;line-height:7px}
+  .sel.bidak2 .bidak{left:auto;right:1px}
+  .sel.aktif{outline:2px solid var(--emas);outline-offset:-2px}
+  .sel.sudut{background:#e9e1cd}
+  .tengah{grid-row:2/11;grid-column:2/11;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:6px;background:radial-gradient(circle at 50% 30%,#13233b,#0a1220 70%);
+    border-radius:10px;color:#cfe0ff;font-size:11px;text-align:center;padding:8px}
+  .tengah b{color:var(--emas);font-size:20px;letter-spacing:.06em}
+  .riwayat{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#cfd8e3;max-height:140px;overflow:auto}
+  .riwayat div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:7px 10px}
+  .riwayat .kosong{color:#7d8da8;font-style:italic}
+  .bar button[disabled]{opacity:.4}</style>
 </head>
 <body>
 <div class="latar"></div><div class="bintang"></div>
@@ -466,8 +405,8 @@
  <header>
    <div class="logo" aria-hidden="true">🏘️</div>
    <div>
-     <h1>MONOPOLI • multiplayer</h1>
-     <p class="sub">3 pemain · giliran <b>Budi</b></p>
+     <h1>MONOPOLI • mini app</h1>
+     <p class="sub">Papan standar 40 kotak · 22 jalan · 4 stasiun · 2 perusahaan</p>
    </div>
  </header>
  <div class="airi-tab">
@@ -479,13 +418,32 @@
     <button class="airi-chip" data-aksi="salin">📋 Salin</button>
   </div>
   <div class="airi-slider">
-    <div class="airi-slide"><div class="monopoli"><span style="border-color:#3a4152"><b>0</b>START<u>P1 P3</u></span><span style="border-color:#8b5a2b"><b>1</b>Jl. Malioboro<i>60</i></span><span style="border-color:#7fb6ff"><b>2</b>Dana Umum</span><span style="border-color:#8b5a2b"><b>3</b>Jl. Braga<i>60</i></span><span style="border-color:#3a4152"><b>4</b>Pajak Penghasilan<u>P2</u></span><span style="border-color:#9aa3b2"><b>5</b>Stasiun Jakarta<i>200</i></span><span style="border-color:#7fb6ff"><b>6</b>Jl. Cihampelas<i>100</i></span><span style="border-color:#b98d3f"><b>7</b>Kesempatan</span><span style="border-color:#7fb6ff"><b>8</b>Jl. Riau<i>100</i></span><span style="border-color:#7fb6ff"><b>9</b>Jl. Merdeka<i>120</i></span><span style="border-color:#3a4152"><b>10</b>Penjara / Kunjungan</span><span style="border-color:#d9649b"><b>11</b>Jl. Gajah Mada<i>140</i></span><span style="border-color:#5fdc9a"><b>12</b>Perusahaan Listrik<i>150</i></span><span style="border-color:#d9649b"><b>13</b>Jl. Pemuda<i>140</i></span><span style="border-color:#d9649b"><b>14</b>Jl. Diponegoro<i>160</i></span><span style="border-color:#9aa3b2"><b>15</b>Stasiun Bandung<i>200</i></span><span style="border-color:#e08a2e"><b>16</b>Jl. Asia Afrika<i>180</i></span><span style="border-color:#7fb6ff"><b>17</b>Dana Umum</span><span style="border-color:#e08a2e"><b>18</b>Jl. Sunda<i>180</i></span><span style="border-color:#e08a2e"><b>19</b>Jl. Thamrin<i>200</i></span><span style="border-color:#3a4152"><b>20</b>Bebas Parkir</span><span style="border-color:#d9453f"><b>21</b>Jl. Sudirman<i>220</i></span><span style="border-color:#b98d3f"><b>22</b>Kesempatan</span><span style="border-color:#d9453f"><b>23</b>Jl. Gatot Subroto<i>220</i></span><span style="border-color:#d9453f"><b>24</b>Jl. Rasuna Said<i>240</i></span><span style="border-color:#9aa3b2"><b>25</b>Stasiun Surabaya<i>200</i></span><span style="border-color:#e6c681"><b>26</b>Jl. Basuki Rahmat<i>260</i></span><span style="border-color:#e6c681"><b>27</b>Jl. Tunjungan<i>260</i></span><span style="border-color:#5fdc9a"><b>28</b>Perusahaan Air<i>150</i></span><span style="border-color:#e6c681"><b>29</b>Jl. Kertajaya<i>280</i></span><span style="border-color:#3a4152"><b>30</b>Masuk Penjara</span><span style="border-color:#2f9e6a"><b>31</b>Jl. Ahmad Yani<i>300</i></span><span style="border-color:#2f9e6a"><b>32</b>Jl. Pahlawan<i>300</i></span><span style="border-color:#7fb6ff"><b>33</b>Dana Umum</span><span style="border-color:#2f9e6a"><b>34</b>Jl. Urip Sumoharjo<i>320</i></span><span style="border-color:#9aa3b2"><b>35</b>Stasiun Medan<i>200</i></span><span style="border-color:#b98d3f"><b>36</b>Kesempatan</span><span style="border-color:#3f5bd9"><b>37</b>Jl. Merdeka Barat<i>350</i></span><span style="border-color:#3a4152"><b>38</b>Pajak Barang Mewah</span><span style="border-color:#3f5bd9"><b>39</b>Jl. Boulevard<i>400</i></span></div><div class="info" style="margin-top:10px"><span style="border-color:#2f6fe0">Ani · 💰1500</span><span style="border-color:#e33b3b">Budi · 💰1300</span><span style="border-color:#2f9e58">Cici · 💰1500</span></div></div>
+    <div class="airi-slide">
+  <div class="info">
+    <span>💰 kamu <b id="uangKamu">1500</b></span>
+    <span>🤖 bot <b id="uangBot">1500</b></span>
+    <span>🎲 dadu <b id="dadu">-</b></span>
+  </div>
+  <div class="papan" id="papan"></div>
+  <div class="bar">
+    <button class="utama" id="lempar">🎲 Lempar dadu</button>
+    <button id="beli">🏠 Beli</button>
+    <button id="lewat">⏭️ Lewat</button>
+  </div>
+  <div class="bar">
+    <button id="bangun">🏗️ Bangun rumah</button>
+    <button id="bayar">💵 Bayar denda 50</button>
+    <button id="baru">🔄 Game baru</button>
+  </div>
+  <div class="status" id="status">Ketuk <b>Lempar dadu</b>. Lewat START dapat 200. Beli jalan, lalu bangun rumah kalau satu grup warna sudah lengkap.</div>
+  <h3>Riwayat</h3>
+  <div class="riwayat" id="riwayat"><div class="kosong">belum ada lemparan</div></div></div>
     <div class="airi-slide"><div class="airi-stat"></div></div>
-    <div class="airi-slide"><div class="airi-cara"><h3>Cara main</h3><ol><li>Papan standar 40 kotak: 22 jalan, 4 stasiun, 2 perusahaan, Dana Umum, Kesempatan.</li><li>Uang awal 1500; lewat atau mendarat di START dapat 200.</li><li>Sewa jadi 2× kalau satu grup warna lengkap; rumah/hotel menaikkan sewa.</li><li>Stasiun: 25/50/100/200 sesuai jumlah stasiun yang kamu punya. Perusahaan: 4× atau 10× dadu.</li><li>Rumah harus dibangun merata dalam grup (*mp bangun <kotak>*), hotel setelah 4 rumah.</li><li>Penjara: coba dadu kembar (maks 3 giliran) atau bayar denda 50 (*mp bayar*).</li><li>Menolak membeli = properti dilelang (*mp tawar <nominal>*, *mp lewat* untuk tidak ikut).</li><li>Bangkrut = keluar; sisa satu pemain menang.</li></ol></div></div>
+    <div class="airi-slide"><div class="airi-cara"><h3>Cara main</h3><ol><li>Ketuk <b>Lempar dadu</b>; lewat atau mendarat di START dapat <b>200</b>.</li><li>Mendarat di jalan tanpa pemilik → <b>Beli</b> atau <b>Lewat</b> (tetap milik bank).</li><li>Sewa jadi <b>2×</b> kalau satu grup warna lengkap. Stasiun 25/50/100/200, perusahaan 4×/10× dadu.</li><li>Kalau satu grup warna sudah lengkap, <b>Bangun rumah</b> (merata) — 4 rumah lalu <b>hotel</b>.</li><li>Dadu kembar = lempar lagi. <b>3× kembar berturut = masuk penjara</b>.</li><li>Di penjara: coba dadu kembar (maks 3 giliran) atau <b>bayar denda 50</b>.</li><li>Tidak sanggup bayar → rumah dijual otomatis (½ harga); kalau tetap minus, <b>bangkrut</b>.</li><li>Lelang properti & gadai belum ada di versi mini — tersedia di arena: *main monopoli*.</li></ol></div></div>
   </div>
   <div class="airi-titik"><i class="on"></i><i></i><i></i></div>
   <div class="airi-toast"></div>
- <div class="kaki">Mini app EYANVERS · dimainkan di dalam chat · wasit: bot · giliran, tangkapan &amp; pemenang dihitung di server</div>
+ <div class="kaki">Mini app EYANVERS · dimainkan di dalam chat · Ani · tarif sewa resmi Hasbro, data sama dengan arena multiplayer</div>
 </div>
 <script>
 
@@ -614,6 +572,457 @@
 })();
 
 
+/* ===== data & tarif Monopoli Hasbro (satu sumber: lib/monopoli-inti.js) ===== */
+var KOTAK = [{"nama":"START","jenis":"start"},{"nama":"Jl. Malioboro","jenis":"jalan","grup":"coklat","harga":60,"sewa":[2,10,30,90,160,250],"rumah":50},{"nama":"Dana Umum","jenis":"danaumum"},{"nama":"Jl. Braga","jenis":"jalan","grup":"coklat","harga":60,"sewa":[4,20,60,180,320,450],"rumah":50},{"nama":"Pajak Penghasilan","jenis":"pajak","nilai":200},{"nama":"Stasiun Jakarta","jenis":"stasiun","harga":200},{"nama":"Jl. Cihampelas","jenis":"jalan","grup":"biruMuda","harga":100,"sewa":[6,30,90,270,400,550],"rumah":50},{"nama":"Kesempatan","jenis":"kesempatan"},{"nama":"Jl. Riau","jenis":"jalan","grup":"biruMuda","harga":100,"sewa":[6,30,90,270,400,550],"rumah":50},{"nama":"Jl. Merdeka","jenis":"jalan","grup":"biruMuda","harga":120,"sewa":[8,40,100,300,450,600],"rumah":50},{"nama":"Penjara / Kunjungan","jenis":"penjara"},{"nama":"Jl. Gajah Mada","jenis":"jalan","grup":"pink","harga":140,"sewa":[10,50,150,450,625,750],"rumah":100},{"nama":"Perusahaan Listrik","jenis":"perusahaan","harga":150},{"nama":"Jl. Pemuda","jenis":"jalan","grup":"pink","harga":140,"sewa":[10,50,150,450,625,750],"rumah":100},{"nama":"Jl. Diponegoro","jenis":"jalan","grup":"pink","harga":160,"sewa":[12,60,180,500,700,900],"rumah":100},{"nama":"Stasiun Bandung","jenis":"stasiun","harga":200},{"nama":"Jl. Asia Afrika","jenis":"jalan","grup":"oranye","harga":180,"sewa":[14,70,200,550,750,950],"rumah":100},{"nama":"Dana Umum","jenis":"danaumum"},{"nama":"Jl. Sunda","jenis":"jalan","grup":"oranye","harga":180,"sewa":[14,70,200,550,750,950],"rumah":100},{"nama":"Jl. Thamrin","jenis":"jalan","grup":"oranye","harga":200,"sewa":[16,80,220,600,800,1000],"rumah":100},{"nama":"Bebas Parkir","jenis":"bebas"},{"nama":"Jl. Sudirman","jenis":"jalan","grup":"merah","harga":220,"sewa":[18,90,250,700,875,1050],"rumah":150},{"nama":"Kesempatan","jenis":"kesempatan"},{"nama":"Jl. Gatot Subroto","jenis":"jalan","grup":"merah","harga":220,"sewa":[18,90,250,700,875,1050],"rumah":150},{"nama":"Jl. Rasuna Said","jenis":"jalan","grup":"merah","harga":240,"sewa":[20,100,300,750,925,1100],"rumah":150},{"nama":"Stasiun Surabaya","jenis":"stasiun","harga":200},{"nama":"Jl. Basuki Rahmat","jenis":"jalan","grup":"kuning","harga":260,"sewa":[22,110,330,800,975,1150],"rumah":150},{"nama":"Jl. Tunjungan","jenis":"jalan","grup":"kuning","harga":260,"sewa":[22,110,330,800,975,1150],"rumah":150},{"nama":"Perusahaan Air","jenis":"perusahaan","harga":150},{"nama":"Jl. Kertajaya","jenis":"jalan","grup":"kuning","harga":280,"sewa":[24,120,360,850,1025,1200],"rumah":150},{"nama":"Masuk Penjara","jenis":"masukpenjara"},{"nama":"Jl. Ahmad Yani","jenis":"jalan","grup":"hijau","harga":300,"sewa":[26,130,390,900,1100,1275],"rumah":200},{"nama":"Jl. Pahlawan","jenis":"jalan","grup":"hijau","harga":300,"sewa":[26,130,390,900,1100,1275],"rumah":200},{"nama":"Dana Umum","jenis":"danaumum"},{"nama":"Jl. Urip Sumoharjo","jenis":"jalan","grup":"hijau","harga":320,"sewa":[28,150,450,1000,1200,1400],"rumah":200},{"nama":"Stasiun Medan","jenis":"stasiun","harga":200},{"nama":"Kesempatan","jenis":"kesempatan"},{"nama":"Jl. Merdeka Barat","jenis":"jalan","grup":"biruTua","harga":350,"sewa":[35,175,500,1100,1300,1500],"rumah":200},{"nama":"Pajak Barang Mewah","jenis":"pajak","nilai":100},{"nama":"Jl. Boulevard","jenis":"jalan","grup":"biruTua","harga":400,"sewa":[50,200,600,1400,1700,2000],"rumah":200}];
+var GRUP = {"coklat":[1,3],"biruMuda":[6,8,9],"pink":[11,13,14],"oranye":[16,18,19],"merah":[21,23,24],"kuning":[26,27,29],"hijau":[31,32,34],"biruTua":[37,39]};
+var WARNA_GRUP = {"coklat":"#8b5a2b","biruMuda":"#7fb6ff","pink":"#d9649b","oranye":"#e08a2e","merah":"#d9453f","kuning":"#e6c681","hijau":"#2f9e6a","biruTua":"#3f5bd9"};
+var KESEMPATAN = [{"teks":"Maju ke START, terima 200","ke":0},{"teks":"Maju ke Jl. Malioboro","ke":1},{"teks":"Maju ke Jl. Thamrin — kalau lewat START terima 200","ke":19},{"teks":"Maju ke Stasiun terdekat, bayar 2× sewa","ke":"stasiun"},{"teks":"Maju ke Perusahaan Listrik, bayar 10× dadu","ke":"perusahaan"},{"teks":"Bank membayar dividen 50","uang":50},{"teks":"Kartu bebas penjara (disimpan)","bebas":true},{"teks":"Mundur 3 kotak","mundur":3},{"teks":"Masuk penjara","penjara":true},{"teks":"Perbaikan rumah: 25/rumah, 100/hotel","perbaikan":[25,100]},{"teks":"Denda kecepatan 15","uang":-15},{"teks":"Maju ke Jl. Sudirman","ke":21}];
+var DANA_UMUM = [{"teks":"Maju ke START, terima 200","ke":0},{"teks":"Bank membayar 200","uang":200},{"teks":"Biaya dokter 50","uang":-50},{"teks":"Penjualan saham 50","uang":50},{"teks":"Kartu bebas penjara (disimpan)","bebas":true},{"teks":"Masuk penjara","penjara":true},{"teks":"Menang lomba 100","uang":100},{"teks":"Warisan 100","uang":100},{"teks":"Biaya rumah sakit 100","uang":-100},{"teks":"Biaya sekolah 50","uang":-50},{"teks":"Terima kembali pajak 20","uang":20},{"teks":"Perbaikan jalan: 40/rumah, 115/hotel","perbaikan":[40,115]}];
+var UANG_AWAL = 1500, GAJI = 200, DENDA_PENJARA = 50;
+var SEL = [{"i":0,"r":11,"c":11},{"i":1,"r":11,"c":10},{"i":2,"r":11,"c":9},{"i":3,"r":11,"c":8},{"i":4,"r":11,"c":7},{"i":5,"r":11,"c":6},{"i":6,"r":11,"c":5},{"i":7,"r":11,"c":4},{"i":8,"r":11,"c":3},{"i":9,"r":11,"c":2},{"i":10,"r":11,"c":1},{"i":11,"r":10,"c":1},{"i":12,"r":9,"c":1},{"i":13,"r":8,"c":1},{"i":14,"r":7,"c":1},{"i":15,"r":6,"c":1},{"i":16,"r":5,"c":1},{"i":17,"r":4,"c":1},{"i":18,"r":3,"c":1},{"i":19,"r":2,"c":1},{"i":20,"r":1,"c":1},{"i":21,"r":1,"c":2},{"i":22,"r":1,"c":3},{"i":23,"r":1,"c":4},{"i":24,"r":1,"c":5},{"i":25,"r":1,"c":6},{"i":26,"r":1,"c":7},{"i":27,"r":1,"c":8},{"i":28,"r":1,"c":9},{"i":29,"r":1,"c":10},{"i":30,"r":1,"c":11},{"i":31,"r":2,"c":11},{"i":32,"r":3,"c":11},{"i":33,"r":4,"c":11},{"i":34,"r":5,"c":11},{"i":35,"r":6,"c":11},{"i":36,"r":7,"c":11},{"i":37,"r":8,"c":11},{"i":38,"r":9,"c":11},{"i":39,"r":10,"c":11}];
+var grupLengkap = function grupLengkap(KOTAK_, pemilik, grup, gadai) {
+  const daftar = GRUP[grup] || [];
+  return daftar.length > 0 && daftar.every((n) => pemilik[n] != null && pemilik[n] === pemilik[daftar[0]]
+    && !(gadai && gadai[n]));
+};
+var hitungSewa = function hitungSewa(KOTAK_, opsi) {
+  const { kotak, pemilik, rumah, gadai, pemain, dadu } = opsi;
+  const k = KOTAK_[kotak];
+  const pem = pemilik[kotak];
+  if (pem == null || pem === pemain) return 0;
+  if (gadai && gadai[kotak]) return 0;
+  if (k.jenis === 'jalan') {
+    const rm = rumah[kotak] || 0;
+    if (rm > 0) return k.sewa[Math.min(rm, 5)];
+    const lengkap = (GRUP[k.grup] || []).every((n) => pemilik[n] === pem && !(gadai && gadai[n]));
+    return lengkap ? k.sewa[0] * 2 : k.sewa[0];
+  }
+  if (k.jenis === 'stasiun') {
+    const jml = KOTAK_.filter((x, n) => x.jenis === 'stasiun' && pemilik[n] === pem && !(gadai && gadai[n])).length;
+    return [0, 25, 50, 100, 200][jml] || 0;
+  }
+  if (k.jenis === 'perusahaan') {
+    const jml = KOTAK_.filter((x, n) => x.jenis === 'perusahaan' && pemilik[n] === pem && !(gadai && gadai[n])).length;
+    return (jml >= 2 ? 10 : 4) * (dadu || 7);
+  }
+  return 0;
+};
+
+(function(){
+  'use strict';
+  var elPapan = document.getElementById('papan');
+  var elStatus = document.getElementById('status');
+  var elDadu = document.getElementById('dadu');
+  var elUangK = document.getElementById('uangKamu'), elUangB = document.getElementById('uangBot');
+  var elRiwayat = document.getElementById('riwayat');
+  var btn = {
+    lempar: document.getElementById('lempar'), beli: document.getElementById('beli'),
+    lewat: document.getElementById('lewat'), bangun: document.getElementById('bangun'),
+    bayar: document.getElementById('bayar'), baru: document.getElementById('baru'),
+  };
+  var NAMA = ['Kamu', 'Bot'];
+  var WARNA_PEMAIN = ['#2f6fe0', '#e33b3b'];
+  var S = null, selPeta = [], sibuk = false;
+
+  function baru(){
+    S = {
+      uang: [UANG_AWAL, UANG_AWAL],
+      posisi: [0, 0],
+      penjara: [{ dalam: false, coba: 0 }, { dalam: false, coba: 0 }],
+      keluar: [false, false],
+      pemilik: KOTAK.map(function(){ return null; }),
+      rumah: KOTAK.map(function(){ return 0; }),
+      giliran: 0, daduKembar: 0, selesai: false, menungguBeli: null,
+      kartu: { kesempatan: [], danaumum: [] },
+    };
+    sibuk = false;
+    elRiwayat.innerHTML = '<div class="kosong">belum ada lemparan</div>';
+    elStatus.innerHTML = 'Ketuk <b>Lempar dadu</b>. Lewat START dapat 200.';
+    bangunPapan();
+    perbarui();
+  }
+
+  function catat(teks){
+    if (elRiwayat.querySelector('.kosong')) elRiwayat.innerHTML = '';
+    var d = document.createElement('div');
+    d.innerHTML = teks;
+    elRiwayat.insertBefore(d, elRiwayat.firstChild);
+    while (elRiwayat.childNodes.length > 12) elRiwayat.removeChild(elRiwayat.lastChild);
+  }
+
+  function bangunPapan(){
+    elPapan.innerHTML = ''; selPeta = [];
+    for (var i = 0; i < KOTAK.length; i++){
+      var k = KOTAK[i], p = SEL[i];
+      var d = document.createElement('div');
+      d.className = 'sel' + (i % 10 === 0 ? ' sudut' : '');
+      d.style.gridRow = String(p.r);
+      d.style.gridColumn = String(p.c);
+      var pita = document.createElement('div');
+      pita.className = 'pita';
+      pita.style.background = k.jenis === 'jalan' ? WARNA_GRUP[k.grup]
+        : k.jenis === 'stasiun' ? '#9aa3b2'
+        : k.jenis === 'perusahaan' ? '#5fdc9a'
+        : k.jenis === 'kesempatan' ? '#b98d3f'
+        : k.jenis === 'danaumum' ? '#7fb6ff' : '#8e8677';
+      d.appendChild(pita);
+      var nm = document.createElement('div');
+      nm.className = 'nm';
+      nm.textContent = k.nama.replace('Jl. ', '');
+      d.appendChild(nm);
+      var hr = document.createElement('div');
+      hr.className = 'hr';
+      hr.textContent = k.harga ? String(k.harga) : (k.jenis === 'pajak' ? 'pajak ' + k.nilai : '');
+      d.appendChild(hr);
+      var rmh = document.createElement('div');
+      rmh.className = 'rmh';
+      d.appendChild(rmh);
+      var milik = document.createElement('div');
+      milik.className = 'pemilik';
+      milik.style.display = 'none';
+      d.appendChild(milik);
+      elPapan.appendChild(d);
+      selPeta.push(d);
+    }
+    var tengah = document.createElement('div');
+    tengah.className = 'tengah';
+    tengah.innerHTML = '<b>MONOPOLI</b><div>papan standar 40 kotak</div>' +
+      '<div id="tengahInfo" style="font-size:10px;opacity:.8"></div>';
+    elPapan.appendChild(tengah);
+  }
+
+  function gambar(){
+    for (var i = 0; i < selPeta.length; i++){
+      var d = selPeta[i], k = KOTAK[i];
+      var rmh = d.querySelector('.rmh');
+      if (rmh){
+        var jml = S.rumah[i] || 0;
+        rmh.textContent = jml === 5 ? '🏨' : (jml ? '🏠'.repeat(jml) : '');
+      }
+      var milik = d.querySelector('.pemilik');
+      if (milik){
+        if (S.pemilik[i] != null){
+          milik.style.display = 'block';
+          milik.style.background = WARNA_PEMAIN[S.pemilik[i]];
+        } else milik.style.display = 'none';
+      }
+      /* bidak */
+      var lama = d.querySelectorAll ? d.querySelectorAll('.bidak') : [];
+      for (var x = 0; x < lama.length; x++) lama[x].parentNode.removeChild(lama[x]);
+      for (var p = 0; p < 2; p++){
+        if (S.posisi[p] !== i || S.keluar[p]) continue;
+        var b = document.createElement('div');
+        b.className = 'bidak';
+        b.style.background = WARNA_PEMAIN[p];
+        b.textContent = p === 0 ? 'K' : 'B';
+        d.appendChild(b);
+      }
+      d.className = 'sel' + (i % 10 === 0 ? ' sudut' : '') + (S.posisi[S.giliran] === i ? ' aktif' : '');
+    }
+    elUangK.textContent = String(S.uang[0]);
+    elUangB.textContent = String(S.uang[1]);
+    var info = document.getElementById('tengahInfo');
+    if (info) info.textContent = S.menungguBeli != null
+      ? 'Tawaran: ' + KOTAK[S.menungguBeli].nama + ' — ' + KOTAK[S.menungguBeli].harga
+      : (S.penjara[0].dalam ? 'Kamu di penjara' : (S.penjara[1].dalam ? 'Bot di penjara' : ''));
+    perbaruiTombol();
+  }
+
+  function perbaruiTombol(){
+    var giliranKamu = S.giliran === 0 && !S.selesai && !sibuk;
+    btn.lempar.disabled = !giliranKamu || S.menungguBeli != null;
+    btn.beli.disabled = !giliranKamu || S.menungguBeli == null;
+    btn.lewat.disabled = !giliranKamu || S.menungguBeli == null;
+    btn.bayar.disabled = !giliranKamu || !S.penjara[0].dalam;
+    btn.bangun.disabled = !giliranKamu || !bisaBangun().length;
+  }
+
+  function perbarui(){ gambar(); }
+
+  /* ------------------------------ aturan ------------------------------ */
+  function sewaUntuk(kotak, pemain, dadu){
+    return hitungSewa(KOTAK, {
+      kotak: kotak, pemilik: S.pemilik, rumah: S.rumah, gadai: null,
+      pemain: pemain, dadu: dadu,
+    });
+  }
+
+  function bisaBangun(){
+    var daftar = [];
+    for (var g in GRUP){
+      var grup = GRUP[g];
+      var lengkap = grup.every(function(n){ return S.pemilik[n] === 0; });
+      if (!lengkap) continue;
+      for (var i = 0; i < grup.length; i++){
+        var n = grup[i];
+        if (S.rumah[n] >= 5) continue;
+        var min = Math.min.apply(null, grup.map(function(x){ return S.rumah[x]; }));
+        if (S.rumah[n] > min) continue;
+        if (S.uang[0] < KOTAK[n].rumah) continue;
+        daftar.push(n);
+      }
+    }
+    return daftar;
+  }
+
+  function bangunRumah(){
+    var daftar = bisaBangun();
+    if (!daftar.length) return;
+    daftar.sort(function(a, b){ return S.rumah[a] - S.rumah[b]; });
+    var n = daftar[0];
+    S.uang[0] -= KOTAK[n].rumah;
+    S.rumah[n] += 1;
+    catat('🏗️ Rumah di <b>' + KOTAK[n].nama + '</b> (' + (S.rumah[n] === 5 ? 'HOTEL' : S.rumah[n] + ' rumah') + ') −' + KOTAK[n].rumah);
+    perbarui();
+  }
+
+  function tarikKartu(jenis){
+    var daftar = jenis === 'kesempatan' ? KESEMPATAN : DANA_UMUM;
+    if (!S.kartu[jenis].length){
+      S.kartu[jenis] = daftar.map(function(_, i){ return i; }).sort(function(){ return Math.random() - 0.5; });
+    }
+    return daftar[S.kartu[jenis].pop() % daftar.length];
+  }
+
+  function terapkanKartu(kartu, pemain){
+    if (kartu.uang) S.uang[pemain] += kartu.uang;
+    if (kartu.penjara){ S.penjara[pemain].dalam = true; S.posisi[pemain] = 10; }
+    if (kartu.ke != null && typeof kartu.ke === 'number'){
+      if (kartu.ke < S.posisi[pemain]) S.uang[pemain] += GAJI;
+      S.posisi[pemain] = kartu.ke;
+      var kk = KOTAK[kartu.ke];
+      if (kk && kk.jenis === 'jalan' && S.pemilik[kartu.ke] != null && S.pemilik[kartu.ke] !== pemain){
+        var s = sewaUntuk(kartu.ke, pemain, 7);
+        S.uang[pemain] -= s; S.uang[S.pemilik[kartu.ke]] += s;
+      }
+    }
+    if (kartu.mundur){
+      S.posisi[pemain] = (S.posisi[pemain] - kartu.mundur + 40) % 40;
+    }
+    if (kartu.perbaikan){
+      var total = 0;
+      for (var i = 0; i < 40; i++){
+        if (S.pemilik[i] !== pemain) continue;
+        total += S.rumah[i] === 5 ? kartu.perbaikan[1] : kartu.perbaikan[0] * S.rumah[i];
+      }
+      S.uang[pemain] -= total;
+      if (total) catat('🔧 biaya perbaikan ' + total);
+    }
+  }
+
+  function cekBangkrut(pemain){
+    if (S.uang[pemain] >= 0) return;
+    /* aturan: jual aset dulu (rumah ½ harga), baru bangkrut */
+    for (var i = 0; i < 40; i++){
+      if (S.pemilik[i] !== pemain) continue;
+      while (S.rumah[i] > 0 && S.uang[pemain] < 0){
+        S.rumah[i] -= 1;
+        S.uang[pemain] += Math.floor(KOTAK[i].rumah / 2);
+      }
+    }
+    if (S.uang[pemain] < 0){
+      S.keluar[pemain] = true;
+      var lain = pemain === 0 ? 1 : 0;
+      for (var n = 0; n < 40; n++) if (S.pemilik[n] === pemain) S.pemilik[n] = lain;
+      S.uang[lain] += Math.max(0, S.uang[pemain]);
+      S.uang[pemain] = 0;
+      S.selesai = true;
+      catat('💀 <b>' + NAMA[pemain] + ' BANGKRUT</b>');
+      elStatus.innerHTML = lain === 0 ? '🏆 <b>KAMU MENANG!</b> Bot bangkrut. Ketuk Game baru.'
+        : '💀 <b>Kamu bangkrut.</b> Ketuk Game baru untuk coba lagi.';
+      perbarui();
+      return true;
+    }
+    catat('💰 aset dijual untuk menutup utang.');
+    return false;
+  }
+
+  function giliranBerikut(){
+    S.giliran = S.giliran === 0 ? 1 : 0;
+    S.daduKembar = 0;
+    if (S.giliran === 1) setTimeout(botMain, 620);
+    else { perbarui(); elStatus.innerHTML = '🎯 Giliranmu — ketuk <b>Lempar dadu</b>.'; }
+  }
+
+  function lemparDadu(pemain){
+    var d1 = 1 + Math.floor(Math.random() * 6);
+    var d2 = 1 + Math.floor(Math.random() * 6);
+    var total = d1 + d2;
+    var kembar = d1 === d2;
+    elDadu.textContent = d1 + '+' + d2;
+    catat((pemain === 0 ? '🎲 Kamu' : '🤖 Bot') + ' dapat <b>' + d1 + '+' + d2 + ' = ' + total + '</b>');
+
+    if (S.penjara[pemain].dalam){
+      if (kembar){
+        S.penjara[pemain].dalam = false; S.penjara[pemain].coba = 0;
+        catat('🚪 dadu kembar — keluar dari penjara');
+      } else {
+        S.penjara[pemain].coba += 1;
+        if (S.penjara[pemain].coba >= 3){
+          S.uang[pemain] -= DENDA_PENJARA;
+          S.penjara[pemain].dalam = false; S.penjara[pemain].coba = 0;
+          catat('💵 gagal kembar 3× — bayar denda ' + DENDA_PENJARA);
+        } else {
+          catat('🚔 masih di penjara (' + S.penjara[pemain].coba + '/3)');
+          cekBangkrut(pemain);
+          perbarui();
+          return giliranBerikut();
+        }
+      }
+    }
+
+    if (kembar){
+      S.daduKembar += 1;
+      if (S.daduKembar >= 3){
+        S.penjara[pemain].dalam = true;
+        S.posisi[pemain] = 10;
+        S.daduKembar = 0;
+        catat('🚔 tiga dadu kembar berturut — MASUK PENJARA');
+        perbarui();
+        return giliranBerikut();
+      }
+    } else S.daduKembar = 0;
+
+    var lama = S.posisi[pemain];
+    var pos = (lama + total) % 40;
+    if (pos < lama){ S.uang[pemain] += GAJI; catat('💰 lewat START +' + GAJI); }
+    S.posisi[pemain] = pos;
+    var k = KOTAK[pos];
+    catat('➡️ ' + (pemain === 0 ? 'Kamu' : 'Bot') + ' mendarat di <b>' + k.nama + '</b>');
+
+    if (k.jenis === 'jalan' || k.jenis === 'stasiun' || k.jenis === 'perusahaan'){
+      if (S.pemilik[pos] == null){
+        S.menungguBeli = pos;
+        if (pemain === 1){ botPutuskanBeli(pos); return; }
+        perbarui();
+        elStatus.innerHTML = '🏷️ <b>' + k.nama + '</b> belum ada pemilik — <b>Beli</b> (' + k.harga + ') atau <b>Lewat</b>.';
+        return;
+      }
+      if (S.pemilik[pos] !== pemain){
+        var s = sewaUntuk(pos, pemain, total);
+        S.uang[pemain] -= s;
+        S.uang[S.pemilik[pos]] += s;
+        catat('💵 bayar sewa <b>' + s + '</b> ke ' + NAMA[S.pemilik[pos]]);
+        if (cekBangkrut(pemain)) return;
+      } else catat('🏠 properti sendiri');
+    } else if (k.jenis === 'pajak'){
+      S.uang[pemain] -= k.nilai;
+      catat('🧾 pajak ' + k.nilai);
+      if (cekBangkrut(pemain)) return;
+    } else if (k.jenis === 'masukpenjara'){
+      S.penjara[pemain].dalam = true;
+      S.posisi[pemain] = 10;
+      catat('🚔 MASUK PENJARA');
+    } else if (k.jenis === 'start'){
+      S.uang[pemain] += GAJI;
+      catat('💰 mendarat di START +' + GAJI);
+    } else if (k.jenis === 'kesempatan' || k.jenis === 'danaumum'){
+      var kartu = tarikKartu(k.jenis);
+      catat('🃏 ' + (k.jenis === 'kesempatan' ? 'Kesempatan' : 'Dana Umum') + ': ' + kartu.teks);
+      terapkanKartu(kartu, pemain);
+      if (cekBangkrut(pemain)) return;
+    }
+
+    perbarui();
+    if (kembar && !S.selesai){
+      catat('🎁 dadu kembar — lempar lagi');
+      if (pemain === 1) return setTimeout(botMain, 500);
+      S.menungguBeli = null;
+      elStatus.innerHTML = '🎁 Dadu kembar — lempar lagi!';
+      return;
+    }
+    giliranBerikut();
+  }
+
+  /* -------------------------------- bot -------------------------------- */
+  function botMain(){
+    if (S.selesai || S.giliran !== 1) return;
+    sibuk = true;
+    elStatus.innerHTML = '🤖 Bot melempar…';
+    setTimeout(function(){
+      sibuk = false;
+      lemparDadu(1);
+      if (!S.selesai && S.giliran === 1 && S.menungguBeli != null) botPutuskanBeli(S.menungguBeli);
+    }, 520);
+  }
+
+  function botPutuskanBeli(pos){
+    var harga = KOTAK[pos].harga;
+    var cukup = S.uang[1] - harga > 120;
+    if (cukup){
+      S.pemilik[pos] = 1;
+      S.uang[1] -= harga;
+      catat('🤖 Bot membeli <b>' + KOTAK[pos].nama + '</b> (' + harga + ')');
+    } else {
+      catat('🤖 Bot tidak membeli <b>' + KOTAK[pos].nama + '</b>');
+    }
+    S.menungguBeli = null;
+    perbarui();
+    /* bangun rumah kalau mampu */
+    botBangun();
+    if (!S.selesai) giliranBerikut();
+  }
+
+  function botBangun(){
+    var daftar = [];
+    for (var g in GRUP){
+      var grup = GRUP[g];
+      if (!grup.every(function(n){ return S.pemilik[n] === 1; })) continue;
+      for (var i = 0; i < grup.length; i++){
+        var n = grup[i];
+        if (S.rumah[n] >= 5) continue;
+        var min = Math.min.apply(null, grup.map(function(x){ return S.rumah[x]; }));
+        if (S.rumah[n] > min) continue;
+        if (S.uang[1] < KOTAK[n].rumah * 2) continue;
+        daftar.push(n);
+      }
+    }
+    if (!daftar.length) return;
+    daftar.sort(function(a, b){ return S.rumah[a] - S.rumah[b]; });
+    var n = daftar[0];
+    S.uang[1] -= KOTAK[n].rumah;
+    S.rumah[n] += 1;
+    catat('🏗️ Bot bangun rumah di ' + KOTAK[n].nama);
+  }
+
+  /* ------------------------------ tombol ------------------------------- */
+  btn.lempar.onclick = function(){
+    if (S.selesai || sibuk || S.giliran !== 0 || S.menungguBeli != null) return;
+    lemparDadu(0);
+  };
+  btn.beli.onclick = function(){
+    if (S.menungguBeli == null || S.giliran !== 0) return;
+    var pos = S.menungguBeli, harga = KOTAK[pos].harga;
+    if (S.uang[0] < harga){ elStatus.innerHTML = '💸 Uang tidak cukup — ketuk <b>Lewat</b>.'; return; }
+    S.pemilik[pos] = 0;
+    S.uang[0] -= harga;
+    S.menungguBeli = null;
+    catat('🏠 Kamu membeli <b>' + KOTAK[pos].nama + '</b> (' + harga + ')');
+    perbarui();
+    giliranBerikut();
+  };
+  btn.lewat.onclick = function(){
+    if (S.menungguBeli == null || S.giliran !== 0) return;
+    catat('🙅 tidak membeli <b>' + KOTAK[S.menungguBeli].nama + '</b> — tetap milik bank');
+    S.menungguBeli = null;
+    perbarui();
+    giliranBerikut();
+  };
+  btn.bayar.onclick = function(){
+    if (!S.penjara[0].dalam || S.giliran !== 0) return;
+    if (S.uang[0] < DENDA_PENJARA){ elStatus.innerHTML = '💸 Uang tidak cukup.'; return; }
+    S.uang[0] -= DENDA_PENJARA;
+    S.penjara[0].dalam = false;
+    S.penjara[0].coba = 0;
+    catat('💵 bayar denda penjara ' + DENDA_PENJARA);
+    perbarui();
+    giliranBerikut();
+  };
+  btn.bangun.onclick = bangunRumah;
+  btn.baru.onclick = baru;
+
+  baru();
+})();
 </script>
 </body>
 </html>

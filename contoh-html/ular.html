@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#04060c">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
-<title>ULAR TANGGA • multiplayer</title>
+<title>ULAR TANGGA • mini app</title>
 <style>
  :root{
    --tinta:#04060c; --tinta2:#080d18; --tinta3:#0d1524;
@@ -372,93 +372,35 @@
  .mini-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--samar);font-weight:800}
 
 
- /* ===================== PAPAN PREMIUM (obsidian + emas) ===================== */
- /* --- ULAR TANGGA --- */
- .lap{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:12px;aspect-ratio:1/1;
-   padding:8px;border-radius:18px;background:radial-gradient(circle at 30% 0%,rgba(255,255,255,.05),transparent 60%),#070b13;
-   border:1px solid var(--garis);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px -26px #000}
- .kot{position:relative;border-radius:7px;display:flex;align-items:flex-start;justify-content:flex-end;
-   padding:3px 4px;font-size:8.5px;font-weight:800;color:#8a93a6;font-variant-numeric:tabular-nums;
-   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
-   border:1px solid rgba(255,255,255,.07);transition:.18s}
- .kot.genap{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.03))}
- .kot.naik{color:#1c1405;border-color:rgba(255,236,190,.6);
-   background:linear-gradient(160deg,#f6e0aa,#dcb56b 70%,#b98d3f)}
- .kot.turun{color:#efe0ff;border-color:rgba(190,150,255,.45);
-   background:linear-gradient(160deg,rgba(122,92,255,.45),rgba(60,40,120,.55))}
- .kot.akhir{color:#1c1405;border-color:rgba(255,245,210,.9);
-   background:linear-gradient(160deg,#fff3cf,#e6c681);box-shadow:0 0 18px -2px rgba(230,198,129,.65)}
- .pion2{position:absolute;inset:auto 3px 3px auto;display:flex;gap:2px}
- .pion2 i{width:9px;height:9px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.55);
-   box-shadow:inset 0 1px 2px rgba(255,255,255,.75),inset 0 -2px 3px rgba(0,0,0,.45),0 2px 4px rgba(0,0,0,.5)}
-
- /* --- LUDO --- */
- .ludopeta{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin-top:12px;
-   padding:8px;border-radius:18px;background:#070b13;border:1px solid var(--garis)}
- .ludopeta span{aspect-ratio:1/1;border-radius:6px;display:grid;place-items:center;
-   font-size:8px;font-weight:800;color:#8a93a6;font-variant-numeric:tabular-nums;
-   background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
-   border:1px solid rgba(255,255,255,.07)}
-
- /* --- CATUR --- */
- .caturpapan{display:grid;grid-template-columns:repeat(8,1fr);margin-top:12px;max-width:372px;
-   border-radius:14px;overflow:hidden;padding:8px;
-   background:linear-gradient(160deg,#2a1d10,#150e08);
-   border:1px solid rgba(230,198,129,.35);
-   box-shadow:0 22px 46px -26px #000,inset 0 1px 0 rgba(255,255,255,.1)}
- .caturpapan span{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16)}
-
- /* --- TICTACTOE --- */
- .ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;max-width:264px}
- .ttt span{aspect-ratio:1/1;display:grid;place-items:center;font-size:30px;font-weight:900;
-   border-radius:16px;color:var(--teks);
-   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
-   border:1px solid var(--garis);box-shadow:var(--cahaya),0 14px 30px -22px #000}
-
- /* --- SUIT --- */
- .suitpapan{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
- .kartu-suit{border-radius:18px;padding:14px 10px;text-align:center;
-   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
-   border:1px solid var(--garis);box-shadow:var(--cahaya)}
- .kartu-suit b{display:block;font-size:12px;letter-spacing:.04em}
- .kartu-suit span{display:block;font-size:36px;line-height:1.25;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
- .kartu-suit i{font-size:10.5px;color:var(--samar);font-style:normal;text-transform:uppercase;letter-spacing:.1em}
-
- /* --- UNO --- */
- .uno-meja{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:12px}
- .uno-meja .tumpuk,.uno-meja .warna{border-radius:18px;padding:16px 12px;font-weight:800;
-   color:var(--teks);text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));
-   border:1px solid var(--garis);box-shadow:var(--cahaya)}
- .uno-meja .tumpuk{font-size:14px}
- .uno-meja .arah{font-size:26px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
-
- /* --- BILIAR --- */
- .meja-biliar{position:relative;width:100%;max-width:380px;aspect-ratio:12/7;margin-top:12px;border-radius:18px;
-   background:
-     radial-gradient(circle at 22% 18%,rgba(255,255,255,.16),transparent 45%),
-     radial-gradient(circle at 78% 82%,rgba(0,0,0,.4),transparent 55%),
-     radial-gradient(circle at 50% 50%,#12744c,#0a4d33 70%,#06331f);
-   border:7px solid transparent;
-   border-image:linear-gradient(150deg,#5a3a1f,#2a1a0c 60%,#6b4527) 1;
-   box-shadow:inset 0 0 60px rgba(0,0,0,.6),0 24px 50px -28px #000}
- .meja-biliar i{position:absolute;border-radius:50%;display:grid;place-items:center;font-size:8.5px;
-   font-weight:900;color:#0b0b0b;border:1px solid rgba(0,0,0,.5);
-   box-shadow:inset 2px 2px 4px rgba(255,255,255,.6),inset -2px -3px 6px rgba(0,0,0,.45),0 4px 8px rgba(0,0,0,.5)}
-
- /* --- MONOPOLI --- */
- .monopoli{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
- .monopoli span{border-radius:12px;padding:6px;font-size:9px;color:var(--teks);display:flex;flex-direction:column;gap:2px;
-   min-height:58px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
-   border:2px solid var(--garis);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
- .monopoli span b{font-size:8px;color:var(--samar);font-weight:800;font-variant-numeric:tabular-nums}
- .monopoli span i{font-style:normal;color:var(--redup);font-family:var(--mono);font-size:9.5px}
- .monopoli span u{text-decoration:none;font-weight:900;color:var(--emas);font-size:10px}
- .monopoli span em{font-style:normal;font-size:9px;letter-spacing:-1px}
- .monopoli span s{text-decoration:line-through;color:var(--merah);font-size:8.5px}
- .meja-biliar s{position:absolute;width:18px;height:18px;border-radius:50%;
-   background:radial-gradient(circle at 40% 35%,#101010,#000);
-   box-shadow:inset 0 3px 6px #000,0 0 0 2px rgba(0,0,0,.45)}
-</style>
+  /* Papan gaya ular tangga modern: kotak pastel, nomor kecil di pojok,
+     tangga & ular digambar sebagai garis (bukan emoji). */
+  .papan-wrap{position:relative;width:100%;aspect-ratio:1/1;margin-top:12px}
+  .papan{position:relative;width:100%;height:100%;border-radius:16px;
+    overflow:hidden;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);
+    background:#f7f3e8;padding:4px;box-sizing:border-box;gap:2px;
+    box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35);touch-action:manipulation}
+  .peta{position:absolute;left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px);
+    z-index:3;pointer-events:none;overflow:visible}
+  .sel{position:relative;display:grid;place-items:center;font-size:9px;color:#4b4234;font-weight:700;
+    border-radius:5px;background:#fdfaf1;box-shadow:inset 0 0 0 1px rgba(120,110,90,.14)}
+  .sel.gelap{background:#efe6d2}
+  .sel.terang{background:#fdfaf1}
+  .sel.tangga{background:#fdf1cf;color:#7c5b12}
+  .sel.ular{background:#f3ecfd;color:#5b3a94}
+  .sel.akhir{background:linear-gradient(160deg,#ffd970,#fff0b8);color:#6b4a00;
+    box-shadow:inset 0 0 0 1.5px #e2a800}
+  .sel .no{position:absolute;left:2px;top:1px;font-size:8px;font-weight:800;color:#54483a;
+    background:rgba(255,255,255,.86);border-radius:4px;padding:0 2px;line-height:1.35}
+  .sel .ikon{font-size:11px;opacity:.85}
+  .bidak{position:absolute;width:38%;height:38%;border-radius:50%;bottom:4%;left:6%;z-index:6;
+    box-shadow:0 3px 6px rgba(0,0,0,.45),inset 0 -2px 4px rgba(0,0,0,.28),inset 0 2px 3px rgba(255,255,255,.6);
+    transition:all .12s}
+  .bidak.diri{background:radial-gradient(circle at 34% 26%,#8fc4ff,#2f6fe0 62%,#1b48a0);border:1.5px solid #123472}
+  .bidak.bot{background:radial-gradient(circle at 34% 26%,#ff9d9d,#e33b3b 62%,#a01818);border:1.5px solid #711010;
+    left:auto;right:6%}
+  .log{margin-top:12px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--redup);
+    max-height:104px;overflow:auto}
+  .log b{color:var(--teks)}</style>
 </head>
 <body>
 <div class="latar"></div><div class="bintang"></div>
@@ -466,8 +408,8 @@
  <header>
    <div class="logo" aria-hidden="true">🐍</div>
    <div>
-     <h1>ULAR TANGGA • multiplayer</h1>
-     <p class="sub">3 pemain · giliran <b>Cici</b></p>
+     <h1>ULAR TANGGA • mini app</h1>
+     <p class="sub">Kamu (biru) lawan bot (merah) · harus tepat di 100</p>
    </div>
  </header>
  <div class="airi-tab">
@@ -479,13 +421,25 @@
     <button class="airi-chip" data-aksi="salin">📋 Salin</button>
   </div>
   <div class="airi-slider">
-    <div class="airi-slide"><div class="info"><span style="border-color:#2f6fe0">Ani · 1</span><span style="border-color:#e33b3b">Budi · 4</span><span style="border-color:#2f9e58">Cici · 1</span></div><div class="lap"><div class="kot genap akhir">100<div class="pion2"></div></div><div class="kot">99<div class="pion2"></div></div><div class="kot genap">98<div class="pion2"></div></div><div class="kot turun">97<div class="pion2"></div></div><div class="kot genap">96<div class="pion2"></div></div><div class="kot">95<div class="pion2"></div></div><div class="kot genap">94<div class="pion2"></div></div><div class="kot">93<div class="pion2"></div></div><div class="kot genap turun">92<div class="pion2"></div></div><div class="kot">91<div class="pion2"></div></div><div class="kot">81<div class="pion2"></div></div><div class="kot genap naik">82<div class="pion2"></div></div><div class="kot">83<div class="pion2"></div></div><div class="kot genap">84<div class="pion2"></div></div><div class="kot">85<div class="pion2"></div></div><div class="kot genap turun">86<div class="pion2"></div></div><div class="kot">87<div class="pion2"></div></div><div class="kot genap">88<div class="pion2"></div></div><div class="kot">89<div class="pion2"></div></div><div class="kot genap">90<div class="pion2"></div></div><div class="kot genap">80<div class="pion2"></div></div><div class="kot">79<div class="pion2"></div></div><div class="kot genap">78<div class="pion2"></div></div><div class="kot">77<div class="pion2"></div></div><div class="kot genap">76<div class="pion2"></div></div><div class="kot">75<div class="pion2"></div></div><div class="kot genap naik">74<div class="pion2"></div></div><div class="kot">73<div class="pion2"></div></div><div class="kot genap">72<div class="pion2"></div></div><div class="kot">71<div class="pion2"></div></div><div class="kot">61<div class="pion2"></div></div><div class="kot genap turun">62<div class="pion2"></div></div><div class="kot">63<div class="pion2"></div></div><div class="kot genap">64<div class="pion2"></div></div><div class="kot">65<div class="pion2"></div></div><div class="kot genap">66<div class="pion2"></div></div><div class="kot">67<div class="pion2"></div></div><div class="kot genap">68<div class="pion2"></div></div><div class="kot">69<div class="pion2"></div></div><div class="kot genap">70<div class="pion2"></div></div><div class="kot genap">60<div class="pion2"></div></div><div class="kot">59<div class="pion2"></div></div><div class="kot genap">58<div class="pion2"></div></div><div class="kot">57<div class="pion2"></div></div><div class="kot genap">56<div class="pion2"></div></div><div class="kot">55<div class="pion2"></div></div><div class="kot genap">54<div class="pion2"></div></div><div class="kot turun">53<div class="pion2"></div></div><div class="kot genap">52<div class="pion2"></div></div><div class="kot">51<div class="pion2"></div></div><div class="kot naik">41<div class="pion2"></div></div><div class="kot genap">42<div class="pion2"></div></div><div class="kot">43<div class="pion2"></div></div><div class="kot genap">44<div class="pion2"></div></div><div class="kot">45<div class="pion2"></div></div><div class="kot genap">46<div class="pion2"></div></div><div class="kot turun">47<div class="pion2"></div></div><div class="kot genap">48<div class="pion2"></div></div><div class="kot">49<div class="pion2"></div></div><div class="kot genap">50<div class="pion2"></div></div><div class="kot genap">40<div class="pion2"></div></div><div class="kot">39<div class="pion2"></div></div><div class="kot genap turun">38<div class="pion2"></div></div><div class="kot">37<div class="pion2"></div></div><div class="kot genap">36<div class="pion2"></div></div><div class="kot">35<div class="pion2"></div></div><div class="kot genap">34<div class="pion2"></div></div><div class="kot">33<div class="pion2"></div></div><div class="kot genap naik">32<div class="pion2"></div></div><div class="kot">31<div class="pion2"></div></div><div class="kot">21<div class="pion2"></div></div><div class="kot genap">22<div class="pion2"></div></div><div class="kot">23<div class="pion2"></div></div><div class="kot genap">24<div class="pion2"></div></div><div class="kot">25<div class="pion2"></div></div><div class="kot genap">26<div class="pion2"></div></div><div class="kot">27<div class="pion2"></div></div><div class="kot genap">28<div class="pion2"></div></div><div class="kot turun">29<div class="pion2"></div></div><div class="kot genap">30<div class="pion2"></div></div><div class="kot genap naik">20<div class="pion2"></div></div><div class="kot">19<div class="pion2"></div></div><div class="kot genap">18<div class="pion2"></div></div><div class="kot">17<div class="pion2"></div></div><div class="kot genap">16<div class="pion2"></div></div><div class="kot">15<div class="pion2"></div></div><div class="kot genap">14<div class="pion2"></div></div><div class="kot">13<div class="pion2"></div></div><div class="kot genap">12<div class="pion2"></div></div><div class="kot">11<div class="pion2"></div></div><div class="kot">1<div class="pion2"><i style="background:#2f6fe0"></i><i style="background:#2f9e58"></i></div></div><div class="kot genap naik">2<div class="pion2"></div></div><div class="kot">3<div class="pion2"></div></div><div class="kot genap">4<div class="pion2"><i style="background:#e33b3b"></i></div></div><div class="kot">5<div class="pion2"></div></div><div class="kot genap">6<div class="pion2"></div></div><div class="kot">7<div class="pion2"></div></div><div class="kot genap naik">8<div class="pion2"></div></div><div class="kot">9<div class="pion2"></div></div><div class="kot genap">10<div class="pion2"></div></div></div></div>
+    <div class="airi-slide">
+  <div class="info">
+    <span>🎲 Dadu: <b id="mata">-</b></span>
+    <span>🧑 <b id="posKamu">1</b></span>
+    <span>🤖 <b id="posBot">1</b></span>
+  </div>
+  <div class="papan-wrap"><svg class="peta" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden="true"><g opacity=".8"><line x1="0.608" y1="9.572" x2="2.608" y2="6.572" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.392" y1="9.428" x2="2.392" y2="6.428" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.830" y1="9.239" x2="0.614" y2="9.095" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.053" y1="8.905" x2="0.836" y2="8.761" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.275" y1="8.572" x2="1.059" y2="8.428" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.497" y1="8.239" x2="1.281" y2="8.095" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.719" y1="7.905" x2="1.503" y2="7.761" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.941" y1="7.572" x2="1.725" y2="7.428" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="2.164" y1="7.239" x2="1.947" y2="7.095" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="2.386" y1="6.905" x2="2.170" y2="6.761" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="3.541" y1="9.623" x2="6.541" y2="8.623" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="3.459" y1="9.377" x2="6.459" y2="8.377" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="3.916" y1="9.498" x2="3.834" y2="9.252" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.291" y1="9.373" x2="4.209" y2="9.127" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.666" y1="9.248" x2="4.584" y2="9.002" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.041" y1="9.123" x2="4.959" y2="8.877" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.416" y1="8.998" x2="5.334" y2="8.752" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.791" y1="8.873" x2="5.709" y2="8.627" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.166" y1="8.748" x2="6.084" y2="8.502" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="8.623" y1="9.541" x2="9.623" y2="6.541" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="8.377" y1="9.459" x2="9.377" y2="6.459" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="8.748" y1="9.166" x2="8.502" y2="9.084" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.873" y1="8.791" x2="8.627" y2="8.709" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.998" y1="8.416" x2="8.752" y2="8.334" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.123" y1="8.041" x2="8.877" y2="7.959" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.248" y1="7.666" x2="9.002" y2="7.584" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.373" y1="7.291" x2="9.127" y2="7.209" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.498" y1="6.916" x2="9.252" y2="6.834" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="0.616" y1="7.558" x2="1.616" y2="5.558" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.384" y1="7.442" x2="1.384" y2="5.442" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.816" y1="7.158" x2="0.584" y2="7.042" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.016" y1="6.758" x2="0.784" y2="6.642" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.216" y1="6.358" x2="0.984" y2="6.242" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="1.416" y1="5.958" x2="1.184" y2="5.842" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="7.608" y1="7.428" x2="3.608" y2="1.428" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="7.392" y1="7.572" x2="3.392" y2="1.572" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="7.373" y1="7.075" x2="7.157" y2="7.219" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="7.138" y1="6.722" x2="6.921" y2="6.866" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.902" y1="6.369" x2="6.686" y2="6.513" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.667" y1="6.016" x2="6.451" y2="6.160" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.432" y1="5.663" x2="6.215" y2="5.807" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.196" y1="5.310" x2="5.980" y2="5.454" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.961" y1="4.957" x2="5.745" y2="5.102" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.726" y1="4.604" x2="5.509" y2="4.749" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.491" y1="4.251" x2="5.274" y2="4.396" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.255" y1="3.898" x2="5.039" y2="4.043" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="5.020" y1="3.546" x2="4.804" y2="3.690" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.785" y1="3.193" x2="4.568" y2="3.337" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.549" y1="2.840" x2="4.333" y2="2.984" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.314" y1="2.487" x2="4.098" y2="2.631" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="4.079" y1="2.134" x2="3.862" y2="2.278" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="3.843" y1="1.781" x2="3.627" y2="1.925" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="4.592" y1="6.408" x2="3.592" y2="5.408" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="4.408" y1="6.592" x2="3.408" y2="5.592" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="4.259" y1="6.075" x2="4.075" y2="6.259" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="3.925" y1="5.741" x2="3.741" y2="5.925" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="9.541" y1="4.377" x2="6.541" y2="3.377" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="9.459" y1="4.623" x2="6.459" y2="3.623" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="9.166" y1="4.252" x2="9.084" y2="4.498" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.791" y1="4.127" x2="8.709" y2="4.373" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.416" y1="4.002" x2="8.334" y2="4.248" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="8.041" y1="3.877" x2="7.959" y2="4.123" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="7.666" y1="3.752" x2="7.584" y2="3.998" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="7.291" y1="3.627" x2="7.209" y2="3.873" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="6.916" y1="3.502" x2="6.834" y2="3.748" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="9.630" y1="2.500" x2="9.630" y2="0.500" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="9.370" y1="2.500" x2="9.370" y2="0.500" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="9.630" y1="2.100" x2="9.370" y2="2.100" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.630" y1="1.700" x2="9.370" y2="1.700" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.630" y1="1.300" x2="9.370" y2="1.300" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="9.630" y1="0.900" x2="9.370" y2="0.900" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g opacity=".8"><line x1="0.630" y1="2.500" x2="0.630" y2="0.500" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.370" y1="2.500" x2="0.370" y2="0.500" stroke="#a9741f" stroke-width="0.055" stroke-linecap="round"/><line x1="0.630" y1="2.100" x2="0.370" y2="2.100" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="0.630" y1="1.700" x2="0.370" y2="1.700" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="0.630" y1="1.300" x2="0.370" y2="1.300" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/><line x1="0.630" y1="0.900" x2="0.370" y2="0.900" stroke="#f7c948" stroke-width="0.055" stroke-linecap="round"/></g><g><path d="M4.500,8.500 C4.580,9.020 5.420,8.980 5.500,9.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M4.500,8.500 C4.580,9.020 5.420,8.980 5.500,9.500" fill="none" stroke="#7c3aed" stroke-width="0.19" stroke-linecap="round"/><path d="M4.500,8.500 C4.580,9.020 5.420,8.980 5.500,9.500" fill="none" stroke="#a78bfa" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(4.500,8.500) rotate(-98.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#7c3aed"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M6.500,5.500 C5.760,5.880 6.240,7.120 5.500,7.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M6.500,5.500 C5.760,5.880 6.240,7.120 5.500,7.500" fill="none" stroke="#0e7490" stroke-width="0.19" stroke-linecap="round"/><path d="M6.500,5.500 C5.760,5.880 6.240,7.120 5.500,7.500" fill="none" stroke="#22d3ee" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(6.500,5.500) rotate(-27.2)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#0e7490"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M8.500,5.500 C8.140,6.620 9.860,7.380 9.500,8.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M8.500,5.500 C8.140,6.620 9.860,7.380 9.500,8.500" fill="none" stroke="#be123c" stroke-width="0.19" stroke-linecap="round"/><path d="M8.500,5.500 C8.140,6.620 9.860,7.380 9.500,8.500" fill="none" stroke="#fb7185" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(8.500,5.500) rotate(-72.2)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#be123c"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M4.500,4.500 C5.400,5.160 6.600,3.840 7.500,4.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M4.500,4.500 C5.400,5.160 6.600,3.840 7.500,4.500" fill="none" stroke="#15803d" stroke-width="0.19" stroke-linecap="round"/><path d="M4.500,4.500 C5.400,5.160 6.600,3.840 7.500,4.500" fill="none" stroke="#4ade80" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(4.500,4.500) rotate(-143.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#15803d"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M1.500,3.500 C0.400,5.000 2.600,7.000 1.500,8.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M1.500,3.500 C0.400,5.000 2.600,7.000 1.500,8.500" fill="none" stroke="#b45309" stroke-width="0.19" stroke-linecap="round"/><path d="M1.500,3.500 C0.400,5.000 2.600,7.000 1.500,8.500" fill="none" stroke="#fbbf24" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(1.500,3.500) rotate(-53.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#b45309"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M3.500,3.500 C2.380,3.140 1.620,4.860 0.500,4.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M3.500,3.500 C2.380,3.140 1.620,4.860 0.500,4.500" fill="none" stroke="#7c3aed" stroke-width="0.19" stroke-linecap="round"/><path d="M3.500,3.500 C2.380,3.140 1.620,4.860 0.500,4.500" fill="none" stroke="#a78bfa" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(3.500,3.500) rotate(17.8)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#7c3aed"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M6.500,1.500 C4.616,2.808 5.384,6.192 3.500,7.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M6.500,1.500 C4.616,2.808 5.384,6.192 3.500,7.500" fill="none" stroke="#0e7490" stroke-width="0.19" stroke-linecap="round"/><path d="M6.500,1.500 C4.616,2.808 5.384,6.192 3.500,7.500" fill="none" stroke="#22d3ee" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(6.500,1.500) rotate(-34.8)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#0e7490"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M7.500,0.500 C7.060,1.100 7.940,1.900 7.500,2.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M7.500,0.500 C7.060,1.100 7.940,1.900 7.500,2.500" fill="none" stroke="#be123c" stroke-width="0.19" stroke-linecap="round"/><path d="M7.500,0.500 C7.060,1.100 7.940,1.900 7.500,2.500" fill="none" stroke="#fb7185" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(7.500,0.500) rotate(-53.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#be123c"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M5.500,0.500 C5.060,1.100 5.940,1.900 5.500,2.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M5.500,0.500 C5.060,1.100 5.940,1.900 5.500,2.500" fill="none" stroke="#15803d" stroke-width="0.19" stroke-linecap="round"/><path d="M5.500,0.500 C5.060,1.100 5.940,1.900 5.500,2.500" fill="none" stroke="#4ade80" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(5.500,0.500) rotate(-53.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#15803d"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g><g><path d="M2.500,0.500 C2.060,1.100 2.940,1.900 2.500,2.500" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="0.24" stroke-linecap="round"/><path d="M2.500,0.500 C2.060,1.100 2.940,1.900 2.500,2.500" fill="none" stroke="#b45309" stroke-width="0.19" stroke-linecap="round"/><path d="M2.500,0.500 C2.060,1.100 2.940,1.900 2.500,2.500" fill="none" stroke="#fbbf24" stroke-width="0.07" stroke-linecap="round" stroke-dasharray="0.18 0.28" opacity=".85"/><g transform="translate(2.500,0.500) rotate(-53.7)"><ellipse cx="0" cy="0" rx="0.26" ry="0.19" fill="#b45309"/><circle cx="0.10" cy="-0.09" r="0.055" fill="#fff"/><circle cx="0.10" cy="0.09" r="0.055" fill="#fff"/><circle cx="0.12" cy="-0.09" r="0.028" fill="#111"/><circle cx="0.12" cy="0.09" r="0.028" fill="#111"/><path d="M0.28,0 l0.16,-0.05 M0.28,0 l0.16,0.05" stroke="#f43f5e" stroke-width="0.03" stroke-linecap="round"/></g></g></svg><div class="papan" id="papan"></div></div>
+  <div class="bar">
+    <button class="utama" id="lempar">🎲 Lempar dadu</button>
+    <button id="baru">🔄 Game baru</button>
+  </div>
+  <div class="status" id="status">Ketuk <b>Lempar dadu</b> untuk mulai. Kamu biru, bot merah.</div>
+  <div class="log" id="log"></div></div>
     <div class="airi-slide"><div class="airi-stat"></div></div>
-    <div class="airi-slide"><div class="airi-cara"><h3>Cara main</h3><ol><li>Giliran bergiliran; dadu dilempar bot (wasit), bukan HP pemain.</li><li>Harus TEPAT mendarat di 100 — kelebihan berarti tidak bergerak.</li><li>Kepala ular turun, kaki tangga naik, langsung berlaku.</li><li>Satu lemparan satu langkah — tidak ada lemparan bonus (itu aturan Ludo).</li></ol></div></div>
+    <div class="airi-slide"><div class="airi-cara"><h3>Cara main</h3><ol><li>Ketuk <b>Lempar dadu</b>; kamu (biru) jalan duluan, bot (merah) menyusul.</li><li>Mendarat di dasar tangga = naik, mendarat di kepala ular = turun.</li><li>Harus mendarat <b>tepat di 100</b> untuk menang; lebih dilempar balik.</li><li>Chip <b>Statistik</b> menampilkan riwayat lemparan, <b>Ulangi</b> memulai papan baru.</li></ol></div></div>
   </div>
   <div class="airi-titik"><i class="on"></i><i></i><i></i></div>
   <div class="airi-toast"></div>
- <div class="kaki">Mini app EYANVERS · dimainkan di dalam chat · wasit: bot · giliran, tangkapan &amp; pemenang dihitung di server</div>
+ <div class="kaki">Mini app EYANVERS · dimainkan di dalam chat · Ani · aturan resmi ular tangga</div>
 </div>
 <script>
 
@@ -614,6 +568,159 @@
 })();
 
 
+/*LOGIKA-MULAI*/
+var Ular = (function(){
+  var NAIK = {"1":38,"4":14,"9":31,"21":42,"28":84,"36":44,"51":67,"71":91,"80":100};
+  var TURUN = {"16":6,"47":26,"49":11,"56":53,"62":19,"64":60,"87":24,"93":73,"95":75,"98":78};
+  function tujuan(pos, mata){
+    var t = pos + mata;
+    if (t > 100) return { pos: pos, jenis: 'lewat', dari: pos, sementara: t };
+    if (NAIK[t]) return { pos: NAIK[t], jenis: 'naik', dari: t };
+    if (TURUN[t]) return { pos: TURUN[t], jenis: 'turun', dari: t };
+    return { pos: t, jenis: 'biasa', dari: t };
+  }
+  function dadu(){ return 1 + Math.floor(Math.random() * 6); }
+  return { NAIK: NAIK, TURUN: TURUN, tujuan: tujuan, dadu: dadu };
+})();
+/*LOGIKA-SELESAI*/
+(function(){
+  'use strict';
+  var NAIK = Ular.NAIK, TURUN = Ular.TURUN;
+  var elPapan = document.getElementById('papan');
+  var elStatus = document.getElementById('status');
+  var elLog = document.getElementById('log');
+  var elMata = document.getElementById('mata');
+  var elKamu = document.getElementById('posKamu');
+  var elBot = document.getElementById('posBot');
+  var btnLempar = document.getElementById('lempar');
+  var btnBaru = document.getElementById('baru');
+
+  var S = { pos: [0, 0], giliran: 0, sibuk: false, selesai: false };
+  var selPeta = {};
+
+  function nomorSel(n){
+    var i = n - 1, bawah = Math.floor(i / 10), kiri = i % 10;
+    var kolom = (bawah % 2 === 0) ? kiri : 9 - kiri;
+    return (9 - bawah) * 10 + kolom;      // indeks urutan DOM
+  }
+
+  function gambarPapan(){
+    elPapan.innerHTML = '';
+    selPeta = {};
+    var urut = [];
+    for (var n = 100; n >= 1; n--) urut.push(n);
+    for (var i = 0; i < urut.length; i++){
+      var n = urut[i];
+      var d = document.createElement('div');
+      d.className = 'sel ' + (((Math.floor((n-1)/10) + (n-1)%10) % 2 === 0) ? 'terang' : 'gelap');
+      if (NAIK[n]) d.className = 'sel tangga';
+      if (TURUN[n]) d.className = 'sel ular';
+      if (n === 100) d.className = 'sel akhir';
+      var no = document.createElement('span'); no.className = 'no'; no.textContent = n; d.appendChild(no);
+      /* ikon emoji tidak dipakai lagi: tangga & ular sudah digambar di lapisan
+         SVG (.peta) di atas papan */
+      selPeta[n] = d;
+      elPapan.appendChild(d);
+    }
+    taruhBidak();
+  }
+
+  function taruhBidak(){
+    var lama = document.querySelectorAll('.bidak');
+    for (var i = 0; i < lama.length; i++) lama[i].parentNode.removeChild(lama[i]);
+    [[S.pos[0], 'diri'], [S.pos[1], 'bot']].forEach(function(pair){
+      var d = selPeta[pair[0]]; if (!d) return;
+      var b = document.createElement('div');
+      b.className = 'bidak ' + pair[1];
+      d.appendChild(b);
+    });
+    elKamu.textContent = S.pos[0] ? String(S.pos[0]) : 'luar';
+    elBot.textContent = S.pos[1] ? String(S.pos[1]) : 'luar';
+  }
+
+  function catat(teks){
+    var p = document.createElement('div'); p.innerHTML = teks;
+    elLog.insertBefore(p, elLog.firstChild);
+    while (elLog.childNodes.length > 12) elLog.removeChild(elLog.lastChild);
+  }
+
+  /* jalan kotak demi kotak supaya terlihat seperti bidak berjalan */
+  function jalan(pemain, sampai, selesai){
+    var dari = S.pos[pemain];
+    if (sampai <= dari){ S.pos[pemain] = sampai; taruhBidak(); return selesai(); }
+    var kini = dari;
+    var timer = setInterval(function(){
+      kini++;
+      S.pos[pemain] = kini;
+      taruhBidak();
+      if (kini >= sampai){ clearInterval(timer); selesai(); }
+    }, 95);
+  }
+
+  function langkahPemain(pemain, mata, lanjut){
+    var t = Ular.tujuan(S.pos[pemain], mata);
+    var siapa = pemain === 0 ? 'Kamu' : 'Bot';
+    if (t.jenis === 'lewat'){
+      catat('<b>' + siapa + '</b> dapat ' + mata + ' — perlu tepat ' + (100 - S.pos[pemain]) + ' lagi, diam dulu.');
+      return lanjut();
+    }
+    jalan(pemain, t.dari, function(){
+      if (t.jenis === 'naik' || t.jenis === 'turun'){
+        S.pos[pemain] = t.pos; taruhBidak();
+        catat('<b>' + siapa + '</b> ' + (t.jenis === 'naik' ? '🪜 naik tangga' : '🐍 kena ular') +
+          ' ' + t.dari + ' → ' + t.pos);
+      } else {
+        catat('<b>' + siapa + '</b> jalan ke ' + t.pos);
+      }
+      if (S.pos[pemain] >= 100){
+        S.selesai = true;
+        elStatus.innerHTML = pemain === 0 ? '🏆 <b>Kamu menang!</b> Ketuk Game baru untuk main lagi.'
+          : '🤖 <b>Bot menang.</b> Ketuk Game baru untuk coba lagi.';
+        btnLempar.disabled = true;
+        return;
+      }
+      lanjut();
+    });
+  }
+
+  function giliranBot(){
+    if (S.selesai) return;
+    S.giliran = 1; S.sibuk = true; btnLempar.disabled = true;
+    elStatus.innerHTML = '🤖 Bot sedang melempar dadu…';
+    setTimeout(function(){
+      var mata = Ular.dadu();
+      elMata.textContent = mata;
+      langkahPemain(1, mata, function(){
+        S.giliran = 0; S.sibuk = false; btnLempar.disabled = S.selesai;
+        if (!S.selesai) elStatus.innerHTML = '🎯 Giliranmu — ketuk <b>Lempar dadu</b>.';
+      });
+    }, 620);
+  }
+
+  btnLempar.onclick = function(){
+    if (S.sibuk || S.selesai) return;
+    S.sibuk = true; btnLempar.disabled = true;
+    var mata = Ular.dadu();
+    elMata.textContent = mata;
+    catat('🎲 Kamu dapat <b>' + mata + '</b>');
+    langkahPemain(0, mata, function(){
+      if (S.selesai) return;
+      S.sibuk = false;
+      giliranBot();
+    });
+  };
+
+  btnBaru.onclick = function(){
+    S = { pos: [1, 1], giliran: 0, sibuk: false, selesai: false };
+    elLog.innerHTML = ''; elMata.textContent = '-';
+    btnLempar.disabled = false;
+    elStatus.innerHTML = 'Game baru. Kamu biru, bot merah — ketuk <b>Lempar dadu</b>.';
+    gambarPapan();
+  };
+
+  gambarPapan();
+  catat('Papan siap: 🪜 ' + Object.keys(NAIK).length + ' tangga · 🐍 ' + Object.keys(TURUN).length + ' ular');
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04060c">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>TETRIS • mini app</title>
+<style>
+ :root{
+   --tinta:#04060c; --tinta2:#080d18; --tinta3:#0d1524;
+   --kaca:rgba(255,255,255,.045); --kaca2:rgba(255,255,255,.075);
+   --garis:rgba(255,255,255,.09); --garis2:rgba(255,255,255,.16);
+   --teks:#f2f1ec; --redup:#a7b0c4; --samar:#6f7a91;
+   --emas:#e6c681; --emas2:#b98d3f; --emasTeks:#1c1405;
+   --hijau:#5fdc9a; --merah:#ff7a7a; --biru:#7fb6ff;
+   --r-kartu:22px; --r-isi:16px; --r-pil:999px;
+   --bayang:0 26px 60px -28px rgba(0,0,0,.92), 0 2px 8px rgba(0,0,0,.4);
+   --cahaya:inset 0 1px 0 rgba(255,255,255,.13), inset 0 -1px 0 rgba(0,0,0,.35);
+   --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+   --mono:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+ }
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ html{-webkit-text-size-adjust:100%}
+ body{margin:0;min-height:100vh;background:var(--tinta);color:var(--teks);
+   font:15px/1.5 var(--font);font-kerning:normal;-webkit-font-smoothing:antialiased;
+   text-rendering:optimizeLegibility;overflow-x:hidden}
+ ::selection{background:rgba(230,198,129,.3)}
+
+ /* ---------- latar berlapis: mesh + aurora + grain + vignette ---------- */
+ .latar,.bintang{z-index:0}
+ .latar{position:fixed;inset:-25%;pointer-events:none;
+   background:
+     radial-gradient(48% 42% at 18% 12%,rgba(122,92,255,.30),transparent 70%),
+     radial-gradient(44% 40% at 86% 24%,rgba(0,180,220,.22),transparent 72%),
+     radial-gradient(52% 46% at 50% 96%,rgba(230,198,129,.16),transparent 74%),
+     linear-gradient(165deg,#04060c 0%,#080d18 48%,#0a0a14 100%);
+   filter:saturate(1.05);
+   animation:aurora 34s cubic-bezier(.4,0,.2,1) infinite alternate}
+ @keyframes aurora{from{transform:translate3d(-1.5%,-1.5%,0) scale(1.03)}
+   to{transform:translate3d(2%,1.5%,0) scale(1.09)}}
+ /* partikel debu emas, sangat halus */
+ .bintang{position:fixed;inset:0;pointer-events:none;opacity:.5;
+   background-image:
+     radial-gradient(1.4px 1.4px at 16% 22%,#fff,transparent),
+     radial-gradient(1.2px 1.2px at 72% 14%,#ffe9b8,transparent),
+     radial-gradient(1.6px 1.6px at 44% 66%,#fff,transparent),
+     radial-gradient(1.2px 1.2px at 88% 58%,#ffe9b8,transparent),
+     radial-gradient(1.3px 1.3px at 9% 78%,#fff,transparent),
+     radial-gradient(1.1px 1.1px at 61% 88%,#fff,transparent);
+   animation:kelip 6s ease-in-out infinite alternate}
+ @keyframes kelip{from{opacity:.22}to{opacity:.66}}
+ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.42'/></svg>");opacity:.055;mix-blend-mode:overlay}
+ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+   box-shadow:inset 0 0 180px 40px rgba(0,0,0,.75)}
+
+ /* ---------- kerangka ---------- */
+ .bungkus{position:relative;z-index:1;max-width:520px;margin:0 auto;
+   padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+   animation:masuk .5s cubic-bezier(.2,.8,.2,1) both}
+ @keyframes masuk{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+ header{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-isi);
+   background:linear-gradient(180deg,var(--kaca2),var(--kaca));
+   border:1px solid var(--garis);box-shadow:var(--cahaya),0 14px 34px -22px #000;
+   backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+ .logo{position:relative;flex:0 0 auto;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+   font-size:20px;line-height:1;
+   background:radial-gradient(120% 120% at 30% 15%,#2a2237,#0e1220 70%);
+   border:1px solid rgba(230,198,129,.55);
+   box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 8px 22px -10px rgba(230,198,129,.55),
+              inset 0 1px 0 rgba(255,255,255,.16)}
+ .logo::after{content:"";position:absolute;inset:-6px;border-radius:18px;pointer-events:none;
+   background:conic-gradient(from 0deg,rgba(230,198,129,.55),transparent 28%,transparent 72%,rgba(230,198,129,.45));
+   -webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);
+   opacity:.75;animation:putar 14s linear infinite}
+ @keyframes putar{to{transform:rotate(360deg)}}
+ h1{margin:0;font-size:16.5px;line-height:1.2;font-weight:750;letter-spacing:-.15px}
+ .sub{margin:3px 0 0;font-size:11px;line-height:1.3;color:var(--redup);
+   text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+
+ /* ---------- permukaan kaca ---------- */
+ .kartu{position:relative;margin-top:12px;padding:14px;border-radius:var(--r-kartu);
+   background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.022));
+   border:1px solid var(--garis);box-shadow:var(--cahaya),var(--bayang);
+   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+ .kartu::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+   background:radial-gradient(120% 80% at 50% -20%,rgba(230,198,129,.13),transparent 60%)}
+
+ /* ---------- tombol ---------- */
+ .bar{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+ button{flex:1 1 auto;min-width:84px;min-height:46px;padding:12px 14px;border-radius:14px;
+   border:1px solid var(--garis2);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.028));
+   color:var(--teks);font:inherit;font-size:13.5px;font-weight:700;letter-spacing:.1px;
+   cursor:pointer;box-shadow:var(--cahaya),0 10px 24px -18px #000;
+   transition:transform .12s ease,box-shadow .18s ease,filter .18s ease}
+ button:hover{filter:brightness(1.08)}
+ button:active{transform:translateY(1px) scale(.985)}
+ button:focus-visible{outline:2px solid var(--emas);outline-offset:3px}
+ button.utama{color:var(--emasTeks);border-color:rgba(255,236,190,.75);
+   background:linear-gradient(180deg,#f6e0aa,#e6c681 55%,#c39b4d);
+   box-shadow:0 14px 30px -14px rgba(230,198,129,.65),inset 0 1px 0 rgba(255,255,255,.6)}
+ button.utama:hover{filter:brightness(1.04) saturate(1.05)}
+ button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.3)}
+
+ /* ---------- status & chip ---------- */
+ .status{display:flex;align-items:center;gap:9px;margin-top:12px;padding:12px 14px;min-height:48px;
+   border-radius:var(--r-isi);font-size:13.5px;line-height:1.45;
+   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
+   border:1px solid var(--garis);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+ .status::before{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;
+   background:var(--hijau);box-shadow:0 0 10px 2px rgba(95,220,154,.55);
+   animation:denyut 2.4s ease-in-out infinite}
+ @keyframes denyut{0%,100%{opacity:1}50%{opacity:.35}}
+ .info{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px;font-size:11.5px;color:var(--redup)}
+ .info span{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:var(--r-pil);
+   background:rgba(255,255,255,.045);border:1px solid var(--garis);
+   text-transform:uppercase;letter-spacing:.06em;font-weight:650}
+ .info b{color:var(--teks);font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12px}
+ .kaki{margin-top:16px;text-align:center;font-size:11px;line-height:1.7;color:var(--samar);letter-spacing:.02em}
+
+ /* ---------- teks bantu ---------- */
+ h3{margin:16px 0 8px;font-size:11px;font-weight:800;letter-spacing:.14em;
+   text-transform:uppercase;color:var(--samar)}
+ ol,ul{margin:0;padding-left:18px;color:#cdd5e6;font-size:13.2px;line-height:1.72}
+ li{margin-bottom:6px}
+ li::marker{color:var(--emas)}
+ b,strong{font-weight:750}
+ code,kbd{font-family:var(--mono);font-size:12.2px;padding:1px 6px;border-radius:6px;
+   background:rgba(255,255,255,.07);border:1px solid var(--garis)}
+ a{color:var(--emas)}
+
+ /* ---------- pemisah & sorotan ---------- */
+ .garis{height:1px;margin:14px 0;border:0;
+   background:linear-gradient(90deg,transparent,var(--garis2),transparent)}
+ .sorot{color:var(--emas);font-weight:750}
+
+ /* ---------- form / geser ---------- */
+ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent}
+ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;
+   background:linear-gradient(90deg,var(--emas2),var(--emas));border:1px solid rgba(0,0,0,.4)}
+ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+   margin-top:-9px;background:radial-gradient(circle at 35% 30%,#fff,#e6c681 60%,#a97f34);
+   border:1px solid rgba(0,0,0,.45);box-shadow:0 4px 12px -2px rgba(0,0,0,.7)}
+ input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:var(--emas2)}
+ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--emas)}
+
+ /* ---------- tabel data ---------- */
+ table{width:100%;border-collapse:collapse;font-size:13px}
+ th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--garis)}
+ th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--samar);font-weight:800}
+ td b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+ /* ---------- animasi masuk berurutan ---------- */
+ .kartu,.status,.bar,.info{animation:masuk .5s cubic-bezier(.2,.8,.2,1) both}
+ .kartu{animation-delay:.04s}.status{animation-delay:.12s}.bar{animation-delay:.18s}.info{animation-delay:.08s}
+
+ @media (prefers-reduced-motion:reduce){
+   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
+     transition-duration:.001ms !important}
+ }
+ @media (min-width:560px){ body{font-size:15.5px} .bungkus{padding-top:22px} }
+
+
+ :root{
+   --tinta:#04060c; --tinta2:#080d18; --tinta3:#0d1524;
+   --kaca:rgba(255,255,255,.045); --kaca2:rgba(255,255,255,.075);
+   --garis:rgba(255,255,255,.09); --garis2:rgba(255,255,255,.16);
+   --teks:#f2f1ec; --redup:#a7b0c4; --samar:#6f7a91;
+   --emas:#e6c681; --emas2:#b98d3f; --emasTeks:#1c1405;
+   --hijau:#5fdc9a; --merah:#ff7a7a; --biru:#7fb6ff;
+   --r-kartu:22px; --r-isi:16px; --r-pil:999px;
+   --bayang:0 26px 60px -28px rgba(0,0,0,.92), 0 2px 8px rgba(0,0,0,.4);
+   --cahaya:inset 0 1px 0 rgba(255,255,255,.13), inset 0 -1px 0 rgba(0,0,0,.35);
+   --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+   --mono:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+ }
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ html{-webkit-text-size-adjust:100%}
+ body{margin:0;min-height:100vh;background:var(--tinta);color:var(--teks);
+   font:15px/1.5 var(--font);font-kerning:normal;-webkit-font-smoothing:antialiased;
+   text-rendering:optimizeLegibility;overflow-x:hidden}
+ ::selection{background:rgba(230,198,129,.3)}
+
+ /* ---------- latar berlapis: mesh + aurora + grain + vignette ---------- */
+ .latar,.bintang{z-index:0}
+ .latar{position:fixed;inset:-25%;pointer-events:none;
+   background:
+     radial-gradient(48% 42% at 18% 12%,rgba(122,92,255,.30),transparent 70%),
+     radial-gradient(44% 40% at 86% 24%,rgba(0,180,220,.22),transparent 72%),
+     radial-gradient(52% 46% at 50% 96%,rgba(230,198,129,.16),transparent 74%),
+     linear-gradient(165deg,#04060c 0%,#080d18 48%,#0a0a14 100%);
+   filter:saturate(1.05);
+   animation:aurora 34s cubic-bezier(.4,0,.2,1) infinite alternate}
+ @keyframes aurora{from{transform:translate3d(-1.5%,-1.5%,0) scale(1.03)}
+   to{transform:translate3d(2%,1.5%,0) scale(1.09)}}
+ /* partikel debu emas, sangat halus */
+ .bintang{position:fixed;inset:0;pointer-events:none;opacity:.5;
+   background-image:
+     radial-gradient(1.4px 1.4px at 16% 22%,#fff,transparent),
+     radial-gradient(1.2px 1.2px at 72% 14%,#ffe9b8,transparent),
+     radial-gradient(1.6px 1.6px at 44% 66%,#fff,transparent),
+     radial-gradient(1.2px 1.2px at 88% 58%,#ffe9b8,transparent),
+     radial-gradient(1.3px 1.3px at 9% 78%,#fff,transparent),
+     radial-gradient(1.1px 1.1px at 61% 88%,#fff,transparent);
+   animation:kelip 6s ease-in-out infinite alternate}
+ @keyframes kelip{from{opacity:.22}to{opacity:.66}}
+ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.42'/></svg>");opacity:.055;mix-blend-mode:overlay}
+ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+   box-shadow:inset 0 0 180px 40px rgba(0,0,0,.75)}
+
+ /* ---------- kerangka ---------- */
+ .bungkus{position:relative;z-index:1;max-width:520px;margin:0 auto;
+   padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+   animation:masuk .5s cubic-bezier(.2,.8,.2,1) both}
+ @keyframes masuk{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+ header{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-isi);
+   background:linear-gradient(180deg,var(--kaca2),var(--kaca));
+   border:1px solid var(--garis);box-shadow:var(--cahaya),0 14px 34px -22px #000;
+   backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+ .logo{position:relative;flex:0 0 auto;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+   font-size:20px;line-height:1;
+   background:radial-gradient(120% 120% at 30% 15%,#2a2237,#0e1220 70%);
+   border:1px solid rgba(230,198,129,.55);
+   box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 8px 22px -10px rgba(230,198,129,.55),
+              inset 0 1px 0 rgba(255,255,255,.16)}
+ .logo::after{content:"";position:absolute;inset:-6px;border-radius:18px;pointer-events:none;
+   background:conic-gradient(from 0deg,rgba(230,198,129,.55),transparent 28%,transparent 72%,rgba(230,198,129,.45));
+   -webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);
+   opacity:.75;animation:putar 14s linear infinite}
+ @keyframes putar{to{transform:rotate(360deg)}}
+ h1{margin:0;font-size:16.5px;line-height:1.2;font-weight:750;letter-spacing:-.15px}
+ .sub{margin:3px 0 0;font-size:11px;line-height:1.3;color:var(--redup);
+   text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+
+ /* ---------- permukaan kaca ---------- */
+ .kartu{position:relative;margin-top:12px;padding:14px;border-radius:var(--r-kartu);
+   background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.022));
+   border:1px solid var(--garis);box-shadow:var(--cahaya),var(--bayang);
+   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+ .kartu::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+   background:radial-gradient(120% 80% at 50% -20%,rgba(230,198,129,.13),transparent 60%)}
+
+ /* ---------- tombol ---------- */
+ .bar{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+ button{flex:1 1 auto;min-width:84px;min-height:46px;padding:12px 14px;border-radius:14px;
+   border:1px solid var(--garis2);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.028));
+   color:var(--teks);font:inherit;font-size:13.5px;font-weight:700;letter-spacing:.1px;
+   cursor:pointer;box-shadow:var(--cahaya),0 10px 24px -18px #000;
+   transition:transform .12s ease,box-shadow .18s ease,filter .18s ease}
+ button:hover{filter:brightness(1.08)}
+ button:active{transform:translateY(1px) scale(.985)}
+ button:focus-visible{outline:2px solid var(--emas);outline-offset:3px}
+ button.utama{color:var(--emasTeks);border-color:rgba(255,236,190,.75);
+   background:linear-gradient(180deg,#f6e0aa,#e6c681 55%,#c39b4d);
+   box-shadow:0 14px 30px -14px rgba(230,198,129,.65),inset 0 1px 0 rgba(255,255,255,.6)}
+ button.utama:hover{filter:brightness(1.04) saturate(1.05)}
+ button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.3)}
+
+ /* ---------- status & chip ---------- */
+ .status{display:flex;align-items:center;gap:9px;margin-top:12px;padding:12px 14px;min-height:48px;
+   border-radius:var(--r-isi);font-size:13.5px;line-height:1.45;
+   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
+   border:1px solid var(--garis);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+ .status::before{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;
+   background:var(--hijau);box-shadow:0 0 10px 2px rgba(95,220,154,.55);
+   animation:denyut 2.4s ease-in-out infinite}
+ @keyframes denyut{0%,100%{opacity:1}50%{opacity:.35}}
+ .info{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px;font-size:11.5px;color:var(--redup)}
+ .info span{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:var(--r-pil);
+   background:rgba(255,255,255,.045);border:1px solid var(--garis);
+   text-transform:uppercase;letter-spacing:.06em;font-weight:650}
+ .info b{color:var(--teks);font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12px}
+ .kaki{margin-top:16px;text-align:center;font-size:11px;line-height:1.7;color:var(--samar);letter-spacing:.02em}
+
+ /* ---------- teks bantu ---------- */
+ h3{margin:16px 0 8px;font-size:11px;font-weight:800;letter-spacing:.14em;
+   text-transform:uppercase;color:var(--samar)}
+ ol,ul{margin:0;padding-left:18px;color:#cdd5e6;font-size:13.2px;line-height:1.72}
+ li{margin-bottom:6px}
+ li::marker{color:var(--emas)}
+ b,strong{font-weight:750}
+ code,kbd{font-family:var(--mono);font-size:12.2px;padding:1px 6px;border-radius:6px;
+   background:rgba(255,255,255,.07);border:1px solid var(--garis)}
+ a{color:var(--emas)}
+
+ /* ---------- pemisah & sorotan ---------- */
+ .garis{height:1px;margin:14px 0;border:0;
+   background:linear-gradient(90deg,transparent,var(--garis2),transparent)}
+ .sorot{color:var(--emas);font-weight:750}
+
+ /* ---------- form / geser ---------- */
+ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent}
+ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;
+   background:linear-gradient(90deg,var(--emas2),var(--emas));border:1px solid rgba(0,0,0,.4)}
+ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+   margin-top:-9px;background:radial-gradient(circle at 35% 30%,#fff,#e6c681 60%,#a97f34);
+   border:1px solid rgba(0,0,0,.45);box-shadow:0 4px 12px -2px rgba(0,0,0,.7)}
+ input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:var(--emas2)}
+ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--emas)}
+
+ /* ---------- tabel data ---------- */
+ table{width:100%;border-collapse:collapse;font-size:13px}
+ th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--garis)}
+ th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--samar);font-weight:800}
+ td b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+ /* ---------- animasi masuk berurutan ---------- */
+ .kartu,.status,.bar,.info{animation:masuk .5s cubic-bezier(.2,.8,.2,1) both}
+ .kartu{animation-delay:.04s}.status{animation-delay:.12s}.bar{animation-delay:.18s}.info{animation-delay:.08s}
+
+ @media (prefers-reduced-motion:reduce){
+   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
+     transition-duration:.001ms !important}
+ }
+ @media (min-width:560px){ body{font-size:15.5px} .bungkus{padding-top:22px} }
+
+ /* ---------- KIT INTERAKSI (gaya kartu Meta AI) ---------- */
+ .airi-tab{display:flex;gap:7px;overflow-x:auto;margin:12px -2px 10px;padding:2px;
+   scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .airi-tab::-webkit-scrollbar{display:none}
+ .airi-chip{flex:0 0 auto;padding:7px 11px;border-radius:999px;border:1px solid var(--garis);
+   background:rgba(20,29,51,.9);color:var(--redup);font-size:12px;font-weight:700;
+   cursor:pointer;white-space:nowrap;transition:.15s}
+ .airi-chip.on{background:linear-gradient(135deg,var(--aksen),var(--aksen2));color:#fff;
+   border-color:transparent;box-shadow:0 6px 16px rgba(59,160,255,.3)}
+ .airi-chip:active{transform:scale(.96)}
+ .airi-slider{position:relative;display:block;margin:0 -2px;touch-action:pan-y}
+ .airi-slide{display:none}
+ .airi-slide.on{display:block;animation:masuk .2s ease-out}
+ @keyframes masuk{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+ .airi-titik{display:flex;gap:6px;justify-content:center;margin-top:10px}
+ .airi-titik i{width:7px;height:7px;border-radius:50%;background:#33415f;transition:.2s}
+ .airi-titik i.on{background:var(--aksen);width:18px;border-radius:4px}
+ .airi-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:9;
+   background:rgba(15,22,38,.96);border:1px solid var(--garis);color:var(--teks);
+   padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:600;opacity:0;
+   transition:.22s;pointer-events:none;max-width:86vw;text-align:center}
+ .airi-toast.on{opacity:1;transform:translate(-50%,0)}
+ .airi-stat .baris{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;
+   border-radius:10px;background:rgba(20,29,51,.85);border:1px solid #23304d;
+   margin-bottom:7px;font-size:13px}
+ .airi-stat .baris b{color:var(--teks);text-align:right}
+ .airi-stat h3,.airi-cara h3{margin:0 0 9px;font-size:12.5px;letter-spacing:.6px;
+   color:var(--redup);text-transform:uppercase}
+ .airi-cara ol{margin:0;padding-left:20px;font-size:13.2px;line-height:1.7;color:#cfd9ec}
+ .airi-cara li{margin-bottom:6px}
+
+ /* ---------- komponen khas halaman game ---------- */
+ .airi-tab{display:flex;gap:7px;overflow-x:auto;margin:12px -2px 10px;padding:2px;
+   scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .airi-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:8px 13px;border-radius:999px;
+   border:1px solid var(--garis);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+   color:var(--redup);font-size:11.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;
+   cursor:pointer;white-space:nowrap;transition:.16s;min-height:0;flex:0 0 auto;box-shadow:none}
+ .airi-chip.on{color:var(--emasTeks);border-color:rgba(255,236,190,.7);
+   background:linear-gradient(180deg,#f6e0aa,#e6c681 60%,#c39b4d);
+   box-shadow:0 10px 22px -12px rgba(230,198,129,.7)}
+ .airi-chip:active{transform:scale(.97)}
+ .papan-wrap{position:relative;margin-top:12px;border-radius:var(--r-kartu);overflow:hidden;
+   padding:10px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
+   border:1px solid var(--garis);box-shadow:var(--cahaya),var(--bayang)}
+ .log{margin-top:11px;max-height:150px;overflow:auto;font-size:12px;line-height:1.7;color:var(--redup);
+   padding:11px 13px;border-radius:var(--r-isi);background:rgba(255,255,255,.03);border:1px solid var(--garis)}
+ .log div{padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+ .log div:last-child{border-bottom:0}
+ .petunjuk{margin-top:10px;font-size:11.5px;color:var(--samar);text-align:center;line-height:1.6}
+ .mini-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--samar);font-weight:800}
+
+
+  .arena{display:flex;gap:10px;margin-top:12px;align-items:flex-start}
+  .papan{position:relative;flex:1 1 auto;aspect-ratio:1/2;display:grid;
+    grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(20,1fr);
+    background:#0a0f1c;border-radius:12px;overflow:hidden;
+    box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07)}
+  .kotak{position:relative;border:1px solid rgba(255,255,255,.035)}
+  .kotak.isi{background:var(--w);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 0 6px rgba(255,255,255,.08)}
+  .kotak.bayang{background:rgba(255,255,255,.10)}
+  .kotak.bayang::after{content:"";position:absolute;inset:18%;border:1px dashed rgba(255,255,255,.35);border-radius:2px}
+  .samping{width:74px;flex:0 0 auto}
+  .mini-label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#71809b;margin-bottom:4px}
+  .mini{display:grid;gap:1px;background:#0a0f1c;border-radius:8px;padding:4px;margin-bottom:6px;
+    border:1px solid rgba(255,255,255,.07);min-height:38px;grid-auto-flow:row}
+  .mini div{background:#151d2e;border-radius:2px;aspect-ratio:1/1}
+  .mini div.isi{background:var(--w)}</style>
+</head>
+<body>
+<div class="latar"></div><div class="bintang"></div>
+<div class="bungkus">
+ <header>
+   <div class="logo" aria-hidden="true">🧩</div>
+   <div>
+     <h1>TETRIS • mini app</h1>
+     <p class="sub">7-bag · hold · ghost · wall kick · skor resmi Tetris</p>
+   </div>
+ </header>
+ <div class="airi-tab">
+    <button class="airi-chip on" data-ke="0">🎮 Papan</button>
+    <button class="airi-chip" data-ke="1">📊 Statistik</button>
+    <button class="airi-chip" data-ke="2">📖 Cara</button>
+    <button class="airi-chip" data-aksi="ulang">🔄 Ulang</button>
+    <button class="airi-chip" data-aksi="getar">🔔 Getar</button>
+    <button class="airi-chip" data-aksi="salin">📋 Salin</button>
+  </div>
+  <div class="airi-slider">
+    <div class="airi-slide">
+  <div class="info">
+    <span>⭐ skor <b id="skor">0</b></span>
+    <span>📏 baris <b id="baris">0</b></span>
+    <span>⚡ level <b id="level">1</b></span>
+  </div>
+  <div class="arena">
+    <div class="papan" id="papan"></div>
+    <div class="samping">
+      <div class="mini-label">Berikutnya</div>
+      <div class="mini" id="mini0"></div>
+      <div class="mini" id="mini1"></div>
+      <div class="mini" id="mini2"></div>
+      <div class="mini-label" style="margin-top:10px">Simpan (hold)</div>
+      <div class="mini" id="miniSimpan"></div>
+    </div>
+  </div>
+  <div class="bar">
+    <button id="kiri" aria-label="geser kiri">◀</button>
+    <button id="putar" aria-label="putar">⟳</button>
+    <button id="kanan" aria-label="geser kanan">▶</button>
+    <button class="utama" id="jatuh" aria-label="jatuhkan">⤓</button>
+  </div>
+  <div class="bar">
+    <button id="lunak">⇩ Turun</button>
+    <button id="tahan">📦 Hold</button>
+    <button id="jeda">⏸ Jeda</button>
+    <button id="baru">🔄 Game baru</button>
+  </div>
+  <div class="status" id="status">Ketuk ◀ ▶ geser · ⟳ putar · ⇩ turun pelan · ⤓ jatuh cepat · 📦 hold.</div></div>
+    <div class="airi-slide"><div class="airi-stat"></div></div>
+    <div class="airi-slide"><div class="airi-cara"><h3>Cara main</h3><ol><li>Ketuk ◀ ▶ untuk menggeser, ⟳ untuk memutar (ada <b>wall kick</b> di tepi papan).</li><li>⇩ <b>Turun</b> = soft drop (+1 poin/sel). ⤓ <b>Jatuh</b> = hard drop (+2 poin/sel).</li><li>📦 <b>Hold</b> menyimpan potongan — hanya sekali sampai potongan berikutnya mendarat.</li><li>Potongan muncul dengan <b>7-bag</b>: tiap 7 potongan berisi I O T S Z J L sekali.</li><li>Skor baris: 1=100 · 2=300 · 3=500 · 4=800 (× level). Level naik tiap 10 baris.</li><li>Kotak putus-putus tipis = <b>bayangan</b> tempat potongan akan mendarat.</li></ol></div></div>
+  </div>
+  <div class="airi-titik"><i class="on"></i><i></i><i></i></div>
+  <div class="airi-toast"></div>
+ <div class="kaki">Mini app EYANVERS · dimainkan di dalam chat · Ani · &lt;span id=&quot;ft&quot;&gt;papan 10×20 · aturan Tetris Guideline&lt;/span&gt;</div>
+</div>
+<script>
+
+/* ---------- KIT INTERAKSI: chip, carousel, toast, getar, geser ---------- */
+(function(){
+  'use strict';
+  if (!document || typeof document.querySelector !== 'function') return;
+  var bar = document.querySelector('.airi-tab');
+  var geser = document.querySelector('.airi-slider');
+  var titik = document.querySelectorAll('.airi-titik i');
+  var toastEl = document.querySelector('.airi-toast');
+  var jumlah = document.querySelectorAll('.airi-slide').length;
+  var slideAktif = 0;
+  var getarHidup = true;
+
+  function getar(ms){ try { if (getarHidup && navigator.vibrate) navigator.vibrate(ms || 12); } catch (_) {} }
+  function toast(teks){
+    if (!toastEl) return;
+    toastEl.textContent = teks;
+    toastEl.classList.add('on');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function(){ toastEl.classList.remove('on'); }, 1900);
+  }
+  function ke(i, tanpa){
+    if (!geser) return;
+    slideAktif = Math.max(0, Math.min(jumlah - 1, i));
+    var semua = geser.querySelectorAll('.airi-slide');
+    for (var n = 0; n < semua.length; n++) semua[n].classList.toggle('on', n === slideAktif);
+    if (!tanpa) window.scrollTo({ top: 0, behavior: 'smooth' });
+    tandai();
+  }
+  function tandai(){
+    var semua = bar ? bar.querySelectorAll('.airi-chip') : [];
+    for (var i = 0; i < semua.length; i++){
+      if (semua[i].dataset.ke != null) semua[i].classList.toggle('on', semua[i].dataset.ke === String(slideAktif));
+    }
+    for (var k = 0; k < titik.length; k++) titik[k].classList.toggle('on', k === slideAktif);
+  }
+  if (bar){
+    bar.addEventListener('click', function(e){
+      var c = e.target.closest ? e.target.closest('.airi-chip') : null;
+      if (!c) return;
+      getar(10);
+      if (c.dataset.ke != null) return ke(Number(c.dataset.ke));
+      var aksi = c.dataset.aksi;
+      if (aksi === 'ulang'){
+        var b = document.getElementById('baru');
+        if (b){ b.click(); toast('Game baru dimulai'); }
+        else toast('Game ini tidak punya tombol ulang');
+      } else if (aksi === 'getar'){
+        getarHidup = !getarHidup;
+        toast(getarHidup ? 'Getar aktif' : 'Getar mati');
+        c.textContent = getarHidup ? '🔔 Getar' : '🔕 Getar';
+      } else if (aksi === 'salin'){
+        var st = document.querySelector('.status');
+        var teks = st ? st.textContent.trim() : '';
+        try { navigator.clipboard.writeText(teks); toast('Hasil disalin'); }
+        catch (_) { toast(teks.slice(0, 58)); }
+      }
+    });
+  }
+  if (geser){
+    var xMulai = null, yMulai = 0;
+    geser.addEventListener('pointerdown', function(e){ xMulai = e.clientX; yMulai = e.clientY; }, { passive: true });
+    geser.addEventListener('pointerup', function(e){
+      if (xMulai === null) return;
+      var dx = e.clientX - xMulai, dy = e.clientY - yMulai;
+      xMulai = null;
+      if (Math.abs(dx) < 55 || Math.abs(dy) > Math.abs(dx)) return;
+      getar(10);
+      ke(dx < 0 ? slideAktif + 1 : slideAktif - 1);
+    }, { passive: true });
+  }
+  tandai();
+  ke(0, true);
+  try {
+    if (location.hash === '#statistik') ke(1, true);
+    else if (location.hash === '#cara') ke(2, true);
+  } catch (_) {}
+
+  /* panel statistik menyedot isi .info + .log supaya tidak pernah kosong */
+  var target = document.querySelector('.airi-stat');
+  function segarkan(){
+    if (!target) return;
+    var info = document.querySelector('.info');
+    var isi = [];
+    if (info){
+      var anak = info.querySelectorAll('span');
+      for (var i = 0; i < anak.length; i++){
+        var t = String(anak[i].textContent).trim();
+        if (t) isi.push(t);
+      }
+    }
+    var log = document.querySelector('.log');
+    var html = '<h3>Statistik</h3>';
+    html += '<div class="baris"><span>Ringkasan</span><b>' + (isi.join(' · ') || '-') + '</b></div>';
+    html += '<h3 style="margin-top:12px">Riwayat langkah</h3>';
+    html += (log && log.innerHTML.trim())
+      ? log.innerHTML
+      : '<div class="baris"><span>Belum ada langkah</span><b>-</b></div>';
+    target.innerHTML = html;
+  }
+  segarkan();
+  setInterval(segarkan, 900);
+
+  /* pembantu geser untuk kanvas (dipakai biliar untuk membidik) */
+  window.__drag = function(el, o){
+    o = o || {};
+    var aktif = false;
+    function titikDari(e){
+      var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+      var r = el.getBoundingClientRect();
+      return { x: (t.clientX - r.left) * (el.width / r.width),
+               y: (t.clientY - r.top) * (el.height / r.height) };
+    }
+    function m(e){ aktif = true; getar(8); if (o.onMulai) o.onMulai(titikDari(e), e); }
+    function g(e){ if (!aktif) return; if (o.onGeser) o.onGeser(titikDari(e), e); }
+    function s(e){ if (!aktif) return; aktif = false; if (o.onSelesai) o.onSelesai(titikDari(e), e); }
+    el.addEventListener('pointerdown', m);
+    el.addEventListener('pointermove', g);
+    el.addEventListener('pointerup', s);
+    el.addEventListener('pointercancel', s);
+  };
+  window.__toast = toast;
+  window.__getar = getar;
+})();
+
+
+/* ===== inti Tetris Guideline (satu sumber: lib/tetris-inti.js) ===== */
+var buatTetris = function pabrikTetris(KONF) {
+  var KOLOM = KONF.KOLOM;
+  var BARIS = KONF.BARIS;
+  var BENTUK = KONF.BENTUK;
+  var jenisSemua = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+  var KUNCI_MS = 500;
+
+  /* ms per baris per level (makin tinggi makin cepat) */
+  var LAJU = [800, 720, 630, 550, 470, 380, 300, 220, 160, 120, 100, 85, 70, 60, 50, 40];
+
+  function papanKosong() {
+    var p = [];
+    for (var y = 0; y < BARIS; y++) {
+      var b = [];
+      for (var x = 0; x < KOLOM; x++) b.push(0);
+      p.push(b);
+    }
+    return p;
+  }
+
+  function kocok(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function kantong() { return kocok(jenisSemua.slice()); }
+
+  function putar(m) {
+    var t = m.length, s = m[0].length, out = [];
+    for (var x = 0; x < s; x++) {
+      var baris = [];
+      for (var y = 0; y < t; y++) baris.push(m[t - 1 - y][x]);
+      out.push(baris);
+    }
+    return out;
+  }
+
+  function sah(papan, bentuk, px, py) {
+    for (var y = 0; y < bentuk.length; y++) {
+      for (var x = 0; x < bentuk[0].length; x++) {
+        if (!bentuk[y][x]) continue;
+        var bx = px + x, by = py + y;
+        if (bx < 0 || bx >= KOLOM || by >= BARIS) return false;
+        if (by >= 0 && papan[by][bx]) return false;
+      }
+    }
+    return true;
+  }
+
+  function hapusBaris(papan) {
+    var sisa = [];
+    for (var y = 0; y < papan.length; y++) {
+      var penuh = true;
+      for (var x = 0; x < KOLOM; x++) if (!papan[y][x]) { penuh = false; break; }
+      if (!penuh) sisa.push(papan[y]);
+    }
+    var baris = BARIS - sisa.length;
+    while (sisa.length < BARIS) {
+      var b = [];
+      for (var i = 0; i < KOLOM; i++) b.push(0);
+      sisa.unshift(b);
+    }
+    return { papan: sisa, baris: baris };
+  }
+
+  function skorBaris(n, level) {
+    var tabel = [0, 100, 300, 500, 800];
+    return (tabel[n] || 0) * (level || 1);
+  }
+
+  function lajuLevel(level) {
+    return LAJU[Math.min(LAJU.length - 1, Math.max(0, level - 1))];
+  }
+
+  /* ------------------------------- keadaan ------------------------------- */
+  function baru() {
+    var S = {
+      papan: papanKosong(),
+      antre: [],
+      simpan: null,
+      bisaSimpan: true,
+      jenis: null, bentuk: null, x: 0, y: 0,
+      skor: 0, baris: 0, level: 1,
+      jeda: false, selesai: false,
+      turunMs: 0, kunciMs: 0, menyentuh: false,
+    };
+    isiAntre(S);
+    isiAntre(S);
+    ambilPotongan(S);
+    return S;
+  }
+
+  function isiAntre(S) {
+    while (S.antre.length < 7) {
+      var k = kantong();
+      for (var i = 0; i < k.length; i++) S.antre.push(k[i]);
+    }
+  }
+
+  function ambilPotongan(S) {
+    isiAntre(S);
+    var jenis = S.antre.shift();
+    isiAntre(S);
+    S.jenis = jenis;
+    S.bentuk = BENTUK[jenis].map(function (r) { return r.slice(); });
+    S.x = Math.floor((KOLOM - S.bentuk[0].length) / 2);
+    S.y = 0;
+    S.kunciMs = 0;
+    S.turunMs = 0;
+    S.menyentuh = false;
+    if (!sah(S.papan, S.bentuk, S.x, S.y)) {
+      S.selesai = true;
+      return false;
+    }
+    return true;
+  }
+
+  function gerak(S, dx) {
+    if (S.selesai || S.jeda) return false;
+    if (!sah(S.papan, S.bentuk, S.x + dx, S.y)) return false;
+    S.x += dx;
+    S.kunciMs = 0;
+    return true;
+  }
+
+  function putarPotongan(S) {
+    if (S.selesai || S.jeda) return false;
+    var baruBentuk = putar(S.bentuk);
+    /* wall kick sederhana: geser kiri/kanan lalu naik satu */
+    var ks = [0, -1, 1, -2, 2];
+    for (var i = 0; i < ks.length; i++) {
+      if (sah(S.papan, baruBentuk, S.x + ks[i], S.y)) {
+        S.bentuk = baruBentuk;
+        S.x += ks[i];
+        S.kunciMs = 0;
+        return true;
+      }
+      if (i < 2 && sah(S.papan, baruBentuk, S.x + ks[i], S.y - 1)) {
+        S.bentuk = baruBentuk;
+        S.x += ks[i];
+        S.y -= 1;
+        S.kunciMs = 0;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function bisaTurun(S) {
+    return sah(S.papan, S.bentuk, S.x, S.y + 1);
+  }
+
+  function jatuhLunak(S) {
+    if (S.selesai || S.jeda) return false;
+    if (!bisaTurun(S)) return false;
+    S.y += 1;
+    S.skor += 1;                 /* soft drop +1 per sel */
+    S.kunciMs = 0;
+    return true;
+  }
+
+  function jatuhCepat(S) {
+    if (S.selesai || S.jeda) return 0;
+    var jauh = 0;
+    while (bisaTurun(S)) { S.y += 1; jauh++; }
+    S.skor += jauh * 2;          /* hard drop +2 per sel */
+    kunci(S);
+    return jauh;
+  }
+
+  function bayangan(S) {
+    var y = S.y;
+    while (sah(S.papan, S.bentuk, S.x, y + 1)) y++;
+    return y;
+  }
+
+  function kunci(S) {
+    for (var y = 0; y < S.bentuk.length; y++) {
+      for (var x = 0; x < S.bentuk[0].length; x++) {
+        if (!S.bentuk[y][x]) continue;
+        var by = S.y + y, bx = S.x + x;
+        if (by < 0) { S.selesai = true; return { selesai: true }; }
+        S.papan[by][bx] = S.jenis;
+      }
+    }
+    var h = hapusBaris(S.papan);
+    S.papan = h.papan;
+    if (h.baris > 0) {
+      S.skor += skorBaris(h.baris, S.level);
+      S.baris += h.baris;
+      S.level = 1 + Math.floor(S.baris / 10);
+    }
+    S.bisaSimpan = true;
+    ambilPotongan(S);
+    return { baris: h.baris, selesai: S.selesai };
+  }
+
+  function tahan(S) {
+    if (S.selesai || S.jeda || !S.bisaSimpan) return false;
+    var sekarang = S.jenis;
+    if (S.simpan) {
+      var tukar = S.simpan;
+      S.simpan = sekarang;
+      S.jenis = tukar;
+      S.bentuk = BENTUK[tukar].map(function (r) { return r.slice(); });
+      S.x = Math.floor((KOLOM - S.bentuk[0].length) / 2);
+      S.y = 0;
+      if (!sah(S.papan, S.bentuk, S.x, S.y)) { S.selesai = true; return false; }
+    } else {
+      S.simpan = sekarang;
+      ambilPotongan(S);
+      if (S.selesai) return false;
+    }
+    S.bisaSimpan = false;
+    S.kunciMs = 0;
+    return true;
+  }
+
+  /* waktu berjalan; ms = durasi frame */
+  function tick(S, ms) {
+    if (S.selesai || S.jeda) return { gerak: false };
+    var hasil = { gerak: false };
+    if (bisaTurun(S)) {
+      S.menyentuh = false;
+      S.kunciMs = 0;
+      S.turunMs += ms;
+      var batas = lajuLevel(S.level);
+      if (S.turunMs >= batas) {
+        S.turunMs = 0;
+        S.y += 1;
+        hasil.gerak = true;
+      }
+    } else {
+      S.menyentuh = true;
+      S.kunciMs += ms;
+      if (S.kunciMs >= KUNCI_MS) {
+        hasil = kunci(S);
+        hasil.gerak = true;
+        hasil.kunci = true;
+      }
+    }
+    return hasil;
+  }
+
+  return {
+    KOLOM: KOLOM, BARIS: BARIS, BENTUK: BENTUK, KUNCI_MS: KUNCI_MS, LAJU: LAJU,
+    baru: baru, papanKosong: papanKosong, putar: putar, sah: sah,
+    hapusBaris: hapusBaris, skorBaris: skorBaris, lajuLevel: lajuLevel,
+    kantong: kantong, isiAntre: isiAntre, ambilPotongan: ambilPotongan,
+    ambil: ambilPotongan, gerak: gerak, putarPotongan: putarPotongan, bisaTurun: bisaTurun,
+    jatuhLunak: jatuhLunak, jatuhCepat: jatuhCepat, bayangan: bayangan,
+    kunci: kunci, tahan: tahan, tick: tick,
+  };
+};
+var T = buatTetris({"KOLOM":10,"BARIS":20,"BENTUK":{"I":[[1,1,1,1]],"O":[[1,1],[1,1]],"T":[[0,1,0],[1,1,1]],"S":[[0,1,1],[1,1,0]],"Z":[[1,1,0],[0,1,1]],"J":[[1,0,0],[1,1,1]],"L":[[0,0,1],[1,1,1]]}});
+
+(function(){
+  'use strict';
+  var KOLOM = T.KOLOM, BARIS = T.BARIS, BENTUK = T.BENTUK;
+  var WARNA = {"I":"#31c7ef","O":"#f7d038","T":"#a949d8","S":"#42d67a","Z":"#ef4b5a","J":"#4b7bef","L":"#ef9a3f"};
+  var elPapan = document.getElementById('papan');
+  var elSkor = document.getElementById('skor'), elBaris = document.getElementById('baris'), elLevel = document.getElementById('level');
+  var elStatus = document.getElementById('status');
+  var elMini = [document.getElementById('mini0'), document.getElementById('mini1'), document.getElementById('mini2')];
+  var elSimpan = document.getElementById('miniSimpan');
+  var kotakPeta = [];
+  var S = null, raf = null, akhir = 0;
+
+  function bangunGrid(){
+    elPapan.innerHTML = ''; kotakPeta = [];
+    for (var i = 0; i < KOLOM * BARIS; i++){
+      var d = document.createElement('div');
+      d.className = 'kotak';
+      elPapan.appendChild(d);
+      kotakPeta.push(d);
+    }
+  }
+
+  function baru(){
+    S = T.baru();
+    elSkor.textContent = '0'; elBaris.textContent = '0'; elLevel.textContent = '1';
+    elStatus.innerHTML = 'Main! ◀ ▶ geser · ⟳ putar · ⤓ jatuh cepat · 📦 hold.';
+    bangunGrid();
+    gambarMini();
+    gambar();
+    akhir = 0;
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(ulang);
+  }
+
+  function gambarPotongan(el, jenis, kosong){
+    el.innerHTML = '';
+    if (!jenis){
+      el.style.gridTemplateColumns = 'repeat(4,1fr)';
+      for (var i = 0; i < 4; i++){ var d = document.createElement('div'); el.appendChild(d); }
+      return;
+    }
+    var b = BENTUK[jenis];
+    el.style.gridTemplateColumns = 'repeat(' + Math.max(b[0].length, 2) + ',1fr)';
+    for (var y = 0; y < b.length; y++) for (var x = 0; x < b[0].length; x++){
+      var c = document.createElement('div');
+      if (b[y][x] && !kosong){ c.className = 'isi'; c.style.setProperty('--w', WARNA[jenis]); }
+      el.appendChild(c);
+    }
+  }
+
+  function gambarMini(){
+    for (var i = 0; i < 3; i++) gambarPotongan(elMini[i], S.antre[i], false);
+    gambarPotongan(elSimpan, S.simpan, false);
+    /* potongan aktif (hold) sekaligus jadi penanda */
+  }
+
+  function gambar(){
+    for (var i = 0; i < kotakPeta.length; i++){
+      kotakPeta[i].className = 'kotak';
+      kotakPeta[i].style.removeProperty('--w');
+    }
+    for (var y = 0; y < BARIS; y++) for (var x = 0; x < KOLOM; x++){
+      var jenis = S.papan[y][x];
+      if (!jenis) continue;
+      var k = kotakPeta[y * KOLOM + x];
+      k.className = 'kotak isi';
+      k.style.setProperty('--w', WARNA[jenis] || '#7b8aa8');
+    }
+    if (S.selesai || !S.bentuk) return;
+    /* bayangan */
+    var bay = T.bayangan(S);
+    for (var yy = 0; yy < S.bentuk.length; yy++) for (var xx = 0; xx < S.bentuk[0].length; xx++){
+      if (!S.bentuk[yy][xx]) continue;
+      var by = bay + yy, bx = S.x + xx;
+      if (by >= 0 && by < BARIS && bx >= 0 && bx < KOLOM) kotakPeta[by * KOLOM + bx].className = 'kotak bayang';
+    }
+    /* potongan aktif */
+    for (var y2 = 0; y2 < S.bentuk.length; y2++) for (var x2 = 0; x2 < S.bentuk[0].length; x2++){
+      if (!S.bentuk[y2][x2]) continue;
+      var py = S.y + y2, px = S.x + x2;
+      if (py >= 0 && py < BARIS && px >= 0 && px < KOLOM){
+        var kk = kotakPeta[py * KOLOM + px];
+        kk.className = 'kotak isi';
+        kk.style.setProperty('--w', WARNA[S.jenis]);
+      }
+    }
+  }
+
+  function perbarui(){
+    elSkor.textContent = String(S.skor);
+    elBaris.textContent = String(S.baris);
+    elLevel.textContent = String(S.level);
+  }
+
+  function gameOver(){
+    elStatus.innerHTML = '💀 <b>Game over.</b> Skor <b>' + S.skor + '</b> · ' + S.baris +
+      ' baris · level ' + S.level + '. Ketuk <b>Game baru</b>.';
+  }
+
+  function ulang(waktu){
+    var ms = 16;
+    if (akhir && waktu) ms = Math.min(120, Math.max(8, waktu - akhir));
+    akhir = waktu || (akhir + 16);
+    if (S && !S.selesai && !S.jeda){
+      var h = T.tick(S, ms);
+      if (h && h.kunci){
+        perbarui();
+        gambarMini();
+        if (S.selesai){ gameOver(); }
+        else if (h.baris > 0){ elStatus.innerHTML = '✨ ' + h.baris + ' baris hilang!'; }
+      }
+    }
+    gambar();
+    raf = requestAnimationFrame(ulang);
+  }
+
+  /* ------------------------------ tombol ------------------------------- */
+  function geser(dx){ if (S && T.gerak(S, dx)) gambar(); }
+  function putarP(){ if (S && T.putarPotongan(S)) gambar(); }
+  function lunak(){ if (S && T.jatuhLunak(S)){ perbarui(); gambar(); } }
+  function cepat(){
+    if (!S || S.selesai || S.jeda) return;
+    var jauh = T.jatuhCepat(S);
+    perbarui(); gambarMini(); gambar();
+    if (S.selesai) gameOver();
+    else if (jauh >= 0) elStatus.innerHTML = '⤓ jatuh ' + jauh + ' sel (+' + (jauh * 2) + ' poin)';
+  }
+  function simpanPotongan(){
+    if (!S) return;
+    if (T.tahan(S)){ perbarui(); gambarMini(); gambar(); elStatus.innerHTML = '📦 potongan disimpan (sekali per jatuh).'; }
+    else elStatus.innerHTML = '📦 hold sudah dipakai — tunggu potongan berikutnya.';
+  }
+
+  var peta = {
+    kiri: function(){ geser(-1); }, kanan: function(){ geser(1); },
+    putar: putarP, jatuh: cepat, lunak: lunak, tahan: simpanPotongan,
+    baru: baru,
+    jeda: function(){
+      if (!S) return;
+      S.jeda = !S.jeda;
+      elStatus.innerHTML = S.jeda ? '⏸ Jeda — ketuk Jeda untuk lanjut.' : '▶ Lanjut!';
+    },
+  };
+  for (var id in peta){ (function(k){ var el = document.getElementById(k); if (el) el.onclick = peta[k]; })(id); }
+
+  /* sentuh: geser di papan untuk menggeser potongan, geser jauh ke bawah = jatuh */
+  var sentuhX = null, sentuhY = null, sudahGeser = 0, sudahJatuh = false;
+  elPapan.addEventListener('pointerdown', function(e){
+    sentuhX = e.clientX; sentuhY = e.clientY; sudahGeser = 0; sudahJatuh = false;
+  });
+  elPapan.addEventListener('pointermove', function(e){
+    if (sentuhX === null) return;
+    var lebar = elPapan.getBoundingClientRect().width / KOLOM;
+    var mau = Math.round((e.clientX - sentuhX) / lebar);
+    while (sudahGeser < mau){ geser(1); sudahGeser++; }
+    while (sudahGeser > mau){ geser(-1); sudahGeser--; }
+    if (!sudahJatuh && e.clientY - sentuhY > elPapan.getBoundingClientRect().height * 0.3){
+      cepat(); sudahJatuh = true;
+    }
+  });
+  elPapan.addEventListener('pointerup', function(){ sentuhX = null; });
+
+  document.addEventListener('keydown', function(e){
+    if (!S) return;
+    if (e.key === 'ArrowLeft'){ e.preventDefault(); geser(-1); }
+    else if (e.key === 'ArrowRight'){ e.preventDefault(); geser(1); }
+    else if (e.key === 'ArrowUp' || e.key === 'x'){ e.preventDefault(); putarP(); }
+    else if (e.key === 'ArrowDown'){ e.preventDefault(); lunak(); }
+    else if (e.key === ' '){ e.preventDefault(); cepat(); }
+    else if (e.key === 'c' || e.key === 'Shift'){ e.preventDefault(); simpanPotongan(); }
+    else if (e.key === 'p'){ e.preventDefault(); peta.jeda(); }
+  });
+
+  baru();
+})();
+</script>
+</body>
+</html>

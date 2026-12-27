@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#04060c">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
-<title>LUDO • multiplayer</title>
+<title>LUDO • mini app</title>
 <style>
  :root{
    --tinta:#04060c; --tinta2:#080d18; --tinta3:#0d1524;
@@ -372,93 +372,48 @@
  .mini-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--samar);font-weight:800}
 
 
- /* ===================== PAPAN PREMIUM (obsidian + emas) ===================== */
- /* --- ULAR TANGGA --- */
- .lap{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:12px;aspect-ratio:1/1;
-   padding:8px;border-radius:18px;background:radial-gradient(circle at 30% 0%,rgba(255,255,255,.05),transparent 60%),#070b13;
-   border:1px solid var(--garis);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px -26px #000}
- .kot{position:relative;border-radius:7px;display:flex;align-items:flex-start;justify-content:flex-end;
-   padding:3px 4px;font-size:8.5px;font-weight:800;color:#8a93a6;font-variant-numeric:tabular-nums;
-   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
-   border:1px solid rgba(255,255,255,.07);transition:.18s}
- .kot.genap{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.03))}
- .kot.naik{color:#1c1405;border-color:rgba(255,236,190,.6);
-   background:linear-gradient(160deg,#f6e0aa,#dcb56b 70%,#b98d3f)}
- .kot.turun{color:#efe0ff;border-color:rgba(190,150,255,.45);
-   background:linear-gradient(160deg,rgba(122,92,255,.45),rgba(60,40,120,.55))}
- .kot.akhir{color:#1c1405;border-color:rgba(255,245,210,.9);
-   background:linear-gradient(160deg,#fff3cf,#e6c681);box-shadow:0 0 18px -2px rgba(230,198,129,.65)}
- .pion2{position:absolute;inset:auto 3px 3px auto;display:flex;gap:2px}
- .pion2 i{width:9px;height:9px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.55);
-   box-shadow:inset 0 1px 2px rgba(255,255,255,.75),inset 0 -2px 3px rgba(0,0,0,.45),0 2px 4px rgba(0,0,0,.5)}
-
- /* --- LUDO --- */
- .ludopeta{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin-top:12px;
-   padding:8px;border-radius:18px;background:#070b13;border:1px solid var(--garis)}
- .ludopeta span{aspect-ratio:1/1;border-radius:6px;display:grid;place-items:center;
-   font-size:8px;font-weight:800;color:#8a93a6;font-variant-numeric:tabular-nums;
-   background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
-   border:1px solid rgba(255,255,255,.07)}
-
- /* --- CATUR --- */
- .caturpapan{display:grid;grid-template-columns:repeat(8,1fr);margin-top:12px;max-width:372px;
-   border-radius:14px;overflow:hidden;padding:8px;
-   background:linear-gradient(160deg,#2a1d10,#150e08);
-   border:1px solid rgba(230,198,129,.35);
-   box-shadow:0 22px 46px -26px #000,inset 0 1px 0 rgba(255,255,255,.1)}
- .caturpapan span{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.16)}
-
- /* --- TICTACTOE --- */
- .ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;max-width:264px}
- .ttt span{aspect-ratio:1/1;display:grid;place-items:center;font-size:30px;font-weight:900;
-   border-radius:16px;color:var(--teks);
-   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
-   border:1px solid var(--garis);box-shadow:var(--cahaya),0 14px 30px -22px #000}
-
- /* --- SUIT --- */
- .suitpapan{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
- .kartu-suit{border-radius:18px;padding:14px 10px;text-align:center;
-   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
-   border:1px solid var(--garis);box-shadow:var(--cahaya)}
- .kartu-suit b{display:block;font-size:12px;letter-spacing:.04em}
- .kartu-suit span{display:block;font-size:36px;line-height:1.25;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
- .kartu-suit i{font-size:10.5px;color:var(--samar);font-style:normal;text-transform:uppercase;letter-spacing:.1em}
-
- /* --- UNO --- */
- .uno-meja{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:12px}
- .uno-meja .tumpuk,.uno-meja .warna{border-radius:18px;padding:16px 12px;font-weight:800;
-   color:var(--teks);text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));
-   border:1px solid var(--garis);box-shadow:var(--cahaya)}
- .uno-meja .tumpuk{font-size:14px}
- .uno-meja .arah{font-size:26px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
-
- /* --- BILIAR --- */
- .meja-biliar{position:relative;width:100%;max-width:380px;aspect-ratio:12/7;margin-top:12px;border-radius:18px;
-   background:
-     radial-gradient(circle at 22% 18%,rgba(255,255,255,.16),transparent 45%),
-     radial-gradient(circle at 78% 82%,rgba(0,0,0,.4),transparent 55%),
-     radial-gradient(circle at 50% 50%,#12744c,#0a4d33 70%,#06331f);
-   border:7px solid transparent;
-   border-image:linear-gradient(150deg,#5a3a1f,#2a1a0c 60%,#6b4527) 1;
-   box-shadow:inset 0 0 60px rgba(0,0,0,.6),0 24px 50px -28px #000}
- .meja-biliar i{position:absolute;border-radius:50%;display:grid;place-items:center;font-size:8.5px;
-   font-weight:900;color:#0b0b0b;border:1px solid rgba(0,0,0,.5);
-   box-shadow:inset 2px 2px 4px rgba(255,255,255,.6),inset -2px -3px 6px rgba(0,0,0,.45),0 4px 8px rgba(0,0,0,.5)}
-
- /* --- MONOPOLI --- */
- .monopoli{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
- .monopoli span{border-radius:12px;padding:6px;font-size:9px;color:var(--teks);display:flex;flex-direction:column;gap:2px;
-   min-height:58px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
-   border:2px solid var(--garis);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
- .monopoli span b{font-size:8px;color:var(--samar);font-weight:800;font-variant-numeric:tabular-nums}
- .monopoli span i{font-style:normal;color:var(--redup);font-family:var(--mono);font-size:9.5px}
- .monopoli span u{text-decoration:none;font-weight:900;color:var(--emas);font-size:10px}
- .monopoli span em{font-style:normal;font-size:9px;letter-spacing:-1px}
- .monopoli span s{text-decoration:line-through;color:var(--merah);font-size:8.5px}
- .meja-biliar s{position:absolute;width:18px;height:18px;border-radius:50%;
-   background:radial-gradient(circle at 40% 35%,#101010,#000);
-   box-shadow:inset 0 3px 6px #000,0 0 0 2px rgba(0,0,0,.45)}
-</style>
+  /* Papan gaya Ludo King: dasar krem, jalur putih bergaris tipis, 4 pangkalan
+     warna (hijau/kuning/merah/biru) dengan panel putih berisi 4 lubang bidak. */
+  .papan{position:relative;width:100%;aspect-ratio:1/1;margin-top:12px;border-radius:16px;
+    background:#f6f2e7;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);
+    padding:5px;box-sizing:border-box;gap:0;
+    box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35);touch-action:manipulation}
+  .sel{position:relative;z-index:2;border:1px solid #d8d2c2;background:#fbf8f0;display:grid;place-items:center}
+  .sel.jalur{background:#fbf8f0}
+  .sel.aman::after{content:"★";font-size:9px;line-height:1;color:#a89c80}
+  .sel.rumah0{background:#2f6fe0}          /* kolom rumah pemain (biru) */
+  .sel.rumah1{background:#e33b3b}          /* kolom rumah bot (merah) */
+  .sel.markas0,.sel.markas1,.sel.markas2,.sel.markas3{background:transparent;border:0}
+  .sel.tengah{background:transparent;border:0}
+  /* pangkalan: satu blok warna + panel putih + 4 lubang */
+  .pangkalan{position:absolute;z-index:1;width:40%;height:40%;display:grid;place-items:center}
+  .pangkalan .dalam{width:66%;height:66%;background:#fbf8f0;border-radius:12px;
+    display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;place-items:center;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+  .pangkalan .dalam i{width:62%;height:62%;border-radius:50%;display:block}
+  .p0{left:0;top:60%;background:#2f6fe0;border-radius:0 0 0 12px}
+  .p0 i{background:rgba(47,111,224,.22)}
+  .p1{left:60%;top:0;background:#e33b3b;border-radius:0 12px 0 0}
+  .p1 i{background:rgba(227,59,59,.22)}
+  .p2{left:0;top:0;background:#3aa757;border-radius:12px 0 0 0}
+  .p2 i{background:rgba(58,167,87,.22)}
+  .p3{left:60%;top:60%;background:#f2c020;border-radius:0 0 12px 0}
+  .p3 i{background:rgba(242,192,32,.25)}
+  /* segitiga tengah */
+  .tengah-papan{position:absolute;z-index:1;left:40%;top:40%;width:20%;height:20%;
+    background:conic-gradient(from 45deg,#3aa757 0 25%,#f2c020 0 50%,#e33b3b 0 75%,#2f6fe0 0);
+    clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  .bidak{position:absolute;width:78%;height:78%;border-radius:50%;display:grid;place-items:center;
+    font-size:7px;font-weight:800;color:#fff;cursor:pointer;z-index:5;
+    box-shadow:0 3px 6px rgba(0,0,0,.45),inset 0 -2px 5px rgba(0,0,0,.3),inset 0 2px 4px rgba(255,255,255,.55);
+    transition:transform .12s}
+  .bidak.diri{background:radial-gradient(circle at 34% 26%,#8fc4ff,#2f6fe0 60%,#1b48a0);border:1.5px solid #123472}
+  .bidak.bot{background:radial-gradient(circle at 34% 26%,#ff9d9d,#e33b3b 60%,#a01818);border:1.5px solid #711010}
+  .bidak.bisa{transform:scale(1.12);box-shadow:0 0 0 2px #39d98a,0 3px 8px rgba(0,0,0,.6)}
+  .bidak.finish{opacity:.9}
+  .log{margin-top:12px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--redup);
+    max-height:104px;overflow:auto}
+  .log b{color:var(--teks)}</style>
 </head>
 <body>
 <div class="latar"></div><div class="bintang"></div>
@@ -466,8 +421,8 @@
  <header>
    <div class="logo" aria-hidden="true">🎲</div>
    <div>
-     <h1>LUDO • multiplayer</h1>
-     <p class="sub">3 pemain · giliran <b>Budi</b></p>
+     <h1>LUDO • mini app</h1>
+     <p class="sub">Kamu (biru) lawan bot (merah) · 4 bidak · butuh 6 untuk keluar</p>
    </div>
  </header>
  <div class="airi-tab">
@@ -479,13 +434,25 @@
     <button class="airi-chip" data-aksi="salin">📋 Salin</button>
   </div>
   <div class="airi-slider">
-    <div class="airi-slide"><div class="info"><span style="border-color:#2f6fe0">Ani · 0/4 rumah</span><span style="border-color:#e33b3b">Budi · 0/4 rumah</span><span style="border-color:#2f9e58">Cici · 0/4 rumah</span></div><div class="ludopeta"><span style="">★</span><span style="">1</span><span style="">2</span><span style="">3</span><span style="">4</span><span style="">5</span><span style="">6</span><span style="">7</span><span style="">★</span><span style="">9</span><span style="">10</span><span style="">11</span><span style="">12</span><span style="background:#e33b3b;color:#0b0b0b;box-shadow:0 0 12px -2px #e33b3b">★</span><span style="">14</span><span style="">15</span><span style="">16</span><span style="">17</span><span style="">18</span><span style="">19</span><span style="">20</span><span style="">★</span><span style="">22</span><span style="">23</span><span style="">24</span><span style="">25</span><span style="">★</span><span style="">27</span><span style="">28</span><span style="">29</span><span style="">30</span><span style="">31</span><span style="">32</span><span style="">33</span><span style="">★</span><span style="">35</span><span style="">36</span><span style="">37</span><span style="">38</span><span style="">★</span><span style="">40</span><span style="">41</span><span style="">42</span><span style="">43</span><span style="">44</span><span style="">45</span><span style="">46</span><span style="">★</span><span style="">48</span><span style="">49</span><span style="">50</span><span style="">51</span></div><div class="info" style="margin-top:10px"><span style="border-color:#2f6fe0">Ani: 🏠 · 🏠 · 🏠 · 🏠</span><span style="border-color:#e33b3b">Budi: 0 · 🏠 · 🏠 · 🏠</span><span style="border-color:#2f9e58">Cici: 🏠 · 🏠 · 🏠 · 🏠</span></div></div>
+    <div class="airi-slide">
+  <div class="info">
+    <span>🎲 <b id="mata">-</b></span>
+    <span>🧑 rumah <b id="sisaKamu">4</b></span>
+    <span>🤖 rumah <b id="sisaBot">4</b></span>
+  </div>
+  <div class="papan" id="papan"></div>
+  <div class="bar">
+    <button class="utama" id="lempar">🎲 Lempar dadu</button>
+    <button id="baru">🔄 Game baru</button>
+  </div>
+  <div class="status" id="status">Ketuk <b>Lempar dadu</b>. Butuh angka 6 untuk keluar dari markas.</div>
+  <div class="log" id="log"></div></div>
     <div class="airi-slide"><div class="airi-stat"></div></div>
-    <div class="airi-slide"><div class="airi-cara"><h3>Cara main</h3><ol><li>Keluar dari pangkalan harus dadu 6; dadu 6 juga memberi lemparan bonus.</li><li>Memakan bidak lawan atau memasukkan bidak ke rumah juga memberi lemparan bonus.</li><li>Dadu 6 tiga kali berturut-turut = 6 ketiga hangus, giliran berakhir.</li><li>Kotak aman: 4 pintu masuk + 4 kotak bintang — bidak di situ tidak bisa dimakan.</li><li>Masuk rumah harus TEPAT; kalau kelebihan, bidak tidak bergerak.</li><li>Tidak boleh mendarat di kotak yang sudah ditempati bidak sendiri.</li><li>4 bidak sampai rumah = menang.</li></ol></div></div>
+    <div class="airi-slide"><div class="airi-cara"><h3>Cara main</h3><ol><li>Ketuk bidak biru yang mau digerakkan — bidak hanya bisa keluar kalau dadu keluar 6.</li><li>Keluar dari pangkalan butuh angka 6, lalu jalani jalur putih searah jarum jam.</li><li>Mendarat di kotak berisi bidak bot akan memulangkannya ke pangkalan.</li><li>Kotak bertanda ★ aman: bidak di situ tidak bisa dimakan.</li><li>Dadu 6, makan bidak lawan, atau bidak sampai rumah = <b>lemparan bonus</b>.</li><li>Dadu 6 tiga kali berturut-turut = 6 ketiga <b>hangus</b>, giliran pindah.</li><li>Dua bidak sendiri tidak boleh menumpuk di satu kotak.</li><li>Menang kalau keempat bidak sampai di segitiga tengah.</li></ol></div></div>
   </div>
   <div class="airi-titik"><i class="on"></i><i></i><i></i></div>
   <div class="airi-toast"></div>
- <div class="kaki">Mini app EYANVERS · dimainkan di dalam chat · wasit: bot · giliran, tangkapan &amp; pemenang dihitung di server</div>
+ <div class="kaki">Mini app EYANVERS · dimainkan di dalam chat · Ani · aturan ludo 2 pemain</div>
 </div>
 <script>
 
@@ -614,6 +581,349 @@
 })();
 
 
+/*LOGIKA-MULAI*/
+var Ludo = (function(){
+  var JALUR = [[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
+  var RUMAH = {"0":[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],"1":[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]};
+  var MULAI = [0,26];
+  var AMAN = [0,8,13,21,26,34,39,47];
+  var FINISH = 56, MARKAS = -1;
+
+  function koordinat(pemain, progres){
+    if (progres < 0) return null;
+    if (progres === FINISH) return [7, 7];
+    if (progres < 52) return JALUR[(MULAI[pemain] + progres) % 52];
+    return RUMAH[pemain][progres - 52];
+  }
+  function adaBidakSendiri(bidak, pemain, ke, kecuali){
+    if (ke === FINISH) return false;
+    for (var i = 0; i < bidak[pemain].length; i++){
+      if (i === kecuali) continue;
+      if (bidak[pemain][i] === ke) return true;
+    }
+    return false;
+  }
+  function langkahSah(bidak, pemain, mata){
+    var hasil = [];
+    for (var i = 0; i < bidak[pemain].length; i++){
+      var p = bidak[pemain][i];
+      if (p === FINISH) continue;
+      if (p === MARKAS){
+        if (mata === 6 && !adaBidakSendiri(bidak, pemain, 0, i)) hasil.push({ bidak: i, dari: MARKAS, ke: 0, keluar: true });
+        continue;
+      }
+      var ke = p + mata;
+      if (ke > FINISH) continue;                              /* harus tepat */
+      if (adaBidakSendiri(bidak, pemain, ke, i)) continue;    /* tidak menumpuk */
+      hasil.push({ bidak: i, dari: p, ke: ke });
+    }
+    return hasil;
+  }
+  function hitungEnam(sebelum, mata){
+    var enam = mata === 6 ? (sebelum || 0) + 1 : 0;
+    return { enam: enam, hangus: enam >= 3 };
+  }
+  function terapkan(bidak, pemain, langkah){
+    var lawan = 1 - pemain, ke = langkah.ke;
+    bidak[pemain][langkah.bidak] = ke;
+    if (ke >= 52) return null;
+    var kotak = (MULAI[pemain] + ke) % 52;
+    if (AMAN.indexOf(kotak) >= 0) return null;
+    var korban = null;
+    for (var i = 0; i < bidak[lawan].length; i++){
+      var p = bidak[lawan][i];
+      if (p < 0 || p >= 52) continue;
+      if ((MULAI[lawan] + p) % 52 === kotak){ bidak[lawan][i] = MARKAS; korban = i; }
+    }
+    return korban;
+  }
+  function menang(bidak, pemain){
+    var semua = true;
+    for (var i = 0; i < bidak[pemain].length; i++) if (bidak[pemain][i] !== FINISH) semua = false;
+    return semua;
+  }
+  function pilihBot(bidak, pemain, mata){
+    var daftar = langkahSah(bidak, pemain, mata);
+    if (!daftar.length) return null;
+    var terbaik = null, skorTerbaik = -1e9;
+    for (var k = 0; k < daftar.length; k++){
+      var l = daftar[k], skor = l.ke;
+      if (l.ke === FINISH) skor += 1000;
+      if (l.keluar) skor += 120;
+      if (l.ke >= 52) skor += 200;
+      if (l.ke < 52){
+        var kotak = (MULAI[pemain] + l.ke) % 52, lawan = 1 - pemain, kena = false;
+        for (var i = 0; i < bidak[lawan].length; i++){
+          var p = bidak[lawan][i];
+          if (p >= 0 && p < 52 && (MULAI[lawan] + p) % 52 === kotak && AMAN.indexOf(kotak) < 0) kena = true;
+        }
+        if (kena) skor += 500 + l.ke;
+      }
+      skor += Math.random() * 3;
+      if (skor > skorTerbaik){ skorTerbaik = skor; terbaik = l; }
+    }
+    return terbaik;
+  }
+  return { JALUR:JALUR, RUMAH:RUMAH, MULAI:MULAI, AMAN:AMAN, FINISH:FINISH, MARKAS:MARKAS,
+    koordinat:koordinat, langkahSah:langkahSah, terapkan:terapkan, menang:menang,
+    pilihBot:pilihBot, adaBidakSendiri:adaBidakSendiri, hitungEnam:hitungEnam };
+})();
+/*LOGIKA-SELESAI*/
+(function(){
+  'use strict';
+  var elPapan = document.getElementById('papan');
+  var elStatus = document.getElementById('status');
+  var elLog = document.getElementById('log');
+  var elMata = document.getElementById('mata');
+  var elSisaKamu = document.getElementById('sisaKamu');
+  var elSisaBot = document.getElementById('sisaBot');
+  var btnLempar = document.getElementById('lempar');
+  var btnBaru = document.getElementById('baru');
+
+  var S = null, selPeta = {}, langkahTersedia = [];
+
+  function baru(){
+    S = { bidak: [[-1,-1,-1,-1],[-1,-1,-1,-1]], giliran: 0, sibuk: false, selesai: false, mata: 0,
+      enamKamu: 0, enamBot: 0 };
+    langkahTersedia = [];
+    elLog.innerHTML = '';
+    elMata.textContent = '-';
+    btnLempar.disabled = false;
+    elStatus.innerHTML = 'Game baru. Kamu biru (bawah-kiri), bot merah (kanan-atas). Butuh 6 untuk keluar.';
+    gambar();
+    catat('Markas dibagi 4 bidak. Dadu 6 = keluar + lempar lagi.');
+  }
+
+  function kunci(x, y){ return x + ',' + y; }
+
+  function gambar(){
+    elPapan.innerHTML = '';
+    selPeta = {};
+    var x, y, d, k;
+    /* semua kotak kosong dulu */
+    for (y = 0; y < 15; y++) for (x = 0; x < 15; x++){
+      d = document.createElement('div');
+      d.className = 'sel';
+      elPapan.appendChild(d);
+      selPeta[kunci(x, y)] = d;
+    }
+    /* jalur + kotak aman */
+    Ludo.JALUR.forEach(function(c, i){
+      var s = selPeta[kunci(c[0], c[1])];
+      if (s) s.className = 'sel jalur' + (Ludo.AMAN.indexOf(i) >= 0 ? ' aman' : '');
+    });
+    /* kolom rumah */
+    Ludo.RUMAH[0].forEach(function(c){ var s = selPeta[kunci(c[0], c[1])]; if (s) s.className = 'sel rumah0'; });
+    Ludo.RUMAH[1].forEach(function(c){ var s = selPeta[kunci(c[0], c[1])]; if (s) s.className = 'sel rumah1'; });
+    /* tengah */
+    var t = selPeta[kunci(7, 7)]; if (t) t.className = 'sel tengah';
+    /* markas: dua blok 6x6 di sudut */
+    for (y = 9; y < 15; y++) for (x = 0; x < 6; x++){
+      var m0 = selPeta[kunci(x, y)]; if (m0) m0.className = 'sel markas0';
+    }
+    for (y = 0; y < 6; y++) for (x = 9; x < 15; x++){
+      var m1 = selPeta[kunci(x, y)]; if (m1) m1.className = 'sel markas1';
+    }
+    /* dua pangkalan lain (hijau kiri-atas, kuning kanan-bawah) ikut dibolongkan
+       supaya blok warnanya kelihatan penuh seperti papan Ludo asli */
+    for (y = 0; y < 6; y++) for (x = 0; x < 6; x++){
+      var m2 = selPeta[kunci(x, y)]; if (m2) m2.className = 'sel markas2';
+    }
+    for (y = 9; y < 15; y++) for (x = 9; x < 15; x++){
+      var m3 = selPeta[kunci(x, y)]; if (m3) m3.className = 'sel markas3';
+    }
+    /* pangkalan warna + segitiga tengah (hiasan, tetap di bawah bidak) */
+    ['p2', 'p1', 'p0', 'p3'].forEach(function(kelas){
+      var blok = document.createElement('div');
+      blok.className = 'pangkalan ' + kelas;
+      var dalam = document.createElement('div');
+      dalam.className = 'dalam';
+      for (var i = 0; i < 4; i++) dalam.appendChild(document.createElement('i'));
+      blok.appendChild(dalam);
+      elPapan.appendChild(blok);
+    });
+    var tengah = document.createElement('div');
+    tengah.className = 'tengah-papan';
+    elPapan.appendChild(tengah);
+    taruhBidak();
+  }
+
+  function taruhBidak(){
+    var lama = document.querySelectorAll('.bidak');
+    for (var i = 0; i < lama.length; i++) lama[i].parentNode.removeChild(lama[i]);
+
+    /* markas: ringkasan jumlah bidak yang masih di rumah.
+       PENTING — dulu cip markas tidak bisa diketuk, jadi saat dadu 6 pemain
+       tidak punya cara mengeluarkan bidak ("tidak bisa jalan" padahal sah).
+       Sekarang cip markas ikut menyala hijau & bisa diketuk kalau ada langkah
+       keluar dari markas. */
+    [[0, 2, 12], [1, 12, 2]].forEach(function(info){
+      var pemain = info[0];
+      var isi = S.bidak[pemain].filter(function(p){ return p < 0; }).length;
+      if (!isi) return;
+      var kotak = selPeta[kunci(info[1], info[2])];
+      if (!kotak) return;
+      var cip = document.createElement('div');
+      cip.className = 'bidak ' + (pemain === 0 ? 'diri' : 'bot') + ' finish';
+      cip.style.cssText = 'position:absolute;width:52%;height:52%;font-size:8px';
+      cip.textContent = isi + '×';
+      if (pemain === 0){
+        var keluar = null;
+        for (var q = 0; q < langkahTersedia.length; q++) if (langkahTersedia[q].keluar) keluar = langkahTersedia[q];
+        if (keluar){
+          cip.className += ' bisa';
+          cip.onclick = (function(idx){ return function(){ pilihLangkah(idx); }; })(keluar.bidak);
+        }
+      }
+      kotak.appendChild(cip);
+    });
+
+    /* bidak di papan */
+    for (var pemain = 0; pemain < 2; pemain++){
+      for (var i = 0; i < 4; i++){
+        var p = S.bidak[pemain][i];
+        if (p < 0) { sisa(pemain); continue; }
+        var koor = Ludo.koordinat(pemain, p);
+        if (!koor) continue;
+        var sel = selPeta[kunci(koor[0], koor[1])];
+        if (!sel) continue;
+        var b = document.createElement('div');
+        b.className = 'bidak ' + (pemain === 0 ? 'diri' : 'bot') + (p === Ludo.FINISH ? ' finish' : '');
+        b.textContent = String(i + 1);
+        /* kalau ada beberapa bidak di kotak yang sama, geser sedikit */
+        var tumpuk = sel.querySelectorAll('.bidak').length;
+        if (tumpuk === 1) b.style.transform = 'translate(-16%,-14%)';
+        if (tumpuk === 2) b.style.transform = 'translate(16%,14%)';
+        if (tumpuk >= 3) b.style.transform = 'translate(0,0) scale(.8)';
+        if (pemain === 0 && bisaJalan(i)) b.className += ' bisa';
+        if (pemain === 0){
+          b.onclick = (function(idx){ return function(){ pilihLangkah(idx); }; })(i);
+        }
+        sel.appendChild(b);
+      }
+    }
+    sisa(0); sisa(1);
+  }
+
+  function sisa(pemain){
+    var el = pemain === 0 ? elSisaKamu : elSisaBot;
+    var n = S.bidak[pemain].filter(function(p){ return p === Ludo.FINISH; }).length;
+    if (el) el.textContent = String(4 - n);
+  }
+
+  function bisaJalan(i){
+    return langkahTersedia.some(function(l){ return l.bidak === i; });
+  }
+
+  function catat(teks){
+    var p = document.createElement('div'); p.innerHTML = teks;
+    elLog.insertBefore(p, elLog.firstChild);
+    while (elLog.childNodes.length > 14) elLog.removeChild(elLog.lastChild);
+  }
+
+  function lempar(){
+    if (S.sibuk || S.selesai) return;
+    S.mata = 1 + Math.floor(Math.random() * 6);
+    elMata.textContent = S.mata;
+    var enam = Ludo.hitungEnam(S.enamKamu, S.mata);
+    S.enamKamu = enam.enam;
+    if (enam.hangus){
+      catat('🎲 Kamu dapat <b>6</b> — tiga kali berturut-turut, giliran HANGUS.');
+      S.enamKamu = 0;
+      S.sibuk = true;
+      elStatus.innerHTML = '😵 Tiga dadu 6 berturut-turut = 6 ketiga hangus. Giliran bot.';
+      setTimeout(giliranBot, 700);
+      return;
+    }
+    catat('🎲 Kamu dapat <b>' + S.mata + '</b>');
+    var daftar = Ludo.langkahSah(S.bidak, 0, S.mata);
+    if (!daftar.length){
+      catat('Tidak ada bidak yang bisa jalan' + (S.mata !== 6 ? ' (butuh 6 untuk keluar markas)' : '') + '.');
+      S.sibuk = true;
+      setTimeout(giliranBot, 700);
+      return;
+    }
+    langkahTersedia = daftar;
+    S.sibuk = true;
+    btnLempar.disabled = true;
+    gambar();
+    if (daftar.length === 1){
+      elStatus.innerHTML = 'Satu-satunya langkah dipakai otomatis…';
+      setTimeout(function(){ pilihLangkah(daftar[0].bidak); }, 380);
+      return;
+    }
+    elStatus.innerHTML = 'Ketuk bidak bertanda <b>hijau</b> untuk jalan.';
+  }
+
+  function pilihLangkah(i){
+    if (!langkahTersedia.length) return;
+    var pilihan = null;
+    for (var k = 0; k < langkahTersedia.length; k++) if (langkahTersedia[k].bidak === i) pilihan = langkahTersedia[k];
+    if (!pilihan) return;
+    langkahTersedia = [];
+    var korban = Ludo.terapkan(S.bidak, 0, pilihan);
+    if (korban != null) catat('💥 Bidak bot nomor ' + (korban + 1) + ' terlempar pulang!');
+    if (pilihan.ke === Ludo.FINISH) catat('🏁 Bidak ' + (i + 1) + ' sampai finish!');
+    gambar();
+    if (Ludo.menang(S.bidak, 0)) return selesai(0);
+    if (S.mata === 6 || korban != null || pilihan.ke === Ludo.FINISH){
+      S.sibuk = false; btnLempar.disabled = false;
+      elStatus.innerHTML = '🎁 Dapat lemparan lagi!';
+      return;
+    }
+    giliranBot();
+  }
+
+  function giliranBot(){
+    if (S.selesai) return;
+    S.sibuk = true; btnLempar.disabled = true;
+    elStatus.innerHTML = '🤖 Bot melempar…';
+    setTimeout(function(){
+      var mata = 1 + Math.floor(Math.random() * 6);
+      elMata.textContent = mata;
+      var enam = Ludo.hitungEnam(S.enamBot, mata);
+      S.enamBot = enam.enam;
+      if (enam.hangus){
+        catat('🤖 Bot dapat 6 tiga kali — giliran bot hangus.');
+        S.enamBot = 0;
+        return lanjut();
+      }
+      catat('🤖 Bot dapat <b>' + mata + '</b>');
+      var l = Ludo.pilihBot(S.bidak, 1, mata);
+      if (!l){
+        catat('Bot tidak bisa jalan.');
+        lanjut();
+        return;
+      }
+      var korban = Ludo.terapkan(S.bidak, 1, l);
+      if (korban != null) catat('💥 Bidakmu nomor ' + (korban + 1) + ' pulang ke markas!');
+      if (l.ke === Ludo.FINISH) catat('🤖 Bidak bot sampai finish.');
+      gambar();
+      if (Ludo.menang(S.bidak, 1)) return selesai(1);
+      if (mata === 6 || korban != null || l.ke === Ludo.FINISH){
+        setTimeout(giliranBot, 650);
+        return;
+      }
+      lanjut();
+    }, 640);
+  }
+
+  function lanjut(){
+    S.sibuk = false; btnLempar.disabled = false;
+    if (!S.selesai) elStatus.innerHTML = '🎯 Giliranmu — ketuk <b>Lempar dadu</b>.';
+  }
+
+  function selesai(pemenang){
+    S.selesai = true; S.sibuk = false;
+    btnLempar.disabled = true;
+    elStatus.innerHTML = pemenang === 0 ? '🏆 <b>Kamu menang!</b> Keempat bidak finish.'
+      : '🤖 <b>Bot menang.</b> Ketuk Game baru untuk coba lagi.';
+  }
+
+  btnLempar.onclick = lempar;
+  btnBaru.onclick = baru;
+  baru();
+})();
 </script>
 </body>
 </html>
