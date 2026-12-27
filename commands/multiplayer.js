@@ -5,7 +5,8 @@
  * Pemilik bot: *"Game nya disempurnakan ikutin konsepnya dan rombak semua game
  * multiplayer."* Semua game yang bisa rame-rame sekarang lewat SATU jalan:
  *
- *   main <game>        buka lobi (ular · ludo · catur · uno · tictactoe · suit)
+ *   main <game>        buka lobi (ular · ludo · catur · uno · tictactoe · suit · biliar ·
+ *                       monopoli · 4sejajar · kapal · reversi · dam)
  *   masuk              pemain lain gabung (2–4 orang sesuai game)
  *   gas                host memulai, giliran diundi
  *   lempar [bidak]     ular & ludo
@@ -53,6 +54,10 @@ async function tombolLobi(sock, chat, l, cfg, m) {
       : { label: '🚪 Mundur', id: `${p}mundur` });
   } else if (l.status === 'jalan') {
     const aksiUtama = (l.game === 'catur' || l.game === 'biliar') ? { label: '🗺️ Papan', id: `${p}mp papan` }
+      : l.game === 'connect4' ? { label: '🔴 Jatuhkan', id: `${p}mp jatuh` }
+        : l.game === 'battleship' ? { label: '🚢 Tembak', id: `${p}mp tembak` }
+          : l.game === 'reversi' ? { label: '⚫ Pasang', id: `${p}mp pasang` }
+            : l.game === 'dam' ? { label: '⛀ Gerak', id: `${p}mp gerak` }
       : l.game === 'uno' ? { label: '🃏 Ambil', id: `${p}mp ambil` }
         : l.game === 'tictactoe' || l.game === 'suit' ? { label: '🎯 Pilih', id: `${p}mp pilih` }
           : { label: '🎲 Lempar', id: `${p}lempar` };
@@ -70,7 +75,10 @@ async function tombolLobi(sock, chat, l, cfg, m) {
     judul: `${l.mesin.emoji} ${String(l.mesin.nama).toUpperCase()}`,
     teks: `${l.pemain.length}/${l.mesin.maks} pemain` +
       (l.status === 'buka' ? ' · menunggu pemain' : l.status === 'jalan' ? ` · giliran ${giliran}` : ' · selesai') +
-      `\n${l.pemain.map((x, i) => `${i + 1}. ${x.nama}`).join(' · ')}`,
+      `\n${l.pemain.map((x, i) => `${i + 1}. ${x.nama}`).join(' · ')}` +
+      (l.status === 'buka' && l.mesin.aturan
+        ? `\n\n📜 Aturan ${l.mesin.nama}:\n${l.mesin.aturan.map((x) => '• ' + x).join('\n')}`
+        : ''),
     tombol,
   });
 }
@@ -133,7 +141,7 @@ module.exports = {
   commands: [
     {
       name: 'main',
-      desc: '👥 Buka lobi multiplayer (ular · ludo · catur · uno · tictactoe · suit · biliar · monopoli)',
+      desc: '👥 Buka lobi multiplayer (12 game: ular · ludo · catur · uno · tictactoe · suit · biliar · monopoli · 4sejajar · kapal · reversi · dam)',
       usage: 'main ular / main catur / main uno',
       alias: ['buatgame', 'lobby'],
       async run({ sock, m, args, cfg }) {
@@ -141,12 +149,12 @@ module.exports = {
         const game = (args[0] || '').toLowerCase();
         if (!game) {
           const teks =
-            '👥 *MULTIPLAYER — MAIN BARENG*\\n\\n' +
-            'Satu konsep untuk semua game rame-rame (bot jadi wasit):\\n' +
-            DAFTAR_GAME() + '\\n\\n' +
-            `Cara: *${p}main <game>* → temanmu *${p}masuk* → host *${p}gas*\\n` +
-            `Aksi sesuai game: *${p}lempar* (ular/ludo) · *${p}gerak e2e4* (catur) · *${p}mp kartu merah5* (uno) · *${p}mp pilih 5* (tictactoe/suit)\\n` +
-            `Papan: *${p}mp papan* · Status: *${p}mp* · Ulang: *${p}lagi*\\n\\n` +
+            '👥 *MULTIPLAYER — MAIN BARENG*\n\n' +
+            'Satu konsep untuk semua game rame-rame (bot jadi wasit):\n' +
+            DAFTAR_GAME() + '\n\n' +
+            `Cara: *${p}main <game>* → temanmu *${p}masuk* → host *${p}gas*\n` +
+            `Aksi sesuai game: *${p}lempar* (ular/ludo) · *${p}gerak e2e4* (catur) · *${p}mp kartu merah5* (uno) · *${p}mp pilih 5* (tictactoe/suit)\n` +
+            `Papan: *${p}mp papan* · Status: *${p}mp* · Ulang: *${p}lagi*\n\n` +
             'Semua aturan dihitung bot — tidak ada dadu/kartu di HP pemain, dan tidak ada poll.';
           return m.reply(teks);
         }
@@ -157,13 +165,13 @@ module.exports = {
         if (lewatTombol && lewatTombol.ok) return;
         return sock.sendMessage(m.chat, {
           text:
-            `${l.mesin.emoji} *LOBI ${String(l.mesin.nama).toUpperCase()} DIBUKA*\\n\\n` +
-            `Host: *${m.pushName || 'kamu'}*\\n` +
-            `Pemain (${l.pemain.length}/${l.mesin.maks}): ${l.pemain.map((x) => x.nama).join(', ')}\\n\\n` +
-            `• Teman lain ketik *${p}masuk* untuk ikut\\n` +
-            `• Host ketik *${p}gas* kalau sudah cukup (min ${l.mesin.min} pemain)\\n` +
-            `• Batalkan: *${p}mp batal* · tutup: *${p}tutup*\\n\\n` +
-            `📜 Aturan ${l.mesin.nama}:\\n${(l.mesin.aturan || []).map((x) => '• ' + x).join('\\n')}`,
+            `${l.mesin.emoji} *LOBI ${String(l.mesin.nama).toUpperCase()} DIBUKA*\n\n` +
+            `Host: *${m.pushName || 'kamu'}*\n` +
+            `Pemain (${l.pemain.length}/${l.mesin.maks}): ${l.pemain.map((x) => x.nama).join(', ')}\n\n` +
+            `• Teman lain ketik *${p}masuk* untuk ikut\n` +
+            `• Host ketik *${p}gas* kalau sudah cukup (min ${l.mesin.min} pemain)\n` +
+            `• Batalkan: *${p}mp batal* · tutup: *${p}tutup*\n\n` +
+            `📜 Aturan ${l.mesin.nama}:\n${(l.mesin.aturan || []).map((x) => '• ' + x).join('\n')}`,
         }, { quoted: m.raw });
       },
     },
@@ -178,8 +186,8 @@ module.exports = {
         if (hasil.error) return m.reply('❌ ' + hasil.error);
         const l = hasil.lobi;
         await m.reply(
-          `✅ *${m.pushName || 'Kamu'}* ikut main *${l.mesin.nama}*\\n\\n` +
-          `Pemain (${l.pemain.length}/${l.mesin.maks}): ${l.pemain.map((x) => x.nama).join(', ')}\\n` +
+          `✅ *${m.pushName || 'Kamu'}* ikut main *${l.mesin.nama}*\n\n` +
+          `Pemain (${l.pemain.length}/${l.mesin.maks}): ${l.pemain.map((x) => x.nama).join(', ')}\n` +
           `Host mulai dengan *${p}gas* · keluar: *${p}mundur*`
         );
         return tombolLobi(sock, m.chat, l, cfg, m);
@@ -204,15 +212,17 @@ module.exports = {
             (priv.gagal ? ` ⚠️ ${priv.gagal} pemain tidak bisa di-DM — buka chat pribadi ke bot.` : '')
             : '\n⚠️ Kartu gagal dikirim ke DM — minta pemain membuka chat pribadi ke bot, lalu *' + p + 'mp kartu*.')
           : '';
+        const kartu = await tombolLobi(sock, m.chat, l, cfg, m);
         return sock.sendMessage(m.chat, {
           text:
-            `🎮 *${String(l.mesin.nama).toUpperCase()} DIMULAI!*\\n\\n` +
-            l.pemain.map((x, i) => `${i + 1}. ${x.nama}`).join('\\n') +
+            `🎮 *${String(l.mesin.nama).toUpperCase()} DIMULAI!*\n\n` +
+            l.pemain.map((x, i) => `${i + 1}. ${x.nama}`).join('\n') +
             `\n\n🎯 Giliran pertama: *${l.pemain[l.giliran].nama}*` +
             `\n⏳ Batas tiap giliran: ${arena.DETIK_GILIRAN}s (lewat = dilewati otomatis)` +
             catatanPriv + '\n\n' +
             l.mesin.ringkas(l.state, l.pemain, l.giliran) +
-            `\n\nPapan: *${p}mp papan*`,
+            `\n\nPapan: *${p}mp papan*` +
+            (kartu && kartu.ok ? '' : '\n\n(ketuk tombol di pesan lobi untuk aksi cepat)'),
         }, { quoted: m.raw });
       },
     },
@@ -391,9 +401,12 @@ module.exports = {
         if (!l) {
           return m.reply(
             '👥 *MULTIPLAYER* — belum ada lobi di chat ini.\n\n' + DAFTAR_GAME() +
-            `\n\nBuka lobi: *${p}main <game>*\nSetelah itu: *${p}masuk* → *${p}gas*\n` +
+            `\n\nGame arena: ular · ludo · catur · uno · tictactoe · suit · biliar · monopoli ·\n` +
+            `4sejajar · kapal · reversi · dam\n` +
+            `\nBuka lobi: *${p}main <game>*\nSetelah itu: *${p}masuk* → *${p}gas*\n` +
             `Aksi per game: *lempar* (ular/ludo/monopoli) · *gerak e2e4* (catur) · *mp kartu merah5* (uno) · ` +
-            `*mp pilih 5* (tictactoe/suit) · *mp tembak 30 7* (biliar) · *mp beli/lewat/bangun/tawar* (monopoli)`
+            `*mp pilih 5* (tictactoe/suit) · *mp tembak 30 7* (biliar) · *mp beli/lewat/bangun/tawar* (monopoli)\n` +
+            `*mp jatuh 4* (4sejajar) · *mp tembak B7* (kapal) · *mp pasang d3* (reversi) · *mp gerak c3-d4* (dam)`
           );
         }
 
@@ -422,7 +435,6 @@ module.exports = {
         if (AKSI_UNO.includes(sub)) {
           if (l.mesin.id !== 'uno') return m.reply('❌ Aksi itu untuk *UNO*. Game sekarang: ' + l.mesin.nama + '.');
           if (l.status !== 'jalan') return m.reply('Game belum jalan — host ketik *' + p + 'gas*.');
-          const jenis = sub === 'main' ? 'kartu' : sub === 'kotak' ? 'pilih' : sub;
           const hasil = arena.aksi(m.chat, m.sender, { jenis, nilai: sisa });
           if (hasil.error) return m.reply('❌ ' + hasil.error);
           const ll = hasil.lobi;
@@ -465,6 +477,34 @@ module.exports = {
           }, { quoted: m.raw });
         }
 
+        /* ---- aksi papan generik (4 sejajar / tembak kapal / reversi / dam) ---- */
+        const AKSI_PAPAN = { jatuh: 'connect4', tembak: 'battleship', pasang: 'reversi', gerak: 'dam' };
+        if (AKSI_PAPAN[sub]) {
+          if (l.mesin.id !== AKSI_PAPAN[sub]) {
+            return m.reply('❌ *' + sub + '* untuk *' + l.mesin.nama + '*? Bukan. Game sekarang: ' +
+              l.mesin.nama + ' → ' + arena.caraMain(l) + '.');
+          }
+          if (l.status === 'selesai') {
+            return m.reply('🏁 Game *' + l.mesin.nama + '* sudah selesai. Main lagi: *' + p + 'lagi* · ganti game: *' + p + 'main <game>*');
+          }
+          if (l.status !== 'jalan') return m.reply('Game belum jalan — host ketik *' + p + 'gas*.');
+          const hasil = arena.aksi(m.chat, m.sender, { jenis: sub, nilai: sisa });
+          if (hasil.error) return m.reply('❌ ' + hasil.error);
+          const ll = hasil.lobi;
+          if (hasil.galat) return m.reply('⚠️ ' + (hasil.hasil.log || []).join('\n'));
+          if (ll.status === 'selesai') {
+            const daftar = bayarHadiah(ll, require('../lib/database'));
+            return sock.sendMessage(m.chat, {
+              text: `${ll.mesin.emoji} ${(hasil.hasil.log || []).join('\n')}\n\n${teksSelesai(ll, daftar)}`,
+            }, { quoted: m.raw });
+          }
+          return sock.sendMessage(m.chat, {
+            text: `${ll.mesin.emoji} ${(hasil.hasil.log || []).join('\n')}\n\n` +
+              ll.mesin.ringkas(ll.state, ll.pemain, ll.giliran) +
+              `\n\nPapan: *${p}mp papan*`,
+          }, { quoted: m.raw });
+        }
+
         /* ---- biliar: taruh bola putih (setelah foul) ---- */
         if (sub === 'taruh') {
           if (l.mesin.id !== 'biliar') return m.reply('❌ *taruh* hanya untuk biliar.');
@@ -498,6 +538,9 @@ module.exports = {
         /* ---- monopoli: beli / lewat / tawar / bangun / jual / gadai / tebus / bayar ---- */
         if (['beli', 'lewat', 'tawar', 'bangun', 'jual', 'gadai', 'tebus', 'bayar', 'bangkrut'].includes(sub)) {
           if (l.mesin.id !== 'monopoli') return m.reply('❌ Aksi itu untuk monopoli. Game sekarang: ' + l.mesin.nama + '.');
+          if (l.status === 'selesai') {
+            return m.reply('🏁 Game *' + l.mesin.nama + '* sudah selesai. Main lagi: *' + p + 'lagi* · ganti game: *' + p + 'main <game>*');
+          }
           if (l.status !== 'jalan') return m.reply('Game belum jalan — host ketik *' + p + 'gas*.');
           const hasil = arena.aksi(m.chat, m.sender, { jenis: sub, nilai: sisa });
           if (hasil.error) return m.reply('❌ ' + hasil.error);

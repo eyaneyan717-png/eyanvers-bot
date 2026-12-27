@@ -2696,3 +2696,48 @@ uji-html-premium 34 · uji-tombol 45 · uji-konteks 18 · 14 skrip lain 0 gagal
 audit-tombol: 485 id · hidup 395 · mati 0 · rusak 0 · poll 0
 cek-menu-lengkap: 2354 fitur
 ```
+
+---
+
+## Lanjutan 53 — 4 game multiplayer BARU: 4 Sejajar · Tembak Kapal · Reversi · Dam 10×10
+
+Permintaan pemilik bot: **"Tambahkan lagi game multiplayer"**. Arena (`main <game>` →
+`masuk` → `gas` → `mp …`) sekarang punya **12 game** (dulu 8). Empat mesin baru ditulis
+dari aturan resminya, bukan karangan.
+
+| Mesin baru | Aturan | Perintah | Kode |
+|---|---|---|---|
+| 🔴 **4 Sejajar** | Connect Four (Milton Bradley/Hasbro): 7×6, gravitasi, 4 sejajar 4 arah, kolom penuh ditolak, papan penuh = seri | `mp jatuh <1-7>` | `lib/arena/connect4.js` |
+| 🚢 **Tembak Kapal** | Battleship (Hasbro): 10×10 A–J × 1–10, kapal 5/4/3/3/2 = 17 petak tanpa bersentuhan, satu tembakan per giliran, tenggelam & sisa kapal dilaporkan | `mp tembak B7` | `lib/arena/battleship.js` |
+| ⚫ **Reversi** | Othello: 8×8, 4 kepingan awal, wajib mengapit 8 arah, lewat otomatis, terbanyak menang | `mp pasang d3` | `lib/arena/reversi.js` |
+| ⛀ **Dam 10×10** | Dam internasional (FMJD): 20 bidak, wajib tangkap + maximum capture, rantai, raja jarak jauh, promosi di baris akhir, seri 50 ply | `mp gerak c3-d4` · `mp gerak c3-e5-g7` | `lib/arena/dam.js` |
+
+**Yang berubah di berkas lama**
+
+| Berkas | Perubahan |
+|---|---|
+| `lib/arena-multi.js` | 4 mesin didaftarkan di `MESIN`; **`ALIAS_GAME`** baru (4sejajar/connectfour → connect4, kapal/tembakkapal → battleship, othello → reversi, checkers/dam10 → dam); `caraMain()` memberi contoh perintah tiap game; CSS papan premium baru (`c4papan/c4kot`, `kapalpapan/kkep/kkot`, `reversipapan/rkot`, `dampapan/damkot`) |
+| `commands/multiplayer.js` | cabang aksi papan generik (`jatuh`/`tembak`/`pasang`/`gerak`), tombol aksi utama per game, teks lobi + aturan, daftar 12 game, **26 escape `\n` literal diperbaiki**, giliran mesin disamakan dengan giliran wasit, pesan "game sudah selesai" yang jelas |
+| `commands/util.js` | 1 `join('\\n')` diperbaiki jadi newline asli |
+| `KONSEP-GAME.md` | bagian "Game papan BERDUA yang baru (Lanjutan 53)" + tabel perintah |
+
+**Uji (semua dijalankan, bukan klaim)**
+
+```
+uji-arena 182 · uji-fuzz-arena 49 · uji-html-premium 38 · uji-multiplayer-baru 38
+uji-tombol 45 · uji-konteks 18 · uji-biliar-inti 44 · uji-ludo-solo 27
+uji-monopoli-solo 38 · uji-tetris-inti 39 · uji-dino-inti 35 · uji-dom-mini 18 → 0 gagal
+audit-tombol: 485 id · hidup 395 · mati 0 · rusak 0 · poll 0
+cek-menu-lengkap: 2354 fitur
+```
+
+**Bug nyata yang ketemu lewat uji ini**
+
+1. `lib/arena/dam.js`: rekursi tangkapan tidak memindahkan bidak → **rantai tangkapan tak
+   pernah terdeteksi & bisa crash** (`Cannot read properties of null`).
+2. `lib/arena/dam.js`: `dari` pada rantai menunjuk petak pendaratan → langkah ganda ditolak.
+3. `lib/arena-multi.js`: giliran yang **dilewati karena waktu habis** tidak disinkronkan ke
+   `state.giliran` mesin → pemain berikutnya ditolak "Bukan giliranmu".
+4. `commands/multiplayer.js`: **26 `\n` literal** membuat teks lobi tampil "…\n\nHost:".
+5. Aturan game hilang kalau kartu tombol berhasil dikirim → sekarang aturan ada di kartu lobi
+   dan tombol aksi dikirim tepat setelah `gas`.

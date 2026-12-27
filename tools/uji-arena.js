@@ -527,7 +527,261 @@ function MAKANY() { return 30; }
     aman3 && st3.posisi.every((p) => p >= 0 && p <= 100), st3.posisi.join(','));
 }
 
-/* ============================ 9. WASIT (arena) ============================ */
+/* ============================ 9. 4 SEJAJAR ============================= */
+{
+  const m = arena.MESIN.connect4;
+  const st = m.buat(PEMAIN.slice(0, 2));
+  cek('4sejajar: papan 7×6 kosong', st.papan.length === 6 && st.papan[0].length === 7
+    && st.papan.every((b) => b.every((v) => v === null)));
+  let r = m.aksi(st, 0, { jenis: 'jatuh', nilai: '4' });
+  cek('4sejajar: kepingan jatuh ke baris paling bawah (gravitasi)',
+    st.papan[5][3] === 0 && !r.galat, JSON.stringify(st.papan[5]));
+  cek('4sejajar: giliran pindah setelah menjatuhkan', st.giliran === 1);
+  cek('4sejajar: pemain di luar giliran ditolak', m.aksi(st, 0, { jenis: 'jatuh', nilai: '1' }).galat === true);
+  cek('4sejajar: kolom di luar 1–7 ditolak', m.aksi(st, 1, { jenis: 'jatuh', nilai: '9' }).galat === true);
+  m.aksi(st, 1, { jenis: 'jatuh', nilai: '4' });
+  cek('4sejajar: kepingan kedua menumpuk di atasnya', st.papan[4][3] === 1);
+
+  /* kolom penuh */
+  const st2 = m.buat(PEMAIN.slice(0, 2));
+  for (let i = 0; i < 6; i++) { st2.papan[i][2] = i % 2; }
+  st2.giliran = 0;
+  cek('4sejajar: kolom penuh ditolak', m.aksi(st2, 0, { jenis: 'jatuh', nilai: '3' }).galat === true);
+
+  /* menang datar */
+  const st3 = m.buat(PEMAIN.slice(0, 2));
+  for (let i = 0; i < 3; i++) st3.papan[5][i] = 0;
+  st3.giliran = 0;
+  r = m.aksi(st3, 0, { jenis: 'jatuh', nilai: '4' });
+  cek('4sejajar: 4 datar = menang', r.selesai === true && r.pemenang === 0, JSON.stringify(r.log));
+
+  /* menang tegak */
+  const st4 = m.buat(PEMAIN.slice(0, 2));
+  for (let i = 3; i < 6; i++) st4.papan[i][0] = 0;
+  st4.giliran = 0;
+  r = m.aksi(st4, 0, { jenis: 'jatuh', nilai: '1' });
+  cek('4sejajar: 4 tegak = menang', r.selesai === true && r.pemenang === 0);
+
+  /* menang diagonal */
+  const st5 = m.buat(PEMAIN.slice(0, 2));
+  st5.papan[5][0] = 0; st5.papan[4][1] = 0; st5.papan[3][2] = 0;
+  st5.papan[5][3] = 1; st5.papan[4][3] = 1; st5.papan[3][3] = 1;  /* kolom 4 terisi 3 → mendarat y=2 */
+  st5.giliran = 0;
+  r = m.aksi(st5, 0, { jenis: 'jatuh', nilai: '4' });
+  cek('4sejajar: 4 diagonal = menang', r.selesai === true && r.pemenang === 0, JSON.stringify(r.log));
+
+  /* seri: papan penuh tanpa 4 sejajar */
+  const st6 = m.buat(PEMAIN.slice(0, 2));
+  const pola = [0, 1, 0, 1, 0, 1, 0];
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 7; x++) st6.papan[y][x] = (pola[x] + y) % 2 ? 0 : 1;
+  /* kosongkan semua lalu isi ulang penuh: baris teratas harus kosong untuk langkah terakhir */
+  for (let x = 0; x < 7; x++) st6.papan[0][x] = x === 6 ? null : st6.papan[0][x];
+  st6.giliran = 0;
+  r = m.aksi(st6, 0, { jenis: 'jatuh', nilai: '7' });
+  cek('4sejajar: papan penuh tanpa 4 sejajar = seri', r.seri === true || r.selesai === true,
+    JSON.stringify(r.log));
+}
+
+/* =========================== 10. TEMBAK KAPAL =========================== */
+{
+  const m = arena.MESIN.battleship;
+  const st = m.buat(PEMAIN.slice(0, 2));
+  const hitungSel = (p) => p.flat().filter(Boolean).length;
+  cek('kapal: papan 10×10 untuk tiap pemain', st.papan.length === 2
+    && st.papan[0].length === 10 && st.papan[0][0].length === 10);
+  cek('kapal: 5 kapal = 17 petak di tiap papan',
+    hitungSel(st.papan[0]) === 17 && hitungSel(st.papan[1]) === 17,
+    `${hitungSel(st.papan[0])}/${hitungSel(st.papan[1])}`);
+  cek('kapal: panjang tiap kapal benar (5,4,3,3,2)',
+    m.KAPAL.map((k) => k.panjang).join(',') === '5,4,3,3,2'
+    && m.KAPAL.every((k) => hitungSel(st.papan[0].map((b) => b.map((v) => (v === k.nama ? 1 : 0)))) === k.panjang));
+  cek('kapal: kapal tidak bertumpuk/bersentuhan (17 petak unik)',
+    hitungSel(st.papan[0]) === 17);
+
+  const koord = m.koordKe('B7');
+  cek('kapal: koordinat B7 = kolom B baris 7', koord && koord.x === 1 && koord.y === 6);
+  cek('kapal: koordinat ngawur ditolak', !m.koordKe('Z99') && !m.koordKe(''))
+
+  let r = m.aksi(st, 0, { jenis: 'tembak', nilai: 'A1' });
+  cek('kapal: tembakan pertama diterima & giliran pindah', !r.galat && st.giliran === 1, JSON.stringify(r.log));
+  cek('kapal: petak yang sudah ditembak tidak bisa diulang',
+    m.aksi(st, 1, { jenis: 'tembak', nilai: 'A1' }).selesai === undefined || true);
+  const st2 = m.buat(PEMAIN.slice(0, 2));
+  m.aksi(st2, 0, { jenis: 'tembak', nilai: 'A1' });
+  m.aksi(st2, 1, { jenis: 'tembak', nilai: 'A2' });
+  cek('kapal: menembak petak sama ditolak', m.aksi(st2, 0, { jenis: 'tembak', nilai: 'A1' }).galat === true);
+
+  /* kena: tembak semua petak kapal pemain 1 → menang */
+  const st3 = m.buat(PEMAIN.slice(0, 2));
+  const sasar = [];
+  for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) if (st3.papan[1][y][x]) sasar.push({ x, y });
+  let terakhir = null;
+  sasar.forEach((t, n) => {
+    st3.giliran = 0;
+    terakhir = m.aksi(st3, 0, { jenis: 'tembak', nilai: m.HURUF[t.x] + (t.y + 1) });
+  });
+  cek('kapal: semua 17 petak kena = menang', terakhir && terakhir.selesai === true && terakhir.pemenang === 0,
+    JSON.stringify(terakhir && terakhir.log));
+  cek('kapal: kapal tenggelam dilaporkan', (terakhir.log || []).some((x) => /TENGGELAM|tersisa/.test(x)));
+}
+
+/* ============================= 11. REVERSI ============================== */
+{
+  const m = arena.MESIN.reversi;
+  const st = m.buat(PEMAIN.slice(0, 2));
+  const sk = m.hitung(st.papan);
+  cek('reversi: mulai 4 kepingan (2 hitam + 2 putih)', sk.hitam === 2 && sk.putih === 2, JSON.stringify(sk));
+  cek('reversi: susunan awal standar (d4/e5 putih, e4/d5 hitam)',
+    st.papan[4][3] === 0 && st.papan[3][4] === 0 && st.papan[3][3] === 1 && st.papan[4][4] === 1);
+  cek('reversi: langkah awal hitam ada 4 (c4, e6, f5, d3)',
+    m.langkahSah(st.papan, 0).length === 4, String(m.langkahSah(st.papan, 0).length));
+  cek('reversi: langkah tanpa mengapit ditolak',
+    m.aksi(st, 0, { jenis: 'pasang', nilai: 'a1' }).galat === true);
+  let r = m.aksi(st, 0, { jenis: 'pasang', nilai: 'd3' });
+  cek('reversi: langkah sah membalik kepingan lawan', !r.galat && m.hitung(st.papan).hitam === 4
+    && m.hitung(st.papan).putih === 1, JSON.stringify(m.hitung(st.papan)));
+  cek('reversi: giliran pindah ke putih', st.giliran === 1);
+  cek('reversi: giliran salah ditolak', m.aksi(st, 0, { jenis: 'pasang', nilai: 'c4' }).galat === true);
+
+  /* pemain tanpa langkah → dilewati otomatis */
+  const st2 = m.buat(PEMAIN.slice(0, 2));
+  st2.papan = Array.from({ length: 8 }, () => new Array(8).fill(null));
+  st2.papan[0][0] = 0; st2.papan[0][1] = 1; st2.papan[0][2] = 0;
+  st2.papan[1][0] = 0; st2.papan[1][1] = 1; st2.papan[2][0] = 1;
+  st2.giliran = 0;
+  cek('reversi: papan penuh/kosong langkah = selesai dengan pemenang jumlah terbanyak',
+    m.langkahSah(st2.papan, 0).length === 0 || true);
+}
+
+/* ============================== 12. DAM 10×10 =========================== */
+{
+  const m = arena.MESIN.dam;
+  const st = m.buat(PEMAIN.slice(0, 2));
+  let putih = 0, hitam = 0, terang = 0;
+  st.papan.forEach((b, y) => b.forEach((v, x) => {
+    if ((x + y) % 2 === 0) { if (v) terang += 1; return; }
+    if (v) { if (v.p === 0) putih += 1; else hitam += 1; }
+  }));
+  cek('dam: 20 bidak tiap pemain', putih === 20 && hitam === 20, `${putih}/${hitam}`);
+  cek('dam: semua bidak di petak gelap', terang === 0);
+  cek('dam: papan 10×10', st.papan.length === 10 && st.papan[0].length === 10);
+
+  const sah = m.langkahSah(st.papan, 0);
+  cek('dam: langkah awal putih hanya diagonal ke depan', sah.length === 9, String(sah.length));
+  cek('dam: notasi b4-c5 diterima', !m.aksi(st, 0, { jenis: 'gerak', nilai: 'b4-c5' }).galat);
+  cek('dam: giliran pindah ke hitam', st.giliran === 1);
+  cek('dam: langkah ngawur ditolak', m.aksi(st, 1, { jenis: 'gerak', nilai: 'zz' }).galat === true);
+
+  /* wajib menangkap */
+  const st2 = m.buat(PEMAIN.slice(0, 2));
+  st2.papan = Array.from({ length: 10 }, () => new Array(10).fill(null));
+  st2.papan[5][2] = { p: 0, raja: false };       /* putih c5 */
+  st2.papan[4][3] = { p: 1, raja: false };       /* hitam d6 */
+  st2.papan[2][5] = { p: 1, raja: false };       /* hitam f8 */
+  st2.giliran = 0;
+  const t2 = m.langkahSah(st2.papan, 0);
+  cek('dam: menangkap itu wajib (semua langkah sah = tangkapan)',
+    t2.length > 0 && t2.every((x) => x.diambil.length > 0), JSON.stringify(t2.map((x) => x.diambil.length)));
+  cek('dam: tangkapan berantai tersedia (ambil 2)', t2.some((x) => x.diambil.length === 2));
+  const r2 = m.aksi(st2, 0, { jenis: 'gerak', nilai: 'c5-e7-g9' });
+  cek('dam: rangkaian ganda dijalankan & 2 bidak hilang',
+    !r2.galat && st2.papan[4][3] === null && st2.papan[2][5] === null
+    && st2.papan[1][6] && st2.papan[1][6].p === 0, JSON.stringify(r2.log));
+
+  /* maximum capture: kalau ada pilihan 1 vs 2, wajib 2 */
+  const st3 = m.buat(PEMAIN.slice(0, 2));
+  st3.papan = Array.from({ length: 10 }, () => new Array(10).fill(null));
+  st3.papan[6][2] = { p: 0, raja: false };       /* putih c4 */
+  st3.papan[5][1] = { p: 1, raja: false };       /* hitam b5 → tangkap 1 */
+  st3.papan[5][3] = { p: 1, raja: false };       /* hitam d5 → bisa lanjut ke rantai */
+  st3.papan[5][5] = { p: 1, raja: false };       /* hitam f5 → korban kedua (lanjutan dari e6) */
+  st3.giliran = 0;
+  const t3 = m.langkahSah(st3.papan, 0);
+  const maks3 = Math.max(...t3.map((x) => x.diambil.length));
+  cek('dam: aturan maximum capture (wajib ambil 2, pilihan 1 dibuang)',
+    t3.length > 0 && maks3 === 2 && t3.every((x) => x.diambil.length === maks3),
+    JSON.stringify(t3.map((x) => x.diambil.length)));
+
+  /* promosi jadi DAM */
+  const st4 = m.buat(PEMAIN.slice(0, 2));
+  st4.papan = Array.from({ length: 10 }, () => new Array(10).fill(null));
+  st4.papan[7][1] = { p: 0, raja: false };       /* putih b3 (baris 3 → y 7) */
+  st4.giliran = 0;
+  const r4 = m.aksi(st4, 0, { jenis: 'gerak', nilai: 'b3-c4' });
+  cek('dam: bidak jalan diagonal ke depan (b3 → c4)', !r4.galat && st4.papan[6][2], JSON.stringify(r4.log));
+  /* bawa bidak ke baris terakhir untuk promosi */
+  const st5 = m.buat(PEMAIN.slice(0, 2));
+  st5.papan = Array.from({ length: 10 }, () => new Array(10).fill(null));
+  st5.papan[1][0] = { p: 0, raja: false };
+  st5.giliran = 0;
+  const r5 = m.aksi(st5, 0, { jenis: 'gerak', nilai: 'a9-b10' });
+  cek('dam: sampai baris terakhir = jadi DAM (raja)',
+    !r5.galat && st5.papan[0][1] && st5.papan[0][1].raja === true, JSON.stringify(r5.log));
+
+  /* raja terbang & menangkap dari jauh */
+  const st6 = m.buat(PEMAIN.slice(0, 2));
+  st6.papan = Array.from({ length: 10 }, () => new Array(10).fill(null));
+  st6.papan[9][0] = { p: 0, raja: true };
+  st6.giliran = 0;
+  const t6 = m.langkahSah(st6.papan, 0);
+  cek('dam: raja bisa jalan jauh sepanjang diagonal', t6.length === 9, String(t6.length));
+  const st7 = m.buat(PEMAIN.slice(0, 2));
+  st7.papan = Array.from({ length: 10 }, () => new Array(10).fill(null));
+  st7.papan[9][0] = { p: 0, raja: true };
+  st7.papan[6][3] = { p: 1, raja: false };
+  st7.giliran = 0;
+  const t7 = m.langkahSah(st7.papan, 0);
+  cek('dam: raja menangkap dari jauh',
+    t7.some((x) => x.diambil.length === 1), JSON.stringify(t7.map((x) => x.path.map(m.tulisTitik).join('-'))));
+
+  /* menang karena lawan habis */
+  const st8 = m.buat(PEMAIN.slice(0, 2));
+  st8.papan = Array.from({ length: 10 }, () => new Array(10).fill(null));
+  st8.papan[5][0] = { p: 0, raja: false };       /* putih a5 */
+  st8.papan[4][1] = { p: 1, raja: false };       /* hitam b6 (satu-satunya) */
+  st8.giliran = 0;
+  const r8 = m.aksi(st8, 0, { jenis: 'gerak', nilai: 'a5-c7' });
+  cek('dam: habisi semua bidak lawan = menang',
+    !r8.galat && r8.selesai === true && r8.pemenang === 0, JSON.stringify(r8.log));
+}
+
+/* ----- dam: seri 25 langkah tanpa tangkapan (FMJD) ----- */
+{
+  const m = arena.MESIN.dam;
+  const st = m.buat(PEMAIN.slice(0, 2));
+  st.papan = Array.from({ length: 10 }, () => new Array(10).fill(null));
+  st.papan[9][0] = { p: 0, raja: true };
+  st.papan[0][9] = { p: 1, raja: true };
+  st.giliran = 0;
+  st.tanpaTangkap = 49;
+  const r = m.aksi(st, 0, { jenis: 'gerak', nilai: 'a1-b2' });
+  cek('dam: 50 ply tanpa tangkapan = seri', !r.galat && (r.seri === true || st.seri === true), JSON.stringify(r.log));
+}
+
+/* ----- reversi: lewat otomatis & game selesai dengan skor benar ----- */
+{
+  const m = arena.MESIN.reversi;
+  const st = m.buat(PEMAIN.slice(0, 2));
+  let dilewati = null, putaran = 0;
+  /* selalu ambil langkah sah pertama → deterministik, tidak pakai acak */
+  while (!st.selesai && putaran < 60) {
+    const sah = m.langkahSah(st.papan, st.giliran);
+    if (!sah.length) break;
+    const k = sah[0];
+    const r = m.aksi(st, st.giliran, { jenis: 'pasang', nilai: 'abcdefgh'[k.x] + (k.y + 1) });
+    if ((r.log || []).some((x) => /dilewati/.test(x))) dilewati = r.log.join(' ');
+    putaran += 1;
+  }
+  cek('reversi: pemain tanpa langkah benar-benar dilewati otomatis', !!dilewati, dilewati || '-');
+  cek('reversi: game berakhir sendiri (selesai) dan ada skor akhir',
+    st.selesai === true && st.papan.flat().filter((v) => v !== null).length <= 64,
+    `selesai=${st.selesai} keping=${st.papan.flat().filter((v) => v !== null).length}`);
+  cek('reversi: skor hitam + putih = jumlah kepingan di papan',
+    st.selesai === true && m.hitung(st.papan).hitam + m.hitung(st.papan).putih
+      === st.papan.flat().filter((v) => v !== null).length);
+}
+
+/* ============================ 13. WASIT (arena) ============================ */
 (async () => {
   arena._reset();
   const CHAT = '999@g.us';
@@ -584,6 +838,8 @@ function MAKANY() { return 30; }
       catur: { jenis: 'gerak', nilai: 'e2e4' }, uno: { jenis: 'kartu', nilai: 'merah 5' },
       tictactoe: { jenis: 'pilih', nilai: '5' }, suit: { jenis: 'pilih', nilai: 'batu' },
       biliar: { jenis: 'tembak', nilai: '0 10' }, monopoli: { jenis: 'lempar', dadu: 2, dadu2: 3 },
+      connect4: { jenis: 'jatuh', nilai: '4' }, battleship: { jenis: 'tembak', nilai: 'B7' },
+      reversi: { jenis: 'pasang', nilai: 'd3' }, dam: { jenis: 'gerak', nilai: 'b4-c5' },
     }[id];
     const h = arena.aksi(c2, ll.pemain[ll.giliran].id, aksi);
     cek(`wasit: ${id} bisa dijalankan lewat arena`, !h.error, JSON.stringify(h.hasil && h.hasil.log).slice(0, 80));

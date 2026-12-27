@@ -29,6 +29,10 @@ dipakai, apa yang sebelumnya **salah**, dan apa yang sekarang berlaku.
 | suit | `mp pilih batu\|gunting\|kertas` |
 | biliar | `mp tembak <sudut> <kekuatan>` · `mp taruh <x> <y>` (setelah foul / bola di tangan) |
 | monopoli | `lempar` · `mp beli` · `mp lewat` · `mp tawar <nominal>` · `mp bangun <kotak>` · `mp jual <kotak>` · `mp gadai <kotak>` · `mp tebus <kotak>` · `mp bayar` (denda penjara) |
+| 4 sejajar (connect4) | `mp jatuh <1-7>` |
+| tembak kapal (battleship) | `mp tembak <A1–J10>` |
+| reversi (othello) | `mp pasang <a1–h8>` |
+| dam 10×10 | `mp gerak c3-d4` · `mp gerak c3-e5-g7` (tangkapan berantai) |
 
 ## Yang SENGAJA disederhanakan (dinyatakan jujur)
 
@@ -87,3 +91,41 @@ tiruan (tanpa browser): halaman harus muat tanpa error, semua tombol utama bisa
 diklik, dan 120 frame animasi berjalan tanpa melempar. Ini menangkap bug nyata
 seperti `LEBAR is not defined` dan `Ludo.hitungEnam is not a function` yang tidak
 terlihat dari uji teks.
+
+## Game papan BERDUA yang baru (Lanjutan 53)
+
+Empat game papan klasik ditambahkan ke arena yang sama (`main <game>` → `mp …`),
+semua **2 pemain**, aturan resmi, dan **diuji otomatis** di Node — bukan klaim.
+
+| Game | Referensi resmi | Aturan yang dijalankan bot | Perintah | Uji |
+|---|---|---|---|---|
+| 🔴 **4 Sejajar** (`main 4sejajar` / `connect4` / `connectfour`) | *Connect Four* (Milton Bradley / Hasbro) | papan **7 kolom × 6 baris**, kepingan **jatuh menimpa tumpukan**, kolom penuh **ditolak**, **4 sejajar** datar/tegak/diagonal = menang, papan penuh tanpa 4 sejajar = **seri** | `mp jatuh 4` | 12 cek di `uji-arena` |
+| 🚢 **Tembak Kapal** (`main kapal` / `battleship` / `tembakkapal`) | *Battleship* (Hasbro) | papan **10×10** (A–J × 1–10), **5 kapal** Induk 5 · Tempur 4 · Penjelajah 3 · Selam 3 · Perusak 2 = **17 petak**, kapal **tidak boleh bersentuhan** (jarak 1), satu tembakan per giliran, petak sama **tidak bisa diulang**, kapal tenggelam dilaporkan, **17 petak habis = menang**; papan publik hanya memperlihatkan hasil tembakan (kapal lawan tetap rahasia) | `mp tembak B7` | 12 cek di `uji-arena` |
+| ⚫ **Reversi** (`main reversi` / `othello`) | *Reversi / Othello* (Ravensburger) | papan **8×8**, **4 kepingan awal** di tengah (d4/e5 putih, e4/d5 hitam), **wajib mengapit** kepingan lawan (8 arah), kepingan terjepit **berbalik**, pemain tanpa langkah **dilewati otomatis**, selesai bila dua-duanya tak punya langkah, **terbanyak menang** | `mp pasang d3` | 10 cek di `uji-arena` |
+| ⛀ **Dam 10×10** (`main dam` / `checkers` / `dam10`) | *Dam internasional* (FMJD) | papan **10×10 petak gelap**, **20 bidak** tiap pemain, bidak jalan diagonal 1 petak ke depan, **wajib menangkap** & **maximum capture** (ambil terbanyak), tangkapan boleh berantai & ke segala arah, **raja** (DAM) jalan & menangkap dari jauh, promosi **hanya bila langkah berakhir di baris akhir**, kalah bila bidak habis/tak punya langkah, **50 ply tanpa tangkapan = seri** | `mp gerak c3-d4` · `mp gerak c3-e5-g7` | 18 cek di `uji-arena` |
+
+**Bug nyata yang ketemu saat mengujinya (dan sudah diperbaiki):**
+
+1. **Dam: bidak tidak benar-benar dipindahkan saat rekursi tangkapan** — rantai tangkapan
+   (mis. c5 → e7 → g9) tidak pernah ditemukan, bahkan **crash** (`Cannot read properties
+   of null`) kalau ada dua korban berurutan. Sekarang bidak dipindah ke petak pendaratan
+   sebelum rekursi lalu dikembalikan.
+2. **Dam: atribut `dari` pada rantai menunjuk petak pendaratan** → langkah ganda ditolak
+   dan bisa crash. Sekarang `dari` selalu petak asal bidak.
+3. **Giliran wasit vs giliran mesin bisa berbeda** — kalau giliran **dilewati karena waktu
+   habis**, `l.giliran` (wasit) berpindah tapi `state.giliran` (mesin 4 game baru, biliar,
+   monopoli) tidak, sehingga pemain berikutnya ditolak dengan *"Bukan giliranmu"* padahal
+   dia yang berhak. `arena.aksi` & `arena.lewatkan` sekarang menyamakan keduanya.
+4. **`commands/multiplayer.js` menulis `\n` literal** (26 tempat) — teks lobi tampil
+   "…\n\nHost:" di WhatsApp. Sudah diperbaiki; `commands/util.js` satu tempat juga.
+5. **Aturan game hilang saat tombol berhasil dikirim** — kartu tombol lobi sekarang
+   memuat daftar aturan, dan setelah `gas` bot langsung mengirim tombol aksi game
+   (🔴 Jatuhkan / 🚢 Tembak / ⚫ Pasang / ⛀ Gerak), bukan cuma teks.
+6. **Aksi setelah game selesai** dijawab "Game belum jalan" (menyesatkan) → sekarang
+   "🏁 Game … sudah selesai. Main lagi: *lagi* · ganti game: *main <game>*".
+
+**Uji end-to-end baru:** `tools/uji-multiplayer-baru.js` (38 cek) memainkan keempat game
+**lewat perintah nyata** (`.main` → `.masuk` → `.gas` → `.mp …`) sampai **selesai/menang**,
+memeriksa pesan kemenangan + hadiah, `mp papan` (HTML berisi komponen papan game itu),
+penolakan aksi lintas game, dan **tombol aksi benar-benar mengarah ke `mp jatuh/tembak/pasang/gerak`**
+(direkam dari payload tombol yang sungguh dikirim).

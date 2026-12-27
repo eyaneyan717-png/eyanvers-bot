@@ -44,6 +44,8 @@ function halamanArena() {
       catur: { jenis: 'gerak', nilai: 'e2e4' }, uno: { jenis: 'kartu', nilai: 'merah 5' },
       tictactoe: { jenis: 'pilih', nilai: '5' }, suit: { jenis: 'pilih', nilai: 'batu' },
       biliar: { jenis: 'tembak', nilai: '10 8' }, monopoli: { jenis: 'lempar', dadu: 2 },
+      connect4: { jenis: 'jatuh', nilai: '4' }, battleship: { jenis: 'tembak', nilai: 'B7' },
+      reversi: { jenis: 'pasang', nilai: 'd3' }, dam: { jenis: 'gerak', nilai: 'b4-c5' },
     }[id];
     try { arena.aksi(chat, p.id, aksi); } catch (_) {}
     const l2 = arena.ambil(chat);
@@ -184,13 +186,15 @@ cek('semua halaman berhasil dibuat', galatMuat.length === 0, galatMuat.map((x) =
 {
   const papan = halamanArena();
   const kosong = papan.filter((x) => x.html.length < 6000);
-  cek('8 papan arena benar-benar bergambar', kosong.length === 0,
+  cek('12 papan arena benar-benar bergambar', kosong.length === 0,
     kosong.map((x) => x.nama + '=' + x.html.length).join(', '));
   const kelas = [
     ['papan ular', /class="lap"/], ['papan ludo', /class="ludopeta"/],
     ['papan catur', /class="caturpapan"/], ['papan tictactoe', /class="ttt"/],
     ['papan suit', /class="suitpapan"/], ['papan uno', /class="uno-meja"/],
     ['papan biliar', /class="meja-biliar"/], ['papan monopoli', /class="monopoli"/],
+    ['papan connect4', /class="c4papan"/], ['papan battleship', /class="kapalpapan"/],
+    ['papan reversi', /class="reversipapan"/], ['papan dam', /class="dampapan"/],
   ];
   for (const [nama, re] of kelas) {
     const h = papan.find((x) => x.nama === nama);

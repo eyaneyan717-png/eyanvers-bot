@@ -808,7 +808,7 @@ module.exports = {
           if (!u.catatan.length) return m.reply('Catatan kosong! Tambah: *catatan beli beras* 📋');
           return panel.sendInteractive(sock, m.chat, {
             title: `📋 CATATANMU (${u.catatan.length})`,
-            text: u.catatan.map((c, i) => `${i + 1}. ${c}`).join('\\n'),
+            text: u.catatan.map((c, i) => `${i + 1}. ${c}`).join('\n'),
             buttons: [
               { id: `${cfg.prefix[0]}catatan hapus 1`, text: '🗑️ Hapus #1' },
               { id: `${cfg.prefix[0]}remind`, text: '⏰ Buat Pengingat' }

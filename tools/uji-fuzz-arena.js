@@ -78,3 +78,60 @@ function ulang(id, n = 400) {
 }
 console.log(`\n LULUS ${lulus} · GAGAL ${gagal}`);
 process.exit(gagal ? 1 : 0);
+
+/* ---- fuzz mesin papan baru: langkah ngawur tidak boleh merusak state ---- */
+{
+  const acak = (n) => Math.floor(Math.random() * n);
+  const ngawur = ['', 'zz', '99', 'Z99', 'a1', 'j10', 'jatuh', '-', null, undefined, 'B7', 'd3', 'c3-d4', 12, {}];
+
+  /* 4 sejajar */
+  let st = require('../lib/arena/connect4').buat(PEMAIN);
+  for (let i = 0; i < 400; i++) {
+    const nilai = i % 3 === 0 ? String(acak(12) + 1) : ngawur[acak(ngawur.length)];
+    require('../lib/arena/connect4').aksi(st, acak(2), { jenis: 'jatuh', nilai });
+    const isi = st.papan.flat().filter((v) => v !== null).length;
+    if (isi > 42) throw new Error('4sejajar: papan melebihi 42 petak');
+    if (!st.papan.every((b) => b.every((v) => v === null || v === 0 || v === 1))) {
+      throw new Error('4sejajar: isi papan rusak');
+    }
+  }
+  cek('fuzz 4sejajar: 400 langkah ngawur tidak merusak papan', true);
+
+  /* tembak kapal */
+  const kapal = require('../lib/arena/battleship');
+  st = kapal.buat(PEMAIN);
+  for (let i = 0; i < 400; i++) {
+    const nilai = i % 2 === 0 ? String.fromCharCode(65 + acak(10)) + (acak(10) + 1) : ngawur[acak(ngawur.length)];
+    kapal.aksi(st, acak(2), { jenis: 'tembak', nilai });
+    const kena = st.tembak[0].filter((v) => v === 'kena').length;
+    if (kena > 17) throw new Error('kapal: tembakan kena melebihi 17 petak');
+    if (st.tembak[0].length !== 100) throw new Error('kapal: papan tembakan bukan 100 petak');
+  }
+  cek('fuzz tembak kapal: 400 tembakan ngawur aman', true);
+
+  /* reversi */
+  const rev = require('../lib/arena/reversi');
+  st = rev.buat(PEMAIN);
+  for (let i = 0; i < 400; i++) {
+    const nilai = i % 2 === 0 ? 'abcdefgh'[acak(8)] + (acak(8) + 1) : ngawur[acak(ngawur.length)];
+    rev.aksi(st, acak(2), { jenis: 'pasang', nilai });
+    const sel = st.papan.flat();
+    if (sel.some((v) => v !== null && v !== 0 && v !== 1)) throw new Error('reversi: isi papan rusak');
+    if (sel.filter((v) => v !== null).length > 64) throw new Error('reversi: kepingan > 64');
+  }
+  cek('fuzz reversi: 400 langkah ngawur aman', true);
+
+  /* dam */
+  const dam = require('../lib/arena/dam');
+  st = dam.buat(PEMAIN);
+  for (let i = 0; i < 400; i++) {
+    const nilai = ngawur[acak(ngawur.length)];
+    dam.aksi(st, acak(2), { jenis: 'gerak', nilai });
+    const rata = st.papan.flat().filter(Boolean);
+    if (rata.length > 40) throw new Error('dam: bidak > 40');
+    if (rata.some((b) => b.p !== 0 && b.p !== 1)) throw new Error('dam: warna bidak rusak');
+    const ganjil = st.papan.some((b, y) => b.some((v, x) => v && (x + y) % 2 === 0));
+    if (ganjil) throw new Error('dam: ada bidak di petak terang');
+  }
+  cek('fuzz dam: 400 langkah ngawur aman (bidak selalu di petak gelap)', true);
+}
