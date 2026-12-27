@@ -219,7 +219,7 @@ module.exports = {
     biliar: {
       name: 'biliar',
       category: 'game',
-      desc: '🎱 Biliar 8-ball HTML mini — bidik, atur kekuatan, lawan bot',
+      desc: '🎱 Biliar 8-ball BCA (15 bola) — bidik, atur kekuatan, lawan bot',
       usage: '.biliar | .biliar bantuan',
       alias: ['billiard', 'bilyar', 'billiardmini'],
       async run({ sock, m, args }) {
@@ -228,9 +228,13 @@ module.exports = {
           return m.reply(
             `🎱 *BILIAR MINI* — cara main\n` +
             `• *.biliar* — meja biliar di dalam chat\n\n` +
-            `*Aturan:* ketuk meja untuk membidik · atur kekuatan · *TEMBAK*. ` +
-            `Kamu bola padat (1–2), bot bola strip (9–10). Bola 8 hitam harus dimasukkan TERAKHIR. ` +
-            `Masuk bola sendiri = lanjut; tidak masuk = giliran bot; bola putih masuk = foul (dikembalikan).`
+            `*Aturan (8-ball BCA):* 15 bola + bola putih di rack resmi. Ketuk meja untuk ` +
+            `membidik, atur kekuatan, lalu *TEMBAK*.\n` +
+            `• Break sah = ada bola masuk atau ≥4 bola kena bantalan.\n` +
+            `• Meja *terbuka* setelah break — grup (padat 1–7 / strip 9–15) ditentukan saat bola sah pertamamu masuk.\n` +
+            `• Masuk bola grup sendiri = lanjut menembak; bola lawan masuk = giliran pindah.\n` +
+            `• Foul (putih masuk / tidak menyentuh bola / bola pertama bukan grupmu) → lawan dapat *bola di tangan*.\n` +
+            `• Bola 8 hanya sah setelah bola grupmu habis. Terlalu awal = kalah; masuk saat break = dikembalikan.`
           );
         }
         await m.react('🎱');
@@ -239,7 +243,7 @@ module.exports = {
           namaFile: 'Eyanvers-Biliar.html',
           caption: '🎱 Meja biliar. Buka di browser kalau kartu tidak tampil.',
           judul: '🎱 *BILIAR*',
-          cara: 'Ketuk meja untuk bidik, atur kekuatan, lalu *TEMBAK*. Bola 8 terakhir.',
+          cara: 'Ketuk meja untuk bidik, atur kekuatan, lalu *TEMBAK*. Grup ditentukan setelah break; bola 8 terakhir.',
         });
       }
     },

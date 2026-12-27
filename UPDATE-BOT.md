@@ -2587,7 +2587,70 @@ Hasil: `uji-arena` **126/126** (naik dari 117), `uji-fuzz-arena` **37/37**,
 1,2 dtk = perintah yang mengunduh internet di sandbox tanpa jaringan;
 dengan batas 8 dtk tinggal `wallpaper` — bukan crash kode).
 
-**Masih menyimpang dari aturan asli (jujur, belum dikerjakan):** dua halaman
-HTML **solo** lama tetap versi sederhana — `lib/game-monopoli.js` (papan 20
-kotak, sewa 30%) dan `lib/game-biliar.js` (2 bola lawan 2 bola). Arena
-multiplayer sudah memakai aturan asli; halaman solo belum.
+**Masih menyimpang dari aturan asli (jujur, belum dikerjakan):** halaman HTML
+**solo** `lib/game-monopoli.js` masih papan 20 kotak + sewa 30% (belum 40 kotak).
+Biliar solo sudah dibereskan di Lanjutan 51 di bawah.
+
+
+---
+
+## Lanjutan 51 — pool (biliar) HTML mini ditulis ulang: 8-ball BCA, 15 bola
+
+**Permintaan:** *"Balikin pool di html mini — pokoknya harus sempurna, pas sesuai
+referensinya."*
+
+Halaman `.biliar` dulu cuma **2 bola lawan 2 bola** + satu bola 8 — itu bukan
+8-ball. Sekarang seluruh halaman ditulis ulang mengikuti aturan resmi
+**8-Ball BCA**, dan logikanya tidak lagi ganda.
+
+### Berkas
+
+| Berkas | Isi |
+|---|---|
+| `lib/biliar-inti.js` | **baru** — satu pabrik `pabrikBiliar(KONF)` berisi fisika + aturan 8-ball. `.toString()`-nya ditanam ke halaman HTML, jadi **kode yang dijalankan di HP = kode yang diuji di Node** |
+| `lib/game-biliar.js` | ditulis ulang: rack 15 bola, HUD (grup/sisa/tenaga), slider tenaga, tombol **TEMBAK** + **Meja baru**, panel **riwayat pukulan**, kontrol ketuk/geser lewat `pointerdown/move/up`, bot dengan titik hantu (ghost ball). Ekspor fisika lama (`MEJA`, `LUBANG`, `pantul`, `gesek`, `tabrakanBola`, `diLubang`) **tetap sama** karena dipakai arena server |
+| `commands/arcade.js` | teks `.biliar bantuan` diganti jadi aturan 8-ball BCA (break sah, meja terbuka, foul = bola di tangan, 8 terakhir) |
+| `tools/uji-biliar-inti.js` | **baru** — 44 cek: rack BCA, fisika, foul, bola di tangan, penentuan grup, 8 terlalu awal/legal, break, bot, dan pemeriksaan halaman (tombol, inline, ukuran, tag seimbang) |
+
+### Aturan yang sekarang ditegakkan
+
+1. **Rack resmi**: bola 1 di ujung, **8 di tengah**, dua sudut belakang satu
+   padat & satu strip, putih di titik kepala.
+2. **Break sah** = ada bola masuk **atau** ≥4 bola menyentuh bantalan; kalau
+   tidak → foul, lawan dapat bola di tangan.
+3. **Meja terbuka** setelah break; **bola 8 tidak boleh** jadi bola pertama.
+4. **Grup** (padat 1–7 / strip 9–15) ditentukan oleh **bola sah pertama** yang
+   masuk, bukan dikarang di awal.
+5. **Foul**: putih masuk · tidak menyentuh bola · bola pertama bukan grupnya →
+   lawan **bola di tangan** (taruh bola putih bebas, tidak boleh menempel bola
+   lain / di lubang).
+6. **Bola 8**: masuk saat break → **dikembalikan** (bukan kalah); sebelum grup
+   habis → **kalah**; setelah grup habis tanpa foul → **menang**.
+7. Masuk bola grup sendiri = **lanjut menembak**; masuk bola lawan = giliran
+   pindah. Target sah dibekukan **sebelum** pukulan (bug: dulu bola yang baru
+   masuk membuat pukulan itu sendiri dianggap foul).
+
+### Bug yang ketemu saat menulis ulang
+
+1. **Target sah dihitung setelah bola masuk** → memotong bola grup terakhir
+   dianggap foul. Sekarang di-snapshot di `tembak()` (`sahAwal`, `grupHabisAwal`).
+2. **Rack lama** menaruh dua strip di sudut belakang (13 & 15) — melanggar BCA.
+   Urutan rack diperbaiki (…, 6 di sudut kiri, 15 di sudut kanan).
+3. **Break** dianggap foul kalau bola pertama bukan target (padahal break itu
+   pukulan terbuka) → aturan "bola pertama" sekarang dilewati saat break.
+4. **Halaman lama tidak punya riwayat** dan tombol TEMBAK tidak bereaksi saat
+   bola putih masuk lubang (harus taruh bola dulu) → sekarang ada status
+   "BOLA DI TANGAN" + ketuk meja untuk menaruh.
+
+### Uji
+
+```
+node tools/uji-biliar-inti.js    LULUS 44 · GAGAL 0
+node tools/uji-arena.js          LULUS 126 · GAGAL 0   (fisika bersama arena tetap hijau)
+node tools/uji-fuzz-arena.js     LULUS 37  · GAGAL 0
+node tools/uji-html-premium.js   LULUS 34  · GAGAL 0   (halaman biliar 63 KB, seluruhnya inline)
+19 skrip uji lain                0 gagal
+```
+Uji DOM tanpa browser (stub canvas): halaman **muat tanpa error**, break berjalan,
+bola masuk, grup otomatis jadi `strip 9–15`, sisa bola berkurang, tombol
+*Meja baru* mengulang meja.
