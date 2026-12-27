@@ -2461,3 +2461,44 @@ biliar & monopoli yang tetap ada berdampingan.
 Uji: `tools/uji-arena.js` **86/86**, `uji-mabar` 23/23, `uji-tombol` 45/45,
 `uji-konteks` 18/18, 14 skrip uji lain hijau, audit tombol **485 id · mati 0 ·
 rusak 0 · poll 0**, `cek-menu-lengkap` TOTAL FITUR **2354**.
+
+## Lanjutan 49 — HTML mini premium (obsidian & champagne)
+
+Permintaan: *"Bagusin lah html mini, masa ampas, kali dong pilih yang premium."*
+
+Satu sistem desain baru **`lib/html-premium.js`** dipakai SEMUA halaman HTML
+mini (dulu masing-masing punya CSS datar sendiri):
+
+| Berkas | Cakupan |
+|---|---|
+| `lib/arcade-html.js` | 8 papan arena + ular/ludo/tetris/dino/biliar/monopoli solo |
+| `lib/catur-html.js` | papan catur mini app |
+| `lib/htmlmini.js` | semua halaman mini app fitur bot (polos & anime) |
+
+Yang berubah: latar obsidian berlapis (mesh gradient + aurora 34s + grain SVG +
+vignette), permukaan kaca dengan inner highlight, aksen **emas champagne**
+(bukan biru generik), logo bercincin emas berputar, judul 16.5px/750, label
+kecil tracking .14em, angka tabular, tombol 46px + cincin fokus, status dengan
+titik berdenyut, animasi masuk berurutan yang menghormati
+`prefers-reduced-motion`.
+
+Papan: tangga emas & ular violet (ular), jalur kaca membulat (ludo), bingkai
+kayu + garis emas (catur), meja berbingkai kayu + felt radial + bola berkilau
+(biliar), 20 kartu kaca bernomor (monopoli), ubin kaca (tictactoe/suit/uno).
+
+Bug lama yang ikut dibereskan:
+* tema **polos** `htmlmini.js` tidak pernah memuat `salinMin` & `#salin-toast`
+  (hanya tema anime) → mengetuk ubin "salin perintah" error;
+* `catur-html.js` tanpa `theme-color` & `viewport-fit=cover` (status bar
+  webview menutupi header);
+* halaman mini tanpa `color-scheme: dark` (slider/scrollbar tampil terang).
+
+Tetap 100% mandiri: tanpa font/script/gambar dari internet, semua inline
+(grain memakai `data:image/svg+xml`).
+
+Uji baru **`tools/uji-html-premium.js` — 34/34** untuk 20 halaman. Regresi:
+`uji-arena` 86/86, `uji-mabar` 23/23, `uji-tombol` 45/45, `uji-konteks` 18/18,
+13 skrip uji lain hijau, audit tombol **485 id · mati 0 · rusak 0 · poll 0**,
+`cek-menu-lengkap` **TOTAL FITUR 2354**, `bug-hunter` fase 1 **0**.
+
+Contoh render: `contoh-html/galeri.html` (semua halaman sekaligus).

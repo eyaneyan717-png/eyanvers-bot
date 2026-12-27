@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04060c">
+<meta name="color-scheme" content="dark">
+<title>CATUR • mini app</title>
+<style>
+ :root{--terang:#eadfc8;--gelap:#8b6b45;--sorot:#7ee081;--pilih:#5ac8fa;--teks:#eef3ff;--redup:#9fb0d0}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ html,body{margin:0;padding:0;min-height:100%;background:#070b16;color:var(--teks);
+   font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+ /* latar "live": gradien bergerak + biji bintang, murni CSS (tanpa file) */
+ .latar{position:fixed;inset:-20%;z-index:0;background:
+   radial-gradient(circle at 20% 20%,#1b2a5e 0%,transparent 55%),
+   radial-gradient(circle at 80% 30%,#3a1f5c 0%,transparent 50%),
+   radial-gradient(circle at 50% 85%,#0f3d43 0%,transparent 55%),
+   linear-gradient(160deg,#080d1c,#0d1430 55%,#120f26);
+   filter:saturate(1.15);animation:geser 22s ease-in-out infinite alternate}
+ @keyframes geser{from{transform:translate3d(-2%,-2%,0) scale(1.02)}to{transform:translate3d(2%,2%,0) scale(1.08)}}
+ .bintang{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;
+   background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),
+   radial-gradient(1.5px 1.5px at 70% 15%,#fff,transparent),
+   radial-gradient(1.5px 1.5px at 45% 70%,#fff,transparent),
+   radial-gradient(1.5px 1.5px at 85% 60%,#fff,transparent),
+   radial-gradient(1.5px 1.5px at 12% 82%,#fff,transparent);animation:kelip 4.5s ease-in-out infinite alternate}
+ @keyframes kelip{from{opacity:.25}to{opacity:.75}}
+ .bungkus{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:14px 12px 26px}
+ header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+ .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:21px;
+   background:linear-gradient(135deg,#3ba0ff,#7b5cff);box-shadow:0 6px 18px rgba(59,160,255,.35)}
+ h1{font-size:16px;margin:0;letter-spacing:.3px}
+ .sub{font-size:12px;color:var(--redup);margin:2px 0 0}
+ .papan{position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;
+   box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);display:grid;
+   grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);touch-action:manipulation}
+ .kotak{position:relative;display:grid;place-items:center;font-size:min(9vw,42px);line-height:1;cursor:pointer;
+   user-select:none;transition:background .12s}
+ .kotak.t{background:var(--terang)} .kotak.g{background:var(--gelap)}
+ .kotak .bidak{filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+ .kotak.pilih{outline:3px solid var(--pilih);outline-offset:-3px}
+ .kotak.legal::after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;
+   background:rgba(60,200,255,.75);box-shadow:0 0 10px rgba(60,200,255,.8)}
+ .kotak.makan::after{width:78%;height:78%;background:transparent;border:4px solid rgba(255,80,80,.85);
+   box-shadow:none;border-radius:50%}
+ .kotak.akhir{background:rgba(126,224,129,.5)}
+ .koord{position:absolute;font-size:9px;color:rgba(0,0,0,.45);font-weight:700}
+ .koord.a{left:3px;top:2px} .koord.b{right:3px;bottom:1px}
+ .bar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+ button{flex:1 1 auto;min-width:88px;padding:11px 12px;border-radius:11px;border:1px solid #2b3a5e;
+   background:#141d33;color:var(--teks);font-size:13.5px;font-weight:600;cursor:pointer}
+ button:active{transform:scale(.98)} button.utama{background:linear-gradient(135deg,#3ba0ff,#7b5cff);border-color:transparent}
+ .status{margin-top:12px;padding:11px 13px;border-radius:11px;background:rgba(20,29,51,.85);
+   border:1px solid #23304d;font-size:13.5px;min-height:44px;display:flex;align-items:center;gap:8px}
+ .riwayat{margin-top:10px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--redup);
+   max-height:96px;overflow:auto;word-break:break-word}
+ .kaki{margin-top:14px;font-size:11.5px;color:#6e7f9f;text-align:center}
+/* ---------- LAPISAN PREMIUM (desain baru: obsidian + champagne) ---------- */
+
+ :root{
+   --tinta:#04060c; --tinta2:#080d18; --tinta3:#0d1524;
+   --kaca:rgba(255,255,255,.045); --kaca2:rgba(255,255,255,.075);
+   --garis:rgba(255,255,255,.09); --garis2:rgba(255,255,255,.16);
+   --teks:#f2f1ec; --redup:#a7b0c4; --samar:#6f7a91;
+   --emas:#e6c681; --emas2:#b98d3f; --emasTeks:#1c1405;
+   --hijau:#5fdc9a; --merah:#ff7a7a; --biru:#7fb6ff;
+   --r-kartu:22px; --r-isi:16px; --r-pil:999px;
+   --bayang:0 26px 60px -28px rgba(0,0,0,.92), 0 2px 8px rgba(0,0,0,.4);
+   --cahaya:inset 0 1px 0 rgba(255,255,255,.13), inset 0 -1px 0 rgba(0,0,0,.35);
+   --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+   --mono:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+ }
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ html{-webkit-text-size-adjust:100%}
+ body{margin:0;min-height:100vh;background:var(--tinta);color:var(--teks);
+   font:15px/1.5 var(--font);font-kerning:normal;-webkit-font-smoothing:antialiased;
+   text-rendering:optimizeLegibility;overflow-x:hidden}
+ ::selection{background:rgba(230,198,129,.3)}
+
+ /* ---------- latar berlapis: mesh + aurora + grain + vignette ---------- */
+ .latar,.bintang{z-index:0}
+ .latar{position:fixed;inset:-25%;pointer-events:none;
+   background:
+     radial-gradient(48% 42% at 18% 12%,rgba(122,92,255,.30),transparent 70%),
+     radial-gradient(44% 40% at 86% 24%,rgba(0,180,220,.22),transparent 72%),
+     radial-gradient(52% 46% at 50% 96%,rgba(230,198,129,.16),transparent 74%),
+     linear-gradient(165deg,#04060c 0%,#080d18 48%,#0a0a14 100%);
+   filter:saturate(1.05);
+   animation:aurora 34s cubic-bezier(.4,0,.2,1) infinite alternate}
+ @keyframes aurora{from{transform:translate3d(-1.5%,-1.5%,0) scale(1.03)}
+   to{transform:translate3d(2%,1.5%,0) scale(1.09)}}
+ /* partikel debu emas, sangat halus */
+ .bintang{position:fixed;inset:0;pointer-events:none;opacity:.5;
+   background-image:
+     radial-gradient(1.4px 1.4px at 16% 22%,#fff,transparent),
+     radial-gradient(1.2px 1.2px at 72% 14%,#ffe9b8,transparent),
+     radial-gradient(1.6px 1.6px at 44% 66%,#fff,transparent),
+     radial-gradient(1.2px 1.2px at 88% 58%,#ffe9b8,transparent),
+     radial-gradient(1.3px 1.3px at 9% 78%,#fff,transparent),
+     radial-gradient(1.1px 1.1px at 61% 88%,#fff,transparent);
+   animation:kelip 6s ease-in-out infinite alternate}
+ @keyframes kelip{from{opacity:.22}to{opacity:.66}}
+ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.42'/></svg>");opacity:.055;mix-blend-mode:overlay}
+ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+   box-shadow:inset 0 0 180px 40px rgba(0,0,0,.75)}
+
+ /* ---------- kerangka ---------- */
+ .bungkus{position:relative;z-index:1;max-width:520px;margin:0 auto;
+   padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+   animation:masuk .5s cubic-bezier(.2,.8,.2,1) both}
+ @keyframes masuk{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+ header{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-isi);
+   background:linear-gradient(180deg,var(--kaca2),var(--kaca));
+   border:1px solid var(--garis);box-shadow:var(--cahaya),0 14px 34px -22px #000;
+   backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+ .logo{position:relative;flex:0 0 auto;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+   font-size:20px;line-height:1;
+   background:radial-gradient(120% 120% at 30% 15%,#2a2237,#0e1220 70%);
+   border:1px solid rgba(230,198,129,.55);
+   box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 8px 22px -10px rgba(230,198,129,.55),
+              inset 0 1px 0 rgba(255,255,255,.16)}
+ .logo::after{content:"";position:absolute;inset:-6px;border-radius:18px;pointer-events:none;
+   background:conic-gradient(from 0deg,rgba(230,198,129,.55),transparent 28%,transparent 72%,rgba(230,198,129,.45));
+   -webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);
+   opacity:.75;animation:putar 14s linear infinite}
+ @keyframes putar{to{transform:rotate(360deg)}}
+ h1{margin:0;font-size:16.5px;line-height:1.2;font-weight:750;letter-spacing:-.15px}
+ .sub{margin:3px 0 0;font-size:11px;line-height:1.3;color:var(--redup);
+   text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+
+ /* ---------- permukaan kaca ---------- */
+ .kartu{position:relative;margin-top:12px;padding:14px;border-radius:var(--r-kartu);
+   background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.022));
+   border:1px solid var(--garis);box-shadow:var(--cahaya),var(--bayang);
+   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+ .kartu::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+   background:radial-gradient(120% 80% at 50% -20%,rgba(230,198,129,.13),transparent 60%)}
+
+ /* ---------- tombol ---------- */
+ .bar{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+ button{flex:1 1 auto;min-width:84px;min-height:46px;padding:12px 14px;border-radius:14px;
+   border:1px solid var(--garis2);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.028));
+   color:var(--teks);font:inherit;font-size:13.5px;font-weight:700;letter-spacing:.1px;
+   cursor:pointer;box-shadow:var(--cahaya),0 10px 24px -18px #000;
+   transition:transform .12s ease,box-shadow .18s ease,filter .18s ease}
+ button:hover{filter:brightness(1.08)}
+ button:active{transform:translateY(1px) scale(.985)}
+ button:focus-visible{outline:2px solid var(--emas);outline-offset:3px}
+ button.utama{color:var(--emasTeks);border-color:rgba(255,236,190,.75);
+   background:linear-gradient(180deg,#f6e0aa,#e6c681 55%,#c39b4d);
+   box-shadow:0 14px 30px -14px rgba(230,198,129,.65),inset 0 1px 0 rgba(255,255,255,.6)}
+ button.utama:hover{filter:brightness(1.04) saturate(1.05)}
+ button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.3)}
+
+ /* ---------- status & chip ---------- */
+ .status{display:flex;align-items:center;gap:9px;margin-top:12px;padding:12px 14px;min-height:48px;
+   border-radius:var(--r-isi);font-size:13.5px;line-height:1.45;
+   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
+   border:1px solid var(--garis);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+ .status::before{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;
+   background:var(--hijau);box-shadow:0 0 10px 2px rgba(95,220,154,.55);
+   animation:denyut 2.4s ease-in-out infinite}
+ @keyframes denyut{0%,100%{opacity:1}50%{opacity:.35}}
+ .info{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px;font-size:11.5px;color:var(--redup)}
+ .info span{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:var(--r-pil);
+   background:rgba(255,255,255,.045);border:1px solid var(--garis);
+   text-transform:uppercase;letter-spacing:.06em;font-weight:650}
+ .info b{color:var(--teks);font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12px}
+ .kaki{margin-top:16px;text-align:center;font-size:11px;line-height:1.7;color:var(--samar);letter-spacing:.02em}
+
+ /* ---------- teks bantu ---------- */
+ h3{margin:16px 0 8px;font-size:11px;font-weight:800;letter-spacing:.14em;
+   text-transform:uppercase;color:var(--samar)}
+ ol,ul{margin:0;padding-left:18px;color:#cdd5e6;font-size:13.2px;line-height:1.72}
+ li{margin-bottom:6px}
+ li::marker{color:var(--emas)}
+ b,strong{font-weight:750}
+ code,kbd{font-family:var(--mono);font-size:12.2px;padding:1px 6px;border-radius:6px;
+   background:rgba(255,255,255,.07);border:1px solid var(--garis)}
+ a{color:var(--emas)}
+
+ /* ---------- pemisah & sorotan ---------- */
+ .garis{height:1px;margin:14px 0;border:0;
+   background:linear-gradient(90deg,transparent,var(--garis2),transparent)}
+ .sorot{color:var(--emas);font-weight:750}
+
+ /* ---------- form / geser ---------- */
+ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent}
+ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;
+   background:linear-gradient(90deg,var(--emas2),var(--emas));border:1px solid rgba(0,0,0,.4)}
+ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+   margin-top:-9px;background:radial-gradient(circle at 35% 30%,#fff,#e6c681 60%,#a97f34);
+   border:1px solid rgba(0,0,0,.45);box-shadow:0 4px 12px -2px rgba(0,0,0,.7)}
+ input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:var(--emas2)}
+ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--emas)}
+
+ /* ---------- tabel data ---------- */
+ table{width:100%;border-collapse:collapse;font-size:13px}
+ th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--garis)}
+ th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--samar);font-weight:800}
+ td b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+ /* ---------- animasi masuk berurutan ---------- */
+ .kartu,.status,.bar,.info{animation:masuk .5s cubic-bezier(.2,.8,.2,1) both}
+ .kartu{animation-delay:.04s}.status{animation-delay:.12s}.bar{animation-delay:.18s}.info{animation-delay:.08s}
+
+ @media (prefers-reduced-motion:reduce){
+   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
+     transition-duration:.001ms !important}
+ }
+ @media (min-width:560px){ body{font-size:15.5px} .bungkus{padding-top:22px} }
+
+ .papan{border-radius:16px;overflow:hidden;padding:8px;
+   background:linear-gradient(160deg,#2a1d10,#150e08);border:1px solid rgba(230,198,129,.35);
+   box-shadow:0 22px 46px -26px #000,inset 0 1px 0 rgba(255,255,255,.1)}
+ .riwayat{margin-top:12px;max-height:150px;overflow:auto;font-size:12px;line-height:1.7;color:var(--redup);
+   padding:11px 13px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--garis)}
+</style>
+</head>
+<body>
+<div class="latar"></div><div class="bintang"></div>
+<div class="bungkus">
+  <header>
+    <div class="logo">♟️</div>
+    <div>
+      <h1>CATUR • mini app</h1>
+      <p class="sub">Kamu putih · bot hitam · aturan resmi (skak, castling, en passant, promosi)</p>
+    </div>
+  </header>
+
+  <div class="papan" id="papan" aria-label="papan catur"></div>
+
+  <div class="bar">
+    <button class="utama" id="baru">🔄 Game baru</button>
+    <button id="undo">↩️ Batal</button>
+    <button id="balik">🔃 Balik papan</button>
+  </div>
+
+  <div class="status" id="status">Ketuk bidak putih untuk mulai.</div>
+  <div class="riwayat" id="riwayat"></div>
+  <p class="kaki">Mini app EYANVERS · Ani · dibuat dari lib/chess.js yang sama dengan versi chat</p>
+</div>
+
+<script>
+/* ================= CHESS — ATURAN NORMAL (STANDAR) =================
+ * Aturan penuh: skak/skakmat, castling, en passant, promosi (q/r/b/n),
+ * stalemate, materi tidak cukup. TANPA power-up.
+ * Setiap game direkam (UCI) dan dianalisis Stockfish19 saat selesai.
+ */
+const FILES = 'abcdefgh';
+const PIECE_EMOJI = {
+  wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
+  bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+};
+/* Papan WAWAJIB 1 karakter per sel (monospace): simbol catur semuanya lebar-2
+ * sehingga kolom bergeser. Huruf Latin = 1 kolom -> papan PASTI sejajar. */
+const PIECE_CHAR = {
+  wK: 'K', wQ: 'Q', wR: 'R', wB: 'B', wN: 'N', wP: 'P',
+  bK: 'k', bQ: 'q', bR: 'r', bB: 'b', bN: 'n', bP: 'p'
+};
+
+function sqToIdx(sq) {
+  if (!/^[a-h][1-8]$/i.test(sq)) return -1;
+  const f = FILES.indexOf(sq[0].toLowerCase());
+  const r = parseInt(sq[1], 10);
+  return (8 - r) * 8 + f;
+}
+function idxToSq(i) { return FILES[i % 8] + (8 - Math.floor(i / 8)); }
+
+/* ================= CHESSBOARD MURNI (dipakai chat & web) ================= */
+class ChessBoard {
+  constructor() {
+    this.board = Array(64).fill(null);
+    const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+    for (let i = 0; i < 8; i++) {
+      this.board[i] = 'b' + back[i];
+      this.board[8 + i] = 'bP';
+      this.board[48 + i] = 'wP';
+      this.board[56 + i] = 'w' + back[i];
+    }
+    this.turn = 'w';
+    this.castling = { wK: true, wQ: true, bK: true, bQ: true };
+    this.ep = -1;               // target en passant
+    this.halfmove = 0;
+    this.history = [];          // undo snapshots
+    this.moves = [];            // [{uci, from, to, piece, captured}]
+  }
+
+  clone() {
+    const c = new ChessBoard();
+    c.board = this.board.slice();
+    c.turn = this.turn;
+    c.castling = { ...this.castling };
+    c.ep = this.ep;
+    c.halfmove = this.halfmove;
+    return c;
+  }
+
+  colorOf(i) { return this.board[i] ? this.board[i][0] : null; }
+  typeOf(i) { return this.board[i] ? this.board[i][1] : null; }
+
+  pseudoMoves(i, attacksOnly = false) {
+    const p = this.board[i];
+    if (!p) return [];
+    const c = p[0], t = p[1];
+    const x = i % 8, y = Math.floor(i / 8);
+    const moves = [];
+    const enemy = (j) => this.board[j] && this.board[j][0] !== c;
+    const slide = (dirs) => {
+      for (const [dx, dy] of dirs) {
+        let nx = x + dx, ny = y + dy;
+        while (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+          const j = ny * 8 + nx;
+          if (!this.board[j]) moves.push(j);
+          else { if (enemy(j)) moves.push(j); break; }
+          nx += dx; ny += dy;
+        }
+      }
+    };
+
+    if (t === 'P') {
+      const dir = c === 'w' ? -1 : 1;
+      const startRow = c === 'w' ? 6 : 1;
+      if (attacksOnly) {
+        for (const dx of [-1, 1]) {
+          if (nx0(x + dx) && y + dir >= 0 && y + dir < 8) moves.push((y + dir) * 8 + (x + dx));
+        }
+        return moves;
+      }
+      if (y + dir >= 0 && y + dir < 8 && !this.board[(y + dir) * 8 + x]) {
+        moves.push((y + dir) * 8 + x);
+        const two = (y + 2 * dir) * 8 + x;
+        if (y === startRow && !this.board[two]) moves.push(two);
+      }
+      for (const dx of [-1, 1]) {
+        const nx2 = x + dx;
+        if (nx2 < 0 || nx2 > 7 || y + dir < 0 || y + dir > 7) continue;
+        const j = (y + dir) * 8 + nx2;
+        if (enemy(j) || j === this.ep) moves.push(j);
+      }
+    } else if (t === 'N') {
+      for (const [dx, dy] of [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]) {
+        const nx2 = x + dx, ny2 = y + dy;
+        if (nx2 >= 0 && nx2 < 8 && ny2 >= 0 && ny2 < 8) {
+          const j = ny2 * 8 + nx2;
+          if (!this.board[j] || enemy(j)) moves.push(j);
+        }
+      }
+    } else if (t === 'B') slide([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+    else if (t === 'R') slide([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+    else if (t === 'Q') slide([[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]);
+    else if (t === 'K') {
+      for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx2 = x + dx, ny2 = y + dy;
+        if (nx2 >= 0 && nx2 < 8 && ny2 >= 0 && ny2 < 8) {
+          const j = ny2 * 8 + nx2;
+          if (!this.board[j] || enemy(j)) moves.push(j);
+        }
+      }
+      if (!attacksOnly) {
+        // castling
+        const home = c === 'w' ? 60 : 4;
+        const opp = c === 'w' ? 'b' : 'w';
+        if (i === home && !this.isAttacked(home, opp)) {
+          const kSide = c === 'w' ? 'wK' : 'bK';
+          const qSide = c === 'w' ? 'wQ' : 'bQ';
+          if (this.castling[kSide] && !this.board[home + 1] && !this.board[home + 2] &&
+              this.board[home + 3] === c + 'R' &&
+              !this.isAttacked(home + 1, opp) && !this.isAttacked(home + 2, opp)) {
+            moves.push(home + 2);
+          }
+          if (this.castling[qSide] && !this.board[home - 1] && !this.board[home - 2] && !this.board[home - 3] &&
+              this.board[home - 4] === c + 'R' &&
+              !this.isAttacked(home - 1, opp) && !this.isAttacked(home - 2, opp)) {
+            moves.push(home - 2);
+          }
+        }
+      }
+    }
+    return moves;
+  }
+
+  isAttacked(idx, byColor) {
+    for (let i = 0; i < 64; i++) {
+      if (this.board[i] && this.board[i][0] === byColor) {
+        if (this.pseudoMoves(i, true).includes(idx)) return true;
+      }
+    }
+    return false;
+  }
+
+  inCheck(color = this.turn) {
+    const k = this.board.indexOf(color + 'K');
+    if (k === -1) return false;
+    return this.isAttacked(k, color === 'w' ? 'b' : 'w');
+  }
+
+  legalMoves(i) {
+    const p = this.board[i];
+    if (!p || p[0] !== this.turn) return [];
+    const res = [];
+    for (const j of this.pseudoMoves(i)) {
+      const copy = this.clone();
+      copy._apply(i, j, 'Q', true);
+      if (!copy.inCheck(this.turn)) res.push(j);
+    }
+    return res;
+  }
+
+  allLegal() {
+    const out = [];
+    for (let i = 0; i < 64; i++) {
+      if (this.board[i] && this.board[i][0] === this.turn) {
+        for (const j of this.legalMoves(i)) out.push([i, j]);
+      }
+    }
+    return out;
+  }
+
+  /** terapkan langkah (internal, tanpa snapshot) */
+  _apply(from, to, promo = 'Q', ignoreTurn = false) {
+    const p = this.board[from];
+    const c = p[0], t = p[1];
+    let captured = this.board[to];
+
+    // en passant capture
+    if (t === 'P' && to === this.ep && !captured) {
+      const capIdx = to + (c === 'w' ? 8 : -8);
+      captured = this.board[capIdx];
+      this.board[capIdx] = null;
+    }
+    this.board[to] = p;
+    this.board[from] = null;
+
+    // promosi
+    if (t === 'P') {
+      const row = Math.floor(to / 8);
+      if (row === 0 || row === 7) this.board[to] = c + (promo || 'Q').toUpperCase();
+    }
+
+    // castling rook move
+    if (t === 'K' && Math.abs((to % 8) - (from % 8)) === 2) {
+      const home = c === 'w' ? 60 : 4;
+      if (to === home + 2) { this.board[home + 1] = this.board[home + 3]; this.board[home + 3] = null; }
+      if (to === home - 2) { this.board[home - 1] = this.board[home - 4]; this.board[home - 4] = null; }
+    }
+
+    // update hak castling
+    if (t === 'K') { this.castling[c + 'K'] = false; this.castling[c + 'Q'] = false; }
+    if (from === 63 || to === 63) this.castling.wK = false;
+    if (from === 56 || to === 56) this.castling.wQ = false;
+    if (from === 7 || to === 7) this.castling.bK = false;
+    if (from === 0 || to === 0) this.castling.bQ = false;
+
+    // target en passant
+    this.ep = (t === 'P' && Math.abs(Math.floor(to / 8) - Math.floor(from / 8)) === 2)
+      ? (from + to) / 2 : -1;
+
+    this.halfmove = (t === 'P' || captured) ? 0 : this.halfmove + 1;
+    if (!ignoreTurn) this.turn = this.turn === 'w' ? 'b' : 'w';
+    return { captured, piece: p };
+  }
+
+  /** mainkan langkah dari pemain; return {ok, error, uci, end} */
+  move(from, to, promo = 'Q') {
+    const fi = typeof from === 'number' ? from : sqToIdx(from);
+    const ti = typeof to === 'number' ? to : sqToIdx(to);
+    if (fi < 0 || ti < 0) return { ok: false, error: 'Petak tidak valid!' };
+    if (!this.board[fi] || this.board[fi][0] !== this.turn) return { ok: false, error: 'Bukan bidakmu / bukan giliranmu!' };
+    if (!this.legalMoves(fi).includes(ti)) return { ok: false, error: 'Langkah tidak sah! (termasuk aturan skak)' };
+
+    this.history.push({ board: this.board.slice(), turn: this.turn, castling: { ...this.castling }, ep: this.ep, halfmove: this.halfmove });
+    const { captured, piece } = this._apply(fi, ti, promo);
+    const uci = idxToSq(fi) + idxToSq(ti) + (piece[1] === 'P' && (Math.floor(ti / 8) === 0 || Math.floor(ti / 8) === 7) ? (promo || 'q').toLowerCase() : '');
+    this.moves.push({ uci, from: fi, to: ti, piece, captured });
+    return { ok: true, uci, captured, piece };
+  }
+
+  /** status akhir: null | checkmate | stalemate | insufficient */
+  status() {
+    const legal = this.allLegal();
+    if (legal.length === 0) {
+      return this.inCheck() ? 'checkmate' : 'stalemate';
+    }
+    // materi tidak cukup
+    const pieces = this.board.filter(Boolean);
+    if (pieces.length === 2) return 'insufficient';
+    if (pieces.length === 3 && (pieces.some(p => p[1] === 'B') || pieces.some(p => p[1] === 'N'))) return 'insufficient';
+    return null;
+  }
+
+  toFEN() {
+    let fen = '';
+    for (let r = 0; r < 8; r++) {
+      let empty = 0;
+      for (let f = 0; f < 8; f++) {
+        const p = this.board[r * 8 + f];
+        if (!p) empty++;
+        else {
+          if (empty) { fen += empty; empty = 0; }
+          fen += p[0] === 'w' ? p[1] : p[1].toLowerCase();
+        }
+      }
+      if (empty) fen += empty;
+      if (r < 7) fen += '/';
+    }
+    fen += ' ' + this.turn;
+    const cast = Object.entries(this.castling).filter(([, v]) => v).map(([k]) => ({ wK: 'K', wQ: 'Q', bK: 'k', bQ: 'q' }[k])).join('') || '-';
+    fen += ' ' + cast;
+    fen += ' ' + (this.ep >= 0 ? idxToSq(this.ep) : '-');
+    fen += ' ' + this.halfmove + ' 1';
+    return fen;
+  }
+}
+
+
+function nx0(x) { return x >= 0 && x < 8; }
+
+/* ============================================================================
+ * CATUR — KECERDASAN BUATAN SEDERHANA (tanpa dependensi)
+ *
+ * Dipakai dua tempat:
+ *   1. server (`.catur e2e4` — main lewat chat), dan
+ *   2. di dalam halaman HTML mini (dimasukkan apa adanya ke <script>),
+ *      jadi tidak boleh `require` apa pun.
+ *
+ * Algoritma: minimax kedalaman 2 dengan alpha-beta + urutan langkah makan
+ * lebih dulu. Nilai bidak klasik (p=100 … q=900) ditambah bonus mobilitas
+ * kecil. Cukup untuk lawan santai, dan yang penting: bot TIDAK curang —
+ * semua langkahnya lewat ChessBoard.legalMoves(), jadi aturan skak, castling,
+ * en passant, dan promosi tetap dihormati.
+ *
+ * Catatan jujur: ini bukan Stockfish. Di kedalaman 2 bot bisa melewatkan
+ * kombinasi 3 langkah. Kekuatannya sengaja dibuat sedang supaya pemain baru
+ * tidak dihabisi dalam 10 langkah (keluhan lama: "botnya terlalu pintar").
+ * ========================================================================== */
+
+const NILAI = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+
+/** Nilai materi dari sudut pandang pemain `warna`. */
+function materi(papan, warna) {
+  let n = 0;
+  for (let i = 0; i < 64; i++) {
+    const b = papan.board[i];
+    if (!b) continue;
+    const v = NILAI[b[1]] || 0;
+    n += b[0] === warna ? v : -v;
+  }
+  return n;
+}
+
+/** Daftar semua langkah legal sebagai { from, to, promo }. */
+function semuaLangkah(papan) {
+  const hasil = [];
+  for (let i = 0; i < 64; i++) {
+    const b = papan.board[i];
+    if (!b || b[0] !== papan.turn) continue;
+    for (const t of papan.legalMoves(i)) {
+      const promosi = b[1] === 'P' && (t < 8 || t > 55) ? 'Q' : null;
+      hasil.push({ from: i, to: t, promo: promosi });
+    }
+  }
+  return hasil;
+}
+
+function urutkan(papan, langkah) {
+  return langkah
+    .map((l) => ({ ...l, kunci: (papan.board[l.to] ? 1 : 0) * 1000 }))
+    .sort((a, b) => b.kunci - a.kunci);
+}
+
+function cariTerbaik(papan, warna, kedalaman, alfa, beta) {
+  const akhir = papan.status();
+  if (akhir === 'checkmate') return papan.turn === warna ? -90000 : 90000;
+  if (akhir === 'stalemate' || akhir === 'insufficient') return 0;
+  if (kedalaman === 0) {
+    return materi(papan, warna) + (papan.turn === warna ? 4 : -4) * semuaLangkah(papan).length;
+  }
+  const langkah = urutkan(papan, semuaLangkah(papan));
+  if (!langkah.length) return materi(papan, warna);
+
+  const maksimal = papan.turn === warna;
+  let terbaik = maksimal ? -Infinity : Infinity;
+  for (const l of langkah) {
+    const anak = papan.clone();
+    const r = anak.move(l.from, l.to, l.promo || 'Q');
+    if (!r.ok) continue;
+    const nilai = cariTerbaik(anak, warna, kedalaman - 1, alfa, beta);
+    if (maksimal) {
+      if (nilai > terbaik) terbaik = nilai;
+      if (terbaik > alfa) alfa = terbaik;
+    } else {
+      if (nilai < terbaik) terbaik = nilai;
+      if (terbaik < beta) beta = terbaik;
+    }
+    if (beta <= alfa) break;
+  }
+  return terbaik === Infinity || terbaik === -Infinity ? materi(papan, warna) : terbaik;
+}
+
+/**
+ * Langkah terbaik untuk pemain yang sedang giliran.
+ * @param {any} papan instance ChessBoard
+ * @param {number} kedalaman 1–3 (2 = bawaan, cepat & aman)
+ * @returns {{from:number,to:number,promo:string}|null}
+ */
+function langkahTerbaik(papan, kedalaman = 2) {
+  const warna = papan.turn;
+  const langkah = urutkan(papan, semuaLangkah(papan));
+  if (!langkah.length) return null;
+  let terbaik = null, nilaiTerbaik = -Infinity;
+  for (const l of langkah) {
+    const anak = papan.clone();
+    const r = anak.move(l.from, l.to, l.promo || 'Q');
+    if (!r.ok) continue;
+    const nilai = cariTerbaik(anak, warna, Math.max(0, kedalaman - 1), -Infinity, Infinity);
+    if (nilai > nilaiTerbaik) { nilaiTerbaik = nilai; terbaik = l; }
+  }
+  return terbaik;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { NILAI, materi, semuaLangkah, langkahTerbaik };
+}
+
+(function(){
+  'use strict';
+  var KEDALAMAN = 2;
+  var GAMBAR = { wK:'♔', wQ:'♕', wR:'♖', wB:'♗', wN:'♘', wP:'♙', bK:'♚', bQ:'♛', bR:'♜', bB:'♝', bN:'♞', bP:'♟' };
+  var papan = new ChessBoard();
+  var pilih = -1, legal = [], selesai = false, flip = false, langkahAkhir = -1;
+
+  var elPapan = document.getElementById('papan');
+  var elStatus = document.getElementById('status');
+  var elRiwayat = document.getElementById('riwayat');
+
+  function kotak(idx){ return elPapan.children[idx]; }
+
+  function bangun(){
+    elPapan.innerHTML = '';
+    for (var urut = 0; urut < 64; urut++){
+      var idx = flip ? 63 - urut : urut;
+      var b = papan.board[idx];
+      var d = document.createElement('div');
+      var gelap = (Math.floor(idx / 8) + (idx % 8)) % 2 === 1;
+      d.className = 'kotak ' + (gelap ? 'g' : 't');
+      d.dataset.idx = String(idx);
+      if (gelap && (idx % 8 === 7)) { var k1 = document.createElement('span'); k1.className = 'koord a'; k1.textContent = String(8 - Math.floor(idx/8)); d.appendChild(k1); }
+      if ((idx >= 56) && (idx % 8 === 0)) { var k2 = document.createElement('span'); k2.className = 'koord b'; k2.textContent = 'abcdefgh'[idx % 8]; d.appendChild(k2); }
+      if (b){
+        var s = document.createElement('span');
+        s.className = 'bidak';
+        s.textContent = GAMBAR[b] || '?';
+        d.appendChild(s);
+      }
+      if (idx === pilih) d.classList.add('pilih');
+      if (legal.indexOf(idx) >= 0) d.classList.add(papan.board[idx] ? 'makan' : 'legal');
+      if (idx === langkahAkhir) d.classList.add('akhir');
+      d.addEventListener('click', function(ev){ ketuk(Number(ev.currentTarget.dataset.idx)); });
+      elPapan.appendChild(d);
+    }
+  }
+
+  function tulisRiwayat(){
+    var u = papan.moves.map(function(m){ return m.uci; });
+    elRiwayat.textContent = u.length ? '📜 ' + u.join(' ') : '';
+  }
+
+  function setStatus(t){ elStatus.textContent = t; }
+
+  function selesaiKah(){
+    var st = papan.status();
+    if (st === 'checkmate'){
+      selesai = true;
+      setStatus(papan.turn === 'w' ? '♚ Skakmat — bot menang. Coba lagi!' : '🏆 Skakmat — kamu menang!');
+      return true;
+    }
+    if (st === 'stalemate'){ selesai = true; setStatus('🤝 Remis (stalemate) — tidak ada langkah sah.'); return true; }
+    if (st === 'insufficient'){ selesai = true; setStatus('🤝 Remis — materi tidak cukup untuk skakmat.'); return true; }
+    if (papan.inCheck()) setStatus((papan.turn === 'w' ? '⚠️ Rajamu diskak!' : '⚠️ Raja bot diskak!'));
+    return false;
+  }
+
+  function langkahBot(){
+    if (selesai) return;
+    setStatus('🤖 bot berpikir…');
+    setTimeout(function(){
+      var l = langkahTerbaik(papan, KEDALAMAN);
+      if (!l){ selesaiKah(); return; }
+      var r = papan.move(l.from, l.to, l.promo || 'Q');
+      if (!r.ok){ selesai = true; setStatus('Bot gagal melangkah (aturan menolak).'); return; }
+      langkahAkhir = l.to;
+      bangun(); tulisRiwayat();
+      if (!selesaiKah()) setStatus('Giliranmu (putih). Ketuk bidakmu.');
+    }, 260);
+  }
+
+  function ketuk(idx){
+    if (selesai) return;
+    if (papan.turn !== 'w'){ setStatus('Tunggu bot menyelesaikan langkahnya.'); return; }
+    var b = papan.board[idx];
+    if (pilih < 0){
+      if (!b || b[0] !== 'w'){ setStatus('Itu bukan bidakmu. Ketuk bidak putih.'); return; }
+      pilih = idx;
+      legal = papan.legalMoves(idx);
+      bangun();
+      setStatus(legal.length ? 'Pilih kotak tujuan (lingkaran biru = boleh).' : 'Bidak ini tidak punya langkah sah.');
+      return;
+    }
+    if (idx === pilih){ pilih = -1; legal = []; bangun(); return; }
+    if (legal.indexOf(idx) < 0){
+      if (b && b[0] === 'w'){ pilih = idx; legal = papan.legalMoves(idx); bangun(); return; }
+      setStatus('Langkah itu tidak sah.');
+      return;
+    }
+    var hasil = papan.move(pilih, idx, 'Q');
+    if (!hasil.ok){ setStatus(hasil.error || 'Langkah ditolak.'); return; }
+    langkahAkhir = idx;
+    pilih = -1; legal = [];
+    bangun(); tulisRiwayat();
+    if (selesaiKah()) return;
+    langkahBot();
+  }
+
+  document.getElementById('baru').addEventListener('click', function(){
+    papan = new ChessBoard(); pilih = -1; legal = []; selesai = false; langkahAkhir = -1;
+    bangun(); tulisRiwayat(); setStatus('Game baru. Ketuk bidak putih untuk mulai.');
+  });
+  document.getElementById('undo').addEventListener('click', function(){
+    if (selesai){ setStatus('Game sudah selesai — tekan Game baru.'); return; }
+    for (var i = 0; i < 2 && papan.history.length; i++){
+      var h = papan.history.pop();
+      papan.board = h.board; papan.turn = h.turn; papan.castling = h.castling; papan.ep = h.ep; papan.halfmove = h.halfmove;
+      papan.moves.pop();
+    }
+    pilih = -1; legal = []; langkahAkhir = -1;
+    bangun(); tulisRiwayat(); setStatus('Langkah dibatalkan. Giliranmu (putih).');
+  });
+  document.getElementById('balik').addEventListener('click', function(){ flip = !flip; bangun(); });
+
+  bangun(); tulisRiwayat();
+})();
+</script>
+</body>
+</html>

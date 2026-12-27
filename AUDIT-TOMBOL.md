@@ -211,6 +211,25 @@ semua game multiplayer."* Rinciannya di **`GAME-MULTIPLAYER.md`**.
 Tombol: 485 id diperiksa, hidup 395, **mati 0, rusak 0, pelanggaran poll 0**.
 Uji baru `tools/uji-arena.js` **86 cek** (aturan 8 mesin + wasit + bukti bebas poll).
 
+## Putaran 5 — HTML mini diganti desain premium
+
+Permintaan pemilik bot: *"Bagusin lah html mini, masa ampas, pilih yang
+premium."* Rincian: **`HTML-PREMIUM.md`**.
+
+* Satu sistem desain (`lib/html-premium.js`) dipakai **semua** halaman HTML
+  mini: `arcade-html` (8 papan arena + 6 game solo), `catur-html`, `htmlmini`.
+* Arah baru "obsidian & champagne": latar berlapis (mesh + aurora + grain SVG +
+  vignette), permukaan kaca, aksen emas, logo bercincin berputar, tombol 46px
+  dengan cincin fokus, status berdenyut, chip monospace.
+* Papan ikut naik kelas: tangga emas & ular violet (ular), jalur kaca (ludo),
+  bingkai kayu + garis emas (catur), meja berbingkai kayu & felt radial
+  (biliar), kartu kaca bernomor (monopoli), ubin kaca (tictactoe/suit/uno).
+* Bug lama: tema **polos** `htmlmini` tidak punya `salinMin`/`#salin-toast`
+  (tombol salin error), `catur-html` tanpa `theme-color`/`viewport-fit`,
+  halaman mini tanpa `color-scheme: dark`.
+* Uji baru `tools/uji-html-premium.js` **34 cek** untuk 20 halaman
+  (kerangka, sistem desain, aksesibilitas, kemandirian tanpa aset luar, ukuran).
+
 ## Arsitektur baru (kenapa tidak kambuh)
 
 * **`lib/tombol-router.js`** — satu-satunya tempat aturan "id tombol → perintah":
@@ -248,6 +267,7 @@ Uji baru `tools/uji-arena.js` **86 cek** (aturan 8 mesin + wasit + bukti bebas p
 tools/uji-tombol.js           45/45
 tools/uji-konteks.js          18/18
 tools/uji-arena.js            86/86 (arena multiplayer)
+tools/uji-html-premium.js     34/34 (HTML mini premium)
 tools/sapuan-error.js         2.505 perintah: 0 crash · 0 diam
 tools/uji-mabar.js            23/23
 tools/uji-menu-kartu.js       33/33
