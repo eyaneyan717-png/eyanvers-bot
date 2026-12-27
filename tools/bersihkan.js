@@ -7,6 +7,10 @@
  *   • *.log  npm-debug.log*  tmp.out  *.bak  *.orig
  *   • gambar/pratinjau sementara di akar repo (kartu-*.jpg, pratinjau-*.jpg)
  *   • berkas sesi uji di luar repo (± satu tingkat): image-search/
+ *   • data/simpanan/unggahan-* dan data/media/media-* (sisa unggahan uji)
+ *   • data/backup/db-*.json LAMA — hanya 3 cadangan terbaru yang disimpan
+ *     (setiap kali database disimpan, bot membuat cadangan; saat uji bisa
+ *     puluhan berkas @400 KB = belasan MB)
  *
  * Yang TIDAK disentuh: assets/, sessions/, database/, .env, node_modules.
  *
@@ -60,6 +64,40 @@ for (const nama of fs.readdirSync(AKAR)) {
   if (!st.isFile()) { dilewati++; continue; }
   if (polaBerkas.some((re) => re.test(nama))) catat('berkas', p);
   else dilewati++;
+}
+
+
+/* ---------- cadangan database: sisakan 3 yang terbaru ---------- */
+const DIR_BACKUP = path.join(AKAR, 'data', 'backup');
+const SIMPAN_BACKUP = 3;
+try {
+  if (fs.existsSync(DIR_BACKUP)) {
+    const cadangan = fs.readdirSync(DIR_BACKUP)
+      .filter((n) => /^db-.*\.json$/i.test(n))
+      .map((n) => ({ n, t: fs.statSync(path.join(DIR_BACKUP, n)).mtimeMs }))
+      .sort((a, b) => b.t - a.t);
+    for (const { n } of cadangan.slice(SIMPAN_BACKUP)) {
+      catat('cadangan', path.join(DIR_BACKUP, n));
+    }
+    if (cadangan.length) {
+      console.log(`   ℹ️ ${Math.min(cadangan.length, SIMPAN_BACKUP)} cadangan terbaru disimpan`);
+    }
+  }
+} catch (e) {
+  console.log('   ⚠️ backup: ' + e.message);
+}
+
+/* ---------- sisa unggahan uji ---------- */
+for (const [dir, pola] of [
+  [path.join(AKAR, 'data', 'simpanan'), /^unggahan-/i],
+  [path.join(AKAR, 'data', 'media'), /^media-/i],
+]) {
+  try {
+    if (!fs.existsSync(dir)) continue;
+    for (const n of fs.readdirSync(dir)) {
+      if (pola.test(n)) catat('unggahan', path.join(dir, n));
+    }
+  } catch (_) {}
 }
 
 console.log(`\n${KERING ? '(mode kering) akan dibersihkan' : 'Dibersihkan'}: ${mb(hapus)} · ${dilewati} berkas lain dibiarkan`);

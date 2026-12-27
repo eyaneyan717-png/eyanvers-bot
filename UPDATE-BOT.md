@@ -2298,3 +2298,17 @@ diperbarui untuk jalur kartu dashboard → **8/8**. `cek-menu-lengkap`:
 kategori **interaktif = 5**, TOTAL FITUR tetap **2351**.
 
 PANDUAN-BETA.md §13–15.
+
+## Lanjutan 44 — push + bersih-bersih akhir
+
+- Tiga commit tertunda **sudah di-push** ke `main`: `f80cd46` (katalog 2026–2027
+  + kuitansi/htmlkartu/jadwalkan/ujipesan), `07e1fd8` (kartu menu = referensi),
+  `3f2f995` (interaktif masuk menu + kartu kategori satu gaya + Tutup Lobi).
+- `tools/bersihkan.js` diperluas:
+  * `data/backup/db-*.json` → **hanya 3 cadangan terbaru** disimpan
+    (sebelumnya 36 berkas @400 KB = 14 MB sisa uji),
+  * `data/simpanan/unggahan-*` dan `data/media/media-*` (sisa unggahan uji)
+    ikut dibersihkan.
+- Hasil: `data/` **15 MB → 1,9 MB**, `tmp/mini` kosong, repo bersih tanpa
+  berkas nyasar. Aset bot (`assets/`, 23 foto kategori, stiker, klip) tidak
+  disentuh.
