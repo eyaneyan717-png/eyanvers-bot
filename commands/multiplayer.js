@@ -391,7 +391,9 @@ module.exports = {
         if (!l) {
           return m.reply(
             '👥 *MULTIPLAYER* — belum ada lobi di chat ini.\n\n' + DAFTAR_GAME() +
-            `\n\nBuka lobi: *${p}main <game>*\nSetelah itu: *${p}masuk* → *${p}gas*`
+            `\n\nBuka lobi: *${p}main <game>*\nSetelah itu: *${p}masuk* → *${p}gas*\n` +
+            `Aksi per game: *lempar* (ular/ludo/monopoli) · *gerak e2e4* (catur) · *mp kartu merah5* (uno) · ` +
+            `*mp pilih 5* (tictactoe/suit) · *mp tembak 30 7* (biliar) · *mp beli/lewat/bangun/tawar* (monopoli)`
           );
         }
 
@@ -463,6 +465,16 @@ module.exports = {
           }, { quoted: m.raw });
         }
 
+        /* ---- biliar: taruh bola putih (setelah foul) ---- */
+        if (sub === 'taruh') {
+          if (l.mesin.id !== 'biliar') return m.reply('❌ *taruh* hanya untuk biliar.');
+          if (l.status !== 'jalan') return m.reply('Game belum jalan — host ketik *' + p + 'gas*.');
+          const hasil = arena.aksi(m.chat, m.sender, { jenis: 'taruh', nilai: sisa });
+          if (hasil.error) return m.reply('❌ ' + hasil.error);
+          return m.reply('✋ ' + (hasil.hasil.log || []).join('\n') +
+            '\nSekarang: *' + p + 'mp tembak <sudut> <kekuatan>*');
+        }
+
         /* ---- biliar: tembak ---- */
         if (sub === 'tembak') {
           if (l.mesin.id !== 'biliar') return m.reply('❌ *tembak* hanya untuk biliar. Game sekarang: ' + l.mesin.nama + '.');
@@ -483,11 +495,11 @@ module.exports = {
           }, { quoted: m.raw });
         }
 
-        /* ---- monopoli: beli / lewat ---- */
-        if (sub === 'beli' || sub === 'lewat') {
+        /* ---- monopoli: beli / lewat / tawar / bangun / jual / gadai / tebus / bayar ---- */
+        if (['beli', 'lewat', 'tawar', 'bangun', 'jual', 'gadai', 'tebus', 'bayar'].includes(sub)) {
           if (l.mesin.id !== 'monopoli') return m.reply('❌ Aksi itu untuk monopoli. Game sekarang: ' + l.mesin.nama + '.');
           if (l.status !== 'jalan') return m.reply('Game belum jalan — host ketik *' + p + 'gas*.');
-          const hasil = arena.aksi(m.chat, m.sender, { jenis: sub });
+          const hasil = arena.aksi(m.chat, m.sender, { jenis: sub, nilai: sisa });
           if (hasil.error) return m.reply('❌ ' + hasil.error);
           const ll = hasil.lobi;
           if (hasil.galat) return m.reply('⚠️ ' + (hasil.hasil.log || []).join('\n'));

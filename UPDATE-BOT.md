@@ -2502,3 +2502,50 @@ Uji baru **`tools/uji-html-premium.js` — 34/34** untuk 20 halaman. Regresi:
 `cek-menu-lengkap` **TOTAL FITUR 2354**, `bug-hunter` fase 1 **0**.
 
 Contoh render: `contoh-html/galeri.html` (semua halaman sekaligus).
+
+---
+
+## Lanjutan 50 — konsep game disamakan dengan aturan aslinya (koreksi pemilik bot)
+
+**Permintaan:** *"Kok konsep game aneh, nggak sesuai game. Konsep jgn di ubah,
+sesuai dengan referensi game-nya."*
+
+Sebelumnya delapan mesin arena punya aturan karangan (papan monopoli 20 kotak,
+biliar 3-vs-3, ular mulai kotak 0 dan bonus dadu 6, ludo kolom rumah 6, dsb).
+Sekarang semuanya mengikuti aturan baku game aslinya. Rincian referensi per game
+ada di **`KONSEP-GAME.md`** (tabel "sebelumnya salah → sekarang sesuai referensi").
+
+### Yang ditulis ulang
+
+| Berkas | Perubahan |
+|---|---|
+| `lib/arena/ludo.js` | ditulis ulang jadi **Ludo standar**: jalur 52, pintu masuk tiap 13, kolom rumah **5** (rumah = langkah 56), **8 kotak aman** (4 pintu + 4 bintang), bonus lemparan dari **dadu 6 / memakan bidak / sampai rumah**, 3×6 → 6 ketiga hangus, **tidak boleh mendarat di bidak sendiri** (kecuali kotak rumah), langkah masuk rumah harus tepat. Ekspor baru: `bisaJalan`, `pilihBidak`, `absolut`, `JALUR/KOLOM/SELESAI/BIDAK/AMAN/OFFSET/NAMA_WARNA` |
+| `lib/arena/biliar.js` | ditulis ulang jadi **8-ball BCA**: 15 bola objek + putih, rack resmi (8 di tengah), **break** sah = ada bola masuk atau ≥4 bola menyentuh bantalan, **meja terbuka**, grup ditentukan saat bola sah pertama masuk, **foul** (putih masuk / tidak kena / bola pertama bukan grup / 8 lebih dulu) → lawan **bola di tangan**, 8 saat break dikembalikan, **8 sebelum grup habis = kalah / sesudah habis = menang** |
+| `lib/arena/monopoli.js` | ditulis ulang jadi **Monopoli standar (Hasbro)**: papan **40 kotak**, 22 jalan 8 grup warna (tarif sewa resmi), 4 stasiun (25/50/100/200), 2 perusahaan (4×/10× dadu), 3 Kesempatan + 3 Dana Umum (kartu efek standar), uang awal 1500, START +200, **sewa 2×** saat grup lengkap, rumah **merata** + **hotel setelah 4**, **gadai/tebus**, **penjara** (kembar maks 3 giliran / denda 50), 3× kembar → penjara, **lelang** saat menolak beli, bangkrut = keluar |
+| `lib/arena/ular.js` | mulai **kotak 1** (papan klasik), **tanpa lemparan bonus dadu 6** (itu aturan Ludo), tetap harus **tepat 100** |
+| `lib/arena-multi.js` | CSS papan: lubang biliar `<s>` (radial hitam) & rumah/hotel/gadai monopoli (`em`/`s`) |
+| `commands/multiplayer.js` | sub-perintah baru: **`mp taruh <x> <y>`** (biliar, bola di tangan setelah foul) dan **`mp tawar/bangun/jual/gadai/tebus/bayar`** (monopoli); teks bantuan aksi per game |
+| `tools/uji-arena.js` | ditulis ulang: **117 cek** yang menunjuk aturan referensi (ular 6, ludo 13, catur 7, uno 10, tictactoe 3, suit 3, biliar 9, monopoli 25, wasit 28, dokumen 3) |
+| `KONSEP-GAME.md` | **baru** — tabel referensi per game, daftar penyederhanaan yang dinyatakan jujur, daftar uji |
+| `contoh-html/*.html` + `galeri.html` | dibuat ulang dengan papan baru (monopoli 40 kotak, ludo, biliar 15 bola) |
+
+### Bug nyata yang ikut ketemu & dibetulkan
+
+1. `sisaGrup()` di biliar menghitung bola yang **sudah tidak ada di meja** sebagai "masih ada" → bola 8 dianggap belum boleh dimasukkan. Sekarang `!!b && !b.mati`.
+2. Ludo: larangan menumpuk bidak ikut memblokir kotak **RUMAH (56)**, sehingga 4 bidak tidak bisa selesai. Larangan sekarang hanya di jalur/kolom rumah.
+3. Monopoli: pengocokan kartu memakai `Math.random` langsung → tidak bisa diuji. Sekarang lewat `util.kocok()` (acak bisa diganti saat uji).
+
+### Hasil uji
+
+```
+node tools/uji-arena.js       LULUS 117 · GAGAL 0
+node tools/uji-html-premium.js LULUS 34 · GAGAL 0   (20 halaman)
+19 skrip uji lain              0 gagal (uji-tombol 45, uji-konteks 18, uji-mabar 23, …)
+node tools/audit-tombol.js     485 id · hidup 395 · mati 0 · rusak 0 · poll 0
+node tools/cek-menu-lengkap.js TOTAL FITUR = 2354
+node tools/sapuan-error.js     2508 perintah · diam 0
+```
+
+Catatan jujur: pada `sapuan-error.js` perintah **`wallpaper`** kena TIMEOUT 8000 ms
+karena ia **mengunduh gambar dari internet** dan sandbox uji tidak punya jaringan —
+bukan crash kode (16 timeout lain hilang saat diulang dengan batas 8 dtk).
