@@ -194,6 +194,23 @@ lapisan baru: **K** (kunci `run({...})` harus dikirim dispatcher) dan
 anggota biasa / chat pribadi / metadata gagal), hemat `groupMetadata`,
 `m.sock`, `perluAdmin`, dan penegakan `admin`/`botAdmin` sebelum `cmd.run`.
 
+## Putaran 4 — seluruh game multiplayer dirombak ke satu konsep
+
+Permintaan pemilik bot: *"Game nya disempurnakan, ikutin konsepnya, dan rombak
+semua game multiplayer."* Rinciannya di **`GAME-MULTIPLAYER.md`**.
+
+| Sebelum | Sesudah |
+|---|---|
+| arena hanya punya 2 mesin (ular, ludo) dan jalurnya khusus dadu | **8 mesin** di `lib/arena/`: ular, ludo, catur, uno, tictactoe, suit, biliar, monopoli |
+| catur/uno/tictactoe/suit punya aturan sendiri-sendiri, tanpa batas waktu & tanpa hak host yang seragam | semuanya lewat **wasit** `lib/arena-multi.js`: giliran, batas 180 detik (lewat = dilewati otomatis), hak host, hadiah koin, riwayat |
+| ludo memakai satu jalur 52 kotak untuk semua pemain (pion bisa "bertumpuk" di kotak yang sama padahal di papan asli tidak) | jalur **di-offset 13 kotak per pemain**, plus aturan **3×6 = giliran hangus** |
+| biliar & monopoli cuma halaman HTML 1 pemain | keduanya punya **mesin arena 2–4 pemain**; fisika biliar & papan monopoli dihitung server |
+| tidak ada batas waktu giliran (game bisa menggantung) | 180 detik/giliran, dilewati otomatis dan **dicatat di riwayat** |
+| pemain keluar saat game jalan -> status tidak jelas | kalau sisa pemain < minimum, game **dinyatakan berhenti** |
+
+Tombol: 485 id diperiksa, hidup 395, **mati 0, rusak 0, pelanggaran poll 0**.
+Uji baru `tools/uji-arena.js` **86 cek** (aturan 8 mesin + wasit + bukti bebas poll).
+
 ## Arsitektur baru (kenapa tidak kambuh)
 
 * **`lib/tombol-router.js`** — satu-satunya tempat aturan "id tombol → perintah":
@@ -230,6 +247,7 @@ anggota biasa / chat pribadi / metadata gagal), hemat `groupMetadata`,
 ```
 tools/uji-tombol.js           45/45
 tools/uji-konteks.js          18/18
+tools/uji-arena.js            86/86 (arena multiplayer)
 tools/sapuan-error.js         2.505 perintah: 0 crash · 0 diam
 tools/uji-mabar.js            23/23
 tools/uji-menu-kartu.js       33/33

@@ -2423,3 +2423,41 @@ Bug nyata yang ditemukan & diperbaiki:
 Uji baru `tools/uji-konteks.js` **18/18**. Regresi: 17 skrip uji hijau,
 `uji-tombol` 45/45, audit tombol 484 id (mati 0 · rusak 0 · poll 0),
 `cek-menu-lengkap` TOTAL FITUR **2351**.
+
+## Lanjutan 48 — semua game multiplayer dirombak ke satu konsep
+
+Permintaan pemilik bot: *"Game nya disempurnakan, ikutin konsepnya, dan rombak
+semua game multiplayer."* Konsep yang dipakai = konsep arena yang sudah ada
+(bot jadi wasit, lobi grup, giliran, papan HTML, tombol maks 3 tanpa poll),
+sekarang berlaku untuk **semua** game rame-rame.
+
+**8 mesin** di `lib/arena/` (wasitnya `lib/arena-multi.js`):
+
+| Game | Pemain | Aksi | Aturan yang ditegakkan |
+|---|---|---|---|
+| ular | 2–4 | `lempar` | tepat 100, ular/tangga, 6 lempar lagi |
+| ludo | 2–4 | `lempar [bidak]` | jalur 52 kotak **offset 13/pemain**, keluar butuh 6, **3×6 hangus**, tangkap pion, kotak ★ aman, rumah harus tepat, 4 bidak menang |
+| catur | 2 | `gerak e2e4` / `O-O` / `nyerah` | `lib/chess.js`: skak, skakmat, rokade, en passant, promosi, stalemate |
+| uno | 2–4 | `mp kartu merah5` · `mp ambil` · `mp warna biru` · `mp uno` | aturan Mattel: wild +4 hanya bila tak punya warna, +2/skip/reverse (reverse 2 pemain = skip), **tanpa stacking**, **wajib UNO** (lupa +2), kartu tangan via **DM** |
+| tictactoe | 2 | `mp pilih 5` | tiga sejajar, kotak terisi ditolak, papan penuh seri |
+| suit | 2 | `mp pilih batu` | best of 3, pilihan rahasia, seri diulang |
+| biliar | 2 | `mp tembak 45 8` | grup 1–3 vs 9–11, putih masuk = foul, bola 8 sebelum grup habis = kalah, fisika dihitung server |
+| monopoli | 2–4 | `lempar` · `mp beli` · `mp lewat` | 20 kotak, gaji lewat START, sewa otomatis, penjara 1 giliran, kesempatan, bangkrut = keluar |
+
+Perbaikan wasit yang baru: **batas giliran 180 detik** (lewat = dilewati
+otomatis dan dicatat di riwayat), hak host tunggal (`gas`/`lagi`/`tutup`),
+hadiah koin (menang +250 · lain +60 · seri +100) + catatan menang/kalah,
+`mundur` saat game jalan -> game dinyatakan berhenti kalau sisa < minimum,
+`lagi` untuk rematch dengan pemain yang sama.
+
+Tidak ada poll di jalur mana pun; tombol maksimal 3 dan selalu ada jalan teks
+(`mp kartu`, `mp pilih`, `mp tembak`, `mp beli`, `mp lewat`).
+
+Yang **belum** dipindah dan alasannya ditulis jujur di `GAME-MULTIPLAYER.md`
+bagian 4: werewolf/mafia/spy/family100/susunkata (sesi grup sendiri di
+`lib/games.js`), mabar dino (balapan real-time), serta halaman HTML 1 pemain
+biliar & monopoli yang tetap ada berdampingan.
+
+Uji: `tools/uji-arena.js` **86/86**, `uji-mabar` 23/23, `uji-tombol` 45/45,
+`uji-konteks` 18/18, 14 skrip uji lain hijau, audit tombol **485 id · mati 0 ·
+rusak 0 · poll 0**, `cek-menu-lengkap` TOTAL FITUR **2354**.
