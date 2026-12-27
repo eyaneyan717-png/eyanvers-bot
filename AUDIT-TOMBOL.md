@@ -7,10 +7,11 @@ Hasil akhir (10 Des 2026):
 
 | Ukuran | Angka |
 |---|---|
-| id tombol diperiksa (statis + runtime) | **486** |
-| ✅ hidup (tap-nya menjalankan perintah nyata) | **395** |
+| id tombol diperiksa (statis + runtime) | **484** |
+| ✅ hidup (tap-nya menjalankan perintah nyata) | **393** |
 | ❌ mati (tap tidak menjalankan apa pun) | **0** |
 | 💥 rusak (perintah jalan tapi error) | **0** |
+| 🚫 pelanggaran "tombol pakai poll" | **0** |
 | ❔ perlu dicek manual (kata tunggal, belum tentu tombol) | 91 |
 
 Sebelum perbaikan di bawah, hasilnya: **7 id mati**, **1 perintah error**, dan
@@ -22,7 +23,7 @@ Cara mengulang:
 ```bash
 node tools/audit-tombol.js          # audit penuh (keluar kode 1 kalau ada temuan)
 node tools/audit-tombol.js --json   # keluaran mesin
-node tools/uji-tombol.js            # 39 cek regresi tombol
+node tools/uji-tombol.js            # 45 cek regresi tombol
 ```
 
 ---
@@ -93,6 +94,46 @@ konteks lengkap seperti kalau user mengetiknya.
    menghormati `AUDIT_MODE` (2 tempat) → pemindaian mati separuh jalan.
    Sekarang dihormati, jadi seluruh 4922 perintah bisa dipindai ulang.
 
+## Putaran 2 — POLL DIBUANG TOTAL DARI JALUR TOMBOL
+
+Permintaan pemilik bot: **"jangan pakai poll"**. Sebelumnya poll dipakai
+sebagai pengganti tombol di beberapa tempat. Semua sudah dibuang:
+
+| Berkas | Dulu | Sekarang |
+|---|---|---|
+| `lib/panel.js` | `sendInteractive()` → langkah 3 = kirim poll | nativeFlow → legacy → teks bernomor (**tanpa poll**) |
+| `lib/panel.js` | fungsi `kirimSebagaiPoll()` + `kumpulkanOpsi()` | **dihapus** |
+| `lib/chess.js` | `kirimTombolPoll()` + `kirimPollTujuan()` (2 langkah poll) | `sendControls()` — single_select `.cpick` → `.cmove` |
+| `lib/boardgames.js` (Ludo & Ular Tangga) | `sendKontrolPoll()` | single_select pion/power-up di `sendControls()` |
+| `commands/maker.js` | `pt.kirimTombol` (poll) | `kirimTombolAsli()` select (`.iqc`, `.qris 25000`, …) |
+| `commands/menu.js` (`menulist` + menu utama) | poll kategori | nativeFlow select 9 kategori + `➡️ Halaman 2` |
+| `index.js` | jalur `pollUpdateMessage` | **dihapus** — hanya tap tombol yang dibaca |
+| `lib/poll-tombol.js` | modul poll-tombol | **dihapus dari repo** |
+
+Bukti jalan (direkam dari socket tiruan): `.menulist` → **10 tombol**,
+`.maker` → **10**, `.qris` → **5**, Ludo → `.ludo roll/.ludo pow …`,
+Ular Tangga → `.utlama roll/.utlama pow …`, Catur → `.cpick a2 …` — semua
+`poll = 0`. Audit sekarang **gagal (exit 1)** kalau ada kode yang mengirim
+poll untuk tombol lagi.
+
+Satu-satunya poll yang tetap ada adalah **fitur `.poll` itu sendiri**
+(polling grup sungguhan, ditandai `poll-asli` di kode) — itu isi pesan, bukan
+pengganti tombol.
+
+## Putaran 2 — temuan bug hunter lain yang ikut dibereskan
+
+* **151 fitur tidak pernah muncul di `.menu`.** Kategori `cek` (103 perintah)
+  dan `manga` (48) tak punya entri menu; pelengkap otomatisnya tidak pernah
+  jalan karena `require('./menu.js')` masih *circular* saat registry dibangun.
+  Sekarang `cek → tools` dan `manga → anime` (**77 perintah** yang tadinya
+  tak terlihat jadi muncul; sisanya duplikat `hidden`).
+* **`.sendvn` selalu gagal** — `require('../lib/tts')` tidak ada di repo.
+  Sekarang memakai `lib/voice-neural.voiceNote()`.
+* **`bug-hunter.js` sendiri berisik** (4 temuan palsu): alias dianggap
+  perintah tak dikenal (`ytmp3`), kode di dalam komentar ikut dipindai, dan
+  `id:` milik objek data dianggap id tombol. Ketiganya diperbaiki →
+  temuan fase 1 **4 → 0**.
+
 ## Arsitektur baru (kenapa tidak kambuh)
 
 * **`lib/tombol-router.js`** — satu-satunya tempat aturan "id tombol → perintah":
@@ -107,28 +148,27 @@ konteks lengkap seperti kalau user mengetiknya.
   hidup oleh audit" = "id yang benar-benar dijalankan bot". Ini yang dulu tidak
   mungkin: aturan tombol ditulis tiga kali (jalur tombol, jalur poll,
   `poll-tombol.js`) dengan selisih kecil yang justru jadi bug.
-* **`tools/uji-tombol.js`** (39 cek) mengunci perilaku: pembacaan 7 bentuk id,
+* **`tools/uji-tombol.js`** (45 cek) mengunci perilaku: pembacaan 7 bentuk id,
   semua varian rute, penempelan ke `m`, captcha, fallback, dan pemeriksaan
   bahwa 25 tombol kartu menu + 9 tombol `.fiturkategori` + 8 tombol panel
-  papan game semuanya menuju perintah terdaftar.
+  papan game semuanya menuju perintah terdaftar, plus **4 cek "tanpa poll"**
+  (panel, menulist, maker, qris) dan cek modul poll sudah dihapus.
 
 ## Yang jujur TIDAK bisa diperbaiki dari sisi kode
 
 * **Tombol `nativeFlow` hanya bisa diketuk di WhatsApp yang mendukungnya.**
-  Di WA unofficial tombolnya sering tampil tapi tidak merespons. Karena itu
-  panel game sejak dulu dikirim sebagai **poll** (selalu bisa diklik), dan
-  kartu menu selalu menyertakan **daftar bernomor** — balas angkanya, tetap
-  jalan. Ini batasan aplikasi WhatsApp, bukan bug bot.
-* **Id tombol poll disimpan di database saat runtime** (bukan di kode), jadi
-  tidak bisa diaudit statis; yang diperiksa adalah jalur penerjemahannya
-  (lewat uji poll di `uji-tombol` + `uji-mabar`).
+  Di WA unofficial tombolnya bisa tampil tapi tidak merespons. Karena poll
+  sekarang TIDAK dipakai, jalur cadangan yang tersisa adalah **teks bernomor**
+  (balas angkanya) — selalu ada di pesan menu, dan jalur balas angka memang
+  dipertahankan (`jenis:"angka"` di router). Ini batasan aplikasi WhatsApp,
+  bukan bug bot.
 * `tools/uji-semua-perintah.js` memindai 4922 perintah dan butuh > 4 menit —
   itu alat uji besar, bukan bagian dari audit tombol.
 
 ## Status uji setelah perbaikan
 
 ```
-tools/uji-tombol.js           39/39
+tools/uji-tombol.js           45/45
 tools/uji-mabar.js            23/23
 tools/uji-menu-kartu.js       33/33
 tools/uji-fiturwa.js          33/33
@@ -145,5 +185,6 @@ tools/uji-airich.js            8/8
 tools/uji-stiker-pack.js       5/5
 tools/uji-ui.js                9/9
 tools/cek-menu-lengkap.js     TOTAL FITUR 2351
-tools/audit-tombol.js         mati 0 · rusak 0 · dicek 486
+tools/audit-tombol.js         mati 0 · rusak 0 · poll 0 · dicek 484
+bug-hunter.js                 fase 1: 0 temuan
 ```

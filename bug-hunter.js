@@ -8,7 +8,9 @@
 const fs = require('fs');
 const path = require('path');
 const reg = require('./commands');
-const names = new Set([...reg.values()].map(c => c.name));
+/* nama + ALIAS: penting, karena tombol/teks sering menunjuk alias
+   (mis. "ytmp3" adalah alias "ytdl"), dan dulu itu dilaporkan sebagai bug. */
+const names = new Set([...reg.keys()]);
 const db = require('./lib/database');
 const panel = require('./lib/panel');
 const dbMethods = new Set([...Object.keys(db), ...Object.getOwnPropertyNames(Object.getPrototypeOf(db) || {})]);
@@ -20,7 +22,11 @@ const scanDir = (dir) => fs.readdirSync(dir).filter(f => f.endsWith('.js')).map(
 const files = [...scanDir('commands'), ...scanDir('lib'), 'index.js'].filter(f => fs.existsSync(f));
 
 for (const file of files) {
-  const s = fs.readFileSync(file, 'utf8');
+  /* komentar dibuang: contoh kode di dalam dokumentasi jangan dianggap bug
+     (dulu `db.setting()` di komentar & require di komentar jadi temuan palsu). */
+  const s = fs.readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
   /* A — referensi perintah via prefix */
   let m2;
   const re = new RegExp(PREFIX_TOKEN.source, 'g');
@@ -78,15 +84,27 @@ for (const c of reg.values()) uniqCmds.set(c.name, c);
   }
 }
 
-/* G — id panel berbentuk string polos atau var lain */
+/* G — id panel berbentuk string polos atau var lain
+ *
+ * DIPERBAIKI (audit tombol): dulu lapisan ini menuduh SEMUA `id: 'kata'`,
+ * termasuk `id:` milik objek DATA (daftar PROVIDER di batch6, id pesanan di
+ * zireku2) → 4 temuan palsu yang menutupi temuan sungguhan. Sekarang hanya
+ * diperiksa bila memang berada dalam konteks tombol/dafat pilihan. */
+const KONTEKS_TOMBOL = /buttons\s*:|rows\s*:|sendInteractive|kirimTombol|type:\s*'select'/;
 for (const file of scanDir('commands')) {
   const s = read(file);
+  const baris = s.split('\n');
   const G_ALLOW = new Set(['pemula','juara','gamemaster','sultan','crazyrich','streak','kolektor','petlover','bintang','dermawan','premium','penjelajah','nasabah','umpan','potion','pedang','vip','pet']);
+  const konteksTombol = (indeks) => baris.slice(Math.max(0, indeks - 15), indeks + 1).join('\n');
   for (const mm of s.matchAll(/\bid:\s*'([a-zA-Z0-9]+)[\s']/g)) {
+    const indeks = s.slice(0, mm.index).split('\n').length - 1;
+    if (!KONTEKS_TOMBOL.test(konteksTombol(indeks))) continue;   // objek data, bukan tombol
     const t = mm[1];
     if (!uniqCmds.has(t) && !G_ALLOW.has(t)) bugs2.push(`G❌ ${file}: id panel polos "${t}" tak dikenal`);
   }
   for (const mm of s.matchAll(/id:\s*(?!cfg)([a-zA-Z_$][\w$]*)\s*\+\s*['"]([a-zA-Z0-9]+)/g)) {
+    const indeks = s.slice(0, mm.index).split('\n').length - 1;
+    if (!KONTEKS_TOMBOL.test(konteksTombol(indeks))) continue;
     const t = mm[2];
     if (!uniqCmds.has(t)) bugs2.push(`G❌ ${file}: id panel var "${mm[1]} + '${t}'" tak dikenal`);
   }

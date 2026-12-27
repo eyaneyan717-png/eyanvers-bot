@@ -4,11 +4,11 @@
  * Semua kartu dirender engine zireku-canvas (MIT) via lib/ios-mockup:
  *   IQC/IQS = screenshot chat/status iOS, FakeGC/FakeCH = layar info iOS,
  *   IQontact = Info Kontak, Testi/QRIS/StokAkun/ClubQuote/SetupGaming = poster.
- * Semua pemilihan memakai POLL = tombol yang benar-benar bisa diklik di WA.
+ * Pemilihan memakai TOMBOL nativeFlow (single_select) — BUKAN poll.
  */
 const cfg = require('../config');
 const ios = require('../lib/ios-mockup');
-const pt = require('../lib/poll-tombol');
+const panel = require('../lib/panel');
 
 const P = cfg.prefix[0];
 const jamSekarang = () => {
@@ -78,19 +78,26 @@ module.exports = {
         if (sub && (this._sub || {})[sub]) {
           return this._sub[sub].call(this, { sock, m, args: args.slice(1) });
         }
-        // panduan poll = tombol nyata di WA
         await m.react('🎨');
         await m.reply(
           `🎨 *MAKER SUITE* — ${DAFTAR.length} alat gambar siap pakai\n\n` +
           `Semua dibuat langsung di WhatsApp, tanpa web.\n` +
-          `Pilih alatnya lewat *tombol poll* di bawah 👇\n\n` +
+          `Pilih alatnya lewat tombol daftar di bawah 👇\n\n` +
           `_atau ketik_ \`${P}iqc\` \`${P}iqs\` \`${P}fakegc\` \`${P}testi\` \`${P}qris\` \`${P}stokakun\` \`${P}clubquote\` \`${P}setupgaming\` \`${P}kontak\` \`${P}menuios\``
         );
-        await pt.kirimTombol(sock, m.chat, {
-          judul: '🎨 Pilih Maker',
-          opsi: DAFTAR.map(d => ({ label: d.ket, id: `${P}${d.id}`, ket: d.id })),
-          quoted: m.raw
-        });
+        await panel.kirimTombolAsli(sock, m.chat, {
+          text: `🎨 *MAKER SUITE* — pilih alatnya 👇`,
+          footer: `${cfg.botName} BOT • tanpa poll`,
+          buttons: [{
+            type: 'select',
+            title: '🎨 Pilih Maker',
+            rows: DAFTAR.slice(0, 10).map(d => ({
+              id: `${P}${d.id}`,
+              title: String(d.ket).slice(0, 24),
+              description: `Contoh: ${P}${d.id}`.slice(0, 72)
+            }))
+          }]
+        }, m.raw);
       },
       _sub: {
         bantuan: async ({ sock, m }) => {
@@ -200,17 +207,21 @@ module.exports = {
             `Contoh: *${P}qris 25000*\n\n` +
             `Untuk nama merchant sendiri: *${P}qris 25000 Nama Toko*`
           );
-          return pt.kirimTombol(sock, m.chat, {
-            judul: '💳 Nominal QRIS',
-            opsi: [
-              { label: 'bebas', id: `${P}qris 0`, ket: 'isi sendiri' },
-              { label: '10.000', id: `${P}qris 10000` },
-              { label: '25.000', id: `${P}qris 25000` },
-              { label: '50.000', id: `${P}qris 50000` },
-              { label: '100.000', id: `${P}qris 100000` }
-            ],
-            quoted: m.raw
-          });
+          return panel.kirimTombolAsli(sock, m.chat, {
+            text: `💳 *QRIS* — pilih nominal 👇`,
+            footer: `${cfg.botName} BOT • tanpa poll`,
+            buttons: [{
+              type: 'select',
+              title: '💳 Nominal QRIS',
+              rows: [
+                { id: `${P}qris 0`, title: 'Bebas', description: 'Kirim nominal sendiri' },
+                { id: `${P}qris 10000`, title: '10.000', description: `${P}qris 10000` },
+                { id: `${P}qris 25000`, title: '25.000', description: `${P}qris 25000` },
+                { id: `${P}qris 50000`, title: '50.000', description: `${P}qris 50000` },
+                { id: `${P}qris 100000`, title: '100.000', description: `${P}qris 100000` }
+              ]
+            }]
+          }, m.raw);
         }
         const buf = await ios.qris({
           merchant, kota: (cfg.kota || 'PEKANBARU').toUpperCase(), nominal,

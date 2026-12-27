@@ -156,6 +156,8 @@ function tombolDariIsi(isi) {
     for (const b of im.nativeFlowMessage?.buttons || []) {
       const p = j(b.buttonParamsJson);
       add(p.id || p.selectedId, p.display_text || p.text || b.name, b.name);
+      /* single_select: id di sections[].rows[].id */
+      for (const sec of p.sections || []) for (const row of sec.rows || []) add(row.id, row.title, 'select-row');
     }
     for (const c of im.carouselMessage?.cards || []) telusuri(c);
     if (im.interactiveMessage) telusuri(im.interactiveMessage);
@@ -307,10 +309,39 @@ async function cobaTap(id, perintah, args) {
     else hidup.push({ ...v, balasan: hasil.balasan });
   }
 
+  /* ---------------- LAPISAN "TANPA POLL" (permintaan pemilik bot) -------------
+     Tombol TIDAK boleh dikirim sebagai poll. Berkas jalur UI diperiksa: kalau
+     ada sisa poll-tombol / kirimSebagaiPoll / kirimKontrol / pesan `poll:`,
+     itu pelanggaran dan ikut menggagalkan audit. */
+  const JALUR_UI = ['lib/panel.js', 'lib/chess.js', 'lib/boardgames.js',
+    'index.js', 'commands/maker.js', 'commands/menu.js'];
+  const pelanggaranPoll = [];
+  for (const f of JALUR_UI) {
+    if (!fs.existsSync(f)) continue;
+    const isi = fs.readFileSync(f, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    if (/poll-tombol|kirimSebagaiPoll|kirimKontrol|kirimTombolPoll/.test(isi)) {
+      pelanggaranPoll.push(f + ': masih memakai modul poll untuk tombol');
+    }
+    /* pesan poll dibolehkan HANYA untuk fitur .poll asli (voting grup),
+       yang ditandai `poll-asli` di kode. */
+    const barisKode = isi.split('\n');
+    for (let i = 0; i < barisKode.length; i++) {
+      /* hanya pesan poll sungguhan: objeknya memuat `values` di baris yang
+         sama (kunci perintah `poll: {` di registry bukan pesan poll). */
+      if (!/poll\s*:\s*\{[^}]*values/.test(barisKode[i])) continue;
+      const konteks = barisKode.slice(Math.max(0, i - 3), i + 1).join(' ');
+      if (/poll-asli/.test(konteks)) continue;
+      pelanggaranPoll.push(f + ':' + (i + 1) + ': masih mengirim pesan poll untuk tombol');
+    }
+  }
+  if (fs.existsSync('lib/poll-tombol.js')) pelanggaranPoll.push('lib/poll-tombol.js masih ada');
+
   const ringkas = {
     idDiperiksa: peta.size,
     hidup: hidup.length, angka: angka.length, mati: mati.length, rusak: rusak.length,
     ragu: ragu.length,
+    pelanggaranPoll: pelanggaranPoll.length,
   };
 
   if (JSONOUT) {
@@ -320,6 +351,7 @@ async function cobaTap(id, perintah, args) {
       rusak: rusak.map((x) => ({ id: x.id, sebab: x.sebab, sumber: [...x.sumber].slice(0, 3) })),
       angka: angka.map((x) => x.id),
       ragu: ragu.map((x) => ({ id: x.id, sumber: [...x.sumber].slice(0, 2) })),
+      pelanggaranPoll,
     }, null, 1));
   } else {
     const gas = (t) => console.log(t);
@@ -332,6 +364,8 @@ async function cobaTap(id, perintah, args) {
     gas(` ❌ mati       : ${ringkas.mati}`);
     gas(` 💥 rusak      : ${ringkas.rusak}`);
     gas(` ❔ perlu dicek : ${ringkas.ragu} (kata tunggal tanpa prefix — belum tentu tombol)`);
+    gas(` 🚫 pelanggaran poll: ${ringkas.pelanggaranPoll} (target: 0 — tombol bukan poll)`);
+    for (const pl of pelanggaranPoll) gas(`    🚫 ${pl}`);
     if (mati.length) {
       gas('\n--- MATI: tap tidak menjalankan apa pun ---');
       for (const x of mati) gas(` ❌ "${x.id}"  → ${x.sebab}\n     dari: ${[...x.sumber].slice(0, 2).join(', ')}`);
@@ -351,5 +385,5 @@ async function cobaTap(id, perintah, args) {
     }
   }
   process.exit = exitAsli;
-  exitAsli(mati.length + rusak.length ? 1 : 0);
+  exitAsli(mati.length + rusak.length + pelanggaranPoll.length ? 1 : 0);
 })();

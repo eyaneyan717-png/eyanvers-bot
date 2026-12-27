@@ -152,7 +152,7 @@ for (const mod of modules) {
       if (lama && lama !== cmd) {
         // Skor: utamakan implementasi yang memakai panel interaktif (tombol hidup),
         // baru kemudian panjang kode sebagai penanda kelengkapan.
-        const pakaiPanel = (c) => /sendInteractive|kirimTombol|kirimSebagaiPoll|panel\./.test(String(c.run)) ? 1 : 0;
+        const pakaiPanel = (c) => /sendInteractive|kirimTombol|kirimTombolAsli|panel\./.test(String(c.run)) ? 1 : 0;
         /* FIX REQ-85: salinan yang ditandai `hidden` (duplikat) tidak boleh
            mengalahkan implementasi nyata. Dulu skor hanya melihat panjang kode,
            sehingga duplikat bisa menang dan perintah asli jadi tak terpakai. */
@@ -296,6 +296,29 @@ try {
  * Sekarang kategori tak dikenal otomatis dibuatkan entri, jadi tidak ada fitur
  * yang "yatim" dari menu walau nanti ada modul baru.
  * ========================================================================= */
+/* ===== KATEGORI YATIM: 151 FITUR TIDAK PERNAH MUNCUL DI MENU =====
+ * BUG YANG DIPERBAIKI (audit): kategori `cek` (103 perintah: stalker/cek akun)
+ * dan `manga` (48 perintah: MangaDex) tidak punya entri CATEGORY_META, dan
+ * pelengkap otomatis di bawah TIDAK PERNAH JALAN karena require('./menu.js')
+ * masih berputar (circular) saat registry dibangun -> `CATEGORY_META` undefined.
+ * Akibatnya 151 fitur tidak bisa dibuka dari `.menu` sama sekali.
+ *
+ * Solusi paling aman untuk tampilan: gabungkan ke kategori yang sudah ada
+ * (tidak menambah baris kategori di kartu menu yang harusnya persis referensi).
+ *   cek   -> tools   (alat cek/stalker)
+ *   manga -> anime   (komik & manga)
+ */
+const KATEGORI_GABUNG = { cek: 'tools', manga: 'anime' };
+{
+  let digabung = 0;
+  for (const [, cmd] of registry) {
+    if (!cmd || typeof cmd.run !== 'function') continue;
+    const tujuan = KATEGORI_GABUNG[cmd.category];
+    if (tujuan) { cmd.category = tujuan; digabung++; }
+  }
+  registry.__kategoriDigabung = digabung;
+}
+
 try {
   const menuMod = require('./menu.js');
   const meta = menuMod.CATEGORY_META;

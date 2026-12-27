@@ -363,9 +363,9 @@ async function handleMessage(msg) {
   if (!msg.message || msg.key.fromMe) return;
   if (msg.key.remoteJid === 'status@broadcast') return;
 
-  /* ===== SAKELAR HIDUP/MATI (paling awal — sebelum jalur poll/tombol) =====
-     Jalur poll & tap tombol berjalan SEBELUM serialize(); tanpa guard ini,
-     non-owner masih bisa memicu perintah lewat tombol walau bot dimatikan.
+  /* ===== SAKELAR HIDUP/MATI (paling awal — sebelum jalur tombol) =====
+     Tap tombol dideteksi SEBELUM serialize(); tanpa guard ini, non-owner
+     masih bisa memicu perintah lewat tombol walau bot dimatikan.
      Logika di lib/sakelar.js (bisa diaudit terpisah), termasuk nomor asli
      saat pengirim berupa @lid (participantAlt). */
   try {
@@ -373,7 +373,10 @@ async function handleMessage(msg) {
   } catch (_) {}
 
   /* =====================================================================
-   * TAP TOMBOL & KLIK POLL — DIDETEKSI DI SINI, DIJALANKAN SETELAH serialize()
+   * TAP TOMBOL — DIDETEKSI DI SINI, DIJALANKAN SETELAH serialize()
+   *
+   * POLL TIDAK DIPAKAI LAGI sebagai tombol (permintaan pemilik bot). Yang
+   * dibaca hanya tombol nativeFlow / daftar (list) / template / legacy.
    *
    * KENAPA DIUBAH (audit tombol, bug hunter):
    * Versi lama langsung MENJALANKAN perintah di sini dengan objek `m` tiruan
@@ -388,8 +391,8 @@ async function handleMessage(msg) {
    *     siapa-siapa (level, ekonomi, premium, syarat grup semuanya meleset)
    *   • raw = null -> perintah yang menghapus pesan / memakai pesan yang
    *     dikutip error ("Cannot read properties of null (reading 'key')")
-   *   • jalur poll bahkan tidak mengirim games/tools/ai -> perintah game & AI
-   *     error walau saat DIKETIK berfungsi normal
+   *   • jalur poll (sudah dibuang) bahkan tidak mengirim games/tools/ai ->
+   *     perintah game & AI error walau saat DIKETIK berfungsi normal
    *   • guard ban / maintenance / hanya-admin / mode grup DILEWATI, jadi
    *     tombol bisa menembus larangan yang berlaku untuk jalur ketik
    *
@@ -401,30 +404,12 @@ async function handleMessage(msg) {
    * ===================================================================== */
   let aksiTombol = null;
 
-  /* ---- 1. KLIK POLL (tombol "sungguhan" yang selalu tampil di WA) ---- */
-  if (msg.message.pollUpdateMessage) {
-    try {
-      const hasil = await require('./lib/poll-tombol').tangani(sock, msg);
-      if (!hasil) return;                       // poll bukan milik bot -> diamkan
-      if (!hasil.command) return;               // poll khusus (mis. bidak catur) sudah ditangani sendiri
-      aksiTombol = {
-        jenis: 'poll',
-        command: String(hasil.command).toLowerCase(),
-        args: Array.isArray(hasil.args) ? hasil.args : [],
-        sumber: 'poll',
-      };
-    } catch (e) {
-      console.warn('[POLL] handler:', String((e && e.message) || e).slice(0, 70));
-      return;
-    }
-  } else {
-    /* ---- 2. TAP TOMBOL nativeFlow / daftar / template / tombol legacy ---- */
-    try {
-      const tap = require('./lib/tombol-router').ambilIdTombol(msg.message);
-      if (tap) aksiTombol = { jenis: 'tombol', id: tap.id, sumber: tap.jenis };
-    } catch (e) {
-      console.warn('[TOMBOL] baca id:', String((e && e.message) || e).slice(0, 70));
-    }
+  /* ---- TAP TOMBOL nativeFlow / daftar / template / tombol legacy ---- */
+  try {
+    const tap = require('./lib/tombol-router').ambilIdTombol(msg.message);
+    if (tap) aksiTombol = { jenis: 'tombol', id: tap.id, sumber: tap.jenis };
+  } catch (e) {
+    console.warn('[TOMBOL] baca id:', String((e && e.message) || e).slice(0, 70));
   }
 
   /* serialize kini async: dipakai untuk menerjemahkan tag LID -> nomor asli */

@@ -2356,3 +2356,38 @@ Hasil: **mati 0 · rusak 0** dari 486 id. Regresi: 16 skrip uji hijau,
 `cek-menu-lengkap` TOTAL FITUR tetap **2351**.
 
 Rincian lengkap: `AUDIT-TOMBOL.md`.
+
+## Lanjutan 46 — poll dibuang, audit tombol putaran 2
+
+Permintaan: *"jangan pakai poll, audit lagi bug hunter"*. Semua poll yang
+dipakai sebagai PENGGANTI TOMBOL sudah dibuang:
+
+- `lib/panel.js` — `sendInteractive()` tidak lagi punya langkah poll;
+  `kirimSebagaiPoll()` + `kumpulkanOpsi()` **dihapus**. Urutannya kini:
+  nativeFlow → tombol legacy → teks bernomor.
+- `lib/chess.js` — `kirimTombolPoll()` & `kirimPollTujuan()` dihapus;
+  kontrol memakai single_select `.cpick` → `.cmove`.
+- `lib/boardgames.js` — `sendKontrolPoll()` (Ludo & Ular Tangga) dihapus;
+  pion/power-up lewat single_select di `sendControls()`.
+- `commands/maker.js` — poll → `kirimTombolAsli()` select (`.iqc`, `.qris`).
+- `commands/menu.js` — poll kategori di menu utama & `.menulist` → panel
+  nativeFlow (9 kategori + ➡️ Halaman 2).
+- `index.js` — jalur `pollUpdateMessage` dihapus; hanya tap tombol.
+- `lib/poll-tombol.js` — **dihapus**.
+- Sisa poll hanya fitur `.poll` asli (voting grup), ditandai `poll-asli`.
+
+Bukti rekaman: `.menulist` 10 tombol, `.maker` 10, `.qris` 5, Ludo/UT/Catur
+mengirim select tombol — semuanya `poll = 0`.
+
+Bug lain dari bug hunter putaran ini:
+- **151 perintah tak pernah muncul di menu** (kategori `cek` 103 + `manga` 48);
+  pelengkap kategori otomatis tak pernah jalan karena require melingkar.
+  Sekarang `cek → tools`, `manga → anime` → **77 perintah** kembali terlihat.
+- **`.sendvn` selalu error** (`require('../lib/tts')` tidak ada) → memakai
+  `lib/voice-neural`.
+- `bug-hunter.js` diberi 3 perbaikan supaya tidak berisik (alias dihitung,
+  komentar dibuang, `id:` objek data tidak dianggap tombol) → **fase 1: 0**.
+
+Alat & hasil: `tools/audit-tombol.js` (484 id: mati 0 · rusak 0 ·
+pelanggaran poll 0), `tools/uji-tombol.js` **45/45**, 16 skrip uji lain hijau,
+`cek-menu-lengkap` TOTAL FITUR tetap **2351**.

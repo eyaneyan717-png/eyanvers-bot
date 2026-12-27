@@ -28,6 +28,10 @@ const cek = (nama, ok, ket = '') => {
   console.log(`${ok ? '✅' : '❌'} ${nama}${ket ? ' — ' + ket : ''}`);
 };
 const P = (cfg.prefix && cfg.prefix[0]) || '.';
+const src = fs.readFileSync('index.js', 'utf8');
+/* komentar dibuang dulu: contoh kode lama di dalam komentar jangan sampai
+   dianggap kode aktif (ini pernah bikin 1 cek gagal palsu). */
+const srcKode = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 /* ------------------------------------------------------------------ 1. id */
 const nf = (id) => ({
@@ -94,22 +98,18 @@ cek('rute: tab/spasi ganda setelah perintah', r8.jenis === 'perintah' && r8.peri
   const a = router.tempelkanKeM({ jenis: 'tombol', id: '.perintahngawur123' }, m, { registry, prefix: cfg.prefix });
   cek('tempel: id tak dikenal -> "mati" (pemicu pesan kedaluwarsa)', a.jenis === 'mati' && !m.command, JSON.stringify(a));
 }
+/* ---- TANPA POLL (permintaan pemilik bot) ---- */
 {
-  const m = {};
-  const a = router.tempelkanKeM({ jenis: 'poll', command: 'menu', args: ['game'] }, m, { registry, prefix: cfg.prefix });
-  cek('tempel: klik poll -> perintah jalan', a.jenis === 'perintah' && m.command === 'menu' && m.args[0] === 'game', JSON.stringify(a));
+  const berkas = ['lib/panel.js', 'lib/chess.js', 'lib/boardgames.js', 'index.js', 'commands/maker.js', 'commands/menu.js'];
+  const masih = berkas.filter((f) => /poll-tombol|kirimSebagaiPoll|kirimKontrol|kirimTombolPoll|\/poll:\s*\{/.test(fs.readFileSync(f, 'utf8')));
+  cek('tidak ada lagi tombol berbasis POLL di jalur UI', masih.length === 0, masih.join(', '));
 }
-{
-  const m = {};
-  const a = router.tempelkanKeM({ jenis: 'poll', command: 'entahapa', args: [] }, m, { registry, prefix: cfg.prefix });
-  cek('tempel: poll tanpa perintah -> "mati"', a.jenis === 'mati' && !m.command, JSON.stringify(a));
-}
+cek('modul poll-tombol sudah dihapus', !fs.existsSync('lib/poll-tombol.js'));
+cek('index.js tidak lagi membaca pollUpdateMessage', !/pollUpdateMessage/.test(srcKode));
+cek('panel.sendInteractive tanpa langkah poll',
+  !/poll: \{/.test(fs.readFileSync('lib/panel.js', 'utf8')));
 
 /* ------------------------------------- 4. index.js memakai jalur yang sama */
-const src = fs.readFileSync('index.js', 'utf8');
-/* komentar dibuang dulu: contoh kode lama di dalam komentar jangan sampai
-   dianggap kode aktif (ini pernah bikin 1 cek gagal palsu). */
-const srcKode = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 cek('index.js memakai lib/tombol-router.ambilIdTombol', /tombol-router'\)?\.ambilIdTombol|tombol-router'\)\s*\.ambilIdTombol|ambilIdTombol\(msg\.message\)/.test(src));
 cek('index.js memakai tempelkanKeM', /tempelkanKeM\(aksiTombol/.test(src));
 cek('index.js TIDAK lagi membuat m tiruan untuk tombol/poll',
@@ -129,12 +129,19 @@ function idDariRekaman(sock) {
   const ambil = (im) => {
     if (!im) return;
     for (const b of im.nativeFlowMessage?.buttons || []) {
-      try { const p = JSON.parse(b.buttonParamsJson || '{}'); if (p.id) out.push(String(p.id)); } catch (_) {}
+      try {
+        const p = JSON.parse(b.buttonParamsJson || '{}');
+        if (p.id) out.push(String(p.id));
+        /* single_select: id-nya ada di sections[].rows[].id (dulu terlewat) */
+        for (const sec of p.sections || []) for (const row of sec.rows || []) if (row.id) out.push(String(row.id));
+      } catch (_) {}
     }
     for (const c of im.carouselMessage?.cards || []) ambil(c);
   };
   for (const r of sock.rekam) {
-    const isi = r.isi || r.pesan || {};
+    /* buka pembungkus viewOnce/ephemeral dulu — panel mengirim nativeFlow
+       di dalam viewOnceMessage (dulu pemeriksa ini buta terhadapnya). */
+    const isi = router.buka(r.isi || r.pesan || {});
     ambil(isi.interactiveMessage);
     for (const c of isi.carousel?.cards || []) ambil(c);
     for (const t of isi.templateButtons || []) {
@@ -201,7 +208,49 @@ function idMentahBerkas(file) {
   return [...new Set(out)];
 }
 
+/* ---- TANPA POLL: jalur UI harus mengirim tombol, bukan poll ---- */
+function adaPoll(sock) {
+  return (sock.rekam || []).some((r) => {
+    const isi = router.buka(r.isi || r.pesan || {});
+    return !!isi.poll;
+  });
+}
+
+async function cekTombolBukanPoll(label, nama, args) {
+  const { galat, id } = await tombolPerintah(nama, args);
+  if (galat) { cek(`${label}: jalan tanpa poll`, false, galat); return; }
+  const sock = rekamSocket();
+  const cmd = registry.get(nama);
+  const m = konteksM({ command: nama, args, arg: args.join(' '), text: args.join(' ') });
+  try {
+    await Promise.race([
+      cmd.run({ sock, m, args, arg: args.join(' '), text: args.join(' '), registry, cfg, db: require('../lib/database'), games: require('../lib/games'), tools: require('../lib/tools'), ai: require('../lib/ai') }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout 8s')), 8000)),
+    ]);
+  } catch (e) { cek(`${label}: jalan tanpa poll`, false, String(e.message).slice(0, 60)); return; }
+  const tombol = idDariRekaman(sock);
+  const poll = adaPoll(sock);
+  cek(`${label}: kirim tombol (${tombol.length} id), TANPA poll`, tombol.length > 0 && !poll,
+    `tombol=${tombol.length} poll=${poll}`);
+}
+
 (async () => {
+  /* sendInteractive: tombol nativeFlow, bukan poll */
+  {
+    const panel = require('../lib/panel');
+    const sock = rekamSocket();
+    await panel.sendInteractive(sock, '1203630@g.us', {
+      title: 'Uji', text: 'Pilih', buttons: [{ id: '.menu', text: '🏠 Menu' }, { id: '.ping', text: '🏓 Ping' }]
+    });
+    const isi = sock.rekam.map((r) => router.buka(r.isi || r.pesan || {}));
+    const nfAda = isi.some((x) => x.interactiveMessage?.nativeFlowMessage);
+    const pollAda = isi.some((x) => x.poll);
+    cek('panel.sendInteractive -> nativeFlow, bukan poll', nfAda && !pollAda, `nativeFlow=${nfAda} poll=${pollAda}`);
+  }
+  await cekTombolBukanPoll('menulist', 'menulist', []);
+  await cekTombolBukanPoll('maker', 'maker', []);
+  await cekTombolBukanPoll('qris', 'qris', []);
+
   await periksaSemuaHidup('menu utama', 'menu', []);
   await periksaSemuaHidup('menu game', 'menu', ['game']);
   await periksaSemuaHidup('menu interaktif', 'menu', ['interaktif']);

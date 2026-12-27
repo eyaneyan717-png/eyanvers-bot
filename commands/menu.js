@@ -56,7 +56,7 @@ const CATEGORY_ALIAS = {
  *
  * BUG YANG DIPERBAIKI: dulu id tombol dibangun dari kunci mentah kategori:
  *   id = ".menu 🌟 Fitur Spesial"
- * Parser tombol (index.js + poll-tombol.js) memecah id per SPASI, jadi yang
+ * Parser tombol (lib/tombol-router.js) memecah id per SPASI, jadi yang
  * sampai ke perintah .menu cuma args[0] = "🌟" -> bot membalas
  * "❓ Kategori *🌟* belum ada". Artinya tombol kategori ke-18 MATI, di semua
  * jalur: panel BUKA MENU, poll .menulist, statistik, panel cadangan, navigasi
@@ -1620,48 +1620,9 @@ module.exports = {
                 return true;
               } catch (_) { return false; }
             };
-            /* =================================================================
-             * POLL KATEGORI — HANYA SATU (keluhan user: "interaktif kok dihapus,
-             * makin sulit melihat menu").
-             *
-             * Sebelumnya menu mengirim DUA pesan poll kategori sekaligus:
-             *   1) panel.sendInteractive(...)  -> dikonversi jadi POLL ("BUKA MENU")
-             *   2) pt.kirimTombol(...)         -> POLL kategori lagi
-             * Isinya sama-sama daftar kategori. Di WhatsApp user melihat dua
-             * poll bertumpuk dengan angka 1..12 dua kali -> bingung, dan poll
-             * kedua mendorong kartu menu ke atas (harus scroll).
-             *
-             * Sekarang: SATU poll saja, labelnya JELAS:
-             *   "🏠 Menu Utama", "🤖 AI & Kecerdasan", dst (bukan slug 'utama/ai').
-             * Kalau kategori > 12: 11 kategori + tombol "➡️ Halaman 2".
-             * ================================================================= */
-            try {
-              const pt = require('../lib/poll-tombol');
-              const labelRapi = (k) => {
-                const emoji = CATEGORY_META[k.cat] ? CATEGORY_META[k.cat].emoji : '📁';
-                const judul = CATEGORY_META[k.cat] ? CATEGORY_META[k.cat].title : k.cat;
-                return `${emoji} ${judul} (${k.jml})`;
-              };
-              const semuaOpsi = katNum.map(k => ({ label: labelRapi(k), id: k.id, ket: 'buka' }));
-              let pollOk = null;
-              if (katNum.length <= 12) {
-                pollOk = await pt.kirimTombol(sock, m.chat, { judul: '📂 Pilih Kategori Menu', opsi: semuaOpsi, quoted: m.raw });
-              } else {
-                pollOk = await pt.kirimTombol(sock, m.chat, {
-                  judul: '📂 Kategori (1/2)',
-                  opsi: semuaOpsi.slice(0, 11).concat([{ label: '➡️ Halaman 2', id: `${cfg.prefix[0]}menu halaman2`, ket: 'lanjut' }]),
-                  quoted: m.raw
-                });
-              }
-              // CADANGAN: poll tidak terkirim -> tampilkan panel interaktif
-              if (!pollOk) {
-                console.warn('[MENU] poll kategori gagal terkirim, pakai panel interaktif');
-                await kirimPanelCadangan();
-              }
-            } catch (e) {
-              console.warn('[MENU] poll kategori error, pakai panel interaktif:', e.message.slice(0, 60));
-              await kirimPanelCadangan();
-            }
+            /* POLL DIHAPUS (permintaan pemilik bot: "jangan pakai poll").
+               Menu utama sekarang hanya mengirim kartu + panel tombol asli
+               (nativeFlow select + quick reply) di bawah ini. */
 
             /* =================================================================
              * PANEL TOMBOL ASLI (permintaan user: "panel tombol masih blm muncul
@@ -1678,7 +1639,7 @@ module.exports = {
             try {
               await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
                 text: `📂 *BUKA MENU*\n\n` +
-                  `Tap tombol di bawah, atau tap poll di atas.\n` +
+                  `Tap tombol di bawah 👇\n` +
                   `⌨️ Ketik juga bisa: ${cfg.prefix[0]}menu1 … ${cfg.prefix[0]}menu${jmlKatMain}\n` +
                   `📖 Panduan singkat: ${cfg.prefix[0]}bantuan`,
                 footer: `${cfg.botName} BOT • ${unikMain.length} fitur • ${jmlKatMain} kategori`,
@@ -1689,7 +1650,10 @@ module.exports = {
                   id: k.id, text: String(k.text).slice(0, 20)
                 }))]
               }, m.raw);
-            } catch (e) { console.warn('[MENU] panel tombol asli gagal:', e.message.slice(0, 70)); }
+            } catch (e) {
+              console.warn('[MENU] panel tombol asli gagal, pakai panel cadangan:', e.message.slice(0, 70));
+              await kirimPanelCadangan();
+            }
           }
         } catch (e) { /* fallback: teks sudah terkirim */ }
       }
@@ -1699,51 +1663,50 @@ module.exports = {
       name: 'menulist', desc: 'Menu lengkap interaktif (semua fitur bisa di-tap)', usage: 'menulist',
       alias: ['menuall', 'semuamenu'],
       async run({ sock, m, registry }) {
-        /* MENU LENGKAP ALA ZIREKU:
-           dulu: nativeFlow select 600+ baris -> tombol TIDAK bisa diklik di WA
-           unofficial (tidak ada handler tap) = fitur mati.
-           Sekarang: poll per kategori (POLL selalu tampil & votenya dijalankan)
-           + rincian teks yang tetap bisa dibaca tanpa tombol. */
-        const pt = require('../lib/poll-tombol');
+        /* MENU LENGKAP — TANPA POLL (permintaan pemilik bot).
+           Dulu jalur ini mengirim poll kategori. Sekarang: teks ringkas +
+           SATU panel tombol nativeFlow (single_select 9 kategori + ➡️ halaman 2)
+           yang tap-nya dibaca lib/tombol-router.js. Tetap ada rincian teks
+           supaya tetap terbaca di perangkat yang tidak merender tombol. */
         const unik = uniqueCommands(registry).filter(c => !c.hidden);
         await m.react('📋');
-        // 1) poll kategori (maks 12) — klik = buka kategori itu
         const kat = Object.entries(CATEGORY_META)
           .map(([cat, meta]) => ({ cat, meta, jml: unik.filter(c => c.category === cat).length }))
           .filter(k => k.jml > 0);
-        /* Poll WA maksimal 12 opsi, sedangkan kategori ada 18 -> dulu 6 kategori
-           terakhir (terutama 🌟 FITUR SPESIAL) TIDAK PERNAH muncul di poll dan
-           tidak ada tombol "halaman 2". Sekarang: 11 kategori + opsi "➡️ Halaman 2". */
         const PESAN_P2 = (sisa) => m.reply(
           `📂 *KATEGORI LAINNYA* (2/2)\n\n` +
-          sisa.map((k, i) => `${k.meta.emoji} *${cfg.prefix[0]}menu ${slugKat(k.cat)}* — ${k.meta.title} (${k.jml})`).join('\n') +
+          sisa.map((k) => `${k.meta.emoji} *${cfg.prefix[0]}menu ${slugKat(k.cat)}* — ${k.meta.title} (${k.jml})`).join('\n') +
           `\n\n_Ketik salah satunya, atau:_ *${cfg.prefix[0]}menu <nama>*`
         );
         await m.reply(
           `📋 *MENU LENGKAP ${cfg.botName}* — ${unik.length} fitur\n\n` +
-          `Pilih kategori lewat *poll* di bawah (11 kategori utama + ➡️ Halaman 2).\n` +
-          `Tap kategori → daftar perintah + contoh pemakaian langsung dikirim.\n\n` +
+          `Tap *📂 BUKA MENU* di bawah (9 kategori pertama), atau ketik langsung:\n` +
+          `• ${cfg.prefix[0]}menu <kategori> — daftar perintah + contoh\n` +
+          `• ${cfg.prefix[0]}menu halaman2 — kategori lainnya\n\n` +
           `_Cari cepat: ${cfg.prefix[0]}cari <kata kunci>_`
         );
-        if (kat.length <= 12) {
-          await pt.kirimTombol(sock, m.chat, {
-            judul: '📂 Pilih Kategori (semua fitur)',
-            opsi: kat.map(k => ({
-              label: `${k.meta.title} (${k.jml})`, id: idKat(k.cat), ket: k.meta.emoji
-            })),
-            quoted: m.raw
+        const barisKat = kat.slice(0, 9).map((k) => ({
+          id: idKat(k.cat),
+          title: `${k.meta.emoji} ${k.meta.title} (${k.jml})`.slice(0, 24),
+          description: `Buka kategori ${k.meta.title}`.slice(0, 72)
+        }));
+        if (kat.length > 9) {
+          barisKat.push({
+            id: `${cfg.prefix[0]}menu halaman2`,
+            title: '➡️ Halaman 2',
+            description: 'Kategori lainnya'
           });
-        } else {
-          const opsiHal2 = await pt.kirimTombol(sock, m.chat, {
-            judul: '📂 Pilih Kategori (1/2)',
-            opsi: kat.slice(0, 11).map(k => ({
-              label: `${k.meta.title} (${k.jml})`, id: idKat(k.cat), ket: k.meta.emoji
-            })).concat([{
-              label: '➡️ Halaman 2', id: `${cfg.prefix[0]}menu halaman2`, ket: 'kategori lainnya'
-            }]),
-            quoted: m.raw
-          });
-          if (!opsiHal2) await PESAN_P2(kat.slice(11));
+        }
+        try {
+          await require('../lib/panel').kirimTombolAsli(sock, m.chat, {
+            text: `📂 *BUKA MENU* — ${unik.length} fitur dalam ${kat.length} kategori\n\n` +
+              `Pilih kategori lewat tombol daftar di bawah 👇`,
+            footer: `${cfg.botName} BOT • tanpa poll`,
+            buttons: [{ type: 'select', title: '📂 BUKA MENU', rows: barisKat.slice(0, 10) }]
+          }, m.raw);
+        } catch (e) {
+          console.warn('[MENULIST] panel gagal:', e.message.slice(0, 70));
+          if (kat.length > 9) await PESAN_P2(kat.slice(9));
         }
       }
     },
@@ -3129,6 +3092,8 @@ module.exports = {
         // native WA poll (jalan di semua klien)
         try {
           await sock.sendMessage(m.chat, {
+            /* poll-asli: ini POLL SUNGGUHAN untuk voting grup (fitur .poll),
+               bukan pengganti tombol — jadi tetap dipakai. */
             poll: { name: `📊 ${question}`, values: options, selectableCount: 1 }
           }, { quoted: m.raw });
         } catch (e) { /* lanjut ke panel tap */ }

@@ -231,8 +231,11 @@ module.exports = {
         const t = (args || []).join(' ').trim();
         if (!t) return m.reply('Format: ' + P + 'sendvn halo apa kabar');
         try {
-          const tts = require('../lib/tts');
-          const audio = await tts.buatSuara(t, { netral: true });
+          /* BUG YANG DIPERBAIKI (audit): require('../lib/tts') TIDAK ADA di
+             repo, jadi .sendvn selalu gagal "Cannot find module". Sekarang
+             memakai mesin suara yang benar-benar ada: lib/voice-neural. */
+          const vn = require('../lib/voice-neural');
+          const audio = await vn.voiceNote(t, 'netral');
           await sock.sendMessage(m.chat, { audio, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: m.raw });
         } catch (e) { await m.reply('TTS tidak tersedia: ' + e.message.slice(0, 60)); }
       } },
