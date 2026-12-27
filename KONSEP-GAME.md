@@ -58,3 +58,32 @@ dipakai, apa yang sebelumnya **salah**, dan apa yang sekarang berlaku.
 * monopoli: 40 kotak, 22 jalan/4 stasiun/2 perusahaan, sewa 2×, tarif rumah,
   stasiun 25/50/100/200, perusahaan 4×/10×, rumah merata + hotel, gadai & tebus,
   penjara (kembar & 3× gagal), 3× kembar → penjara, lelang, bangkrut
+
+
+## HTML mini SOLO — juga disamakan dengan referensi (Lanjutan 52)
+
+Halaman solo (`commands/arcade.js`) dulu masih versi sederhana. Sekarang semuanya
+memakai aturan game aslinya, dan logikanya satu sumber dengan uji Node.
+
+| Game | Sebelumnya | Sekarang | Uji |
+|---|---|---|---|
+| 🐍 **Ular Tangga** | papan karangan, mulai kotak 1 | **papan kanonik Milton Bradley "Chutes and Ladders"** (tangga 1→38, 4→14, 9→31, 21→42, 28→84, 36→44, 51→67, 71→91, 80→100; ular 16→6 … 98→78) dan **mulai di luar papan** (kotak 0), harus tepat 100 | `uji-arena` |
+| 🎲 **Ludo** | tanpa aturan 3×6, bidak sendiri boleh menumpuk | **3 dadu 6 = 6 ketiga hangus**, **tidak menumpuk bidak sendiri**, bonus lemparan dari 6/makan/sampai rumah, kolom rumah 5 & harus tepat | `uji-ludo-solo` 27 |
+| 🧱 **Tetris** | potongan acak, putar gagal di tepi, tanpa hold/lock delay, hard drop tak dihitung | **7-bag randomizer**, antrean **3**, **hold**, **wall kick**, **ghost**, **lock delay 500 ms**, **soft +1 / hard +2 per sel**, skor 100/300/500/800 × level, game over block-out | `uji-tetris-inti` 39 |
+| 🦖 **Dino** | hanya lompat, tanpa tunduk/burung, panduan menyebut fitur yang tidak ada | **Chrome Dino Runner**: lompat + **tunduk** (hitbox lebih pendek), kaktus kecil/besar (1–3) + **burung pterodaktil setelah 450** di 3 ketinggian, laju 6→13, skor 0,025/frame, **kilat tiap 100**, **siang ⇄ malam tiap 700**, rekor tersimpan | `uji-dino-inti` 35 |
+| 🎱 **Biliar** | 2 bola lawan 2 bola | **8-ball BCA 15 bola** (lihat Lanjutan 51) | `uji-biliar-inti` 44 |
+| 🏘️ **Monopoli** | papan karangan **20 kotak**, sewa 30% harga | **papan standar 40 kotak** dengan **tarif sewa resmi Hasbro**, data & fungsi sewa **sama dengan arena** (`lib/monopoli-inti.js`): grup 2×, stasiun 25/50/100/200, perusahaan 4×/10× dadu, 3× kembar = penjara, denda 50, rumah merata + hotel, 3 Kesempatan & 3 Dana Umum, bangkrut = kalah | `uji-monopoli-solo` 38 |
+
+**Penyederhanaan yang dinyatakan jujur di halaman (bukan disembunyikan):**
+
+| Hal | Status |
+|---|---|
+| Monopoli solo: **lelang properti & gadai** belum ada | tertulis di halaman: "Lelang properti & gadai belum ada di versi mini — tersedia di arena `main monopoli`" |
+| Biliar: tanpa *call shot* & tanpa jump/massé | fisika 2D; tertulis di `KONSEP-GAME.md` |
+| Dino: tanpa suara & tanpa tombol restart di kanvas | tombol restart ada di bawah kanvas + ketuk LOMPAT untuk mengulang |
+
+**Alat uji baru:** `tools/uji-dom-mini.js` menjalankan **keenam halaman** di DOM
+tiruan (tanpa browser): halaman harus muat tanpa error, semua tombol utama bisa
+diklik, dan 120 frame animasi berjalan tanpa melempar. Ini menangkap bug nyata
+seperti `LEBAR is not defined` dan `Ludo.hitungEnam is not a function` yang tidak
+terlihat dari uji teks.

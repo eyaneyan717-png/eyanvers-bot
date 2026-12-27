@@ -37,10 +37,14 @@ const PEMAIN = [{ id: 'a@s.whatsapp.net', nama: 'Ani' }, { id: 'b@s.whatsapp.net
 {
   const m = arena.MESIN.ular;
   const st = m.buat(PEMAIN.slice(0, 2));
-  cek('ular: semua pemain mulai di kotak 1 (papan klasik)', st.posisi.every((x) => x === 1), st.posisi.join(','));
+  cek('ular: semua pemain mulai DI LUAR papan (kotak 0) — aturan aslinya',
+    st.posisi.every((x) => x === 0), st.posisi.join(','));
+  cek('ular: papan kanonik Chutes and Ladders (tangga 1→38, ular 16→6)',
+    m.TANGGA[1] === 38 && m.ULAR[16] === 6 && m.TANGGA[80] === 100);
 
   let r = m.aksi(st, 0, { dadu: 1 });
-  cek('ular: dadu 1 dari kotak 1 → kotak 2, lalu naik tangga ke 23', r.state.posisi[0] === 23, String(r.state.posisi[0]));
+  cek('ular: lemparan pertama 1 → masuk kotak 1 lalu naik tangga ke 38',
+    r.state.posisi[0] === 38, String(r.state.posisi[0]));
   cek('ular: kaki tangga tercatat di log', r.log.some((x) => /tangga/.test(x)));
 
   const st2 = m.buat(PEMAIN.slice(0, 2));
@@ -49,9 +53,9 @@ const PEMAIN = [{ id: 'a@s.whatsapp.net', nama: 'Ani' }, { id: 'b@s.whatsapp.net
     r.lemparLagi === false && r.giliranBerikut === 1, `lemparLagi=${r.lemparLagi}`);
 
   const st3 = m.buat(PEMAIN.slice(0, 2));
-  st3.posisi[0] = 27;
+  st3.posisi[0] = 14;
   r = m.aksi(st3, 0, { dadu: 2 });
-  cek('ular: kepala ular 29 menurunkan bidak ke 9', r.state.posisi[0] === 9, String(r.state.posisi[0]));
+  cek('ular: kepala ular 16 menurunkan bidak ke 6', r.state.posisi[0] === 6, String(r.state.posisi[0]));
 
   const st4 = m.buat(PEMAIN.slice(0, 2));
   st4.posisi[0] = 96;
@@ -62,6 +66,12 @@ const PEMAIN = [{ id: 'a@s.whatsapp.net', nama: 'Ani' }, { id: 'b@s.whatsapp.net
   st5.posisi[0] = 98;
   r = m.aksi(st5, 0, { dadu: 2 });
   cek('ular: tepat di 100 = menang', r.selesai === true && r.pemenang === 0);
+
+  const st6 = m.buat(PEMAIN.slice(0, 2));
+  st6.posisi[0] = 79;
+  r = m.aksi(st6, 0, { dadu: 1 });
+  cek('ular: kotak 80 = tangga terakhir → 100, langsung menang',
+    r.state.posisi[0] === 100 && r.selesai === true, String(r.state.posisi[0]));
 }
 
 /* ================================ 2. LUDO ================================ */

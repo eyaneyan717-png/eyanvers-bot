@@ -2654,3 +2654,45 @@ node tools/uji-html-premium.js   LULUS 34  · GAGAL 0   (halaman biliar 63 KB, s
 Uji DOM tanpa browser (stub canvas): halaman **muat tanpa error**, break berjalan,
 bola masuk, grup otomatis jadi `strip 9–15`, sisa bola berkurang, tombol
 *Meja baru* mengulang meja.
+
+
+---
+
+## Lanjutan 52 — semua HTML mini disamakan dengan aturan aslinya
+
+**Permintaan:** *"Lakukan dan yg lain html mini jg masih g sesuai."* (lanjutan dari
+dino yang tidak bisa dimainkan).
+
+### Yang ditulis ulang / diperbaiki
+
+| Berkas | Hasil |
+|---|---|
+| `lib/dino-inti.js` **(baru)** | inti **Chrome Dino Runner**: lompat, tunduk (gravitasi lebih cepat + hitbox pendek), kaktus kecil/besar 1–3, **burung setelah skor 450** di 3 ketinggian, laju 6→13, skor 0,025/frame, kilat tiap 100, siang⇄malam tiap 700, game over + rekor |
+| `lib/game-dino.js` | ditulis ulang: sprite T-Rex piksel (2 pose lari + pose tunduk), tombol **LOMPAT**/**TUNDUK** + ketuk/geser layar + keyboard, panel skor/HI/kecepatan/waktu, layar malam, teks panduan **jujur** (dulu menyebut chip Statistik/Ulangi yang tidak ada) |
+| `lib/tetris-inti.js` **(baru)** | inti **Tetris Guideline**: 7-bag, antrean 3, hold, wall kick, ghost, lock delay 500 ms, soft +1 / hard +2, skor 100/300/500/800 × level, laju per level, block-out |
+| `lib/game-tetris.js` | ditulis ulang memakai inti: antrean 3 + panel hold, tombol ⇩ Turun / 📦 Hold / ⏸ Jeda, bayangan, sentuh-geser di papan |
+| `lib/game-ular.js` + `lib/arena/ular.js` | papan **kanonik Chutes and Ladders** (tangga 1→38 … 80→100; ular 16→6 … 98→78) dan **mulai di luar papan** (kotak 0), sama untuk arena & solo |
+| `lib/monopoli-inti.js` **(baru)** | **satu sumber data** Monopoli: 40 kotak, 8 grup, tarif sewa resmi, 12+12 kartu, `grupLengkap()`, `hitungSewa()`. Arena `lib/arena/monopoli.js` sekarang mengambil data dari sini |
+| `lib/game-monopoli.js` | ditulis ulang: papan **40 kotak** mengelilingi grid 11×11, sewa resmi (grup 2×, stasiun 25/50/100/200, perusahaan 4×/10×), 3× kembar → penjara, denda 50, rumah merata + hotel, Kesempatan/Dana Umum, START +200, aset dijual lalu bangkrut — plus tulisan jujur bahwa lelang & gadai hanya di arena |
+| `lib/game-ludo.js` | tambah **3 dadu 6 = hangus**, **tidak menumpuk bidak sendiri** (juga di `langkahSah` arena-solo), ekspor `adaBidakSendiri` & `hitungEnam` |
+| `commands/arcade.js` | deskripsi & teks bantuan `.ular`, `.ludo`, `.tetris`, `.dino`, `.monopoli` diperbarui (tidak ada lagi klaim "20 kotak"/"ketuk untuk lompat" saja) |
+| `tools/uji-dom-mini.js` **(baru)** | menjalankan 6 halaman di DOM tiruan: muat tanpa error, semua tombol bisa diklik, 120 frame animasi |
+| `tools/uji-dino-inti.js`, `uji-tetris-inti.js`, `uji-ludo-solo.js`, `uji-monopoli-solo.js` **(baru)** | 35 + 39 + 27 + 38 cek |
+
+### Bug yang ketemu saat mengerjakan ini
+
+1. **Dino page: `LEBAR is not defined`** — variabel kanvas tidak didefinisikan di skrip halaman → halaman **mati total** saat dibuka. Ini persis keluhan "dino nggak bisa dimainkan".
+2. **Dino: rekor tidak pernah tersimpan** (kondisi `skor > rekor` sudah dipenuhi mesin sebelum ditulis) → sekarang selalu ditulis saat game over.
+3. **Ludo: `Ludo.hitungEnam is not a function`** — fungsi baru hanya ada di modul, belum di objek yang ditanam ke halaman.
+4. **Tetris lama**: hard drop & soft drop tidak menambah skor, dan potongan bisa muncul 5× bentuk sama berturut-turut (bukan 7-bag).
+5. **Monopoli lama**: papan 20 kotak + sewa 30% harga (bukan aturan resmi), tidak ada dadu kembar/penjara/hotel.
+
+### Gate (semua dijalankan)
+
+```
+uji-arena 128 · uji-biliar-inti 44 · uji-dino-inti 35 · uji-tetris-inti 39
+uji-ludo-solo 27 · uji-monopoli-solo 38 · uji-dom-mini 18 · uji-fuzz-arena 37
+uji-html-premium 34 · uji-tombol 45 · uji-konteks 18 · 14 skrip lain 0 gagal
+audit-tombol: 485 id · hidup 395 · mati 0 · rusak 0 · poll 0
+cek-menu-lengkap: 2354 fitur
+```

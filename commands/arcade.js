@@ -58,7 +58,7 @@ module.exports = {
     ular: {
       name: 'ular',
       category: 'game',
-      desc: '🐍 Ular tangga HTML mini — papan 10×10, dadu, lawan bot',
+      desc: '🐍 Ular tangga HTML mini — papan kanonik Chutes & Ladders, lawan bot',
       usage: '.ular | .ular dadu (main lewat chat) | .ular baru | .ular papan',
       alias: ['ulartangga', 'tangga', 'snakes'],
       async run({ sock, m, args }) {
@@ -72,7 +72,7 @@ module.exports = {
             namaFile: 'Eyanvers-UlarTangga.html',
             caption: '🐍 Papan ular tangga. Buka di browser kalau kartu tidak tampil.',
             judul: '🐍 *ULAR TANGGA*',
-            cara: 'Ketuk *Lempar dadu*, bot main sebagai lawan. Harus tepat di 100.',
+            cara: 'Ketuk *Lempar dadu*, bot main sebagai lawan. Mulai di luar papan, harus tepat di 100.',
           });
         }
 
@@ -152,7 +152,7 @@ module.exports = {
     ludo: {
       name: 'ludo',
       category: 'game',
-      desc: '🎲 Ludo HTML mini — papan 15×15, 4 bidak, lawan bot',
+      desc: '🎲 Ludo HTML mini — 4 bidak, aturan standar (bonus 6/makan/rumah)',
       usage: '.ludo | .ludo bantuan',
       alias: ['ludomini', 'ludobubble'],
       async run({ sock, m, args }) {
@@ -161,7 +161,8 @@ module.exports = {
           return m.reply(
             `🎲 *LUDO MINI* — cara main\n` +
             `• *.ludo* — papan HTML mini di dalam chat\n\n` +
-            `*Aturan:* dadu 6 untuk keluar markas · jalan searah jarum jam · harus tepat untuk finish · ` +
+            `*Aturan:* dadu 6 untuk keluar markas · bonus lemparan dari 6/makan/sampai rumah · ` +
+            `tiga dadu 6 berturut = hangus · tidak menumpuk bidak sendiri · harus tepat untuk finish · ` +
             `mendarat di bidak lawan = lawan pulang (kecuali kotak ★) · dadu 6 atau makan = lempar lagi · ` +
             `4 bidak finish = menang.`
           );
@@ -181,7 +182,7 @@ module.exports = {
     tetris: {
       name: 'tetris',
       category: 'game',
-      desc: '🧱 Tetris HTML mini — papan 10×20, tombol ketuk',
+      desc: '🧱 Tetris HTML mini — 7-bag, hold, ghost, skor resmi',
       usage: '.tetris',
       alias: ['blok', 'blokjatuh'],
       async run({ sock, m }) {
@@ -191,7 +192,7 @@ module.exports = {
           namaFile: 'Eyanvers-Tetris.html',
           caption: '🧱 Tetris 10×20. Buka di browser kalau kartu tidak tampil.',
           judul: '🧱 *TETRIS*',
-          cara: 'Tombol ◀ ▶ geser, ⟳ putar, ⤓ jatuhkan. Kecepatan naik tiap 10 baris.',
+          cara: 'Tombol ◀ ▶ geser, ⟳ putar (wall kick), ⇩ turun, ⤓ jatuh, 📦 hold. Kecepatan naik tiap 10 baris.',
         });
       }
     },
@@ -200,7 +201,7 @@ module.exports = {
     dino: {
       name: 'dino',
       category: 'game',
-      desc: '🦖 Dino run HTML mini — ketuk untuk lompat',
+      desc: '🦖 Dino Runner HTML mini — lompat & tunduk, kaktus + burung',
       usage: '.dino',
       alias: ['dinorun', 'trex'],
       async run({ sock, m }) {
@@ -210,7 +211,7 @@ module.exports = {
           namaFile: 'Eyanvers-Dino.html',
           caption: '🦖 Dino run. Buka di browser kalau kartu tidak tampil.',
           judul: '🦖 *DINO RUN*',
-          cara: 'Ketuk *LOMPAT* saat kaktus mendekat. Makin lama makin cepat.',
+          cara: 'Ketuk *LOMPAT* untuk kaktus, tahan *TUNDUK* untuk burung. Makin lama makin cepat.',
         });
       }
     },
@@ -252,7 +253,7 @@ module.exports = {
     monopoli: {
       name: 'monopoli',
       category: 'game',
-      desc: '🏠 Monopoli mini HTML mini — 20 kotak, beli jalan, lawan bot',
+      desc: '🏠 Monopoli mini — papan standar 40 kotak, 22 jalan, sewa resmi',
       usage: '.monopoli | .monopoli bantuan',
       alias: ['monopoly', 'monopolimini'],
       async run({ sock, m, args }) {
@@ -260,20 +261,22 @@ module.exports = {
         if (sub === 'bantuan' || sub === 'help' || sub === 'aturan') {
           return m.reply(
             `🏠 *MONOPOLI MINI* — cara main\n` +
-            `• *.monopoli* — papan 20 kotak di dalam chat\n\n` +
-            `*Aturan:* uang awal 1.500 · lempar 2 dadu · lewat START +200 · ` +
-            `kotak kosong boleh dibeli · mendarat di milik lawan bayar sewa (10% harga, 2× kalau satu ` +
-            `pemilik punya ≥2 jalan segrup) · PENJARA = 1 giliran terlewat · PAJAK −75 · ` +
-            `KESEMPATAN acak · uang minus = bangkrut = kalah.`
+            `• *.monopoli* — papan **standar 40 kotak** di dalam chat\n\n` +
+            `*Aturan (Monopoli Hasbro):* uang awal 1.500 · lempar 2 dadu · lewat START +200 · ` +
+            `kotak kosong boleh dibeli · sewa resmi: grup warna lengkap = 2×, stasiun 25/50/100/200, ` +
+            `perusahaan 4×/10× dadu · rumah dibangun merata, hotel setelah 4 rumah · ` +
+            `dadu kembar = lempar lagi, 3× kembar berturut = masuk penjara · ` +
+            `penjara: dadu kembar (maks 3 giliran) atau denda 50 · uang minus = aset dijual lalu bangkrut.\n` +
+            `Lelang & gadai hanya ada di arena: *main monopoli*.`
           );
         }
         await m.react('🏠');
         return kirimMini(sock, m, halamanMonopoli({ nama: namaPanggil(m) }), {
-          title: '🏠 *MONOPOLI MINI* — papan 20 kotak',
+          title: '🏠 *MONOPOLI MINI* — papan standar 40 kotak',
           namaFile: 'Eyanvers-Monopoli.html',
           caption: '🏠 Papan monopoli mini. Buka di browser kalau kartu tidak tampil.',
           judul: '🏠 *MONOPOLI MINI*',
-          cara: 'Ketuk *Lempar dadu*, beli jalan yang kosong, bayar sewa kalau mendarat di milik bot.',
+          cara: 'Ketuk *Lempar dadu*, beli jalan, bangun rumah kalau satu grup warna lengkap.',
         });
       }
     },
