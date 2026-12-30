@@ -7,9 +7,12 @@
   "scripts": {
     "start": "node index.js",
     "pair": "node pair.js",
-    "check": "node -c index.js",
+    "check": "node --check index.js",
     "dashboard": "node web/server.js",
-    "hosting": "node web/server.js"
+    "hosting": "node web/server.js",
+    "uji:sfx": "node tools/uji-sfx-semua.js",
+    "uji:kode": "node tools/cek-kode-bersih.js",
+    "bersih": "node tools/bersihkan.js"
   },
   "engines": {
     "node": ">=20.0.0"
