@@ -35,6 +35,7 @@ const JAGA_DOKUMEN = new Set([
   'UPDATE-BOT.md', 'HERMES.md', 'MIGRASI-HERMES-WA.md', 'LIBRARY.md',
   'API-CATALOG.md', 'SALURAN-UPDATE.md', 'SYARAT-SISTEM.md', 'PESAN-INTERAKTIF.md',
   'SPOTIFY-SETUP.md', 'GAME-MULTIPLAYER.md', 'HTML-PREMIUM.md', 'AUDIT-TOMBOL.md',
+  'PACK-HERMES.md', 'dokumen-lama',
 ]);
 
 function semuaBerkas(dir, keluar = []) {
@@ -63,6 +64,32 @@ function dirujuk(namaBerkas, dirinya) {
   return null;
 }
 
+/* -------------------- sampah runtime (aman, tak bernilai) --------------- */
+/* dihasilkan ulang setiap kali dipakai: pratinjau sementara, gambar pratinjau,
+ * log. TIDAK menyentuh data/, assets/, sessions/, database/, voices/. */
+function sampahRuntime() {
+  const out = [];
+  const tmpDir = path.join(AKAR, 'tmp');
+  if (fs.existsSync(tmpDir)) {
+    for (const f of semuaBerkas(tmpDir)) out.push({ jenis: 'sampah', nama: path.relative(AKAR, f), jalur: f, ukuran: fs.statSync(f).size });
+  }
+  const cth = path.join(AKAR, 'contoh-html');
+  if (fs.existsSync(cth)) {
+    for (const f of fs.readdirSync(cth)) {
+      if (/^pratinjau-.*\.(png|jpg|webp)$/.test(f)) {
+        const q = path.join(cth, f);
+        out.push({ jenis: 'sampah', nama: path.relative(AKAR, q), jalur: q, ukuran: fs.statSync(q).size });
+      }
+    }
+  }
+  for (const f of semuaBerkas(AKAR)) {
+    if (/\.(log|tmp)$/.test(f) && !f.includes('dokumen-lama')) {
+      out.push({ jenis: 'sampah', nama: path.relative(AKAR, f), jalur: f, ukuran: fs.statSync(f).size });
+    }
+  }
+  return out;
+}
+
 /* ------------------------------ kandidat -------------------------------- */
 const kandidat = [];
 
@@ -77,6 +104,9 @@ for (const f of fs.readdirSync(AKAR)) {
   let jenis = 'berkas-akar';
   if (f.endsWith('.md')) {
     if (JAGA_DOKUMEN.has(f) || rujukan) continue;
+    /* dokumen yang baru diubah (< 14 hari) dianggap masih hidup */
+    const umurHari = (Date.now() - fs.statSync(p).mtimeMs) / 86400000;
+    if (umurHari < 14) continue;
     jenis = 'dokumen-lama';
   }
   if (f.endsWith('.js') && rujukan) continue;
@@ -107,6 +137,7 @@ for (const f of fs.readdirSync(AKAR)) {
 
 const aman = kandidat.filter((k) => !k.rujukan);
 const dipakai = kandidat.filter((k) => k.rujukan);
+const sampah = sampahRuntime();
 
 /* ------------------------------- laporan -------------------------------- */
 const garis = '='.repeat(62);
@@ -127,6 +158,14 @@ if (aman.length) {
   console.log(' ✅ Tidak ada berkas yatim yang perlu dihapus.');
 }
 
+if (sampah.length) {
+  console.log('');
+  console.log(' 🧽 SAMPAH RUNTIME (dibuat ulang otomatis, aman dibuang):');
+  for (const k of sampah.slice(0, 20)) console.log(`     ${k.nama.padEnd(40)} ${kb(k.ukuran)}`);
+  if (sampah.length > 20) console.log(`     … dan ${sampah.length - 20} berkas lain`);
+  console.log(`     — total ${kb(sampah.reduce((n, k) => n + k.ukuran, 0))}`);
+}
+
 if (dipakai.length) {
   console.log('');
   console.log(' 🔒 DIBIARKAN (masih dirujuk):');
@@ -141,7 +180,7 @@ console.log(' TIDAK disentuh: assets/ data/ sessions/ database/ contoh-html/ too
 console.log('                 commands/ hermes-pack/ docs/ .env');
 console.log(' Kode yang dihapus masih bisa dipulihkan dari riwayat git.');
 
-if (TERAPKAN && aman.length) {
+if (TERAPKAN && (aman.length || sampah.length)) {
   console.log('');
   console.log(' Memproses…');
   let dihapus = 0, dipindah = 0;
@@ -162,8 +201,15 @@ if (TERAPKAN && aman.length) {
       console.log(`   ✗ ${k.nama}: ${String(e.message).slice(0, 60)}`);
     }
   }
+  let sampahHapus = 0;
+  for (const k of sampah) {
+    try { fs.rmSync(k.jalur, { force: true }); sampahHapus += 1; } catch (_) {}
+  }
+  /* tmp/ yang sudah kosong ikut dibuang */
+  const sisaTmp = path.join(AKAR, 'tmp');
+  if (fs.existsSync(sisaTmp) && semuaBerkas(sisaTmp).length === 0) fs.rmSync(sisaTmp, { recursive: true, force: true });
   console.log('');
-  console.log(` Selesai: ${dihapus} kode dihapus · ${dipindah} dokumen dipindah ke dokumen-lama/.`);
+  console.log(` Selesai: ${dihapus} kode dihapus · ${dipindah} dokumen dipindah ke dokumen-lama/ · ${sampahHapus} sampah runtime dibuang.`);
   console.log(' Pulihkan kode: git checkout HEAD~1 -- <nama-berkas>');
   console.log(' Dokumen lama tetap ada lengkap di dokumen-lama/ — tidak ada isi yang hilang.');
 } else if (!TERAPKAN && aman.length) {

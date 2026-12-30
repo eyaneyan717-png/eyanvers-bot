@@ -1,6 +1,6 @@
 # PACK HERMES — skill, memori, dan plugin gratis
 
-Isi folder `hermes-pack/` adalah **13 skill siap pakai + 2 memori + daftar plugin gratis**
+Isi folder `hermes-pack/` adalah **21 skill siap pakai + 2 memori + daftar plugin gratis**
 untuk Hermes Agent (Nous Research). Semua ditulis untuk bot WhatsApp repo ini, bukan
 template kosong.
 
@@ -29,7 +29,8 @@ Setelah itu skill langsung bisa dipanggil sebagai slash command di sesi **baru**
 `/ops-bot-wa`, `/handover-nomor`, `/server-api-hermes`, `/deploy-railway`,
 `/stiker-klip-wa`, `/rantai-model-fallback`, `/rahasia-aman`, `/pesan-interaktif`,
 `/database-json-aman`, `/gate-uji-repo`, `/game-arena-bot`, `/dashboard-web`,
-`/webhook-pembayaran`.
+`/webhook-pembayaran`, `/antispam-batas-laju`, `/alat-grup`, `/audio-lagu-musik`,
+`/airich-kartu`, `/persona-owner-bot`, `/cari-web-sitasi`, `/diagnosa-log`, `/izin-owner`.
 
 Opsi pemasang:
 
@@ -48,7 +49,7 @@ sendiri. Installer juga tidak pernah menghapus berkas apa pun.
 
 ## 2. Isi pack
 
-### Skill (13)
+### Skill (21)
 
 | Kategori | Skill | Isi nyata |
 |---|---|---|
@@ -65,6 +66,14 @@ sendiri. Installer juga tidak pernah menghapus berkas apa pun.
 | game | `game-arena-bot` | konsep game asli, SFX wajib, tema terang, kontrol tombol (bukan poll), state multiplayer |
 | devops | `dashboard-web` | bind `0.0.0.0`, port dari env, host/origin preview, aset sebaris, proteksi tombol |
 | integrasi | `webhook-pembayaran` | HMAC dari body mentah, balas 200 cepat, idempoten `event_id`, cocokkan nominal |
+| whatsapp | `antispam-batas-laju` | `lib/antispam.js`: jendela 10 dtk, 8 pesan, mute 5 mnt, `check/isMuted/reset` |
+| whatsapp | `alat-grup` | welcome, kick/promote, antilink, syarat bot jadi admin, JID bukan nama |
+| media | `audio-lagu-musik` | `lib/audio-cari.js` (Deezer 30 dtk), `voices/anime/`, ffmpeg, batas ukuran |
+| ai | `airich-kartu` | kelas `AIRich` + `.table()`, deteksi dukungan, cadangan nativeFlow |
+| ai | `persona-owner-bot` | aturan persona, anti-karang, jangan bocorkan prompt sistem |
+| data | `cari-web-sitasi` | `butuhCari`/`konteksCariWeb`, sebut sumber + tanggal, jangan halusinasi tautan |
+| devops | `diagnosa-log` | pola `[CONNECTED]`/`conflict`/`401`/`ENOMEM`, lacak error pertama, restart aman |
+| keamanan | `izin-owner` | pakai `m.sender`, gagal = tolak, jangan tampilkan daftar owner |
 
 Tiap skill punya: frontmatter sah (`name`, `description` ≤ 60 karakter, `version`,
 `license`, `tags`), lalu bagian **When to Use · Procedure · Pitfalls · Verification**.
@@ -125,11 +134,12 @@ Aturan yang sudah terbukti dari dokumentasi:
 npm run uji:pack
 ```
 
-39 pemeriksaan, semuanya dijalankan sungguhan: frontmatter sah & description ≤ 60,
+41 pemeriksaan, semuanya dijalankan sungguhan: frontmatter sah & description ≤ 60,
 nama = nama folder, tidak ada rahasia (PAT/`sk-`/nomor utuh), dry-run tidak menulis,
 `--terapkan` menulis ke folder yang benar, jalankan ulang tidak menimpa, memori
 pengguna utuh, `--paksa` menimpa skill rusak, installer tanpa jaringan dan tanpa
-penghapusan berkas, serta katalog plugin hanya berisi perintah resmi + tautan `https`.
+penghapusan berkas, serta katalog plugin hanya berisi perintah resmi + tautan `https`, `related_skills`
+harus menunjuk skill yang benar-benar ada, dan skill tersebar di ≥ 5 kategori.
 
 ---
 
@@ -137,7 +147,8 @@ penghapusan berkas, serta katalog plugin hanya berisi perintah resmi + tautan `h
 
 ```bash
 npm run bersih:lama              # laporan saja
-npm run bersih:lama -- --terapkan
+npm run hermes:pack              # cek pack (tidak menulis)
+node tools/bersih-lama.js --terapkan   # benar-benar bersihkan
 ```
 
 Yang dilakukan: berkas **kode** di akar repo yang namanya tidak dirujuk siapa pun
@@ -146,10 +157,11 @@ dihapus (masih ada di riwayat git), sedangkan **dokumen** lama dipindah ke
 
 Hasil bersih-bersih ini (sudah dijalankan):
 
-- **11 dihapus**: `audit-addpesan.js`, `audit-batchlain.js`, `audit-batchlain2.js`,
+- **11 kode dihapus**: `audit-addpesan.js`, `audit-batchlain.js`, `audit-batchlain2.js`,
   `audit-batchlain3.js`, `audit-bubble.js`, `audit-identitas.js`, `audit-owner-bot.js`,
   `buat-preview.js`, `cek-ai.js`, `arsip-game-lama/`, `arsip-kode-lama/`.
 - **15 dokumen dipindah** ke `dokumen-lama/` (laporan audit lama, profil, status fitur).
+- **16 sampah runtime dibuang**: 12 berkas `tmp/mini/*.html` + 4 `contoh-html/pratinjau-*.png`.
 - **Tidak disentuh**: `assets/`, `data/`, `sessions/`, `database/`, `contoh-html/`,
   `tools/`, `lib/`, `commands/`, `hermes-pack/`, `.env`, dan semua dokumen yang masih
   dipakai (`README.md`, `DEPLOY.md`, `CARA-PUSH.md`, `HERMES.md`, `MIGRASI-HERMES-WA.md`, …).

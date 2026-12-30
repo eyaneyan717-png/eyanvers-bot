@@ -37,11 +37,28 @@ cek('semua description ≤ 60 karakter',
   skills.every((s) => String(s.fm.description || '').length <= 60),
   skills.filter((s) => String(s.fm.description || '').length > 60).map((s) => s.nama).join(', '));
 cek('semua skill punya license', skills.every((s) => !!s.fm.license));
-cek('semua skill punya tags', skills.every((s) => !!(s.fm.metadata && s.fm.metadata.tags)));
+cek('semua skill punya tags (≥1)', skills.every((s) => {
+  const t = s.fm.metadata && s.fm.metadata.hermes && s.fm.metadata.hermes.tags;
+  return Array.isArray(t) ? t.length > 0 : !!t;
+}));
 cek('semua skill punya bagian Verification', skills.every((s) => /## Verification/.test(s.teks)));
 cek('semua skill menyebut kapan dipakai', skills.every((s) => /## When to Use/.test(s.teks)));
 cek('tiap skill ≤ 100.000 karakter (batas Hermes)', skills.every((s) => s.teks.length <= 100000),
   `terbesar ${Math.max(...skills.map((s) => s.teks.length))}`);
+
+/* related_skills harus menunjuk skill yang benar-benar ada di pack */
+{
+  const himpunan = new Set(nama);
+  const rusak = [];
+  for (const s of skills) {
+    const rel = s.fm.related_skills || (s.fm.metadata && s.fm.metadata.hermes && s.fm.metadata.hermes.related_skills) || [];
+    const daftar = Array.isArray(rel) ? rel : [rel];
+    for (const r of daftar.filter(Boolean)) if (!himpunan.has(r)) rusak.push(`${s.nama}→${r}`);
+  }
+  cek('semua related_skills menunjuk skill yang ada', rusak.length === 0, rusak.join(', '));
+  const kategori = new Set(skills.map((s) => s.kategori));
+  cek('skill tersebar di ≥ 5 kategori', kategori.size >= 5, `${kategori.size} kategori`);
+}
 
 /* skill yang wajib ada untuk kasus bot ini */
 for (const wajib of ['ops-bot-wa', 'handover-nomor', 'server-api-hermes', 'rahasia-aman']) {
