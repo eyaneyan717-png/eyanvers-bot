@@ -21,7 +21,8 @@
     "hermes:pack": "node tools/pasang-hermes-pack.js",
     "hermes:pack:pasang": "node tools/pasang-hermes-pack.js --terapkan",
     "uji:pack": "node tools/uji-hermes-pack.js",
-    "bersih:lama": "node tools/bersih-lama.js"
+    "bersih:lama": "node tools/bersih-lama.js",
+    "hermes:pack:zip": "node tools/zip-hermes-pack.js"
   },
   "engines": {
     "node": ">=20.0.0"

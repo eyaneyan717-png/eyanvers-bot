@@ -27,7 +27,7 @@ const cek = (n, ok, k = '') => { ok ? lulus++ : gagal++; console.log(`${ok ? '�
 
 /* ----------------------------- 1–3. isi skill --------------------------- */
 const skills = pack.daftarSkill();
-cek('pack berisi banyak skill (≥ 70)', skills.length >= 70, `${skills.length} skill`);
+cek('pack berisi banyak skill (≥ 100)', skills.length >= 100, `${skills.length} skill`);
 cek('semua skill valid menurut format Hermes', skills.every((s) => s.ok),
   skills.filter((s) => !s.ok).map((s) => `${s.nama}: ${s.masalah.join(', ')}`).join(' | '));
 
@@ -148,6 +148,9 @@ const rumah = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-pack-'));
   cek('katalog: tidak menyuruh pasang bridge WA di nomor sama',
     /jangan pakai nomor yang sama|konflik sesi/i.test(kat));
   const tautan = [...kat.matchAll(/https?:\/\/[^\s)]+/g)].map((m) => m[0]);
+  const daftar = fs.readFileSync(path.join(pack.AKAR_PACK, 'DAFTAR-SKILL.md'), 'utf8');
+  cek('DAFTAR-SKILL.md memuat semua skill', nama.every((n) => daftar.includes('`' + n + '`')));
+  cek('DAFTAR-SKILL.md menjelaskan cara pasang', /hermes:pack/.test(daftar));
   cek('katalog: semua tautan https', tautan.every((t) => t.startsWith('https://')), tautan.join(','));
 }
 

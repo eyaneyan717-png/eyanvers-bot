@@ -38,3 +38,5 @@ data/simpanan/unggahan-*
 pratinjau/
 *.png
 !assets/**/*.png
+# paket zip hasil generate (bisa dibuat ulang)
+hermes-pack-*.zip
