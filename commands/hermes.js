@@ -12,6 +12,7 @@
  *   .hermes model    -> daftar model yang dilayani Hermes
  *   .hermes reset    -> hidupkan lagi sekarang (mis. setelah server diperbaiki)
  *   .hermes cara     -> langkah pemasangan di sisi server
+ *   .hermes cekwa    -> apakah bridge WhatsApp Hermes memakai nomor bot ini?
  * ========================================================================== */
 const cfg = require('../config');
 
@@ -67,7 +68,7 @@ module.exports = {
     hermes: {
       name: 'hermes',
       desc: '🧠 (owner) Status & tes sambungan Hermes Agent (API server OpenAI-compatible)',
-      usage: `${P()}hermes [tes|model|reset|cara]`,
+      usage: `${P()}hermes [tes|model|reset|cara|cekwa]`,
       alias: ['cekhermes', 'hermesagent'],
       category: 'owner',
       async run({ m, args }) {
@@ -77,6 +78,37 @@ module.exports = {
           return m.reply('❌ lib/ai.js gagal dimuat: ' + String(e.message).slice(0, 100));
         }
         const aksi = String((args || [])[0] || '').toLowerCase();
+
+        if (aksi === 'cekwa' || aksi === 'wa' || aksi === 'nomor') {
+          let hasil = null;
+          try { hasil = require('../lib/hermes-wa').periksa(); } catch (e) {
+            return m.reply('❌ Gagal memeriksa nomor: ' + String(e.message).slice(0, 100));
+          }
+          const judul = hasil.keadaan === 'konflik' ? '❌ *KONFLIK NOMOR*'
+            : hasil.keadaan === 'aman' ? '✅ *NOMOR BEDA — AMAN*'
+              : '❔ *BELUM BISA DIPASTIKAN*';
+          const baris = [
+            judul, '',
+            `Nomor bot           : ${hasil.bot.tampil}`,
+            `Nomor bridge Hermes : ${hasil.hermes.tampil}`,
+            '',
+            hasil.pesan,
+            '',
+            hasil.saran,
+          ];
+          if (hasil.keadaan === 'konflik') {
+            baris.push('', '*Kenapa berbahaya:*',
+              '• WhatsApp mengirim "Stream Errored (conflict)" → sesi saling tendang',
+              '• Satu pesan bisa dibalas dua kali (dobel jawaban)',
+              '• Sebagian pesan gagal didekripsi karena kunci dirotasi dua klien',
+              '',
+              '*Pilihan yang aman:*',
+              'A. Bot ini pegang WhatsApp, Hermes jadi otak lewat API — sudah terpasang',
+              'B. Beri Hermes nomor WhatsApp kedua',
+              'C. Matikan bot ini kalau Hermes yang mau pegang nomor itu');
+          }
+          return m.reply(baris.join('\n'));
+        }
 
         if (aksi === 'cara' || aksi === 'pasang' || aksi === 'install') {
           return m.reply('🧠 *CARA PASANG HERMES*\n\n' + LANGKAH);

@@ -298,6 +298,84 @@ function muatUlang(env) {
     cek('server ditutup: gagal cepat (< 5 detik), tidak menggantung', lama < 5000, `${lama} ms`);
   }
 
+
+  /* ---------------- 11. pemeriksa tabrakan nomor WhatsApp ---------------- */
+  {
+    const fs = require('fs');
+    const os = require('os');
+    const path2 = require('path');
+    const akarUji = fs.mkdtempSync(path2.join(os.tmpdir(), 'uji-hermes-wa-'));
+
+    const tulisCreds = (berkas, nomor) => {
+      fs.mkdirSync(path2.dirname(berkas), { recursive: true });
+      fs.writeFileSync(berkas, JSON.stringify({ me: { id: nomor + ':12@s.whatsapp.net' }, noiseKey: 'x' }));
+    };
+
+    const sesiBot = path2.join(akarUji, 'bot-sesi');
+    const rumahHermes = path2.join(akarUji, 'hermes');
+    const credsBot = path2.join(sesiBot, 'creds.json');
+    const credsHermes = path2.join(rumahHermes, 'platforms', 'whatsapp', 'session', 'creds.json');
+
+    const muat = () => {
+      for (const k of Object.keys(require.cache)) if (/lib\/hermes-wa\.js$/.test(k)) delete require.cache[k];
+      return require('../lib/hermes-wa');
+    };
+
+    /* 11a. belum ada keduanya → tidak diketahui (jujur, bukan "aman") */
+    delete process.env.SESSION_DIR; delete process.env.HERMES_HOME;
+    process.env.SESSION_DIR = path2.join(akarUji, 'kosong-a');
+    process.env.HERMES_HOME = path2.join(akarUji, 'kosong-b');
+    cek('cekwa: creds belum ada → keadaan tidak diketahui', muat().periksa().keadaan === 'tidak-diketahui');
+
+    /* 11b. nomor SAMA → konflik */
+    tulisCreds(credsBot, '6283179900300');
+    tulisCreds(credsHermes, '6283179900300');
+    process.env.SESSION_DIR = sesiBot;
+    process.env.HERMES_HOME = rumahHermes;
+    {
+      const h = muat().periksa();
+      cek('cekwa: nomor sama → terdeteksi KONFLIK', h.keadaan === 'konflik', h.keadaan);
+      cek('cekwa: nomor disamarkan, tidak tampil utuh',
+        h.bot.tampil.includes('••••') && !h.bot.tampil.includes('6283179900300'), h.bot.tampil);
+      cek('cekwa: menyebut nasib sesi (conflict/ditendang)',
+        /conflict|ditendang|dobel/i.test(h.saran));
+      const { execFileSync } = require('child_process');
+      let kode = 0;
+      try { execFileSync(process.execPath, ['tools/cek-hermes-wa.js'], { stdio: 'pipe' }); } catch (e) { kode = e.status; }
+      cek('cekwa: skrip keluar dengan kode 1 saat konflik', kode === 1, `kode ${kode}`);
+    }
+
+    /* 11c. nomor BEDA → aman */
+    tulisCreds(credsHermes, '6289991112222');
+    {
+      const h = muat().periksa();
+      cek('cekwa: nomor beda → AMAN', h.keadaan === 'aman', h.keadaan);
+      const { execFileSync } = require('child_process');
+      let kode = 0;
+      try { execFileSync(process.execPath, ['tools/cek-hermes-wa.js'], { stdio: 'pipe' }); } catch (e) { kode = e.status; }
+      cek('cekwa: skrip keluar dengan kode 0 saat aman', kode === 0, `kode ${kode}`);
+    }
+
+    /* 11d. perintah .hermes cekwa melaporkan hasilnya */
+    {
+      const cmd = require('../commands/hermes').commands.hermes;
+      tulisCreds(credsHermes, '6283179900300');
+      const bal = [];
+      await cmd.run({ m: { isOwner: true, reply: async (t) => bal.push(String(t)) }, args: ['cekwa'] });
+      const teks = bal.pop() || '';
+      cek('.hermes cekwa: melaporkan KONFLIK saat nomor sama', /KONFLIK NOMOR/.test(teks));
+      cek('.hermes cekwa: memberi pilihan yang aman', /nomor WhatsApp kedua|pegang WhatsApp/i.test(teks));
+
+      tulisCreds(credsHermes, '6289991112222');
+      const bal2 = [];
+      await cmd.run({ m: { isOwner: true, reply: async (t) => bal2.push(String(t)) }, args: ['cekwa'] });
+      cek('.hermes cekwa: melaporkan AMAN saat nomor beda', /AMAN/.test(bal2.pop() || ''));
+    }
+
+    fs.rmSync(akarUji, { recursive: true, force: true });
+    delete process.env.SESSION_DIR; delete process.env.HERMES_HOME;
+  }
+
   /* ---------------- 9. tidak ada rahasia yang tercetak ---------------- */
   {
     const fs = require('fs');

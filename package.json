@@ -13,7 +13,8 @@
     "uji:sfx": "node tools/uji-sfx-semua.js",
     "uji:kode": "node tools/cek-kode-bersih.js",
     "bersih": "node tools/bersihkan.js",
-    "uji:hermes": "node tools/uji-hermes.js"
+    "uji:hermes": "node tools/uji-hermes.js",
+    "cek:hermes-wa": "node tools/cek-hermes-wa.js"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -109,3 +109,51 @@ Hermes tiruan yang sungguhan berjalan di localhost:
 | `commands/hermes.js` | perintah `.hermes` (owner) |
 | `config.js` | `ai.hermes*` dari `.env` |
 | `tools/uji-hermes.js` | 50 pemeriksaan, termasuk server Hermes sungguhan di localhost |
+
+---
+
+## 7. Soal "nyalakan bridge WhatsApp Hermes di nomor yang sama"
+
+**Jangan.** Ini bukan soal selera, ini tabrakan teknis yang bisa kamu lihat
+gejalanya dalam hitungan detik:
+
+| Gejala | Penyebab |
+|---|---|
+| Log bot: `Stream Errored (conflict)` lalu login ulang terus-menerus | Dua klien Baileys memakai identitas akun yang sama; WhatsApp hanya mengizinkan satu sesi aktif per perangkat |
+| Satu pertanyaan dibalas **dua kali** | Bot ini dan Hermes sama-sama menerima pesan masuk dan sama-sama menjawab |
+| Sebagian pesan "hilang" / gagal didekripsi | Kunci Signal dirotasi oleh dua klien sekaligus |
+| Centang biru & "sedang menulis" berkedip aneh | Kedua program mengirim presence untuk akun yang sama |
+
+Bridge WhatsApp Hermes (`hermes whatsapp` → `hermes gateway`) dibuat untuk
+**memegang** satu nomor, bukan berbagi. Karena itu ada tiga pilihan:
+
+### A. Bot ini pegang WhatsApp, Hermes jadi otak (SUDAH TERPASANG, disarankan)
+Tidak ada bridge Hermes yang dinyalakan. Bot tetap satu-satunya yang tersambung
+ke WhatsApp; Hermes dipanggil lewat API server. Semua 2355 fitur tetap jalan,
+dan kamu mendapat seluruh kemampuan Hermes (tool, memori, skill).
+→ Ikuti bagian 1–3 di atas. Periksa dengan `.hermes tes`.
+
+### B. Hermes pegang nomor KEDUA (aman, kalau kamu memang mau dua bot)
+```bash
+# di sisi Hermes (~/.hermes/.env)
+WHATSAPP_ENABLED=true
+WHATSAPP_MODE=bot
+WHATSAPP_ALLOWED_USERS=<nomormu>
+hermes whatsapp        # scan QR dari nomor KEDUA (bukan nomor bot ini)
+hermes gateway
+```
+Nomor harus nomor lain yang benar-benar aktif di WhatsApp (SIM kedua, Google
+Voice, atau VoIP). Periksa tabrakannya kapan saja:
+```bash
+node tools/cek-hermes-wa.js     # 0 = aman · 1 = konflik · 2 = belum diketahui
+```
+atau dari WhatsApp: `.hermes cekwa`
+
+### C. Hermes pegang nomor ini, bot ini dimatikan
+Hanya masuk akal kalau kamu rela kehilangan seluruh fitur bot ini. Langkahnya:
+matikan proses bot → hapus `sessions/` bot → jalankan `hermes whatsapp` dan scan
+QR → `hermes gateway`. **Jangan** menyalakan keduanya bersamaan.
+
+> Kalau kamu mencoba C lalu ingin kembali: matikan Hermes (`hermes gateway stop`
+> + hapus `~/.hermes/platforms/whatsapp/session`), lalu nyalakan bot ini lagi dan
+> pairing ulang — sesi lama tidak bisa dipakai karena sudah ditendang.
