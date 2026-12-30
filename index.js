@@ -2,6 +2,27 @@
 /* USER-AGENT GLOBAL: pasang sekali, semua fetch() ikut (lihat lib/ua.js) */
 require('./lib/ua').pasang();
 
+/* ===== PENGUNCI PEMEGANG WHATSAPP =====
+ * Satu nomor hanya boleh dipegang satu klien. Kalau nomor sudah diserahkan ke
+ * Hermes (HERMES_PEGANG_WA=1), bot ini MENOLAK start supaya tidak terjadi dua
+ * sesi yang saling menendang. Lihat lib/pegangan-wa.js & MIGRASI-HERMES-WA.md */
+try {
+  const wa = require('./lib/pegangan-wa').cekSaatMulai();
+  if (wa.parkir) {
+    console.error('\n\x1b[33m[PARKIR]\x1b[0m ' + wa.judul);
+    console.error('  Nomor WhatsApp sedang dipegang Hermes Agent.');
+    console.error('  Bot ini sengaja tidak dinyalakan agar tidak bentrok (dua sesi = saling tendang).');
+    console.error('  Hidupkan lagi hanya setelah Hermes berhenti:');
+    console.error('     node tools/pulihkan-dari-hermes.js --ya\n');
+    process.exit(1);
+  }
+  if (wa.konflik) {
+    console.warn('\n\x1b[33m[PERINGATAN]\x1b[0m ' + wa.judul);
+    for (const d of wa.detail) console.warn('  ' + d);
+    console.warn('');
+  }
+} catch (_) {}
+
 /* ============================================================
    🌸 EYANVERS — WhatsApp Bot AI Interaktif
    Fitur: Game Multiplayer (Werewolf, Siapa Spy), Sticker Video+Audio,

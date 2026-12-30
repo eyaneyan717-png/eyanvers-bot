@@ -14,7 +14,10 @@
     "uji:kode": "node tools/cek-kode-bersih.js",
     "bersih": "node tools/bersihkan.js",
     "uji:hermes": "node tools/uji-hermes.js",
-    "cek:hermes-wa": "node tools/cek-hermes-wa.js"
+    "cek:hermes-wa": "node tools/cek-hermes-wa.js",
+    "hermes:ke": "node tools/migrasi-ke-hermes.js",
+    "hermes:balik": "node tools/pulihkan-dari-hermes.js",
+    "uji:migrasi": "node tools/uji-migrasi-hermes.js"
   },
   "engines": {
     "node": ">=20.0.0"
