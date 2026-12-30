@@ -156,6 +156,82 @@ const semua = kat.semuaSkill(katalog);
   fs.rmSync(rumah, { recursive: true, force: true });
 }
 
+/* ---------------- 5b. kasus tepi CLI (regresi bug nyata) -------------- */
+{
+  const jalankan = (argumen, env = {}) => {
+    try {
+      const out = execFileSync(process.execPath, ['tools/pasang-hermes-pack.js', ...argumen],
+        { env: { ...process.env, ...env }, encoding: 'utf8', timeout: 60000, stdio: 'pipe' });
+      return { kode: 0, out, err: '' };
+    } catch (e) { return { kode: e.status, out: String(e.stdout || ''), err: String(e.stderr || '') }; }
+  };
+
+  const k1 = jalankan(['--kategori']);
+  cek('--kategori tanpa nilai ditolak (exit 2)', k1.kode === 2 && /butuh nama kategori/.test(k1.err));
+  cek('--kategori tanpa nilai tidak mencetak "undefined"', !/undefined/.test(k1.err + k1.out));
+
+  const k2 = jalankan(['--cari']);
+  cek('--cari tanpa nilai ditolak (exit 2)', k2.kode === 2 && /butuh kata kunci/.test(k2.err));
+  cek('--cari tanpa nilai tidak mengembalikan semua skill', !/HASIL CARI/.test(k2.out));
+
+  /* skrip lama tidak boleh dirusak oleh filter yang salah */
+  const berkasSkrip = path.join(kat.AKAR_PACK, 'pasang-skill-resmi.sh');
+  const sebelum = fs.existsSync(berkasSkrip) ? fs.readFileSync(berkasSkrip, 'utf8') : '';
+  const k3 = jalankan(['--skrip', '--kategori', 'ngawur99']);
+  const sesudah = fs.existsSync(berkasSkrip) ? fs.readFileSync(berkasSkrip, 'utf8') : '';
+  cek('--skrip dengan kategori salah ditolak (exit 2)', k3.kode === 2 && /tidak ada/.test(k3.err));
+  cek('--skrip yang ditolak TIDAK menimpa skrip lama', sebelum === sesudah);
+
+  /* kategori yang hanya bundled -> tidak perlu skrip */
+  const k4 = jalankan(['--skrip', '--kategori', 'apple']);
+  cek('kategori bundled saja ditolak dengan penjelasan', k4.kode === 2 && /hanya berisi skill bundled/.test(k4.err));
+
+  /* katalog korup -> pesan ramah, bukan stack trace */
+  const cadangan = fs.readFileSync(kat.BERKAS_KATALOG, 'utf8');
+  fs.writeFileSync(kat.BERKAS_KATALOG, '{"bundled":[]');
+  const k5 = jalankan([]);
+  fs.writeFileSync(kat.BERKAS_KATALOG, cadangan);
+  cek('katalog korup: exit 1 + pesan ramah', k5.kode === 1 && /KATALOG BERMASALAH/.test(k5.err));
+  cek('katalog korup: tidak menampilkan stack trace', !/at Object\.|at Module\./.test(k5.err));
+
+  /* memori ke folder tak bisa ditulis -> pesan ramah */
+  const rumahRo = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-ro-'));
+  fs.chmodSync(rumahRo, 0o555);
+  const k6 = jalankan(['--memori', '--terapkan'], { HERMES_HOME: path.join(rumahRo, 'sub') });
+  fs.chmodSync(rumahRo, 0o755);
+  fs.rmSync(rumahRo, { recursive: true, force: true });
+  cek('memori ke folder read-only: pesan ramah, exit 1',
+    k6.kode === 1 && /MEMORI TIDAK DIPASANG/.test(k6.err) && !/EACCES: permission denied, mkdir/.test(k6.err));
+
+  /* skrip yang sah: sintaks bash benar & semua perintah resmi */
+  const jalankanBash = (() => {
+    try { execFileSync('bash', ['-n', berkasSkrip], { stdio: 'pipe' }); return true; } catch (_) { return false; }
+  })();
+  cek('pasang-skill-resmi.sh lolos bash -n', jalankanBash);
+}
+
+/* ---------------- 5c. katalog vs dokumentasi resmi -------------------- */
+{
+  /* uji ini butuh jaringan; kalau offline, dilewati dengan catatan jelas
+     (bukan dianggap lulus diam-diam). */
+  let hasil = null;
+  try {
+    hasil = execFileSync(process.execPath, ['tools/cek-katalog-resmi.js'],
+      { encoding: 'utf8', timeout: 120000, stdio: 'pipe' });
+  } catch (e) { hasil = String(e.stdout || '') + String(e.stderr || ''); }
+  const dilewati = /DILEWATI/.test(hasil);
+  const sama = /SAMA dengan dokumentasi resmi/.test(hasil);
+  if (dilewati) {
+    console.log('⏭️  katalog vs dokumentasi resmi — DILEWATI (tidak ada jaringan)');
+  } else {
+    cek('katalog lokal sama dengan dokumentasi resmi (nama & kategori)', sama,
+      sama ? '' : hasil.split('\n').filter((b) => /HILANG|LEBIH|HASIL/.test(b)).slice(0, 3).join(' | '));
+    cek('semua perintah pasang memakai id resmi (termasuk sub-folder mlops)',
+      !/mlops\/axolotl|mlops\/dspy|mlops\/unsloth/.test(fs.readFileSync(kat.BERKAS_KATALOG, 'utf8').replace(/pasang_alt[^\n]*/g, '')),
+      'periksa pasang vs pasang_alt');
+  }
+}
+
 /* ---------------- 6. rahasia & kejujuran ------------------------------ */
 {
   const berkas = [];

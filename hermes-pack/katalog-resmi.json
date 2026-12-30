@@ -5,7 +5,7 @@
   "https://hermesagent.com/docs/user-guide/features/skills"
  ],
  "diambil": "2026-12-10",
- "catatan": "Daftar resmi Hermes Agent. Skill bundled sudah ada di setiap instalasi; skill opsional dipasang dengan: hermes skills install official/<kategori>/<nama>.",
+ "catatan": "Daftar resmi Hermes Agent (disalin dari dokumentasi resmi). Skill bundled sudah ada di setiap instalasi; skill opsional dipasang dengan hermes skills install official/<kategori>/<nama> — perhatikan beberapa skill punya sub-folder di nama resminya (mis. mlops/training-axolotl).",
  "jumlah": {
   "bundled": 43,
   "optional": 142
@@ -275,853 +275,1002 @@
    "kategori": "autonomous-ai-agents",
    "nama": "agent-merge-conflict-arbiter",
    "ket": "Neutral arbiter for merge conflicts between two agents.",
-   "pasang": "hermes skills install official/autonomous-ai-agents/agent-merge-conflict-arbiter"
+   "pasang": "hermes skills install official/autonomous-ai-agents/agent-merge-conflict-arbiter",
+   "id_resmi": "autonomous-ai-agents/agent-merge-conflict-arbiter"
   },
   {
    "kategori": "autonomous-ai-agents",
    "nama": "antigravity-cli",
    "ket": "Operate the Antigravity CLI (agy): plugins, auth, sandbox.",
-   "pasang": "hermes skills install official/autonomous-ai-agents/antigravity-cli"
+   "pasang": "hermes skills install official/autonomous-ai-agents/antigravity-cli",
+   "id_resmi": "autonomous-ai-agents/antigravity-cli"
   },
   {
    "kategori": "autonomous-ai-agents",
    "nama": "blackbox",
    "ket": "Delegate coding tasks to the Blackbox AI multi-model CLI.",
-   "pasang": "hermes skills install official/autonomous-ai-agents/blackbox"
+   "pasang": "hermes skills install official/autonomous-ai-agents/blackbox",
+   "id_resmi": "autonomous-ai-agents/blackbox"
   },
   {
    "kategori": "autonomous-ai-agents",
    "nama": "dynamic-workflow",
    "ket": "Plan-in-code fan-outs, adversarial verification, waves.",
-   "pasang": "hermes skills install official/autonomous-ai-agents/dynamic-workflow"
+   "pasang": "hermes skills install official/autonomous-ai-agents/dynamic-workflow",
+   "id_resmi": "autonomous-ai-agents/dynamic-workflow"
   },
   {
    "kategori": "autonomous-ai-agents",
    "nama": "grok",
    "ket": "Delegate coding to xAI Grok Build CLI (features, PRs).",
-   "pasang": "hermes skills install official/autonomous-ai-agents/grok"
+   "pasang": "hermes skills install official/autonomous-ai-agents/grok",
+   "id_resmi": "autonomous-ai-agents/grok"
   },
   {
    "kategori": "autonomous-ai-agents",
    "nama": "opencode",
    "ket": "Delegate coding to OpenCode CLI (features, PR review).",
-   "pasang": "hermes skills install official/autonomous-ai-agents/opencode"
+   "pasang": "hermes skills install official/autonomous-ai-agents/opencode",
+   "id_resmi": "autonomous-ai-agents/opencode"
   },
   {
    "kategori": "autonomous-ai-agents",
    "nama": "openhands",
    "ket": "Delegate coding to OpenHands CLI (model-agnostic, LiteLLM).",
-   "pasang": "hermes skills install official/autonomous-ai-agents/openhands"
+   "pasang": "hermes skills install official/autonomous-ai-agents/openhands",
+   "id_resmi": "autonomous-ai-agents/openhands"
   },
   {
    "kategori": "blockchain",
    "nama": "evm",
    "ket": "Read-only EVM client: wallets, tokens, gas across 8 chains.",
-   "pasang": "hermes skills install official/blockchain/evm"
+   "pasang": "hermes skills install official/blockchain/evm",
+   "id_resmi": "blockchain/evm"
   },
   {
    "kategori": "blockchain",
    "nama": "hyperliquid",
    "ket": "Hyperliquid market data, account history, trade review.",
-   "pasang": "hermes skills install official/blockchain/hyperliquid"
+   "pasang": "hermes skills install official/blockchain/hyperliquid",
+   "id_resmi": "blockchain/hyperliquid"
   },
   {
    "kategori": "blockchain",
    "nama": "solana",
    "ket": "Query Solana wallets, tokens, txs, and NFTs in USD.",
-   "pasang": "hermes skills install official/blockchain/solana"
+   "pasang": "hermes skills install official/blockchain/solana",
+   "id_resmi": "blockchain/solana"
   },
   {
    "kategori": "communication",
    "nama": "one-three-one-rule",
    "ket": "1-3-1 decision briefs: problem, three options, one pick.",
-   "pasang": "hermes skills install official/communication/one-three-one-rule"
+   "pasang": "hermes skills install official/communication/one-three-one-rule",
+   "id_resmi": "communication/one-three-one-rule"
   },
   {
    "kategori": "creative",
    "nama": "ai-presenter-video",
    "ket": "Make a verified AI presenter video from script + image.",
-   "pasang": "hermes skills install official/creative/ai-presenter-video"
+   "pasang": "hermes skills install official/creative/ai-presenter-video",
+   "id_resmi": "creative/ai-presenter-video"
   },
   {
    "kategori": "creative",
    "nama": "anatomy",
    "ket": "Explain an idea as an interactive isometric machine figure.",
-   "pasang": "hermes skills install official/creative/anatomy"
+   "pasang": "hermes skills install official/creative/anatomy",
+   "id_resmi": "creative/anatomy"
   },
   {
    "kategori": "creative",
    "nama": "archify",
    "ket": "Validated interactive HTML diagrams, upstream-maintained.",
-   "pasang": "hermes skills install official/creative/archify"
+   "pasang": "hermes skills install official/creative/archify",
+   "id_resmi": "creative/archify"
   },
   {
    "kategori": "creative",
    "nama": "ascii-art",
    "ket": "ASCII art: pyfiglet, cowsay, boxes, image-to-ascii.",
-   "pasang": "hermes skills install official/creative/ascii-art"
+   "pasang": "hermes skills install official/creative/ascii-art",
+   "id_resmi": "creative/ascii-art"
   },
   {
    "kategori": "creative",
    "nama": "auteur",
    "ket": "Design and build cinematic, award-level web pages.",
-   "pasang": "hermes skills install official/creative/auteur"
+   "pasang": "hermes skills install official/creative/auteur",
+   "id_resmi": "creative/auteur"
   },
   {
    "kategori": "creative",
    "nama": "baoyu-article-illustrator",
    "ket": "Article illustrations: type x style x palette consistency.",
-   "pasang": "hermes skills install official/creative/baoyu-article-illustrator"
+   "pasang": "hermes skills install official/creative/baoyu-article-illustrator",
+   "id_resmi": "creative/baoyu-article-illustrator"
   },
   {
    "kategori": "creative",
    "nama": "baoyu-comic",
    "ket": "Knowledge comics: educational, biography, tutorial.",
-   "pasang": "hermes skills install official/creative/baoyu-comic"
+   "pasang": "hermes skills install official/creative/baoyu-comic",
+   "id_resmi": "creative/baoyu-comic"
   },
   {
    "kategori": "creative",
    "nama": "brag",
    "ket": "Project launch video via Hyperframes, upstream-maintained.",
-   "pasang": "hermes skills install official/creative/brag"
+   "pasang": "hermes skills install official/creative/brag",
+   "id_resmi": "creative/brag"
   },
   {
    "kategori": "creative",
    "nama": "brag-slim",
    "ket": "Launch video from a project or URL, upstream-maintained.",
-   "pasang": "hermes skills install official/creative/brag-slim"
+   "pasang": "hermes skills install official/creative/brag-slim",
+   "id_resmi": "creative/brag-slim"
   },
   {
    "kategori": "creative",
    "nama": "comfyui",
    "ket": "Generate images, video, and audio via diffusion workflows.",
-   "pasang": "hermes skills install official/creative/comfyui"
+   "pasang": "hermes skills install official/creative/comfyui",
+   "id_resmi": "creative/comfyui"
   },
   {
    "kategori": "creative",
    "nama": "concept-diagrams",
    "ket": "Generate flat, minimal educational SVG visuals as HTML.",
-   "pasang": "hermes skills install official/creative/concept-diagrams"
+   "pasang": "hermes skills install official/creative/concept-diagrams",
+   "id_resmi": "creative/concept-diagrams"
   },
   {
    "kategori": "creative",
    "nama": "creative-ideation",
    "ket": "Generate ideas via named methods from creative practice.",
-   "pasang": "hermes skills install official/creative/creative-ideation"
+   "pasang": "hermes skills install official/creative/creative-ideation",
+   "id_resmi": "creative/creative-ideation"
   },
   {
    "kategori": "creative",
    "nama": "design-md",
    "ket": "Author/validate/export Google's DESIGN.md token spec files.",
-   "pasang": "hermes skills install official/creative/design-md"
+   "pasang": "hermes skills install official/creative/design-md",
+   "id_resmi": "creative/design-md"
   },
   {
    "kategori": "creative",
    "nama": "draw-your-font",
    "ket": "Turn a handwriting photo into an installable TTF font.",
-   "pasang": "hermes skills install official/creative/draw-your-font"
+   "pasang": "hermes skills install official/creative/draw-your-font",
+   "id_resmi": "creative/draw-your-font"
   },
   {
    "kategori": "creative",
    "nama": "dream-loop",
    "ket": "Build stunning 3D scenes via a concept-art fidelity loop.",
-   "pasang": "hermes skills install official/creative/dream-loop"
+   "pasang": "hermes skills install official/creative/dream-loop",
+   "id_resmi": "creative/dream-loop"
   },
   {
    "kategori": "creative",
    "nama": "excalidraw",
    "ket": "Hand-drawn Excalidraw JSON diagrams (arch, flow, seq).",
-   "pasang": "hermes skills install official/creative/excalidraw"
+   "pasang": "hermes skills install official/creative/excalidraw",
+   "id_resmi": "creative/excalidraw"
   },
   {
    "kategori": "creative",
    "nama": "heartmula",
    "ket": "HeartMuLa: Suno-like song generation from lyrics + tags.",
-   "pasang": "hermes skills install official/creative/heartmula"
+   "pasang": "hermes skills install official/creative/heartmula",
+   "id_resmi": "creative/heartmula"
   },
   {
    "kategori": "creative",
    "nama": "hyperframes",
    "ket": "Render MP4/WebM videos from HTML compositions.",
-   "pasang": "hermes skills install official/creative/hyperframes"
+   "pasang": "hermes skills install official/creative/hyperframes",
+   "id_resmi": "creative/hyperframes"
   },
   {
    "kategori": "creative",
    "nama": "impeccable",
    "ket": "Frontend design guidance, upstream-maintained.",
-   "pasang": "hermes skills install official/creative/impeccable"
+   "pasang": "hermes skills install official/creative/impeccable",
+   "id_resmi": "creative/impeccable"
   },
   {
    "kategori": "creative",
    "nama": "ip-as-logo",
    "ket": "Design minimal cute IP mascot marks readable at 32px.",
-   "pasang": "hermes skills install official/creative/ip-as-logo"
+   "pasang": "hermes skills install official/creative/ip-as-logo",
+   "id_resmi": "creative/ip-as-logo"
   },
   {
    "kategori": "creative",
    "nama": "kanban-video-orchestrator",
    "ket": "Plan and run multi-agent video production pipelines.",
-   "pasang": "hermes skills install official/creative/kanban-video-orchestrator"
+   "pasang": "hermes skills install official/creative/kanban-video-orchestrator",
+   "id_resmi": "creative/kanban-video-orchestrator"
   },
   {
    "kategori": "creative",
    "nama": "meme-generation",
    "ket": "Create meme PNGs from templates with Pillow text overlay.",
-   "pasang": "hermes skills install official/creative/meme-generation"
+   "pasang": "hermes skills install official/creative/meme-generation",
+   "id_resmi": "creative/meme-generation"
   },
   {
    "kategori": "creative",
    "nama": "mono-color",
    "ket": "Generate one- or two-ink editorial print poster images.",
-   "pasang": "hermes skills install official/creative/mono-color"
+   "pasang": "hermes skills install official/creative/mono-color",
+   "id_resmi": "creative/mono-color"
   },
   {
    "kategori": "creative",
    "nama": "pixel-art",
    "ket": "Pixel art w/ era palettes (NES, Game Boy, PICO-8).",
-   "pasang": "hermes skills install official/creative/pixel-art"
+   "pasang": "hermes skills install official/creative/pixel-art",
+   "id_resmi": "creative/pixel-art"
   },
   {
    "kategori": "creative",
    "nama": "pretext",
    "ket": "Build creative browser demos with DOM-free text layout.",
-   "pasang": "hermes skills install official/creative/pretext"
+   "pasang": "hermes skills install official/creative/pretext",
+   "id_resmi": "creative/pretext"
   },
   {
    "kategori": "creative",
    "nama": "simple-english",
    "ket": "Rewrite text to ASD-STE100 Simplified Technical English.",
-   "pasang": "hermes skills install official/creative/simple-english"
+   "pasang": "hermes skills install official/creative/simple-english",
+   "id_resmi": "creative/simple-english"
   },
   {
    "kategori": "creative",
    "nama": "sketch",
    "ket": "Throwaway HTML mockups: 2-3 design variants to compare.",
-   "pasang": "hermes skills install official/creative/sketch"
+   "pasang": "hermes skills install official/creative/sketch",
+   "id_resmi": "creative/sketch"
   },
   {
    "kategori": "creative",
    "nama": "social-media-content-calendar",
    "ket": "Plan multi-platform social campaigns: briefs to posting.",
-   "pasang": "hermes skills install official/creative/social-media-content-calendar"
+   "pasang": "hermes skills install official/creative/social-media-content-calendar",
+   "id_resmi": "creative/social-media-content-calendar"
   },
   {
    "kategori": "creative",
    "nama": "system-atlas",
    "ket": "Build explorable isometric architecture atlases as HTML.",
-   "pasang": "hermes skills install official/creative/system-atlas"
+   "pasang": "hermes skills install official/creative/system-atlas",
+   "id_resmi": "creative/system-atlas"
   },
   {
    "kategori": "creative",
    "nama": "tldraw-offline",
    "ket": "Drive and script tldraw offline canvases with an agent.",
-   "pasang": "hermes skills install official/creative/tldraw-offline"
+   "pasang": "hermes skills install official/creative/tldraw-offline",
+   "id_resmi": "creative/tldraw-offline"
   },
   {
    "kategori": "creative",
    "nama": "unreal-mcp",
    "ket": "Automate Unreal Engine editor scenes, actors, and renders.",
-   "pasang": "hermes skills install official/creative/unreal-mcp"
+   "pasang": "hermes skills install official/creative/unreal-mcp",
+   "id_resmi": "creative/unreal-mcp"
   },
   {
    "kategori": "data-science",
    "nama": "jupyter-notebook",
    "ket": "Iterative Python via live Jupyter kernel (hamelnb).",
-   "pasang": "hermes skills install official/data-science/jupyter-notebook"
+   "pasang": "hermes skills install official/data-science/jupyter-notebook",
+   "id_resmi": "data-science/jupyter-notebook"
   },
   {
    "kategori": "devops",
    "nama": "actual-setup",
    "ket": "Set up Actual Computer (actual.inc) inference in Hermes.",
-   "pasang": "hermes skills install official/devops/actual-setup"
+   "pasang": "hermes skills install official/devops/actual-setup",
+   "id_resmi": "devops/actual-setup"
   },
   {
    "kategori": "devops",
    "nama": "docker-management",
    "ket": "Manage Docker containers, images, volumes, and Compose.",
-   "pasang": "hermes skills install official/devops/docker-management"
+   "pasang": "hermes skills install official/devops/docker-management",
+   "id_resmi": "devops/docker-management"
   },
   {
    "kategori": "devops",
    "nama": "hermes-s6-container-supervision",
    "ket": "Modify or debug s6 services in the Hermes Docker image.",
-   "pasang": "hermes skills install official/devops/hermes-s6-container-supervision"
+   "pasang": "hermes skills install official/devops/hermes-s6-container-supervision",
+   "id_resmi": "devops/hermes-s6-container-supervision"
   },
   {
    "kategori": "devops",
    "nama": "inference-sh-cli",
    "ket": "Run 150+ AI apps (image, video, LLM) via inference.sh CLI.",
-   "pasang": "hermes skills install official/devops/inference-sh-cli"
+   "pasang": "hermes skills install official/devops/inference-sh-cli",
+   "id_resmi": "devops/inference-sh-cli"
   },
   {
    "kategori": "devops",
    "nama": "pinggy-tunnel",
    "ket": "Zero-install localhost tunnels over SSH via Pinggy.",
-   "pasang": "hermes skills install official/devops/pinggy-tunnel"
+   "pasang": "hermes skills install official/devops/pinggy-tunnel",
+   "id_resmi": "devops/pinggy-tunnel"
   },
   {
    "kategori": "devops",
    "nama": "setup-wizard-generator",
    "ket": "Generate a bash wizard guiding a human through manual setup.",
-   "pasang": "hermes skills install official/devops/setup-wizard-generator"
+   "pasang": "hermes skills install official/devops/setup-wizard-generator",
+   "id_resmi": "devops/setup-wizard-generator"
   },
   {
    "kategori": "devops",
    "nama": "watchers",
    "ket": "Poll RSS, JSON APIs, and GitHub with watermark dedup.",
-   "pasang": "hermes skills install official/devops/watchers"
+   "pasang": "hermes skills install official/devops/watchers",
+   "id_resmi": "devops/watchers"
   },
   {
    "kategori": "dogfood",
    "nama": "adversarial-ux-test",
    "ket": "Roleplay a hostile user to find and triage UX pain points.",
-   "pasang": "hermes skills install official/dogfood/adversarial-ux-test"
+   "pasang": "hermes skills install official/dogfood/adversarial-ux-test",
+   "id_resmi": "dogfood/adversarial-ux-test"
   },
   {
    "kategori": "email",
    "nama": "agentmail",
    "ket": "Use when an agent needs AgentMail CLI email inboxes.",
-   "pasang": "hermes skills install official/email/agentmail"
+   "pasang": "hermes skills install official/email/agentmail",
+   "id_resmi": "email/agentmail"
   },
   {
    "kategori": "finance",
    "nama": "3-statement-model",
    "ket": "Build integrated IS/BS/CF financial workbooks in Excel.",
-   "pasang": "hermes skills install official/finance/3-statement-model"
+   "pasang": "hermes skills install official/finance/3-statement-model",
+   "id_resmi": "finance/3-statement-model"
   },
   {
    "kategori": "finance",
    "nama": "comps-analysis",
    "ket": "Build comparable-company valuation workbooks in Excel.",
-   "pasang": "hermes skills install official/finance/comps-analysis"
+   "pasang": "hermes skills install official/finance/comps-analysis",
+   "id_resmi": "finance/comps-analysis"
   },
   {
    "kategori": "finance",
    "nama": "dcf-model",
    "ket": "Build discounted cash flow valuation workbooks in Excel.",
-   "pasang": "hermes skills install official/finance/dcf-model"
+   "pasang": "hermes skills install official/finance/dcf-model",
+   "id_resmi": "finance/dcf-model"
   },
   {
    "kategori": "finance",
    "nama": "excel-author",
    "ket": "Build auditable financial workbooks headless via openpyxl.",
-   "pasang": "hermes skills install official/finance/excel-author"
+   "pasang": "hermes skills install official/finance/excel-author",
+   "id_resmi": "finance/excel-author"
   },
   {
    "kategori": "finance",
    "nama": "lbo-model",
    "ket": "Build leveraged buyout workbooks with IRR/MOIC in Excel.",
-   "pasang": "hermes skills install official/finance/lbo-model"
+   "pasang": "hermes skills install official/finance/lbo-model",
+   "id_resmi": "finance/lbo-model"
   },
   {
    "kategori": "finance",
    "nama": "merger-model",
    "ket": "Build M&A accretion/dilution workbooks in Excel.",
-   "pasang": "hermes skills install official/finance/merger-model"
+   "pasang": "hermes skills install official/finance/merger-model",
+   "id_resmi": "finance/merger-model"
   },
   {
    "kategori": "finance",
    "nama": "polymarket",
    "ket": "Query Polymarket: markets, prices, orderbooks, history.",
-   "pasang": "hermes skills install official/finance/polymarket"
+   "pasang": "hermes skills install official/finance/polymarket",
+   "id_resmi": "finance/polymarket"
   },
   {
    "kategori": "finance",
    "nama": "pptx-author",
    "ket": "Build PowerPoint decks headless with python-pptx.",
-   "pasang": "hermes skills install official/finance/pptx-author"
+   "pasang": "hermes skills install official/finance/pptx-author",
+   "id_resmi": "finance/pptx-author"
   },
   {
    "kategori": "finance",
    "nama": "stocks",
    "ket": "Stock quotes, history, search, compare, crypto via Yahoo.",
-   "pasang": "hermes skills install official/finance/stocks"
+   "pasang": "hermes skills install official/finance/stocks",
+   "id_resmi": "finance/stocks"
   },
   {
    "kategori": "gaming",
    "nama": "minecraft-modpack-server",
    "ket": "Host modded Minecraft servers (CurseForge, Modrinth).",
-   "pasang": "hermes skills install official/gaming/minecraft-modpack-server"
+   "pasang": "hermes skills install official/gaming/minecraft-modpack-server",
+   "id_resmi": "gaming/minecraft-modpack-server"
   },
   {
    "kategori": "gaming",
    "nama": "pokemon-player",
    "ket": "Play Pokemon via headless emulator + RAM reads.",
-   "pasang": "hermes skills install official/gaming/pokemon-player"
+   "pasang": "hermes skills install official/gaming/pokemon-player",
+   "id_resmi": "gaming/pokemon-player"
   },
   {
    "kategori": "health",
    "nama": "fitness-nutrition",
    "ket": "Workout planning, macros, and body metrics via wger/USDA.",
-   "pasang": "hermes skills install official/health/fitness-nutrition"
+   "pasang": "hermes skills install official/health/fitness-nutrition",
+   "id_resmi": "health/fitness-nutrition"
   },
   {
    "kategori": "health",
    "nama": "neuroskill-bci",
    "ket": "Use live BCI cognitive and mood state from NeuroSkill.",
-   "pasang": "hermes skills install official/health/neuroskill-bci"
+   "pasang": "hermes skills install official/health/neuroskill-bci",
+   "id_resmi": "health/neuroskill-bci"
   },
   {
    "kategori": "mcp",
    "nama": "fastmcp",
    "ket": "Build, test, and deploy Python MCP servers.",
-   "pasang": "hermes skills install official/mcp/fastmcp"
+   "pasang": "hermes skills install official/mcp/fastmcp",
+   "id_resmi": "mcp/fastmcp"
   },
   {
    "kategori": "mcp",
    "nama": "mcp-oauth-remote-gateway",
    "ket": "Manual OAuth for remote MCP servers on headless gateways.",
-   "pasang": "hermes skills install official/mcp/mcp-oauth-remote-gateway"
+   "pasang": "hermes skills install official/mcp/mcp-oauth-remote-gateway",
+   "id_resmi": "mcp/mcp-oauth-remote-gateway"
   },
   {
    "kategori": "mcp",
    "nama": "mcporter",
    "ket": "List, auth, and call MCP servers/tools from the terminal.",
-   "pasang": "hermes skills install official/mcp/mcporter"
+   "pasang": "hermes skills install official/mcp/mcporter",
+   "id_resmi": "mcp/mcporter"
   },
   {
    "kategori": "media",
    "nama": "gif-search",
    "ket": "Search/download GIFs from Tenor via curl + jq.",
-   "pasang": "hermes skills install official/media/gif-search"
+   "pasang": "hermes skills install official/media/gif-search",
+   "id_resmi": "media/gif-search"
   },
   {
    "kategori": "media",
    "nama": "songsee",
    "ket": "Audio spectrograms/features (mel, chroma, MFCC) via CLI.",
-   "pasang": "hermes skills install official/media/songsee"
+   "pasang": "hermes skills install official/media/songsee",
+   "id_resmi": "media/songsee"
   },
   {
    "kategori": "mlops",
    "nama": "accelerate",
    "ket": "Run PyTorch training across GPUs with minimal changes.",
-   "pasang": "hermes skills install official/mlops/accelerate"
+   "pasang": "hermes skills install official/mlops/accelerate",
+   "id_resmi": "mlops/accelerate"
   },
   {
    "kategori": "mlops",
-   "nama": "axolotl",
+   "nama": "training-axolotl",
    "ket": "Axolotl: YAML LLM fine-tuning (LoRA, DPO, GRPO).",
-   "pasang": "hermes skills install official/mlops/axolotl"
+   "pasang": "hermes skills install official/mlops/training-axolotl",
+   "id_resmi": "mlops/training-axolotl",
+   "pasang_alt": "hermes skills install official/mlops/axolotl"
   },
   {
    "kategori": "mlops",
    "nama": "chroma",
    "ket": "Embedding database for RAG and semantic search.",
-   "pasang": "hermes skills install official/mlops/chroma"
+   "pasang": "hermes skills install official/mlops/chroma",
+   "id_resmi": "mlops/chroma"
   },
   {
    "kategori": "mlops",
-   "nama": "dspy",
+   "nama": "research-dspy",
    "ket": "DSPy: declarative LM programs, auto-optimize prompts, RAG.",
-   "pasang": "hermes skills install official/mlops/dspy"
+   "pasang": "hermes skills install official/mlops/research-dspy",
+   "id_resmi": "mlops/research-dspy",
+   "pasang_alt": "hermes skills install official/mlops/dspy"
   },
   {
    "kategori": "mlops",
-   "nama": "evaluating-llms-harness",
+   "nama": "evaluation-evaluating-llms-harness",
    "ket": "lm-eval-harness: benchmark LLMs (MMLU, GSM8K, etc.).",
-   "pasang": "hermes skills install official/mlops/evaluating-llms-harness"
+   "pasang": "hermes skills install official/mlops/evaluation-evaluating-llms-harness",
+   "id_resmi": "mlops/evaluation-evaluating-llms-harness",
+   "pasang_alt": "hermes skills install official/mlops/evaluating-llms-harness"
   },
   {
    "kategori": "mlops",
    "nama": "faiss",
    "ket": "Fast vector similarity search at billion scale.",
-   "pasang": "hermes skills install official/mlops/faiss"
+   "pasang": "hermes skills install official/mlops/faiss",
+   "id_resmi": "mlops/faiss"
   },
   {
    "kategori": "mlops",
    "nama": "flash-attention",
    "ket": "Speed up long-sequence transformer training and inference.",
-   "pasang": "hermes skills install official/mlops/flash-attention"
+   "pasang": "hermes skills install official/mlops/flash-attention",
+   "id_resmi": "mlops/flash-attention"
   },
   {
    "kategori": "mlops",
    "nama": "lambda-labs",
    "ket": "On-demand GPU cloud instances for ML training.",
-   "pasang": "hermes skills install official/mlops/lambda-labs"
+   "pasang": "hermes skills install official/mlops/lambda-labs",
+   "id_resmi": "mlops/lambda-labs"
   },
   {
    "kategori": "mlops",
-   "nama": "llama-cpp",
+   "nama": "inference-llama-cpp",
    "ket": "llama.cpp local GGUF inference + HF Hub model discovery.",
-   "pasang": "hermes skills install official/mlops/llama-cpp"
+   "pasang": "hermes skills install official/mlops/inference-llama-cpp",
+   "id_resmi": "mlops/inference-llama-cpp",
+   "pasang_alt": "hermes skills install official/mlops/llama-cpp"
   },
   {
    "kategori": "mlops",
    "nama": "modal",
    "ket": "Serverless GPU cloud for ML jobs and model APIs.",
-   "pasang": "hermes skills install official/mlops/modal"
+   "pasang": "hermes skills install official/mlops/modal",
+   "id_resmi": "mlops/modal"
   },
   {
    "kategori": "mlops",
    "nama": "nemo-curator",
    "ket": "Curate LLM training data: dedupe, filter, PII redaction.",
-   "pasang": "hermes skills install official/mlops/nemo-curator"
+   "pasang": "hermes skills install official/mlops/nemo-curator",
+   "id_resmi": "mlops/nemo-curator"
   },
   {
    "kategori": "mlops",
    "nama": "obliteratus",
    "ket": "OBLITERATUS: abliterate LLM refusals (diff-in-means).",
-   "pasang": "hermes skills install official/mlops/obliteratus"
+   "pasang": "hermes skills install official/mlops/obliteratus",
+   "id_resmi": "mlops/obliteratus"
   },
   {
    "kategori": "mlops",
    "nama": "peft",
    "ket": "Fine-tune large LLMs with LoRA on limited GPU memory.",
-   "pasang": "hermes skills install official/mlops/peft"
+   "pasang": "hermes skills install official/mlops/peft",
+   "id_resmi": "mlops/peft"
   },
   {
    "kategori": "mlops",
    "nama": "pytorch-fsdp",
    "ket": "Fully sharded data-parallel training for large models.",
-   "pasang": "hermes skills install official/mlops/pytorch-fsdp"
+   "pasang": "hermes skills install official/mlops/pytorch-fsdp",
+   "id_resmi": "mlops/pytorch-fsdp"
   },
   {
    "kategori": "mlops",
    "nama": "pytorch-lightning",
    "ket": "Clean training loops with built-in distributed support.",
-   "pasang": "hermes skills install official/mlops/pytorch-lightning"
+   "pasang": "hermes skills install official/mlops/pytorch-lightning",
+   "id_resmi": "mlops/pytorch-lightning"
   },
   {
    "kategori": "mlops",
    "nama": "saelens",
    "ket": "Train sparse autoencoders to interpret model features.",
-   "pasang": "hermes skills install official/mlops/saelens"
+   "pasang": "hermes skills install official/mlops/saelens",
+   "id_resmi": "mlops/saelens"
   },
   {
    "kategori": "mlops",
-   "nama": "segment-anything-model",
+   "nama": "models-segment-anything-model",
    "ket": "SAM: zero-shot image segmentation via points, boxes, masks.",
-   "pasang": "hermes skills install official/mlops/segment-anything-model"
+   "pasang": "hermes skills install official/mlops/models-segment-anything-model",
+   "id_resmi": "mlops/models-segment-anything-model",
+   "pasang_alt": "hermes skills install official/mlops/segment-anything-model"
   },
   {
    "kategori": "mlops",
-   "nama": "serving-llms-vllm",
+   "nama": "inference-serving-llms-vllm",
    "ket": "vLLM: high-throughput LLM serving, OpenAI API, quantization.",
-   "pasang": "hermes skills install official/mlops/serving-llms-vllm"
+   "pasang": "hermes skills install official/mlops/inference-serving-llms-vllm",
+   "id_resmi": "mlops/inference-serving-llms-vllm",
+   "pasang_alt": "hermes skills install official/mlops/serving-llms-vllm"
   },
   {
    "kategori": "mlops",
    "nama": "simpo",
    "ket": "Reference-free preference alignment, simpler than DPO.",
-   "pasang": "hermes skills install official/mlops/simpo"
+   "pasang": "hermes skills install official/mlops/simpo",
+   "id_resmi": "mlops/simpo"
   },
   {
    "kategori": "mlops",
    "nama": "slime",
    "ket": "RL post-training for LLMs with Megatron and SGLang.",
-   "pasang": "hermes skills install official/mlops/slime"
+   "pasang": "hermes skills install official/mlops/slime",
+   "id_resmi": "mlops/slime"
   },
   {
    "kategori": "mlops",
    "nama": "tensorrt-llm",
    "ket": "High-throughput LLM inference on NVIDIA GPUs.",
-   "pasang": "hermes skills install official/mlops/tensorrt-llm"
+   "pasang": "hermes skills install official/mlops/tensorrt-llm",
+   "id_resmi": "mlops/tensorrt-llm"
   },
   {
    "kategori": "mlops",
    "nama": "torchtitan",
    "ket": "Pretrain LLMs at scale with PyTorch 4D parallelism.",
-   "pasang": "hermes skills install official/mlops/torchtitan"
+   "pasang": "hermes skills install official/mlops/torchtitan",
+   "id_resmi": "mlops/torchtitan"
   },
   {
    "kategori": "mlops",
-   "nama": "unsloth",
+   "nama": "training-unsloth",
    "ket": "Unsloth: 2-5x faster LoRA/QLoRA fine-tuning, less VRAM.",
-   "pasang": "hermes skills install official/mlops/unsloth"
+   "pasang": "hermes skills install official/mlops/training-unsloth",
+   "id_resmi": "mlops/training-unsloth",
+   "pasang_alt": "hermes skills install official/mlops/unsloth"
   },
   {
    "kategori": "payments",
    "nama": "stripe-link-cli",
    "ket": "Agent payments via Stripe Link - cards, SPT, approvals.",
-   "pasang": "hermes skills install official/payments/stripe-link-cli"
+   "pasang": "hermes skills install official/payments/stripe-link-cli",
+   "id_resmi": "payments/stripe-link-cli"
   },
   {
    "kategori": "payments",
    "nama": "stripe-projects",
    "ket": "Provision SaaS services + sync creds via Stripe Projects.",
-   "pasang": "hermes skills install official/payments/stripe-projects"
+   "pasang": "hermes skills install official/payments/stripe-projects",
+   "id_resmi": "payments/stripe-projects"
   },
   {
    "kategori": "productivity",
    "nama": "box",
    "ket": "Box manages cloud files, sharing, search, and metadata.",
-   "pasang": "hermes skills install official/productivity/box"
+   "pasang": "hermes skills install official/productivity/box",
+   "id_resmi": "productivity/box"
   },
   {
    "kategori": "productivity",
    "nama": "canvas",
    "ket": "Fetch Canvas LMS courses and assignments via API token.",
-   "pasang": "hermes skills install official/productivity/canvas"
+   "pasang": "hermes skills install official/productivity/canvas",
+   "id_resmi": "productivity/canvas"
   },
   {
    "kategori": "productivity",
    "nama": "decision-questionnaire",
    "ket": "Turn an unanswerable decision into a questionnaire doc.",
-   "pasang": "hermes skills install official/productivity/decision-questionnaire"
+   "pasang": "hermes skills install official/productivity/decision-questionnaire",
+   "id_resmi": "productivity/decision-questionnaire"
   },
   {
    "kategori": "productivity",
    "nama": "google-workspace",
    "ket": "Gmail, Calendar, Drive, Docs, Sheets via gws CLI or Python.",
-   "pasang": "hermes skills install official/productivity/google-workspace"
+   "pasang": "hermes skills install official/productivity/google-workspace",
+   "id_resmi": "productivity/google-workspace"
   },
   {
    "kategori": "productivity",
    "nama": "here-now",
    "ket": "Publish sites to slug.here.now and store files in Drives.",
-   "pasang": "hermes skills install official/productivity/here-now"
+   "pasang": "hermes skills install official/productivity/here-now",
+   "id_resmi": "productivity/here-now"
   },
   {
    "kategori": "productivity",
    "nama": "live-dashboard",
    "ket": "Build self-updating dashboards from live sources.",
-   "pasang": "hermes skills install official/productivity/live-dashboard"
+   "pasang": "hermes skills install official/productivity/live-dashboard",
+   "id_resmi": "productivity/live-dashboard"
   },
   {
    "kategori": "productivity",
    "nama": "memento-flashcards",
    "ket": "Spaced-repetition flashcards: create, review, quiz, export.",
-   "pasang": "hermes skills install official/productivity/memento-flashcards"
+   "pasang": "hermes skills install official/productivity/memento-flashcards",
+   "id_resmi": "productivity/memento-flashcards"
   },
   {
    "kategori": "productivity",
    "nama": "property-listings",
    "ket": "Present property and rental listings as desktop cards.",
-   "pasang": "hermes skills install official/productivity/property-listings"
+   "pasang": "hermes skills install official/productivity/property-listings",
+   "id_resmi": "productivity/property-listings"
   },
   {
    "kategori": "productivity",
    "nama": "shop",
    "ket": "Shop catalog search, checkout, order tracking, returns.",
-   "pasang": "hermes skills install official/productivity/shop"
+   "pasang": "hermes skills install official/productivity/shop",
+   "id_resmi": "productivity/shop"
   },
   {
    "kategori": "productivity",
    "nama": "siyuan",
    "ket": "Query and edit a SiYuan knowledge base via its API.",
-   "pasang": "hermes skills install official/productivity/siyuan"
+   "pasang": "hermes skills install official/productivity/siyuan",
+   "id_resmi": "productivity/siyuan"
   },
   {
    "kategori": "productivity",
    "nama": "telephony",
    "ket": "Provision Twilio numbers, SMS/MMS, and AI outbound calls.",
-   "pasang": "hermes skills install official/productivity/telephony"
+   "pasang": "hermes skills install official/productivity/telephony",
+   "id_resmi": "productivity/telephony"
   },
   {
    "kategori": "research",
    "nama": "bioinformatics",
    "ket": "Gateway to 400+ genomics and computational biology skills.",
-   "pasang": "hermes skills install official/research/bioinformatics"
+   "pasang": "hermes skills install official/research/bioinformatics",
+   "id_resmi": "research/bioinformatics"
   },
   {
    "kategori": "research",
    "nama": "blogwatcher",
    "ket": "Monitor blogs and RSS/Atom feeds via blogwatcher-cli tool.",
-   "pasang": "hermes skills install official/research/blogwatcher"
+   "pasang": "hermes skills install official/research/blogwatcher",
+   "id_resmi": "research/blogwatcher"
   },
   {
    "kategori": "research",
    "nama": "darwinian-evolver",
    "ket": "Evolve prompts/regex/SQL/code with Imbue's evolution loop.",
-   "pasang": "hermes skills install official/research/darwinian-evolver"
+   "pasang": "hermes skills install official/research/darwinian-evolver",
+   "id_resmi": "research/darwinian-evolver"
   },
   {
    "kategori": "research",
    "nama": "domain-intel",
    "ket": "Passive recon of subdomains, SSL certs, WHOIS, and DNS.",
-   "pasang": "hermes skills install official/research/domain-intel"
+   "pasang": "hermes skills install official/research/domain-intel",
+   "id_resmi": "research/domain-intel"
   },
   {
    "kategori": "research",
    "nama": "drug-discovery",
    "ket": "Drug discovery: ChEMBL search, drug-likeness, interactions.",
-   "pasang": "hermes skills install official/research/drug-discovery"
+   "pasang": "hermes skills install official/research/drug-discovery",
+   "id_resmi": "research/drug-discovery"
   },
   {
    "kategori": "research",
    "nama": "gitnexus-explorer",
    "ket": "Serve an interactive codebase knowledge graph web UI.",
-   "pasang": "hermes skills install official/research/gitnexus-explorer"
+   "pasang": "hermes skills install official/research/gitnexus-explorer",
+   "id_resmi": "research/gitnexus-explorer"
   },
   {
    "kategori": "research",
    "nama": "llm-wiki",
    "ket": "Karpathy's LLM Wiki: build/query interlinked markdown KB.",
-   "pasang": "hermes skills install official/research/llm-wiki"
+   "pasang": "hermes skills install official/research/llm-wiki",
+   "id_resmi": "research/llm-wiki"
   },
   {
    "kategori": "research",
    "nama": "osint-investigation",
    "ket": "Follow the money via public records and sanctions data.",
-   "pasang": "hermes skills install official/research/osint-investigation"
+   "pasang": "hermes skills install official/research/osint-investigation",
+   "id_resmi": "research/osint-investigation"
   },
   {
    "kategori": "research",
    "nama": "parallel-cli",
    "ket": "Agent-native web search, deep research, and enrichment.",
-   "pasang": "hermes skills install official/research/parallel-cli"
+   "pasang": "hermes skills install official/research/parallel-cli",
+   "id_resmi": "research/parallel-cli"
   },
   {
    "kategori": "research",
    "nama": "qmd",
    "ket": "Hybrid local search over notes, docs, and transcripts.",
-   "pasang": "hermes skills install official/research/qmd"
+   "pasang": "hermes skills install official/research/qmd",
+   "id_resmi": "research/qmd"
   },
   {
    "kategori": "research",
    "nama": "research-paper-writing",
    "ket": "Write ML papers for NeurIPS/ICML/ICLR: design to submit.",
-   "pasang": "hermes skills install official/research/research-paper-writing"
+   "pasang": "hermes skills install official/research/research-paper-writing",
+   "id_resmi": "research/research-paper-writing"
   },
   {
    "kategori": "research",
    "nama": "rss-feeds",
    "ket": "Read RSS, Atom, JSON feeds; discover feeds behind a page.",
-   "pasang": "hermes skills install official/research/rss-feeds"
+   "pasang": "hermes skills install official/research/rss-feeds",
+   "id_resmi": "research/rss-feeds"
   },
   {
    "kategori": "research",
    "nama": "scrapling",
    "ket": "Scrape sites with stealth browsing and Cloudflare bypass.",
-   "pasang": "hermes skills install official/research/scrapling"
+   "pasang": "hermes skills install official/research/scrapling",
+   "id_resmi": "research/scrapling"
   },
   {
    "kategori": "security",
    "nama": "1password",
    "ket": "Set up op CLI, sign in, and read or inject secrets.",
-   "pasang": "hermes skills install official/security/1password"
+   "pasang": "hermes skills install official/security/1password",
+   "id_resmi": "security/1password"
   },
   {
    "kategori": "security",
    "nama": "godmode",
    "ket": "Jailbreak LLMs: Parseltongue, GODMODE, ULTRAPLINIAN.",
-   "pasang": "hermes skills install official/security/godmode"
+   "pasang": "hermes skills install official/security/godmode",
+   "id_resmi": "security/godmode"
   },
   {
    "kategori": "security",
    "nama": "oss-forensics",
    "ket": "GitHub supply-chain forensics: recovery, IOCs, reporting.",
-   "pasang": "hermes skills install official/security/oss-forensics"
+   "pasang": "hermes skills install official/security/oss-forensics",
+   "id_resmi": "security/oss-forensics"
   },
   {
    "kategori": "security",
    "nama": "sherlock",
    "ket": "Find accounts for a username across 400+ platforms.",
-   "pasang": "hermes skills install official/security/sherlock"
+   "pasang": "hermes skills install official/security/sherlock",
+   "id_resmi": "security/sherlock"
   },
   {
    "kategori": "security",
    "nama": "unbroker",
    "ket": "Remove your info from data-broker sites, by name or phone.",
-   "pasang": "hermes skills install official/security/unbroker"
+   "pasang": "hermes skills install official/security/unbroker",
+   "id_resmi": "security/unbroker"
   },
   {
    "kategori": "security",
    "nama": "web-pentest",
    "ket": "Authorized web pentest: recon, proof-based exploits, report.",
-   "pasang": "hermes skills install official/security/web-pentest"
+   "pasang": "hermes skills install official/security/web-pentest",
+   "id_resmi": "security/web-pentest"
   },
   {
    "kategori": "smart-home",
    "nama": "openhue",
    "ket": "Control Philips Hue lights, scenes, rooms via OpenHue CLI.",
-   "pasang": "hermes skills install official/smart-home/openhue"
+   "pasang": "hermes skills install official/smart-home/openhue",
+   "id_resmi": "smart-home/openhue"
   },
   {
    "kategori": "social-media",
    "nama": "reddit-reading",
    "ket": "Read Reddit: subreddits, search, threads, users. No browser.",
-   "pasang": "hermes skills install official/social-media/reddit-reading"
+   "pasang": "hermes skills install official/social-media/reddit-reading",
+   "id_resmi": "social-media/reddit-reading"
   },
   {
    "kategori": "software-development",
    "nama": "ast-grep",
    "ket": "AST-aware structural code search and rewrite via ast-grep.",
-   "pasang": "hermes skills install official/software-development/ast-grep"
+   "pasang": "hermes skills install official/software-development/ast-grep",
+   "id_resmi": "software-development/ast-grep"
   },
   {
    "kategori": "software-development",
    "nama": "code-wiki",
    "ket": "Generate wiki docs + Mermaid diagrams for any codebase.",
-   "pasang": "hermes skills install official/software-development/code-wiki"
+   "pasang": "hermes skills install official/software-development/code-wiki",
+   "id_resmi": "software-development/code-wiki"
   },
   {
    "kategori": "software-development",
    "nama": "grill-me",
    "ket": "Adversarial plan interview before implementation.",
-   "pasang": "hermes skills install official/software-development/grill-me"
+   "pasang": "hermes skills install official/software-development/grill-me",
+   "id_resmi": "software-development/grill-me"
   },
   {
    "kategori": "software-development",
    "nama": "hermes-agent-skill-authoring",
    "ket": "Author in-repo SKILL.md files: frontmatter and structure.",
-   "pasang": "hermes skills install official/software-development/hermes-agent-skill-authoring"
+   "pasang": "hermes skills install official/software-development/hermes-agent-skill-authoring",
+   "id_resmi": "software-development/hermes-agent-skill-authoring"
   },
   {
    "kategori": "software-development",
    "nama": "inspecting-hermes-desktop-dom",
    "ket": "Read the live Hermes desktop DOM/CSS over CDP.",
-   "pasang": "hermes skills install official/software-development/inspecting-hermes-desktop-dom"
+   "pasang": "hermes skills install official/software-development/inspecting-hermes-desktop-dom",
+   "id_resmi": "software-development/inspecting-hermes-desktop-dom"
   },
   {
    "kategori": "software-development",
    "nama": "node-inspect-debugger",
    "ket": "Debug Node.js via --inspect + Chrome DevTools Protocol CLI.",
-   "pasang": "hermes skills install official/software-development/node-inspect-debugger"
+   "pasang": "hermes skills install official/software-development/node-inspect-debugger",
+   "id_resmi": "software-development/node-inspect-debugger"
   },
   {
    "kategori": "software-development",
    "nama": "pr-lens",
    "ket": "Draw code changes as animated architecture/data-flow SVGs.",
-   "pasang": "hermes skills install official/software-development/pr-lens"
+   "pasang": "hermes skills install official/software-development/pr-lens",
+   "id_resmi": "software-development/pr-lens"
   },
   {
    "kategori": "software-development",
    "nama": "python-debugpy",
    "ket": "Debug Python: pdb REPL + debugpy remote (DAP).",
-   "pasang": "hermes skills install official/software-development/python-debugpy"
+   "pasang": "hermes skills install official/software-development/python-debugpy",
+   "id_resmi": "software-development/python-debugpy"
   },
   {
    "kategori": "software-development",
    "nama": "rest-graphql-debug",
    "ket": "Debug REST/GraphQL APIs: status codes, auth, schemas, repro.",
-   "pasang": "hermes skills install official/software-development/rest-graphql-debug"
+   "pasang": "hermes skills install official/software-development/rest-graphql-debug",
+   "id_resmi": "software-development/rest-graphql-debug"
   },
   {
    "kategori": "software-development",
    "nama": "subagent-driven-development",
    "ket": "Execute plans via delegate_task subagents (2-stage review).",
-   "pasang": "hermes skills install official/software-development/subagent-driven-development"
+   "pasang": "hermes skills install official/software-development/subagent-driven-development",
+   "id_resmi": "software-development/subagent-driven-development"
   },
   {
    "kategori": "web-development",
    "nama": "cloudflare-temporary-deploy",
    "ket": "Deploy a Worker live, no account, via wrangler --temporary.",
-   "pasang": "hermes skills install official/web-development/cloudflare-temporary-deploy"
+   "pasang": "hermes skills install official/web-development/cloudflare-temporary-deploy",
+   "id_resmi": "web-development/cloudflare-temporary-deploy"
   },
   {
    "kategori": "web-development",
    "nama": "har-derived-api-client",
    "ket": "Record a site's XHR into a HAR, derive an HTTP client.",
-   "pasang": "hermes skills install official/web-development/har-derived-api-client"
+   "pasang": "hermes skills install official/web-development/har-derived-api-client",
+   "id_resmi": "web-development/har-derived-api-client"
   },
   {
    "kategori": "web-development",
    "nama": "page-agent",
    "ket": "Embed an in-page natural-language GUI copilot in web apps.",
-   "pasang": "hermes skills install official/web-development/page-agent"
+   "pasang": "hermes skills install official/web-development/page-agent",
+   "id_resmi": "web-development/page-agent"
   },
   {
    "kategori": "web-development",
    "nama": "publish-site",
    "ket": "Versioned site deploys to GitHub/Cloudflare/Netlify Pages.",
-   "pasang": "hermes skills install official/web-development/publish-site"
+   "pasang": "hermes skills install official/web-development/publish-site",
+   "id_resmi": "web-development/publish-site"
   },
   {
    "kategori": "web-development",
    "nama": "scrollcraft",
    "ket": "Premium scroll-driven landing pages; scroll = timeline.",
-   "pasang": "hermes skills install official/web-development/scrollcraft"
+   "pasang": "hermes skills install official/web-development/scrollcraft",
+   "id_resmi": "web-development/scrollcraft"
   }
  ]
 }

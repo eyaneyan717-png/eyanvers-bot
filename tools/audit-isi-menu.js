@@ -88,7 +88,28 @@ function konteks(nama, arg) {
   const sock = {
     user: { id: '6280000@s.whatsapp.net' },
     sendMessage: async (c, isi) => { keluar.push(String(isi.text || isi.caption || Object.keys(isi)[0])); return { key: { id: 'y' } }; },
-    groupMetadata: async () => ({ subject: 'G', participants: [{ id: '6280000@s.whatsapp.net', admin: 'admin' }] }),
+    groupMetadata: async () => ({
+      subject: 'G',
+      participants: [
+        { id: '6280000@s.whatsapp.net', admin: 'superadmin' },
+        { id: '6289999@s.whatsapp.net', admin: null },
+      ],
+    }),
+    /* metode grup — dulu tidak ada, sehingga perintah add/open/close/setdesc/
+       block/unblock dilaporkan ERROR padahal hanya mock-nya yang kurang */
+    groupParticipantsUpdate: async () => ({ status: '200' }),
+    groupSettingUpdate: async () => {},
+    groupUpdateDescription: async () => {},
+    groupUpdateSubject: async () => {},
+    groupRevokeInvite: async () => 'https://chat.whatsapp.com/uji',
+    groupInviteCode: async () => 'uji',
+    updateBlockStatus: async () => {},
+    updateProfileStatus: async () => {},
+    sendPresenceUpdate: async () => {},
+    profilePictureUrl: async () => 'https://contoh/avat.jpg',
+    fetchStatus: async () => [],
+    readMessages: async () => {},
+    logout: async () => {},
   };
   return { sock, m, keluar };
 }
@@ -120,6 +141,7 @@ async function jalankan(cmd, arg, batasMs = 3500) {
   const jalan = [];
   const petunjuk = [];
   const error = [];
+  const perluJaringan = [];
 
   for (const cmd of unik.values()) {
     if (MEMANG_PETUNJUK.has(cmd.name) || JANGAN.has(cmd.name)) continue;
@@ -130,7 +152,17 @@ async function jalankan(cmd, arg, batasMs = 3500) {
     const argUji = contoh || dariUsage || 'tes';
     const a = await jalankan(cmd, '');
     const b = await jalankan(cmd, argUji);
-    if (a.galat || b.galat) { error.push({ nama: cmd.name, pesan: (a.galat || b.galat).message }); continue; }
+    const galat = a.galat || b.galat;
+    if (galat) {
+      /* audit mematikan jaringan dengan sengaja; perintah yang memang butuh
+         internet tidak boleh dihitung sebagai ERROR kode */
+      if (/jaringan dimatikan|fetch failed|ENOTFOUND|EAI_AGAIN/i.test(galat.message)) {
+        perluJaringan.push({ nama: cmd.name, pesan: galat.message });
+      } else {
+        error.push({ nama: cmd.name, pesan: galat.message });
+      }
+      continue;
+    }
     const semua = [...a.keluar, ...b.keluar].join(' ');
     const adaIsi = [...a.keluar, ...b.keluar].some((t) => t && t.length > 25 && !POLA_PETUNJUK.test(t));
     if (!semua.trim()) { petunjuk.push({ nama: cmd.name, kategori: cmd.category, alasan: 'tidak menjawab' }); }
@@ -142,7 +174,8 @@ async function jalankan(cmd, arg, batasMs = 3500) {
   cetak(`Diperiksa: ${unik.size} perintah${KATEGORI ? ' (kategori ' + KATEGORI + ')' : ''}`);
   cetak(`✅ JALAN     : ${jalan.length}`);
   cetak(`⚠️  PETUNJUK : ${petunjuk.length}   ← menu menjanjikan fitur, tapi isinya hanya cara pakai`);
-  cetak(`❌ ERROR     : ${error.length}`);
+  cetak(`🌐 JARINGAN  : ${perluJaringan.length}   ← butuh internet, dimatikan saat audit`);
+  cetak(`❌ ERROR     : ${error.length}   ← galat kode sungguhan`);
   if (exitDipanggil.length) cetak(`(process.exit dipanggil ${exitDipanggil.length}× oleh perintah, ditahan)`);
 
   if (DAFTAR) {
@@ -152,6 +185,10 @@ async function jalankan(cmd, arg, batasMs = 3500) {
     for (const [kat, list] of Object.entries(perKat).sort((x, y) => y[1].length - x[1].length)) {
       cetak(`\n[${kat}] ${list.length}`);
       for (let i = 0; i < list.length; i += 10) cetak('   ' + list.slice(i, i + 10).join(', '));
+    }
+    if (perluJaringan.length) {
+      cetak('\nJARINGAN (bukan bug):');
+      for (const e of perluJaringan) cetak(`   • ${e.nama}`);
     }
     if (error.length) {
       cetak('\nERROR:');

@@ -25,10 +25,26 @@ const katalog = require('../lib/katalog-hermes');
 
 const arg = process.argv.slice(2);
 const ada = (f) => arg.includes(f);
-const nilai = (f) => { const i = arg.indexOf(f); return i >= 0 ? arg[i + 1] : null; };
+const nilai = (f) => {
+  const i = arg.indexOf(f);
+  if (i < 0) return null;
+  const v = arg[i + 1];
+  return v && !v.startsWith('--') ? v : null;
+};
 const garis = '='.repeat(66);
+const mati = (pesan, kode = 2) => {
+  console.error('='.repeat(66));
+  console.error(' ' + pesan);
+  console.error('='.repeat(66));
+  process.exit(kode);
+};
 
-const k = katalog.muatKatalog();
+let k;
+try {
+  k = katalog.muatKatalog();
+} catch (e) {
+  mati('KATALOG BERMASALAH: ' + e.message + '\n Jalankan ulang dari repo yang utuh (hermes-pack/katalog-resmi.json).', 1);
+}
 
 function kepala(judul) {
   console.log(garis);
@@ -56,7 +72,12 @@ if (ada('--periksa')) {
 /* ------------------------------ --memori -------------------------------- */
 if (ada('--memori')) {
   const terapkan = ada('--terapkan');
-  const r = katalog.pasangMemori({ terapkan, paksa: ada('--paksa') });
+  let r;
+  try {
+    r = katalog.pasangMemori({ terapkan, paksa: ada('--paksa') });
+  } catch (e) {
+    mati('MEMORI TIDAK DIPASANG: ' + e.message, 1);
+  }
   kepala('MEMORI HERMES ' + (terapkan ? '(diterapkan)' : '(mode periksa)'));
   console.log(' tujuan : ' + r.tujuan);
   for (const m of r.hasil) console.log(`   • ${m.nama.padEnd(12)} ${m.keadaan}`);
@@ -71,11 +92,17 @@ if (ada('--memori')) {
 /* ------------------------------- --skrip -------------------------------- */
 if (ada('--skrip')) {
   const kategori = nilai('--kategori');
-  const skrip = katalog.skripPasang(kategori || null, k);
+  let skrip;
+  try {
+    skrip = katalog.skripPasang(kategori || null, k);
+  } catch (e) {
+    mati('SKRIP TIDAK DIBUAT: ' + e.message + '\n (berkas skrip lama tidak diubah)', 2);
+  }
   const keluar = path.join(katalog.AKAR_PACK, 'pasang-skill-resmi.sh');
   fs.writeFileSync(keluar, skrip);
   fs.chmodSync(keluar, 0o755);
   const jumlah = skrip.split('\n').filter((b) => b.startsWith('hermes skills install')).length;
+  if (!jumlah) mati('SKRIP TIDAK DIBUAT: tidak ada perintah pasang untuk filter itu.', 2);
   kepala('SKRIP PERINTAH PASANG DIBUAT');
   console.log(' berkas : hermes-pack/pasang-skill-resmi.sh');
   console.log(` perintah: ${jumlah} baris "hermes skills install official/..."`);
@@ -89,6 +116,7 @@ if (ada('--skrip')) {
 /* --------------------------- --kategori / --cari ------------------------ */
 if (ada('--kategori')) {
   const kat = nilai('--kategori');
+  if (!kat) mati('--kategori butuh nama kategori.\n Contoh: node tools/pasang-hermes-pack.js --kategori devops');
   const items = katalog.semuaSkill(k).filter((s) => s.kategori === kat);
   kepala(`KATEGORI: ${kat} (${items.length} skill)`);
   if (!items.length) {
@@ -107,6 +135,7 @@ if (ada('--kategori')) {
 
 if (ada('--cari')) {
   const q = nilai('--cari');
+  if (!q) mati('--cari butuh kata kunci.\n Contoh: node tools/pasang-hermes-pack.js --cari rss');
   const items = katalog.cari(q, k);
   kepala(`HASIL CARI: "${q}" (${items.length})`);
   for (const s of items) {

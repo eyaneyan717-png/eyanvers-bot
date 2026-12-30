@@ -4,6 +4,22 @@ Catatan rilis bot. Dibaca oleh perintah `.changelog` (semua pengguna) dan
 dikirim ke saluran WhatsApp lewat `.postupdate` (owner).
 Entri **terbaru selalu di paling atas**.
 
+## 2026-12-30 — Judul
+
+isi update
+
+## 2026-12-30 — Judul
+
+isi update
+
+## 2026-12-30 — Judul
+
+isi update
+
+## 2026-12-30 — Judul
+
+isi update
+
 ## 2026-12-27 — 1
 
 1

@@ -25,7 +25,8 @@
     "hermes:pack:zip": "node tools/zip-hermes-pack.js",
     "hermes:pack:skrip": "node tools/pasang-hermes-pack.js --skrip",
     "hermes:pack:periksa": "node tools/pasang-hermes-pack.js --periksa",
-    "hermes:pack:memori": "node tools/pasang-hermes-pack.js --memori --terapkan"
+    "hermes:pack:memori": "node tools/pasang-hermes-pack.js --memori --terapkan",
+    "cek:katalog": "node tools/cek-katalog-resmi.js"
   },
   "engines": {
     "node": ">=20.0.0"

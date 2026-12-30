@@ -104,6 +104,19 @@ lengkap; pakai kalau memang butuh.
 6. Kalau skill bundled hilang dari `~/.hermes/skills/`, kembalikan dengan
    `hermes skills reset <nama> --restore`.
 
+## Catatan: sebagian skill resmi punya sub-folder
+
+Katalog resmi menyimpan 7 skill mlops di sub-folder, jadi id pasangnya bukan nama
+tampilannya: `official/mlops/training-axolotl` (bukan `…/axolotl`),
+`research-dspy`, `evaluation-evaluating-llms-harness`, `inference-llama-cpp`,
+`models-segment-anything-model`, `inference-serving-llms-vllm`, `training-unsloth`.
+Kalau versi Hermes Anda menolak id panjang, nama pendeknya tercatat sebagai
+alternatif di `KATALOG-RESMI.md` dan di komentar `pasang-skill-resmi.sh`.
+
+Data katalog ini **diverifikasi ulang otomatis** terhadap dokumentasi resmi:
+`npm run cek:katalog` membandingkan nama + kategori (43 bundled / 142 opsional),
+dan uji akan gagal kalau ada yang berbeda.
+
 ## Alat di repo ini (tidak memanggil hermes)
 
 ```bash
@@ -114,7 +127,8 @@ node tools/pasang-hermes-pack.js --cari rss
 node tools/pasang-hermes-pack.js --skrip        # tulis pasang-skill-resmi.sh
 node tools/pasang-hermes-pack.js --periksa      # cek format SKILL.md di ~/.hermes
 node tools/pasang-hermes-pack.js --memori --terapkan
-npm run uji:pack                    # 30+ pemeriksaan katalog & alat
+npm run cek:katalog                 # bandingkan dengan dokumentasi resmi (butuh internet)
+npm run uji:pack                    # 56 pemeriksaan katalog & alat
 ```
 
 `--periksa` berguna kalau Anda menulis skill sendiri: ia memeriksa `name` = nama

@@ -105,14 +105,18 @@ hermes skills install official/media/songsee
 
 echo "== mlops =="
 hermes skills install official/mlops/accelerate
-hermes skills install official/mlops/axolotl
+hermes skills install official/mlops/training-axolotl
+# kalau di atas gagal: hermes skills install official/mlops/axolotl
 hermes skills install official/mlops/chroma
-hermes skills install official/mlops/dspy
-hermes skills install official/mlops/evaluating-llms-harness
+hermes skills install official/mlops/research-dspy
+# kalau di atas gagal: hermes skills install official/mlops/dspy
+hermes skills install official/mlops/evaluation-evaluating-llms-harness
+# kalau di atas gagal: hermes skills install official/mlops/evaluating-llms-harness
 hermes skills install official/mlops/faiss
 hermes skills install official/mlops/flash-attention
 hermes skills install official/mlops/lambda-labs
-hermes skills install official/mlops/llama-cpp
+hermes skills install official/mlops/inference-llama-cpp
+# kalau di atas gagal: hermes skills install official/mlops/llama-cpp
 hermes skills install official/mlops/modal
 hermes skills install official/mlops/nemo-curator
 hermes skills install official/mlops/obliteratus
@@ -120,13 +124,16 @@ hermes skills install official/mlops/peft
 hermes skills install official/mlops/pytorch-fsdp
 hermes skills install official/mlops/pytorch-lightning
 hermes skills install official/mlops/saelens
-hermes skills install official/mlops/segment-anything-model
-hermes skills install official/mlops/serving-llms-vllm
+hermes skills install official/mlops/models-segment-anything-model
+# kalau di atas gagal: hermes skills install official/mlops/segment-anything-model
+hermes skills install official/mlops/inference-serving-llms-vllm
+# kalau di atas gagal: hermes skills install official/mlops/serving-llms-vllm
 hermes skills install official/mlops/simpo
 hermes skills install official/mlops/slime
 hermes skills install official/mlops/tensorrt-llm
 hermes skills install official/mlops/torchtitan
-hermes skills install official/mlops/unsloth
+hermes skills install official/mlops/training-unsloth
+# kalau di atas gagal: hermes skills install official/mlops/unsloth
 
 echo "== payments =="
 hermes skills install official/payments/stripe-link-cli

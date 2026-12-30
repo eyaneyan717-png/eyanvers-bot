@@ -2,10 +2,12 @@
 
 Salinan resmi per 2026-12-10. Sumber: <https://hermesagent.com/docs/reference/skills-catalog>, <https://hermesagent.com/docs/reference/optional-skills-catalog>, <https://hermesagent.com/docs/user-guide/features/skills>
 
-- **43 skill bundled** — sudah ikut setiap instalasi Hermes, tinggal panggil `/<nama>`.
+- **43 skill bundled** — sudah ikut setiap instalasi, tinggal panggil `/<nama>`.
 - **142 skill opsional** — dipasang dengan `hermes skills install official/<kategori>/<nama>`.
-- Semua gratis dari Nous Research. Sebagian butuh akun/layanan luar atau GPU;
-  itu batas layanan pihak ketiga, bukan biaya skill-nya.
+- Keterangan tiap skill disalin dari dokumentasi resmi.
+
+Diverifikasi otomatis terhadap dokumentasi resmi: `npm run cek:katalog`
+(membandingkan nama & kategori; kalau beda, uji gagal).
 
 ---
 
@@ -175,7 +177,7 @@ Salinan resmi per 2026-12-10. Sumber: <https://hermesagent.com/docs/reference/sk
 | `actual-setup` | Set up Actual Computer (actual.inc) inference in Hermes. | `hermes skills install official/devops/actual-setup` |
 | `docker-management` | Manage Docker containers, images, volumes, and Compose. | `hermes skills install official/devops/docker-management` |
 | `hermes-s6-container-supervision` | Modify or debug s6 services in the Hermes Docker image. | `hermes skills install official/devops/hermes-s6-container-supervision` |
-| `inference-sh-cli` | Run 150+ AI apps (image, video, LLM) via inference.sh CLI. | `hermes skills install official/devops/inference-sh-cli` |
+| `inference-sh-cli` | Run 150+ AI apps (image, video, LLM) via inference.sh CLI. | `hermes skills install official/devops/inference-sh-cli`<br>(alt: `hermes skills install official/devops/sh-cli`) |
 | `pinggy-tunnel` | Zero-install localhost tunnels over SSH via Pinggy. | `hermes skills install official/devops/pinggy-tunnel` |
 | `setup-wizard-generator` | Generate a bash wizard guiding a human through manual setup. | `hermes skills install official/devops/setup-wizard-generator` |
 | `watchers` | Poll RSS, JSON APIs, and GitHub with watermark dedup. | `hermes skills install official/devops/watchers` |
@@ -232,14 +234,14 @@ Salinan resmi per 2026-12-10. Sumber: <https://hermesagent.com/docs/reference/sk
 | Skill | Keterangan | Perintah |
 |---|---|---|
 | `accelerate` | Run PyTorch training across GPUs with minimal changes. | `hermes skills install official/mlops/accelerate` |
-| `axolotl` | Axolotl: YAML LLM fine-tuning (LoRA, DPO, GRPO). | `hermes skills install official/mlops/axolotl` |
+| `training-axolotl` | Axolotl: YAML LLM fine-tuning (LoRA, DPO, GRPO). | `hermes skills install official/mlops/training-axolotl`<br>(alt: `hermes skills install official/mlops/axolotl`) |
 | `chroma` | Embedding database for RAG and semantic search. | `hermes skills install official/mlops/chroma` |
-| `dspy` | DSPy: declarative LM programs, auto-optimize prompts, RAG. | `hermes skills install official/mlops/dspy` |
-| `evaluating-llms-harness` | lm-eval-harness: benchmark LLMs (MMLU, GSM8K, etc.). | `hermes skills install official/mlops/evaluating-llms-harness` |
+| `research-dspy` | DSPy: declarative LM programs, auto-optimize prompts, RAG. | `hermes skills install official/mlops/research-dspy`<br>(alt: `hermes skills install official/mlops/dspy`) |
+| `evaluation-evaluating-llms-harness` | lm-eval-harness: benchmark LLMs (MMLU, GSM8K, etc.). | `hermes skills install official/mlops/evaluation-evaluating-llms-harness`<br>(alt: `hermes skills install official/mlops/evaluating-llms-harness`) |
 | `faiss` | Fast vector similarity search at billion scale. | `hermes skills install official/mlops/faiss` |
 | `flash-attention` | Speed up long-sequence transformer training and inference. | `hermes skills install official/mlops/flash-attention` |
 | `lambda-labs` | On-demand GPU cloud instances for ML training. | `hermes skills install official/mlops/lambda-labs` |
-| `llama-cpp` | llama.cpp local GGUF inference + HF Hub model discovery. | `hermes skills install official/mlops/llama-cpp` |
+| `inference-llama-cpp` | llama.cpp local GGUF inference + HF Hub model discovery. | `hermes skills install official/mlops/inference-llama-cpp`<br>(alt: `hermes skills install official/mlops/llama-cpp`) |
 | `modal` | Serverless GPU cloud for ML jobs and model APIs. | `hermes skills install official/mlops/modal` |
 | `nemo-curator` | Curate LLM training data: dedupe, filter, PII redaction. | `hermes skills install official/mlops/nemo-curator` |
 | `obliteratus` | OBLITERATUS: abliterate LLM refusals (diff-in-means). | `hermes skills install official/mlops/obliteratus` |
@@ -247,13 +249,13 @@ Salinan resmi per 2026-12-10. Sumber: <https://hermesagent.com/docs/reference/sk
 | `pytorch-fsdp` | Fully sharded data-parallel training for large models. | `hermes skills install official/mlops/pytorch-fsdp` |
 | `pytorch-lightning` | Clean training loops with built-in distributed support. | `hermes skills install official/mlops/pytorch-lightning` |
 | `saelens` | Train sparse autoencoders to interpret model features. | `hermes skills install official/mlops/saelens` |
-| `segment-anything-model` | SAM: zero-shot image segmentation via points, boxes, masks. | `hermes skills install official/mlops/segment-anything-model` |
-| `serving-llms-vllm` | vLLM: high-throughput LLM serving, OpenAI API, quantization. | `hermes skills install official/mlops/serving-llms-vllm` |
+| `models-segment-anything-model` | SAM: zero-shot image segmentation via points, boxes, masks. | `hermes skills install official/mlops/models-segment-anything-model`<br>(alt: `hermes skills install official/mlops/segment-anything-model`) |
+| `inference-serving-llms-vllm` | vLLM: high-throughput LLM serving, OpenAI API, quantization. | `hermes skills install official/mlops/inference-serving-llms-vllm`<br>(alt: `hermes skills install official/mlops/serving-llms-vllm`) |
 | `simpo` | Reference-free preference alignment, simpler than DPO. | `hermes skills install official/mlops/simpo` |
 | `slime` | RL post-training for LLMs with Megatron and SGLang. | `hermes skills install official/mlops/slime` |
 | `tensorrt-llm` | High-throughput LLM inference on NVIDIA GPUs. | `hermes skills install official/mlops/tensorrt-llm` |
 | `torchtitan` | Pretrain LLMs at scale with PyTorch 4D parallelism. | `hermes skills install official/mlops/torchtitan` |
-| `unsloth` | Unsloth: 2-5x faster LoRA/QLoRA fine-tuning, less VRAM. | `hermes skills install official/mlops/unsloth` |
+| `training-unsloth` | Unsloth: 2-5x faster LoRA/QLoRA fine-tuning, less VRAM. | `hermes skills install official/mlops/training-unsloth`<br>(alt: `hermes skills install official/mlops/unsloth`) |
 
 ### payments (2)
 | Skill | Keterangan | Perintah |
@@ -289,7 +291,7 @@ Salinan resmi per 2026-12-10. Sumber: <https://hermesagent.com/docs/reference/sk
 | `osint-investigation` | Follow the money via public records and sanctions data. | `hermes skills install official/research/osint-investigation` |
 | `parallel-cli` | Agent-native web search, deep research, and enrichment. | `hermes skills install official/research/parallel-cli` |
 | `qmd` | Hybrid local search over notes, docs, and transcripts. | `hermes skills install official/research/qmd` |
-| `research-paper-writing` | Write ML papers for NeurIPS/ICML/ICLR: design to submit. | `hermes skills install official/research/research-paper-writing` |
+| `research-paper-writing` | Write ML papers for NeurIPS/ICML/ICLR: design to submit. | `hermes skills install official/research/research-paper-writing`<br>(alt: `hermes skills install official/research/paper-writing`) |
 | `rss-feeds` | Read RSS, Atom, JSON feeds; discover feeds behind a page. | `hermes skills install official/research/rss-feeds` |
 | `scrapling` | Scrape sites with stealth browsing and Cloudflare bypass. | `hermes skills install official/research/scrapling` |
 
@@ -338,24 +340,27 @@ Salinan resmi per 2026-12-10. Sumber: <https://hermesagent.com/docs/reference/sk
 
 ---
 
-## 3. Perintah rujukan
+## 3. Catatan pemasangan
+
+Beberapa skill resmi disimpan di sub-folder, mis. `mlops/training-axolotl`,
+`mlops/inference-llama-cpp`, `mlops/models-segment-anything-model`.
+Kalau `hermes skills install official/mlops/training-axolotl` ditolak versi Hermes
+Anda, coba nama pendeknya (`official/mlops/axolotl`). Keduanya tercatat di tabel.
+
+## 4. Perintah rujukan
 
 ```bash
-hermes skills list                # skill terpasang
-hermes skills browse              # jelajahi hub
-hermes skills search <kata>       # cari
-hermes skills inspect <id>        # lihat isi sebelum pasang
+hermes skills list · browse · search <kata> · inspect <id>
 hermes skills install official/<kategori>/<nama>
 hermes skills uninstall <nama>
-hermes skills audit               # pindai ulang skill hub
+hermes skills audit            # pindai ulang skill hub
 hermes skills reset <nama> --restore   # kembalikan skill bundled
 ```
 
-## 4. Catatan keamanan
+## 5. Catatan keamanan
 
 - Hermes v1.1.0 **menolak** sumber skills.sh dan ClawHub; pakai `official/...`,
   GitHub `owner/repo/skill`, atau URL `SKILL.md` langsung.
-- Ada daftar **72 skill dicabut** (`revoked-skills.json`): dipasang/diupdate → ditolak,
-  yang sudah ada → dinonaktifkan. `--force` tidak melewatinya.
+- Ada daftar **72 skill dicabut** (`revoked-skills.json`): dipasang/diupdate → ditolak.
 - `hermes skills install` menjalankan security scan; verdict *dangerous* diblokir.
 - Plugin berbeda dari skill: `install` ≠ `enable`.
