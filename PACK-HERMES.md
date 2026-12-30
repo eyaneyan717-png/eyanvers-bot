@@ -1,6 +1,6 @@
 # PACK HERMES — skill, memori, dan plugin gratis
 
-Isi folder `hermes-pack/` adalah **10 skill siap pakai + 2 memori + daftar plugin gratis**
+Isi folder `hermes-pack/` adalah **13 skill siap pakai + 2 memori + daftar plugin gratis**
 untuk Hermes Agent (Nous Research). Semua ditulis untuk bot WhatsApp repo ini, bukan
 template kosong.
 
@@ -28,7 +28,8 @@ hermes skills list
 Setelah itu skill langsung bisa dipanggil sebagai slash command di sesi **baru**:
 `/ops-bot-wa`, `/handover-nomor`, `/server-api-hermes`, `/deploy-railway`,
 `/stiker-klip-wa`, `/rantai-model-fallback`, `/rahasia-aman`, `/pesan-interaktif`,
-`/database-json-aman`, `/gate-uji-repo`.
+`/database-json-aman`, `/gate-uji-repo`, `/game-arena-bot`, `/dashboard-web`,
+`/webhook-pembayaran`.
 
 Opsi pemasang:
 
@@ -47,7 +48,7 @@ sendiri. Installer juga tidak pernah menghapus berkas apa pun.
 
 ## 2. Isi pack
 
-### Skill (10)
+### Skill (13)
 
 | Kategori | Skill | Isi nyata |
 |---|---|---|
@@ -61,6 +62,9 @@ sendiri. Installer juga tidak pernah menghapus berkas apa pun.
 | ai | `rantai-model-fallback` | rantai model utama → cadangan, circuit breaker, hemat kuota |
 | keamanan | `rahasia-aman` | `.env`, penyamaran kunci di log, rotasi kalau bocor |
 | data | `database-json-aman` | tulis atomik `db.json`, cadangan harian, pulihkan tanpa kehilangan data |
+| game | `game-arena-bot` | konsep game asli, SFX wajib, tema terang, kontrol tombol (bukan poll), state multiplayer |
+| devops | `dashboard-web` | bind `0.0.0.0`, port dari env, host/origin preview, aset sebaris, proteksi tombol |
+| integrasi | `webhook-pembayaran` | HMAC dari body mentah, balas 200 cepat, idempoten `event_id`, cocokkan nominal |
 
 Tiap skill punya: frontmatter sah (`name`, `description` ≤ 60 karakter, `version`,
 `license`, `tags`), lalu bagian **When to Use · Procedure · Pitfalls · Verification**.
