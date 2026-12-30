@@ -1,6 +1,6 @@
 # PACK HERMES — skill, memori, dan plugin gratis
 
-Isi folder `hermes-pack/` adalah **21 skill siap pakai + 2 memori + daftar plugin gratis**
+Isi folder `hermes-pack/` adalah **52 skill siap pakai + 2 memori + daftar plugin gratis**
 untuk Hermes Agent (Nous Research). Semua ditulis untuk bot WhatsApp repo ini, bukan
 template kosong.
 
@@ -30,7 +30,8 @@ Setelah itu skill langsung bisa dipanggil sebagai slash command di sesi **baru**
 `/stiker-klip-wa`, `/rantai-model-fallback`, `/rahasia-aman`, `/pesan-interaktif`,
 `/database-json-aman`, `/gate-uji-repo`, `/game-arena-bot`, `/dashboard-web`,
 `/webhook-pembayaran`, `/antispam-batas-laju`, `/alat-grup`, `/audio-lagu-musik`,
-`/airich-kartu`, `/persona-owner-bot`, `/cari-web-sitasi`, `/diagnosa-log`, `/izin-owner`.
+`/airich-kartu`, `/persona-owner-bot`, `/cari-web-sitasi`, `/diagnosa-log`, `/izin-owner`, dan
+semua nama skill lain di daftar bawah (`/<nama-skill>`).
 
 Opsi pemasang:
 
@@ -49,35 +50,92 @@ sendiri. Installer juga tidak pernah menghapus berkas apa pun.
 
 ## 2. Isi pack
 
-### Skill (21)
+### Skill (52, 10 kategori)
 
-| Kategori | Skill | Isi nyata |
-|---|---|---|
-| whatsapp | `ops-bot-wa` | start/pairing/log/restart, pola error `[CONNECTED]`, `conflict`, `401`, `[PARKIR]` |
-| whatsapp | `handover-nomor` | serah-terima nomor bot ↔ Hermes + rollback, sesi mana yang dipakai |
-| whatsapp | `pesan-interaktif` | tombol nativeFlow / listMessage / kartu, fallback teks, id tombol wajib punya handler |
-| devops | `server-api-hermes` | API server (port 8642, kunci, `/health`, `/v1/chat/completions`, session id) |
-| devops | `deploy-railway` | deploy, crash loop, sesi WA harus di volume persisten |
-| devops | `gate-uji-repo` | urutan gate uji sebelum commit, cara baca laporan LULUS/GAGAL |
-| media | `stiker-klip-wa` | stiker webp 512 px (sharp), klip ≤6 detik 15 fps (ffmpeg), batas ukuran |
-| ai | `rantai-model-fallback` | rantai model utama → cadangan, circuit breaker, hemat kuota |
-| keamanan | `rahasia-aman` | `.env`, penyamaran kunci di log, rotasi kalau bocor |
-| data | `database-json-aman` | tulis atomik `db.json`, cadangan harian, pulihkan tanpa kehilangan data |
-| game | `game-arena-bot` | konsep game asli, SFX wajib, tema terang, kontrol tombol (bukan poll), state multiplayer |
-| devops | `dashboard-web` | bind `0.0.0.0`, port dari env, host/origin preview, aset sebaris, proteksi tombol |
-| integrasi | `webhook-pembayaran` | HMAC dari body mentah, balas 200 cepat, idempoten `event_id`, cocokkan nominal |
-| whatsapp | `antispam-batas-laju` | `lib/antispam.js`: jendela 10 dtk, 8 pesan, mute 5 mnt, `check/isMuted/reset` |
-| whatsapp | `alat-grup` | welcome, kick/promote, antilink, syarat bot jadi admin, JID bukan nama |
-| media | `audio-lagu-musik` | `lib/audio-cari.js` (Deezer 30 dtk), `voices/anime/`, ffmpeg, batas ukuran |
-| ai | `airich-kartu` | kelas `AIRich` + `.table()`, deteksi dukungan, cadangan nativeFlow |
-| ai | `persona-owner-bot` | aturan persona, anti-karang, jangan bocorkan prompt sistem |
-| data | `cari-web-sitasi` | `butuhCari`/`konteksCariWeb`, sebut sumber + tanggal, jangan halusinasi tautan |
-| devops | `diagnosa-log` | pola `[CONNECTED]`/`conflict`/`401`/`ENOMEM`, lacak error pertama, restart aman |
-| keamanan | `izin-owner` | pakai `m.sender`, gagal = tolak, jangan tampilkan daftar owner |
+Semua skill berisi langkah nyata untuk modul di repo ini — bukan daftar nama.
+Tiap berkas punya **When to Use · Procedure · Pitfalls · Verification**.
 
-Tiap skill punya: frontmatter sah (`name`, `description` ≤ 60 karakter, `version`,
-`license`, `tags`), lalu bagian **When to Use · Procedure · Pitfalls · Verification**.
-Batas resmi Hermes: nama `^[a-z0-9][a-z0-9._-]*$`, isi ≤ 100.000 karakter.
+**AI & bahasa** (3)
+
+- `airich-kartu` — Kirim kartu kaya AIRich dengan cadangan tombol nativeFlow
+- `persona-owner-bot` — Atur gaya jawaban bot agar konsisten dan tidak mengarang
+- `rantai-model-fallback` — Atur rantai model AI + cadangan otomatis dan hemat kuota
+
+**Arsitektur bot** (4)
+
+- `menu-registry` — Tambah perintah dan menu tanpa merusak registry
+- `moderasi-konten` — Saring kata kasar dan konten berisiko secara proporsional
+- `sakelar-fitur` — Nyalakan/matikan fitur bot tanpa deploy ulang
+- `tombol-router` — Rutekan id tombol ke perintah dengan cara yang benar
+
+**Data & info** (4)
+
+- `cari-web-sitasi` — Cari info terbaru di web dan sebut sumbernya dengan benar
+- `database-json-aman` — Baca-tulis database JSON bot tanpa korup atau data hilang
+- `fakta-live` — Jawab fakta berubah cepat dengan data terbaru, bukan hafalan
+- `kartu-skor-gambar` — Rank card dan kartu skor yang rapi di HP
+
+**DevOps & hosting** (10)
+
+- `cron-pengingat` — Jadwalkan pengingat, event, dan adzan tanpa bentrok
+- `dashboard-web` — Jalankan dashboard web bot agar bisa dibuka dari HP/luar
+- `deploy-railway` — Deploy & perbaiki bot Node di Railway (env, log, crash loop)
+- `diagnosa-log` — Baca log bot untuk menemukan penyebab masalah nyata
+- `gate-uji-repo` — Jalankan dan tafsirkan seluruh gate uji repo sebelum commit
+- `git-displin` — Commit, revert, dan push aman tanpa membocorkan token
+- `host-lokal-uji` — Jalankan bot di lokal tanpa mengganggu nomor utama
+- `memori-node-sehat` — Jaga pemakaian RAM bot agar tidak mati mendadak
+- `server-api-hermes` — Kelola API server Hermes (kunci, port, health, sesi)
+- `versi-rilis-changelog` — Catat versi, commit, dan riwayat fitur bot
+
+**Ekonomi & level** (3)
+
+- `ekonomi-bot` — Atur uang, harga, dan transaksi bot tanpa saldo minus
+- `level-gamifikasi` — Level, XP, dan papan peringkat yang adil
+- `premium-akses` — Kunci fitur premium dan batas pemakaian harian
+
+**Game** (10)
+
+- `game-arena-bot` — Bikin game bot sesuai konsep aslinya, bersuara, tema cerah
+- `game-biliar-fisika` — Biliar: sudut, gesekan, dan deteksi masuk lubang
+- `game-catur-ai` — Catur lawan AI: langkah sah dan nilai bidak
+- `game-kuis-online` — Kuis: bank soal lokal, tanpa duplikat, tanpa jawaban bocor
+- `game-ludo-giliran` — Ludo: dadu, jalur, dan urutan giliran konsisten
+- `game-monopoli-papan` — Monopoli: properti, sewa, dan uang tetap seimbang
+- `game-tetris-kontrol` — Tetris: jatuh, putar, dan bersihkan baris dengan benar
+- `game-ular-tangga` — Papan ular tangga: aturan, dadu, dan giliran benar
+- `mabar-grup` — Main bareng di grup: lobi, giliran, dan keluar masuk peserta
+- `sfx-game` — Semua game wajib bersuara: pola SFX yang konsisten
+
+**Integrasi** (1)
+
+- `webhook-pembayaran` — Terima webhook pembayaran dengan aman dan idempoten
+
+**Keamanan** (2)
+
+- `izin-owner` — Pastikan perintah berbahaya hanya bisa dipakai owner
+- `rahasia-aman` — Jaga rahasia (API key, sesi WA) agar tidak bocor
+
+**Media** (6)
+
+- `audio-lagu-musik` — Cari dan kirim audio lagu, klip, dan suara karakter
+- `gambar-pencarian` — Cari gambar dan foto profil tanpa melanggar hak cipta
+- `lirik-sinkron` — Tampilkan lirik yang benar, bukan karangan
+- `spotify-ui-halaman` — Kelola halaman UI Spotify di dalam bot
+- `stiker-klip-wa` — Buat stiker & klip WhatsApp (ffmpeg/sharp) dengan aman
+- `teks-jadi-gambar` — Render teks jadi kartu gambar yang enak dibaca
+
+**WhatsApp** (9)
+
+- `alat-grup` — Alat admin grup WhatsApp yang aman, tidak salah tendang
+- `antispam-batas-laju` — Redam spam dan flood tanpa memblokir pengguna wajar
+- `handover-nomor` — Serahkan/tarik kembali nomor WhatsApp antara bot dan Hermes
+- `kutip-balas-tag` — Kutip, balas, dan tag orang dengan benar di grup
+- `ops-bot-wa` — Operasikan bot WhatsApp EYANVERS: start, pairing, log
+- `pesan-interaktif` — Kirim tombol, list, dan kartu WhatsApp yang hidup
+- `saluran-newsletter` — Kirim ke Saluran WhatsApp dan baca pengikutnya
+- `stiker-gambar-otomatis` — Bikin stiker, avatar, dan gambar profil dari bahan apa pun
+- `unduh-media-wa` — Ambil media dari pesan masuk dengan aman dan hemat
 
 ### Memori (2)
 
