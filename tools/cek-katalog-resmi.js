@@ -84,9 +84,11 @@ async function ambil(url) {
   let gagal = 0;
   for (const jenis of ['bundled', 'optional']) {
     const lokalSet = new Map();
+    /* dokumentasi memakai bentuk datar: <kategori>-<sub>-<nama> */
+    const kunciLokal = (s) => (s.sub ? `${s.sub}-${s.nama}` : s.nama);
     for (const s of lokal[jenis]) {
       if (!lokalSet.has(s.kategori)) lokalSet.set(s.kategori, new Set());
-      lokalSet.get(s.kategori).add(s.nama);
+      lokalSet.get(s.kategori).add(kunciLokal(s));
     }
     const resmiSet = resmi[jenis];
 
@@ -120,15 +122,23 @@ async function ambil(url) {
 
     if (TULIS) {
       /* tulis ulang dari data resmi, keterangan diambil dari katalog lokal bila ada */
-      const ket = new Map(lokal[jenis].map((s) => [s.nama, s.ket]));
+      /* cocokkan dulu dengan entri lama (kunci datar) supaya sub-folder & ket
+         tidak hilang; kalau benar-benar baru, pakai keterangan dari dokumentasi */
+      const petaLama = new Map(lokal[jenis].map((s) => [(s.sub ? `${s.sub}-` : '') + s.nama, s]));
       const baru = [];
       for (const kategori of [...resmiSet.keys()].sort()) {
-        for (const nama of [...resmiSet.get(kategori)].sort()) {
-          baru.push({
-            kategori, nama,
-            ket: ket.get(nama) || '(keterangan belum diambil — lihat dokumentasi resmi)',
-            pasang: jenis === 'bundled' ? 'sudah terpasang (bundled)' : `hermes skills install official/${kategori}/${nama}`,
-          });
+        for (const kunci of [...resmiSet.get(kategori)].sort()) {
+          const lama = petaLama.get(kunci);
+          const item = lama
+            ? { ...lama }
+            : { kategori, nama: kunci, ket: '(keterangan belum diambil — lihat dokumentasi resmi)' };
+          item.kategori = kategori;
+          item.pasang = jenis === 'bundled'
+            ? 'sudah terpasang (bundled)'
+            : `hermes skills install official/${kategori}/${item.sub ? item.sub + '/' : ''}${item.nama}`;
+          item.id_resmi = jenis === 'bundled' ? undefined : `${kategori}/${item.sub ? item.sub + '/' : ''}${item.nama}`;
+          if (!item.id_resmi) delete item.id_resmi;
+          baru.push(item);
         }
       }
       lokal[jenis] = baru;

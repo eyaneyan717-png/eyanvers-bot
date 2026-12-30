@@ -4,8 +4,8 @@
   "https://hermesagent.com/docs/reference/optional-skills-catalog",
   "https://hermesagent.com/docs/user-guide/features/skills"
  ],
- "diambil": "2026-12-10",
- "catatan": "Daftar resmi Hermes Agent (disalin dari dokumentasi resmi). Skill bundled sudah ada di setiap instalasi; skill opsional dipasang dengan hermes skills install official/<kategori>/<nama> — perhatikan beberapa skill punya sub-folder di nama resminya (mis. mlops/training-axolotl).",
+ "diambil": "2026-12-30",
+ "catatan": "Daftar resmi Hermes (dari dokumentasi). Bundled sudah ada; opsional dipasang dengan hermes skills install official/<kategori>/[<sub>/]<nama>. Beberapa skill mlops punya sub-folder resmi (mlops/training/axolotl) — id yang salah bisa memasang skill komunitas berbeda, jadi selalu verifikasi dengan hermes skills inspect sebelum memasang.",
  "jumlah": {
   "bundled": 43,
   "optional": 142
@@ -770,14 +770,6 @@
   },
   {
    "kategori": "mlops",
-   "nama": "training-axolotl",
-   "ket": "Axolotl: YAML LLM fine-tuning (LoRA, DPO, GRPO).",
-   "pasang": "hermes skills install official/mlops/training-axolotl",
-   "id_resmi": "mlops/training-axolotl",
-   "pasang_alt": "hermes skills install official/mlops/axolotl"
-  },
-  {
-   "kategori": "mlops",
    "nama": "chroma",
    "ket": "Embedding database for RAG and semantic search.",
    "pasang": "hermes skills install official/mlops/chroma",
@@ -785,19 +777,11 @@
   },
   {
    "kategori": "mlops",
-   "nama": "research-dspy",
-   "ket": "DSPy: declarative LM programs, auto-optimize prompts, RAG.",
-   "pasang": "hermes skills install official/mlops/research-dspy",
-   "id_resmi": "mlops/research-dspy",
-   "pasang_alt": "hermes skills install official/mlops/dspy"
-  },
-  {
-   "kategori": "mlops",
-   "nama": "evaluation-evaluating-llms-harness",
+   "nama": "evaluating-llms-harness",
    "ket": "lm-eval-harness: benchmark LLMs (MMLU, GSM8K, etc.).",
-   "pasang": "hermes skills install official/mlops/evaluation-evaluating-llms-harness",
-   "id_resmi": "mlops/evaluation-evaluating-llms-harness",
-   "pasang_alt": "hermes skills install official/mlops/evaluating-llms-harness"
+   "pasang": "hermes skills install official/mlops/evaluation/evaluating-llms-harness",
+   "id_resmi": "mlops/evaluation/evaluating-llms-harness",
+   "sub": "evaluation"
   },
   {
    "kategori": "mlops",
@@ -815,6 +799,22 @@
   },
   {
    "kategori": "mlops",
+   "nama": "llama-cpp",
+   "ket": "llama.cpp local GGUF inference + HF Hub model discovery.",
+   "pasang": "hermes skills install official/mlops/inference/llama-cpp",
+   "id_resmi": "mlops/inference/llama-cpp",
+   "sub": "inference"
+  },
+  {
+   "kategori": "mlops",
+   "nama": "serving-llms-vllm",
+   "ket": "vLLM: high-throughput LLM serving, OpenAI API, quantization.",
+   "pasang": "hermes skills install official/mlops/inference/serving-llms-vllm",
+   "id_resmi": "mlops/inference/serving-llms-vllm",
+   "sub": "inference"
+  },
+  {
+   "kategori": "mlops",
    "nama": "lambda-labs",
    "ket": "On-demand GPU cloud instances for ML training.",
    "pasang": "hermes skills install official/mlops/lambda-labs",
@@ -822,18 +822,20 @@
   },
   {
    "kategori": "mlops",
-   "nama": "inference-llama-cpp",
-   "ket": "llama.cpp local GGUF inference + HF Hub model discovery.",
-   "pasang": "hermes skills install official/mlops/inference-llama-cpp",
-   "id_resmi": "mlops/inference-llama-cpp",
-   "pasang_alt": "hermes skills install official/mlops/llama-cpp"
-  },
-  {
-   "kategori": "mlops",
    "nama": "modal",
    "ket": "Serverless GPU cloud for ML jobs and model APIs.",
    "pasang": "hermes skills install official/mlops/modal",
    "id_resmi": "mlops/modal"
+  },
+  {
+   "kategori": "mlops",
+   "nama": "segment-anything-model",
+   "ket": "SAM: zero-shot image segmentation via points, boxes, masks.",
+   "pasang": "hermes skills install official/mlops/models/segment-anything-model",
+   "id_resmi": "mlops/models/segment-anything-model",
+   "sub": "models",
+   "catatan": "Uji 2026-12-10: `inspect` OK tapi `install` GAGAL upstream (\"Could not fetch from any source\") padahal berkasnya ada di repo. Cadangan: salin manual (lihat pasang_cadangan).",
+   "pasang_cadangan": "mkdir -p ~/.hermes/skills/mlops/models/segment-anything-model/references && B=https://raw.githubusercontent.com/NousResearch/hermes-agent/main/optional-skills/mlops/models/segment-anything-model && curl -sfL $B/SKILL.md -o ~/.hermes/skills/mlops/models/segment-anything-model/SKILL.md && curl -sfL $B/references/advanced-usage.md -o ~/.hermes/skills/mlops/models/segment-anything-model/references/advanced-usage.md && curl -sfL $B/references/troubleshooting.md -o ~/.hermes/skills/mlops/models/segment-anything-model/references/troubleshooting.md"
   },
   {
    "kategori": "mlops",
@@ -872,26 +874,18 @@
   },
   {
    "kategori": "mlops",
+   "nama": "dspy",
+   "ket": "DSPy: declarative LM programs, auto-optimize prompts, RAG.",
+   "pasang": "hermes skills install official/mlops/research/dspy",
+   "id_resmi": "mlops/research/dspy",
+   "sub": "research"
+  },
+  {
+   "kategori": "mlops",
    "nama": "saelens",
    "ket": "Train sparse autoencoders to interpret model features.",
    "pasang": "hermes skills install official/mlops/saelens",
    "id_resmi": "mlops/saelens"
-  },
-  {
-   "kategori": "mlops",
-   "nama": "models-segment-anything-model",
-   "ket": "SAM: zero-shot image segmentation via points, boxes, masks.",
-   "pasang": "hermes skills install official/mlops/models-segment-anything-model",
-   "id_resmi": "mlops/models-segment-anything-model",
-   "pasang_alt": "hermes skills install official/mlops/segment-anything-model"
-  },
-  {
-   "kategori": "mlops",
-   "nama": "inference-serving-llms-vllm",
-   "ket": "vLLM: high-throughput LLM serving, OpenAI API, quantization.",
-   "pasang": "hermes skills install official/mlops/inference-serving-llms-vllm",
-   "id_resmi": "mlops/inference-serving-llms-vllm",
-   "pasang_alt": "hermes skills install official/mlops/serving-llms-vllm"
   },
   {
    "kategori": "mlops",
@@ -923,11 +917,19 @@
   },
   {
    "kategori": "mlops",
-   "nama": "training-unsloth",
+   "nama": "axolotl",
+   "ket": "Axolotl: YAML LLM fine-tuning (LoRA, DPO, GRPO).",
+   "pasang": "hermes skills install official/mlops/training/axolotl",
+   "id_resmi": "mlops/training/axolotl",
+   "sub": "training"
+  },
+  {
+   "kategori": "mlops",
+   "nama": "unsloth",
    "ket": "Unsloth: 2-5x faster LoRA/QLoRA fine-tuning, less VRAM.",
-   "pasang": "hermes skills install official/mlops/training-unsloth",
-   "id_resmi": "mlops/training-unsloth",
-   "pasang_alt": "hermes skills install official/mlops/unsloth"
+   "pasang": "hermes skills install official/mlops/training/unsloth",
+   "id_resmi": "mlops/training/unsloth",
+   "sub": "training"
   },
   {
    "kategori": "payments",

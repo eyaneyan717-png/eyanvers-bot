@@ -104,20 +104,48 @@ lengkap; pakai kalau memang butuh.
 6. Kalau skill bundled hilang dari `~/.hermes/skills/`, kembalikan dengan
    `hermes skills reset <nama> --restore`.
 
-## Catatan: sebagian skill resmi punya sub-folder
+## Skill resmi yang punya sub-folder (id bertingkat)
 
-Katalog resmi menyimpan 7 skill mlops di sub-folder, jadi id pasangnya bukan nama
-tampilannya: `official/mlops/training-axolotl` (bukan `…/axolotl`),
-`research-dspy`, `evaluation-evaluating-llms-harness`, `inference-llama-cpp`,
-`models-segment-anything-model`, `inference-serving-llms-vllm`, `training-unsloth`.
-Kalau versi Hermes Anda menolak id panjang, nama pendeknya tercatat sebagai
-alternatif di `KATALOG-RESMI.md` dan di komentar `pasang-skill-resmi.sh`.
+Tujuh skill mlops disimpan di sub-folder, jadi id pasangnya bertingkat **tiga**:
 
-Data katalog ini **diverifikasi ulang otomatis** terhadap dokumentasi resmi:
-`npm run cek:katalog` membandingkan nama + kategori (43 bundled / 142 opsional),
-dan uji akan gagal kalau ada yang berbeda.
+```
+official/mlops/training/axolotl              official/mlops/training/unsloth
+official/mlops/research/dspy                 official/mlops/inference/llama-cpp
+official/mlops/inference/serving-llms-vllm    official/mlops/models/segment-anything-model
+official/mlops/evaluation/evaluating-llms-harness
+```
 
-## Alat di repo ini (tidak memanggil hermes)
+⚠️ **Jangan pakai id pendek.** Diuji pada Hermes 0.19.0:
+`hermes skills install official/mlops/axolotl` **diterima** — tapi yang terpasang
+skill komunitas ClawHub "Axolotl Resilience / Axolotl dating for AI agents",
+bukan skill resmi. Sumbernya baru ketahuan lewat `hermes skills inspect`
+(`Source: clawhub`). Id bertingkat yang benar memasang skill resmi
+(`name: axolotl`, "YAML LLM fine-tuning (LoRA, DPO, GRPO)").
+
+Catatan lain dari uji nyata:
+
+- Dokumentasi resmi **tidak** menampilkan sub-folder (tautannya `mlops-mlops-training-axolotl`).
+  Jadi sumber kebenaran identifier = `hermes skills search <nama>` pada instalasi nyata.
+- `hermes skills uninstall` **tidak punya** `--yes`; konfirmasinya lewat prompt,
+  jadi pakai `yes | hermes skills uninstall <nama>`.
+- `official/mlops/models/segment-anything-model`: `inspect` OK, tapi `install`
+  gagal upstream ("Could not fetch … from any source") padahal berkasnya ada di repo.
+  Cadangannya (salin manual dengan `curl`) sudah ditulis di `pasang-skill-resmi.sh`.
+- `hermes skills install` butuh `GITHUB_TOKEN` (tanpa itu kena rate limit GitHub 60/jam).
+
+## Verifikasi katalog — dua lapis
+
+| Perintah | Yang diperiksa | Butuh |
+|---|---|---|
+| `npm run cek:katalog` | daftar skill & kategori sama dengan dokumentasi resmi (43 + 142) | internet |
+| `npm run cek:id-skill` | **setiap** id pasang dikenali Hermes sebagai `official` (`hermes skills inspect`) | Hermes terpasang + `GITHUB_TOKEN` |
+
+`cek:id-skill` boleh dianggap lulus kalau 142/142 id dikenali; kalau `hermes` tidak
+ada di PATH, alat ini menulis "DILEWATI" (bukan lulus diam-diam). Kalau ada id yang
+tidak dikenali, alat ini mencarikan id resmi yang benar dan bisa menuliskannya
+langsung: `node tools/cek-id-skill.js --perbaiki`.
+
+## Alat di repo ini
 
 ```bash
 npm run hermes:pack                 # ringkasan katalog + perintah
@@ -128,7 +156,8 @@ node tools/pasang-hermes-pack.js --skrip        # tulis pasang-skill-resmi.sh
 node tools/pasang-hermes-pack.js --periksa      # cek format SKILL.md di ~/.hermes
 node tools/pasang-hermes-pack.js --memori --terapkan
 npm run cek:katalog                 # bandingkan dengan dokumentasi resmi (butuh internet)
-npm run uji:pack                    # 56 pemeriksaan katalog & alat
+npm run cek:id-skill                # uji tiap id pasang ke Hermes sungguhan
+npm run uji:pack                    # 59 pemeriksaan katalog & alat
 ```
 
 `--periksa` berguna kalau Anda menulis skill sendiri: ia memeriksa `name` = nama

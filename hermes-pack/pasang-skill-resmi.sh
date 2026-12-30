@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Perintah pasang skill resmi Hermes — JALANKAN DI MESIN ANDA, bukan di sandbox.
 # Sumber: https://hermesagent.com/docs/reference/skills-catalog , https://hermesagent.com/docs/reference/optional-skills-catalog , https://hermesagent.com/docs/user-guide/features/skills
-# Diambil: 2026-12-10
+# Diambil: 2026-12-30
 set -u
 command -v hermes >/dev/null || { echo "hermes tidak ada di PATH"; exit 1; }
 echo "== skill bawaan (bundled): tidak perlu dipasang =="
@@ -105,35 +105,37 @@ hermes skills install official/media/songsee
 
 echo "== mlops =="
 hermes skills install official/mlops/accelerate
-hermes skills install official/mlops/training-axolotl
-# kalau di atas gagal: hermes skills install official/mlops/axolotl
 hermes skills install official/mlops/chroma
-hermes skills install official/mlops/research-dspy
-# kalau di atas gagal: hermes skills install official/mlops/dspy
-hermes skills install official/mlops/evaluation-evaluating-llms-harness
-# kalau di atas gagal: hermes skills install official/mlops/evaluating-llms-harness
+# id bertingkat (sub-folder resmi: evaluation)
+hermes skills install official/mlops/evaluation/evaluating-llms-harness
 hermes skills install official/mlops/faiss
 hermes skills install official/mlops/flash-attention
+# id bertingkat (sub-folder resmi: inference)
+hermes skills install official/mlops/inference/llama-cpp
+# id bertingkat (sub-folder resmi: inference)
+hermes skills install official/mlops/inference/serving-llms-vllm
 hermes skills install official/mlops/lambda-labs
-hermes skills install official/mlops/inference-llama-cpp
-# kalau di atas gagal: hermes skills install official/mlops/llama-cpp
 hermes skills install official/mlops/modal
+# id bertingkat (sub-folder resmi: models)
+hermes skills install official/mlops/models/segment-anything-model
+# catatan: Uji 2026-12-10: `inspect` OK tapi `install` GAGAL upstream ("Could not fetch from any source") padahal berkasnya ada di repo. Cadangan: salin manual (lihat pasang_cadangan).
+# cadangan kalau install gagal: mkdir -p ~/.hermes/skills/mlops/models/segment-anything-model/references && B=https://raw.githubusercontent.com/NousResearch/hermes-agent/main/optional-skills/mlops/models/segment-anything-model && curl -sfL $B/SKILL.md -o ~/.hermes/skills/mlops/models/segment-anything-model/SKILL.md && curl -sfL $B/references/advanced-usage.md -o ~/.hermes/skills/mlops/models/segment-anything-model/references/advanced-usage.md && curl -sfL $B/references/troubleshooting.md -o ~/.hermes/skills/mlops/models/segment-anything-model/references/troubleshooting.md
 hermes skills install official/mlops/nemo-curator
 hermes skills install official/mlops/obliteratus
 hermes skills install official/mlops/peft
 hermes skills install official/mlops/pytorch-fsdp
 hermes skills install official/mlops/pytorch-lightning
+# id bertingkat (sub-folder resmi: research)
+hermes skills install official/mlops/research/dspy
 hermes skills install official/mlops/saelens
-hermes skills install official/mlops/models-segment-anything-model
-# kalau di atas gagal: hermes skills install official/mlops/segment-anything-model
-hermes skills install official/mlops/inference-serving-llms-vllm
-# kalau di atas gagal: hermes skills install official/mlops/serving-llms-vllm
 hermes skills install official/mlops/simpo
 hermes skills install official/mlops/slime
 hermes skills install official/mlops/tensorrt-llm
 hermes skills install official/mlops/torchtitan
-hermes skills install official/mlops/training-unsloth
-# kalau di atas gagal: hermes skills install official/mlops/unsloth
+# id bertingkat (sub-folder resmi: training)
+hermes skills install official/mlops/training/axolotl
+# id bertingkat (sub-folder resmi: training)
+hermes skills install official/mlops/training/unsloth
 
 echo "== payments =="
 hermes skills install official/payments/stripe-link-cli

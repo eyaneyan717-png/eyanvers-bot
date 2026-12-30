@@ -63,9 +63,18 @@ const semua = kat.semuaSkill(katalog);
   cek('semua skill punya keterangan', semua.every((s) => String(s.ket || '').length > 5));
 
   const opsional = katalog.optional;
-  cek('perintah pasang opsional memakai format official/<kategori>/<nama>',
-    opsional.every((s) => s.pasang === `hermes skills install official/${s.kategori}/${s.nama}`),
-    opsional.filter((s) => s.pasang !== `hermes skills install official/${s.kategori}/${s.nama}`).slice(0, 3).map((s) => s.nama).join(', '));
+  /* format resmi: official/<kategori>/<nama>, dan official/<kategori>/<sub>/<nama>
+     untuk skill yang di Hermes memang bersub-folder (mlops/training/axolotl) */
+  const idHarap = (s) => `hermes skills install official/${s.kategori}/${s.sub ? s.sub + '/' : ''}${s.nama}`;
+  cek('perintah pasang opsional memakai format official/<kategori>[/<sub>]/<nama>',
+    opsional.every((s) => s.pasang === idHarap(s)),
+    opsional.filter((s) => s.pasang !== idHarap(s)).slice(0, 3).map((s) => s.nama).join(', '));
+  cek('id_resmi ada dan sama dengan perintah pasang',
+    opsional.every((s) => s.id_resmi && s.pasang.endsWith(`official/${s.id_resmi}`)),
+    opsional.filter((s) => !s.id_resmi).slice(0, 3).map((s) => s.nama).join(', '));
+  cek('tidak ada id pendek yang menyesatkan untuk skill bersub-folder',
+    opsional.filter((s) => s.sub).every((s) => !s.id_resmi.includes(`${s.kategori}/${s.nama}`) || s.id_resmi.split('/').length === 3),
+    'id pendek bisa memasang skill komunitas lain');
   cek('bunded tidak disuruh dipasang ulang',
     katalog.bundled.every((s) => /sudah terpasang/.test(s.pasang)));
 
@@ -226,9 +235,16 @@ const semua = kat.semuaSkill(katalog);
   } else {
     cek('katalog lokal sama dengan dokumentasi resmi (nama & kategori)', sama,
       sama ? '' : hasil.split('\n').filter((b) => /HILANG|LEBIH|HASIL/.test(b)).slice(0, 3).join(' | '));
-    cek('semua perintah pasang memakai id resmi (termasuk sub-folder mlops)',
-      !/mlops\/axolotl|mlops\/dspy|mlops\/unsloth/.test(fs.readFileSync(kat.BERKAS_KATALOG, 'utf8').replace(/pasang_alt[^\n]*/g, '')),
-      'periksa pasang vs pasang_alt');
+    /* id pendek (official/mlops/axolotl) TERBUKTI memasang skill komunitas lain,
+       jadi tidak boleh muncul sebagai perintah pasang mana pun */
+    const teksKatalog = fs.readFileSync(kat.BERKAS_KATALOG, 'utf8');
+    const pasangSaja = (teksKatalog.match(/"pasang": "[^"]+"/g) || []).join(' ');
+    cek('tidak ada perintah pasang ber-id pendek untuk skill bersub-folder',
+      !/official\/mlops\/(axolotl|dspy|unsloth|llama-cpp|serving-llms-vllm|segment-anything-model|evaluating-llms-harness)"/.test(pasangSaja),
+      'id pendek bisa memasang skill komunitas');
+    cek('setiap skill bersub-folder punya id_resmi tiga tingkat',
+      katalog.optional.filter((s) => s.sub).every((s) => s.id_resmi.split('/').length === 3),
+      katalog.optional.filter((s) => s.sub && s.id_resmi.split('/').length !== 3).map((s) => s.id_resmi).join(', '));
   }
 }
 
