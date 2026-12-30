@@ -1,78 +1,159 @@
 'use strict';
 /* ============================================================================
- * PASANG HERMES PACK — pasang skill & memori lokal ke folder Hermes
+ * SKILL RESMI — lihat & pasang skill Hermes dari katalog RESMI
  *
- *   node tools/pasang-hermes-pack.js              # periksa saja (dry run)
- *   node tools/pasang-hermes-pack.js --terapkan    # benar-benar memasang
- *   node tools/pasang-hermes-pack.js --paksa       # timpa skill yang sudah ada
- *   HERMES_HOME=/path node tools/pasang-hermes-pack.js --terapkan
+ * Perintah `hermes` TIDAK dijalankan oleh skrip ini (di sandbox tidak ada
+ * Hermes). Skrip ini hanya:
+ *   • menampilkan katalog resmi (bundled + optional) beserta perintah pasangnya
+ *   • menulis skrip bash berisi perintah `hermes skills install ...` untuk Anda
+ *     jalankan di mesin sendiri
+ *   • memeriksa format SKILL.md yang SUDAH ada di ~/.hermes/skills/
+ *   • memasang memori (MEMORY.md / USER.md) tanpa pernah menimpa yang lama
  *
- * Tidak ada unduhan jaringan: isinya markdown hasil tulisan sendiri.
- * Memori (MEMORY.md / USER.md) TIDAK PERNAH ditimpa — versi pack disimpan
- * sebagai *.usulan.md supaya kamu bisa membandingkan dulu.
+ * Pemakaian:
+ *   node tools/pasang-hermes-pack.js                # ringkasan + perintah
+ *   node tools/pasang-hermes-pack.js --opsional     # semua skill opsional
+ *   node tools/pasang-hermes-pack.js --kategori devops
+ *   node tools/pasang-hermes-pack.js --cari rss
+ *   node tools/pasang-hermes-pack.js --skrip        # tulis pasang-skill-resmi.sh
+ *   node tools/pasang-hermes-pack.js --periksa      # cek skill terpasang
+ *   node tools/pasang-hermes-pack.js --memori [--terapkan] [--paksa]
  * ========================================================================== */
+const fs = require('fs');
 const path = require('path');
-const pack = require('../lib/hermes-pack');
+const katalog = require('../lib/katalog-hermes');
 
 const arg = process.argv.slice(2);
-const TERAPKAN = arg.includes('--terapkan');
-const PAKSA = arg.includes('--paksa');
+const ada = (f) => arg.includes(f);
+const nilai = (f) => { const i = arg.indexOf(f); return i >= 0 ? arg[i + 1] : null; };
+const garis = '='.repeat(66);
 
-const garis = '='.repeat(60);
-const laporan = pack.pasang({ terapkan: TERAPKAN, paksa: PAKSA });
+const k = katalog.muatKatalog();
 
-console.log(garis);
-console.log(' PASANG HERMES PACK ' + (TERAPKAN ? '(mode terapkan)' : '(mode periksa — tidak mengubah apa pun)'));
-console.log(garis);
-console.log(' Tujuan : ' + laporan.rumah);
-console.log(' Sumber : ' + pack.AKAR_PACK);
-console.log('');
-
-if (laporan.tidakValid.length) {
-  console.log(' ❌ SKILL TIDAK VALID (tidak dipasang):');
-  for (const s of laporan.tidakValid) console.log(`    • ${s.nama}: ${s.masalah.join('; ')}`);
-  console.log('');
+function kepala(judul) {
+  console.log(garis);
+  console.log(' ' + judul);
+  console.log(garis);
 }
 
-const kelompok = new Map();
-for (const s of laporan.skill) {
-  if (!kelompok.has(s.kategori)) kelompok.set(s.kategori, []);
-  kelompok.get(s.kategori).push(s);
-}
-console.log(` Skill (${laporan.skill.length}):`);
-for (const [kategori, isi] of kelompok) {
-  console.log(`   [${kategori}]`);
-  for (const s of isi) {
-    const tanda = s.keadaan === 'dipasang' || s.keadaan === 'akan-dipasang' ? '＋'
-      : s.keadaan === 'ditimpa' || s.keadaan === 'akan-ditimpa' ? '↻' : '＝';
-    console.log(`     ${tanda} ${s.nama.padEnd(24)} ${s.keadaan}`);
+/* ------------------------------ --periksa ------------------------------- */
+if (ada('--periksa')) {
+  const r = katalog.periksaTerpasang();
+  kepala('PERIKSA SKILL YANG SUDAH TERPASANG');
+  console.log(' rumah Hermes : ' + r.akar);
+  if (!r.ada) {
+    console.log(' status       : folder skills/ belum ada (Hermes belum pernah dijalankan?)');
+    console.log(garis);
+    process.exit(0);
   }
+  const cacat = r.hasil.filter((s) => !s.ok);
+  console.log(` ditemukan    : ${r.hasil.length} SKILL.md · cacat ${cacat.length}`);
+  for (const s of cacat) console.log(`   ✗ ${s.jalur} — ${s.masalah.join(', ')}`);
+  console.log(garis);
+  process.exit(cacat.length ? 1 : 0);
 }
 
-if (laporan.memori.length) {
+/* ------------------------------ --memori -------------------------------- */
+if (ada('--memori')) {
+  const terapkan = ada('--terapkan');
+  const r = katalog.pasangMemori({ terapkan, paksa: ada('--paksa') });
+  kepala('MEMORI HERMES ' + (terapkan ? '(diterapkan)' : '(mode periksa)'));
+  console.log(' tujuan : ' + r.tujuan);
+  for (const m of r.hasil) console.log(`   • ${m.nama.padEnd(12)} ${m.keadaan}`);
   console.log('');
-  console.log(' Memori:');
-  for (const m of laporan.memori) console.log(`   • ${m.nama.padEnd(12)} ${m.keadaan}`);
+  console.log(' Memori lama tidak pernah ditimpa: kalau sudah ada, versi pack disimpan');
+  console.log(' sebagai *.usulan.md supaya Anda gabungkan sendiri.');
+  if (!terapkan) console.log('\n Tambahkan --terapkan untuk benar-benar menulis.');
+  console.log(garis);
+  process.exit(0);
 }
 
-if (laporan.gagal.length) {
+/* ------------------------------- --skrip -------------------------------- */
+if (ada('--skrip')) {
+  const kategori = nilai('--kategori');
+  const skrip = katalog.skripPasang(kategori || null, k);
+  const keluar = path.join(katalog.AKAR_PACK, 'pasang-skill-resmi.sh');
+  fs.writeFileSync(keluar, skrip);
+  fs.chmodSync(keluar, 0o755);
+  const jumlah = skrip.split('\n').filter((b) => b.startsWith('hermes skills install')).length;
+  kepala('SKRIP PERINTAH PASANG DIBUAT');
+  console.log(' berkas : hermes-pack/pasang-skill-resmi.sh');
+  console.log(` perintah: ${jumlah} baris "hermes skills install official/..."`);
   console.log('');
-  console.log(' ❌ Gagal:');
-  for (const g of laporan.gagal) console.log(`   • ${g.nama}: ${g.alasan}`);
+  console.log(' Jalankan di mesin yang ADA Hermes-nya:');
+  console.log('   bash hermes-pack/pasang-skill-resmi.sh');
+  console.log(garis);
+  process.exit(0);
 }
 
-console.log('');
-if (!TERAPKAN) {
-  console.log(' Ini baru periksa. Untuk memasang:');
-  console.log('   node tools/pasang-hermes-pack.js --terapkan');
-} else {
-  console.log(' Selesai. Langkah berikutnya:');
-  console.log('   1. hermes skills list          # pastikan skill terbaca');
-  console.log('   2. mulai sesi baru             # skill baru aktif di sesi berikutnya');
-  console.log('   3. /ops-bot-wa  (atau /handover-nomor, /server-api-hermes, ...)');
-  if (laporan.memori.some((m) => /usulan/.test(m.keadaan))) {
-    console.log('   4. bandingkan MEMORY.usulan.md / USER.usulan.md lalu gabungkan manual');
+/* --------------------------- --kategori / --cari ------------------------ */
+if (ada('--kategori')) {
+  const kat = nilai('--kategori');
+  const items = katalog.semuaSkill(k).filter((s) => s.kategori === kat);
+  kepala(`KATEGORI: ${kat} (${items.length} skill)`);
+  if (!items.length) {
+    const kategoriAda = [...new Set(katalog.semuaSkill(k).map((s) => s.kategori))].sort();
+    console.log(' tidak ada. kategori yang tersedia:');
+    console.log('   ' + kategoriAda.join(', '));
   }
+  for (const s of items) {
+    console.log(` • ${s.nama}  [${s.jenis}]`);
+    console.log(`   ${s.ket}`);
+    console.log(`   ${s.pasang}`);
+  }
+  console.log(garis);
+  process.exit(0);
 }
+
+if (ada('--cari')) {
+  const q = nilai('--cari');
+  const items = katalog.cari(q, k);
+  kepala(`HASIL CARI: "${q}" (${items.length})`);
+  for (const s of items) {
+    console.log(` • ${s.nama.padEnd(30)} [${s.jenis}/${s.kategori}]`);
+    console.log(`   ${s.ket}`);
+    console.log(`   ${s.pasang}`);
+  }
+  if (!items.length) console.log(' tidak ada. coba kata lain (mis. rss, docker, github, pdf).');
+  console.log(garis);
+  process.exit(0);
+}
+
+/* ------------------------- ringkasan (default) -------------------------- */
+const perKatB = katalog.perKategori('bundled', k);
+const perKatO = katalog.perKategori('optional', k);
+
+kepala('KATALOG SKILL RESMI HERMES');
+console.log(` sumber : ${k.sumber[0]}`);
+console.log(`          ${k.sumber[1]}`);
+console.log(` diambil: ${k.diambil}`);
+console.log(` isi    : ${k.jumlah.bundled} bundled (sudah ada) · ${k.jumlah.optional} opsional (pasang sendiri)`);
+console.log('');
+console.log(' BUNDLED — sudah terpasang di setiap Hermes, tinggal panggil /<nama>:');
+for (const [kat, items] of Object.entries(perKatB)) {
+  console.log(`   [${kat}] ` + items.map((s) => s.nama).join(', '));
+}
+console.log('');
+console.log(' OPSIONAL — dipasang dengan "hermes skills install official/<kategori>/<nama>":');
+for (const [kat, items] of Object.entries(perKatO)) {
+  console.log(`   [${kat}] (${items.length}) ` + items.map((s) => s.nama).join(', '));
+}
+console.log('');
+console.log(' PERINTAH:');
+console.log('   hermes skills list                        # lihat yang terpasang');
+console.log('   hermes skills browse                      # jelajahi hub');
+console.log('   hermes skills search <kata>               # cari');
+console.log('   hermes skills inspect official/devops/watchers');
+console.log('   hermes skills install official/devops/watchers');
+console.log('   hermes skills uninstall <nama>');
+console.log('   hermes skills audit                       # pindai ulang skill hub');
+console.log('');
+console.log(' Alat bantu di repo ini (tanpa menjalankan hermes):');
+console.log('   node tools/pasang-hermes-pack.js --skrip      # tulis skrip pasang');
+console.log('   node tools/pasang-hermes-pack.js --periksa    # cek skill terpasang');
+console.log('   node tools/pasang-hermes-pack.js --memori --terapkan');
 console.log(garis);
-process.exit(laporan.tidakValid.length || laporan.gagal.length ? 1 : 0);
+console.log(' CATATAN: Hermes TIDAK ADA di sandbox ini, jadi tidak ada perintah');
+console.log(' "hermes ..." yang dijalankan dari sini. Semua langkah di atas untuk');
+console.log(' dijalankan di mesin Anda sendiri.');
+console.log(garis);

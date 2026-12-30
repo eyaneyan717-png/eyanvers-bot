@@ -1,190 +1,140 @@
-# PACK HERMES — skill, memori, dan plugin gratis
+# PACK HERMES — katalog resmi (bukan skill karangan)
 
-Isi folder `hermes-pack/` adalah **102 skill siap pakai + 2 memori + daftar plugin gratis**
-untuk Hermes Agent (Nous Research). Semua ditulis untuk bot WhatsApp repo ini, bukan
-template kosong.
+## Apa yang berubah
 
-> **Jujur di depan:** perintah `hermes` **tidak tersedia di sandbox** tempat pack ini
-> dibuat, jadi pack ini **tidak** dipasang langsung ke `~/.hermes`. Yang saya lakukan:
-> menulis pack sesuai format resmi Hermes, menguji pemasangnya, lalu memberi Anda
-> perintah untuk menjalankannya di mesin Anda. Tidak ada kode pihak ketiga yang
-> diunduh oleh installer — semua isinya berkas teks di repo ini.
+102 "skill" yang saya tulis sendiri untuk repo ini **sudah dihapus** (`hermes-pack/skills/`
+tidak ada lagi). Itu bukan skill Hermes — itu catatan karangan saya. Yang benar:
+skill Hermes dipasang dari katalog resmi dengan `hermes skills install`.
 
----
+Isi folder `hermes-pack/` sekarang:
 
-## 1. Cara pasang (2 menit)
-
-```bash
-# 1) lihat dulu apa yang akan terjadi (tidak menulis apa pun)
-npm run hermes:pack
-
-# 2) pasang ke ~/.hermes  (skill → ~/.hermes/skills/<kategori>/<nama>/SKILL.md)
-npm run hermes:pack:pasang
-
-# 3) pastikan terbaca Hermes
-hermes skills list
-```
-
-Setelah itu skill langsung bisa dipanggil sebagai slash command di sesi **baru**:
-`/ops-bot-wa`, `/handover-nomor`, `/server-api-hermes`, `/deploy-railway`,
-`/stiker-klip-wa`, `/rantai-model-fallback`, `/rahasia-aman`, `/pesan-interaktif`,
-`/database-json-aman`, `/gate-uji-repo`, `/game-arena-bot`, `/dashboard-web`,
-`/webhook-pembayaran`, `/antispam-batas-laju`, `/alat-grup`, `/audio-lagu-musik`,
-`/airich-kartu`, `/persona-owner-bot`, `/cari-web-sitasi`, `/diagnosa-log`, `/izin-owner`, dan
-semua nama skill lain di daftar bawah (`/<nama-skill>`).
-
-Opsi pemasang:
-
-| Perintah | Arti |
+| Berkas | Isi |
 |---|---|
-| `npm run hermes:pack` | dry-run: tampilkan rencana, tidak menyentuh apa pun |
-| `npm run hermes:pack:pasang` | benar-benar memasang |
-| `node tools/pasang-hermes-pack.js --terapkan --paksa` | timpa skill yang sudah ada |
-| `HERMES_HOME=/path/lain ...` | pasang ke rumah Hermes lain (mis. untuk uji) |
+| `katalog-resmi.json` | salinan resmi 43 skill bundled + 142 skill opsional (22 kategori), tiap entri ada perintah pasangnya |
+| `KATALOG-RESMI.md` | versi baca-manusia dari katalog di atas |
+| `pasang-skill-resmi.sh` | skrip berisi 142 baris `hermes skills install official/...` untuk dijalankan di mesin Anda |
+| `memori/MEMORY.md`, `memori/USER.md` | memori untuk Hermes (fakta sistem + preferensi owner) |
+| `plugins-gratis.md` | provider memori gratis + cara menilai plugin |
 
-**Memori tidak pernah ditimpa.** Kalau `MEMORY.md`/`USER.md` sudah ada, isi pack
-disimpan sebagai `MEMORY.usulan.md` / `USER.usulan.md` supaya Anda bisa gabungkan
-sendiri. Installer juga tidak pernah menghapus berkas apa pun.
+Sumber katalog (diambil 10 Des 2026):
+<https://hermesagent.com/docs/reference/skills-catalog> ·
+<https://hermesagent.com/docs/reference/optional-skills-catalog> ·
+<https://hermesagent.com/docs/user-guide/features/skills>
 
----
+## Kenapa saya tidak bisa memasangnya dari sini
 
-## 2. Pindah pack ke mesin lain (tanpa git)
+Hermes **tidak ada di sandbox** ini. Hasil pengecekan agen (semua dijalankan, bukan dugaan):
 
-```bash
-npm run hermes:pack:zip      # menghasilkan hermes-pack-YYYYMMDD.zip (~170 KB)
-```
+| Yang dicek | Hasil |
+|---|---|
+| `command -v hermes` / `hermes-agent` / `hermes-cli` / `hctl` | tidak ada |
+| `~/.hermes` | tidak ada |
+| `pip list \| grep hermes` | 0 paket |
+| `npm ls -g \| grep hermes` | 0 paket |
+| proses `hermes` berjalan | 0 |
+| port 8642 (API server Hermes) | tidak ada listener |
 
-Lalu di mesin tujuan: `unzip hermes-pack-YYYYMMDD.zip` → `npm run hermes:pack:pasang`.
-Zip tidak di-commit (bisa dibuat ulang kapan saja).
+Jadi **`hermes skills install`, `hermes plugins install`, `hermes memory setup` tidak
+bisa dijalankan dari sini.** Repo ini juga tidak pernah memanggil perintah `hermes`
+(ada uji otomatis yang memastikan itu).
 
-## 3. Isi pack
-
-### Skill
-
-**102 skill dalam 11 kategori.** Daftar lengkap + tag ada di
-`hermes-pack/DAFTAR-SKILL.md`.
-
-**DevOps & hosting** (18): `backup-restore-otomatis`, `cron-pengingat`, `dashboard-web`, `dependensi-aman`, `deploy-railway`, `deploy-vps-pm2`, `diagnosa-log`, `disk-kuota`, `docker-compose`, `gate-uji-repo`, `git-displin`, `host-lokal-uji`, `log-rotasi`, `memori-node-sehat`, `rollout-bertahap`, `server-api-hermes`, `uptime-status`, `versi-rilis-changelog`
-
-**Game** (16): `ekonomi-game-seimbang`, `game-arena-bot`, `game-biliar-fisika`, `game-catur-ai`, `game-html-mini`, `game-kuis-online`, `game-ludo-giliran`, `game-monopoli-papan`, `game-tebak-gambar`, `game-tebak-kata`, `game-tetris-kontrol`, `game-ular-tangga`, `game-uno-kartu`, `mabar-grup`, `sfx-game`, `turnamen-grup`
-
-**WhatsApp** (14): `alat-grup`, `antispam-batas-laju`, `handover-nomor`, `kutip-balas-tag`, `multi-nomor`, `ops-bot-wa`, `pesan-interaktif`, `pesan-terjadwal`, `poll-voting-grup`, `saluran-newsletter`, `stiker-gambar-otomatis`, `template-pesan`, `unduh-media-wa`, `wa-beta-fitur`
-
-**Media** (11): `audio-lagu-musik`, `gambar-ai`, `gambar-pencarian`, `konversi-media`, `lirik-sinkron`, `qr-barcode`, `spotify-ui-halaman`, `stiker-klip-wa`, `teks-jadi-gambar`, `video-potong-ffmpeg`, `wallpaper-live`
-
-**AI & bahasa** (9): `airich-kartu`, `bahasa-daerah`, `konteks-hemat-token`, `persona-owner-bot`, `prompt-cepat`, `rantai-model-fallback`, `ringkasan-chat`, `roleplay-karakter`, `terjemahan-bahasa`
-
-**Arsitektur bot** (8): `menu-registry`, `migrasi-skema`, `moderasi-konten`, `plugin-audit`, `plugin-lokal-hermes`, `sakelar-fitur`, `struktur-proyek`, `tombol-router`
-
-**Data & info** (8): `cari-lokal-embedding`, `cari-web-sitasi`, `database-json-aman`, `fakta-live`, `impor-csv`, `kartu-skor-gambar`, `sheets-integrasi`, `validasi-payload`
-
-**Keamanan** (6): `anti-phishing`, `audit-akses`, `data-sensitif`, `izin-owner`, `rahasia-aman`, `rate-limit-web`
-
-**Ekonomi & level** (5): `ekonomi-bot`, `hadiah-harian`, `level-gamifikasi`, `premium-akses`, `toko-item`
-
-**Integrasi** (4): `api-pihak-ketiga`, `email-notifikasi`, `rss-konten`, `webhook-pembayaran`
-
-**Meta (menulis skill)** (3): `dokumentasi-repo`, `menulis-skill-baru`, `paket-proyek-baru`
-
-### Memori (2)
-
-- `memori/MEMORY.md` — fakta sistem: Baileys, registry `commands/index.js`, sesi,
-  `lib/ai.js`, lokasi skill `~/.hermes/skills/`, dan pengingat bahwa
-  **install ≠ enable** untuk plugin.
-- `memori/USER.md` — preferensi owner: bahasa Indonesia, anti-gaya slop, tombol ≠ poll,
-  SFX wajib, laporan harus berdasarkan uji nyata.
-
-### Plugin gratis
-
-Lihat `hermes-pack/plugins-gratis.md` — tabel provider memori gratis (bawaan Hermes,
-OpenViking, Munin, Mem0, dll), perintah katalog resmi, dan daftar
-**"jangan dipasang dulu"** beserta alasannya.
-
----
-
-## 3. Plugin & memori gratis — perintah untuk Anda jalankan
-
-Ini perintah **resmi** Hermes; saya tidak bisa menjalankannya dari sini.
+## Cara pasang di mesin Anda
 
 ```bash
-# lihat katalog
-hermes plugins search memory
-hermes plugins info <nama>
-hermes plugins capabilities <nama>
+# 1) lihat dulu keadaan Anda (skill bundled sudah ada di sini)
+hermes skills list
 
-# pasang lalu AKTIFKAN (install saja belum aktif)
-hermes plugins install <nama>
-hermes plugins enable <nama>
+# 2) pasang satu skill opsional resmi
+hermes skills install official/devops/watchers
 
-# memori
-hermes memory setup      # pilih satu provider
-hermes memory status
-hermes memory off
+# 3) atau pasang semuanya sekaligus (142 skill opsional)
+bash hermes-pack/pasang-skill-resmi.sh
 ```
 
-Aturan yang sudah terbukti dari dokumentasi:
-
-1. **install ≠ enable** — plugin terpasang tapi belum aktif sampai `plugins enable`.
-2. Hanya **satu** provider memori aktif; memori bawaan (`MEMORY.md` / `USER.md`) tetap jalan.
-3. Plugin komunitas punya hak akses (beberapa membuka tool terminal) — baca manifest
-   sebelum enable; `hermes plugins install` menjalankan security scan, baca hasilnya.
-4. Plugin `model-provider` lewat CLI native sering **gagal senyap** karena hanya dibaca
-   dari `~/.hermes/plugins/model-providers/`. Kalau provider tidak muncul, itu sebabnya.
-5. **Jangan** memasang bridge WhatsApp pada nomor yang sama dengan bot Node —
-   sesi akan konflik. Pakai nomor berbeda.
-
----
-
-## 5. Uji pack ini sendiri
+Perintah lain yang berguna:
 
 ```bash
-npm run uji:pack
+hermes skills browse                       # jelajahi hub
+hermes skills search <kata>                # cari
+hermes skills inspect official/research/rss-feeds
+hermes skills uninstall <nama>
+hermes skills audit                        # pindai ulang skill dari hub
+hermes skills reset <nama> --restore       # kembalikan skill bundled yang terhapus
 ```
 
-44 pemeriksaan, semuanya dijalankan sungguhan: frontmatter sah & description ≤ 60,
-nama = nama folder, tidak ada rahasia (PAT/`sk-`/nomor utuh), dry-run tidak menulis,
-`--terapkan` menulis ke folder yang benar, jalankan ulang tidak menimpa, memori
-pengguna utuh, `--paksa` menimpa skill rusak, installer tanpa jaringan dan tanpa
-penghapusan berkas, serta katalog plugin hanya berisi perintah resmi + tautan `https`, `related_skills`
-harus menunjuk skill yang benar-benar ada, dan skill tersebar di ≥ 10 kategori (sekarang 11), serta `DAFTAR-SKILL.md` memuat
-semua nama skill.
+Skill baru aktif di **sesi baru** (atau pakai `/reset`). Setiap skill otomatis jadi
+slash command: `/github`, `/pdf`, `/arxiv`, `/docker-management`, `/rss-feeds`, dst.
 
----
+## Yang benar-benar relevan untuk bot WhatsApp ini
 
-## 6. Membersihkan berkas lama
+Dari katalog resmi, ini yang masuk akal dipakai bersama repo ini:
+
+| Kebutuhan | Skill resmi | Pasang |
+|---|---|---|
+| PR/issue di GitHub | `github` (bundled) | sudah ada |
+| PDF & dokumen | `pdf` (bundled) | sudah ada |
+| Word/Excel/PowerPoint | `microsoft-office` (bundled) | sudah ada |
+| Debug sistematis | `systematic-debugging` (bundled) | sudah ada |
+| Review sebelum commit | `requesting-code-review` (bundled) | sudah ada |
+| Perbaiki kode baru | `simplify-code` (bundled) | sudah ada |
+| RSS/berita berkala | `rss-feeds`, `blogwatcher`, `watchers` | `hermes skills install official/research/rss-feeds` |
+| Docker/VPS | `docker-management` | `hermes skills install official/devops/docker-management` |
+| Tunnel lokal (uji webhook) | `pinggy-tunnel` | `hermes skills install official/devops/pinggy-tunnel` |
+| Rahasia/1Password | `1password` | `hermes skills install official/security/1password` |
+| Debug Node.js | `node-inspect-debugger` | `hermes skills install official/software-development/node-inspect-debugger` |
+| Debug REST/GraphQL | `rest-graphql-debug` | `hermes skills install official/software-development/rest-graphql-debug` |
+| Dokumen wiki kode | `code-wiki` | `hermes skills install official/software-development/code-wiki` |
+
+Sisanya (mlops, finance, blockchain, creative, health, gaming, …) ada di katalog
+lengkap; pakai kalau memang butuh.
+
+## Aturan resmi yang perlu diketahui
+
+1. **Bundled vs opsional**: 43 skill bundled otomatis ada; 142 opsional harus
+   dipasang dengan path `official/<kategori>/<nama>`.
+2. **Hermes berhenti mengambil dari skills.sh & ClawHub** (sejak v1.1.0). Pakai
+   `official/...`, GitHub `owner/repo/skill`, URL SKILL.md, atau tap sendiri
+   (`hermes skills tap add owner/repo`).
+3. **Daftar 72 skill dicabut** (`revoked-skills.json`): instalasi/update-nya ditolak,
+   dan skill yang sudah terpasang dinonaktifkan. `--force` tidak bisa melewatinya.
+4. **Plugin: install ≠ enable** — setelah `hermes plugins install <nama>`, jalankan
+   `hermes plugins enable <nama>`.
+5. Batas `description` pada indeks skill = **60 karakter** (`skills.index_desc_limit`,
+   bisa dinaikkan 60–1024). Ini juga alasan standar penulisan skill memakai ≤ 60.
+6. Kalau skill bundled hilang dari `~/.hermes/skills/`, kembalikan dengan
+   `hermes skills reset <nama> --restore`.
+
+## Alat di repo ini (tidak memanggil hermes)
 
 ```bash
-npm run bersih:lama              # laporan saja
-npm run hermes:pack              # cek pack (tidak menulis)
-node tools/bersih-lama.js --terapkan   # benar-benar bersihkan
+npm run hermes:pack                 # ringkasan katalog + perintah
+node tools/pasang-hermes-pack.js --opsional
+node tools/pasang-hermes-pack.js --kategori devops
+node tools/pasang-hermes-pack.js --cari rss
+node tools/pasang-hermes-pack.js --skrip        # tulis pasang-skill-resmi.sh
+node tools/pasang-hermes-pack.js --periksa      # cek format SKILL.md di ~/.hermes
+node tools/pasang-hermes-pack.js --memori --terapkan
+npm run uji:pack                    # 30+ pemeriksaan katalog & alat
 ```
 
-Yang dilakukan: berkas **kode** di akar repo yang namanya tidak dirujuk siapa pun
-dihapus (masih ada di riwayat git), sedangkan **dokumen** lama dipindah ke
-`dokumen-lama/` — tidak ada isinya yang hilang.
+`--periksa` berguna kalau Anda menulis skill sendiri: ia memeriksa `name` = nama
+folder, `description` ≤ 60, `version`, `license`, `metadata.hermes.tags`, dan bagian
+`## When to Use` / `## Pitfalls` / `## Verification`. Skill cacat → exit 1 beserta
+alasannya.
 
-Hasil bersih-bersih ini (sudah dijalankan):
+## Memori Hermes
 
-- **11 kode dihapus**: `audit-addpesan.js`, `audit-batchlain.js`, `audit-batchlain2.js`,
-  `audit-batchlain3.js`, `audit-bubble.js`, `audit-identitas.js`, `audit-owner-bot.js`,
-  `buat-preview.js`, `cek-ai.js`, `arsip-game-lama/`, `arsip-kode-lama/`.
-- **15 dokumen dipindah** ke `dokumen-lama/` (laporan audit lama, profil, status fitur).
-- **16 sampah runtime dibuang**: 12 berkas `tmp/mini/*.html` + 4 `contoh-html/pratinjau-*.png`.
-- **Tidak disentuh**: `assets/`, `data/`, `sessions/`, `database/`, `contoh-html/`,
-  `tools/`, `lib/`, `commands/`, `hermes-pack/`, `.env`, dan semua dokumen yang masih
-  dipakai (`README.md`, `DEPLOY.md`, `CARA-PUSH.md`, `HERMES.md`, `MIGRASI-HERMES-WA.md`, …).
+`--memori --terapkan` menyalin `MEMORY.md` dan `USER.md` ke `~/.hermes/`. Memori Anda
+**tidak pernah ditimpa**: kalau sudah ada, versi pack disimpan sebagai
+`MEMORY.usulan.md` / `USER.usulan.md` untuk digabungkan sendiri.
 
-Huruf besar di atas bukan gaya-gayaan: itu daftar berkas yang benar-benar dipindah.
+## Membersihkan berkas lama (tetap berlaku)
 
----
+```bash
+npm run bersih:lama                 # laporan saja
+node tools/bersih-lama.js --terapkan
+```
 
-## 7. Kalau Hermes membaca pack ini tapi tidak memakainya
-
-Bukan soal isi skill, biasanya soal pemuatan:
-
-1. `hermes skills list` — kalau tidak muncul, folder salah (`HERMES_HOME` beda).
-2. Skill baru aktif di **sesi baru**, bukan sesi yang sedang jalan.
-3. `skills_list()` hanya menampilkan **indeks**; isi skill baru dimuat saat
-   `skill_view()` dipanggil — jadi deskripsi harus cukup menjelaskan kapan dipakai.
-4. Kalau skill ditolak: cek nama folder = `name` di frontmatter, dan `description`
-   ≤ 60 karakter (paling sering ini).
+Kode usang dihapus (masih ada di riwayat git), dokumen lama dipindah ke
+`dokumen-lama/`, sampah runtime (`tmp/`, pratinjau) dibuang. Aset bot
+(`assets/`, `data/`, `sessions/`, `database/`, `voices/`) tidak disentuh.

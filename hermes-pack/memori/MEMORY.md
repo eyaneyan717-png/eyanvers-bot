@@ -32,16 +32,21 @@
 - Jangan pernah menyalakan `HERMES_PEGANG_WA=1` tanpa memastikan bot memang
   sedang dimatikan.
 
-## Skill pack (52 → 79, 11 kategori)
+## Skill: pakai katalog resmi, bukan karangan
 
-- Lokasi sumber: `hermes-pack/skills/<kategori>/<nama>/SKILL.md`, dipasang ke
-  `~/.hermes/skills/<kategori>/<nama>/SKILL.md`.
-- Aturan tulis: `name` = nama folder, `description` ≤ 60 karakter, `version`,
-  `license`, `metadata.hermes.tags`, `related_skills` harus menunjuk skill yang ada.
-- Badan wajib: `## When to Use`, `## Procedure`, `## Pitfalls`, `## Verification`.
-- Uji: `npm run uji:pack` (42 cek), pasang: `npm run hermes:pack:pasang`
-  (dry-run default; `--paksa` untuk menimpa; `HERMES_HOME` untuk rumah lain).
-- Memori pengguna **tidak pernah ditimpa**: konflik disimpan sebagai `*.usulan.md`.
+- Skill Hermes hanya ada di `~/.hermes/skills/<kategori>/<nama>/SKILL.md`.
+- **Bundled** (43 skill, 12 kategori) sudah ikut setiap instalasi Hermes;
+  **opsional resmi** (142 skill, 22 kategori) dipasang sendiri:
+  `hermes skills install official/<kategori>/<nama>`.
+- Daftar lengkap salinan resmi: `hermes-pack/katalog-resmi.json`
+  (dari docs resmi, diambil 2026-12-10).
+- Jangan menulis skill palsu lalu mengakuinya sebagai "dari Hermes". Kalau perlu
+  skill baru untuk proyek ini, tulis di `~/.hermes/skills/` milik pengguna dan
+  periksa dengan `node tools/pasang-hermes-pack.js --periksa`.
+- Aturan penulisan SKILL.md: `name` = nama folder, `description` ≤ 60 karakter,
+  `version`, `license`, `metadata.hermes.tags`, bagian `## When to Use`,
+  `## Procedure`, `## Pitfalls`, `## Verification`.
+- Perintah: `hermes skills list | browse | search | inspect | install | uninstall | audit`.
 
 ## Heran kalau bot "tidak tahu" sesuatu
 

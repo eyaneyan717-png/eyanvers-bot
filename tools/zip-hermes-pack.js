@@ -1,6 +1,6 @@
 'use strict';
-/* Bungkus hermes-pack/ jadi satu berkas zip supaya bisa dipindah ke mesin lain
- * tanpa git. Hasil: hermes-pack-<tanggal>.zip di akar repo.
+/* Bungkus hermes-pack/ (katalog resmi + memori + panduan) jadi satu zip supaya
+ * bisa dipindah ke mesin lain tanpa git. Hasil: hermes-pack-<tanggal>.zip.
  *
  *   node tools/zip-hermes-pack.js
  *
@@ -31,17 +31,18 @@ try {
 
 const ukuran = (fs.statSync(keluar).size / 1024).toFixed(0);
 const jumlah = execFileSync('unzip', ['-l', keluar], { encoding: 'utf8' })
-  .split('\n').filter((b) => /\/SKILL\.md\s*$/.test(b)).length;
+  .split('\n').filter((b) => /hermes-pack\/\S+\s*$/.test(b)).length;
 
 console.log('==============================================================');
 console.log(' Paket siap dipindah');
 console.log('==============================================================');
 console.log(` berkas : ${nama}`);
 console.log(` ukuran : ${ukuran} KB`);
-console.log(` isi    : ${jumlah} SKILL.md + memori + DAFTAR-SKILL.md + PACK-HERMES.md`);
+console.log(` isi    : ${jumlah - 1} berkas (katalog resmi, memori, panduan)`);
 console.log('');
 console.log(' Di mesin tujuan:');
 console.log(`   unzip ${nama}`);
-console.log('   npm run hermes:pack          # lihat rencana');
-console.log('   npm run hermes:pack:pasang   # pasang ke ~/.hermes');
+console.log('   npm run hermes:pack              # lihat katalog resmi');
+console.log('   npm run hermes:pack:skrip        # tulis skrip perintah pasang');
+console.log('   npm run hermes:pack:memori       # pasang MEMORY.md + USER.md');
 console.log('==============================================================');

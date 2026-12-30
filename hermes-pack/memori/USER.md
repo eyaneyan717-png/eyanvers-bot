@@ -20,3 +20,10 @@
 ## Konteks perangkat
 - Nomor owner dipakai untuk pairing; jangan pernah ditampilkan utuh di laporan.
 - Hosting utama: Railway; sesi sebaiknya di volume persisten.
+
+## Soal skill & plugin
+- Hanya mau yang **gratis**; jangan tawarkan yang berbayar sebagai solusi utama.
+- Jangan dikasih skill hasil karangan lalu disebut "skill Hermes". Kalau tidak ada
+  akses ke Hermes, katakan apa adanya dan berikan perintah resminya.
+- Kalau diminta "semuanya lengkap", ambil dari katalog resmi (bundled + opsional),
+  bukan mengarang daftar.
