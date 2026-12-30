@@ -12,7 +12,8 @@
     "hosting": "node web/server.js",
     "uji:sfx": "node tools/uji-sfx-semua.js",
     "uji:kode": "node tools/cek-kode-bersih.js",
-    "bersih": "node tools/bersihkan.js"
+    "bersih": "node tools/bersihkan.js",
+    "uji:hermes": "node tools/uji-hermes.js"
   },
   "engines": {
     "node": ">=20.0.0"

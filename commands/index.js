@@ -96,6 +96,7 @@ const modules = [
   require('./update'),
   require('./changelog'),
   require('./arenaai'),
+  require('./hermes'),   /* status & tes Hermes Agent (Nous Research) */
   require('./suara'),
   require('./cek'),
   require('./nama-zireku'),

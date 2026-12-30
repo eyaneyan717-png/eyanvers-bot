@@ -35,7 +35,28 @@ const cfg = {
     /* CATATAN: Cerebras tidak dipakai — bukan gratis lagi (trial $5/30 hari
        + wajib kartu). GitHub Models juga tidak dipakai — dimatikan Juli 2026. */
     mistral: process.env.MISTRAL_API_KEY || '',
-    extra: process.env.EXTRA_API_KEY || ''
+    extra: process.env.EXTRA_API_KEY || '',
+
+    /* ============ HERMES AGENT (Nous Research) ============
+     * Hermes itu aplikasi Python terpisah (github.com/NousResearch/hermes-agent),
+     * bukan paket npm. Yang disambungkan: API server-nya yang OpenAI-compatible.
+     *
+     * Di sisi Hermes (~/.hermes/.env):
+     *   API_SERVER_ENABLED=true
+     *   API_SERVER_KEY=<kunci-rahasia-kamu>
+     *   API_SERVER_PORT=8642            (bawaan)
+     * Lalu jalankan: hermes gateway
+     *
+     * Di sisi bot (.env):
+     *   HERMES_API_KEY=<kunci yang sama dengan API_SERVER_KEY>
+     *   HERMES_API_URL=http://127.0.0.1:8642/v1
+     *
+     * Selama HERMES_API_KEY kosong, provider ini DILEWATI (bot tetap jalan
+     * dengan Gemini/Groq/OpenRouter seperti biasa). */
+    hermes: process.env.HERMES_API_KEY || '',
+    hermesUrl: process.env.HERMES_API_URL || 'http://127.0.0.1:8642/v1',
+    hermesModel: process.env.HERMES_MODEL || 'hermes-agent',
+    hermesSesi: process.env.HERMES_SESSION_ID || ''
   },
 
   /* API tambahan (semua GRATIS — lihat .env.example untuk cara daftar) */

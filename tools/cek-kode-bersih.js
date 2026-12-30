@@ -131,7 +131,7 @@ cek('kunci penyimpanan suara tidak bertabrakan', tabrakan.length === 0, tabrakan
 
 /* ------------------------------------------------- 6. catatan liar di lib/ */
 /* berkas yang memang mencatat ke konsol saat bot berjalan (bukan kode halaman) */
-const IZIN_LOG = new Set(['lib/ai.js', 'lib/aimodels.js', 'lib/chess.js', 'lib/htmlmini.js']);
+const IZIN_LOG = new Set(['lib/ai.js', 'lib/aimodels.js', 'lib/chess.js', 'lib/htmlmini.js', 'lib/hermes.js']);
 const nakal = [];
 for (const p of lib.map((x) => path.relative(AKAR, x))) {
   if (IZIN_LOG.has(p)) continue;
