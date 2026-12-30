@@ -17,7 +17,11 @@
     "cek:hermes-wa": "node tools/cek-hermes-wa.js",
     "hermes:ke": "node tools/migrasi-ke-hermes.js",
     "hermes:balik": "node tools/pulihkan-dari-hermes.js",
-    "uji:migrasi": "node tools/uji-migrasi-hermes.js"
+    "uji:migrasi": "node tools/uji-migrasi-hermes.js",
+    "hermes:pack": "node tools/pasang-hermes-pack.js",
+    "hermes:pack:pasang": "node tools/pasang-hermes-pack.js --terapkan",
+    "uji:pack": "node tools/uji-hermes-pack.js",
+    "bersih:lama": "node tools/bersih-lama.js"
   },
   "engines": {
     "node": ">=20.0.0"
