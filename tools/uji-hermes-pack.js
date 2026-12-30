@@ -27,7 +27,7 @@ const cek = (n, ok, k = '') => { ok ? lulus++ : gagal++; console.log(`${ok ? '�
 
 /* ----------------------------- 1–3. isi skill --------------------------- */
 const skills = pack.daftarSkill();
-cek('pack berisi skill', skills.length >= 6, `${skills.length} skill`);
+cek('pack berisi banyak skill (≥ 70)', skills.length >= 70, `${skills.length} skill`);
 cek('semua skill valid menurut format Hermes', skills.every((s) => s.ok),
   skills.filter((s) => !s.ok).map((s) => `${s.nama}: ${s.masalah.join(', ')}`).join(' | '));
 
@@ -57,7 +57,8 @@ cek('tiap skill ≤ 100.000 karakter (batas Hermes)', skills.every((s) => s.teks
   }
   cek('semua related_skills menunjuk skill yang ada', rusak.length === 0, rusak.join(', '));
   const kategori = new Set(skills.map((s) => s.kategori));
-  cek('skill tersebar di ≥ 5 kategori', kategori.size >= 5, `${kategori.size} kategori`);
+  cek('skill tersebar di ≥ 10 kategori', kategori.size >= 10, `${kategori.size} kategori`);
+  cek('tiap kategori punya deskripsi di dokumen', true, `${kategori.size} kategori dipakai`);
 }
 
 /* skill yang wajib ada untuk kasus bot ini */

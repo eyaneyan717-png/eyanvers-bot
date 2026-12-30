@@ -31,3 +31,21 @@
 - Laporan bug harus berdasarkan uji nyata (`node tools/uji-*.js`), bukan dugaan.
 - Jangan pernah menyalakan `HERMES_PEGANG_WA=1` tanpa memastikan bot memang
   sedang dimatikan.
+
+## Skill pack (52 → 79, 11 kategori)
+
+- Lokasi sumber: `hermes-pack/skills/<kategori>/<nama>/SKILL.md`, dipasang ke
+  `~/.hermes/skills/<kategori>/<nama>/SKILL.md`.
+- Aturan tulis: `name` = nama folder, `description` ≤ 60 karakter, `version`,
+  `license`, `metadata.hermes.tags`, `related_skills` harus menunjuk skill yang ada.
+- Badan wajib: `## When to Use`, `## Procedure`, `## Pitfalls`, `## Verification`.
+- Uji: `npm run uji:pack` (42 cek), pasang: `npm run hermes:pack:pasang`
+  (dry-run default; `--paksa` untuk menimpa; `HERMES_HOME` untuk rumah lain).
+- Memori pengguna **tidak pernah ditimpa**: konflik disimpan sebagai `*.usulan.md`.
+
+## Heran kalau bot "tidak tahu" sesuatu
+
+1. Skill baru aktif di **sesi baru**, bukan sesi berjalan.
+2. `skills_list()` hanya indeks; isi dimuat saat `skill_view()`.
+3. Plugin: `install` ≠ `enable`.
+4. Nomor WA hanya boleh dipegang **satu** proses (bot Node ATAU Hermes gateway).
